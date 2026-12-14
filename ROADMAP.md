@@ -79,11 +79,12 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       (`tests/fixtures/README.md`), retour en brut par remplacement minimal annulable
       d'un seul Ctrl+Z
 - [x] Avertissement avant le mode formaté (dialogue natif `ask_confirm`, une fois par
-      document) : front matter, liens de référence, formules mathématiques (nouveau
+      document) : front matter, liens de référence, liens wiki `[[...]]` (A3), formules
+      mathématiques (nouveau
       constat : non gérées avant la phase 5), HTML brut (fidèle mais non rendu).
       Notes de bas de page : mesurées fidèles sur le corpus, pas d'avertissement.
-      Document à risque ouvert alors qu'on est en mode formaté : repasse en brut avec
-      un message d'information.
+      Document à risque ou trop gros ouvert alors qu'on est en mode formaté : on repasse
+      en brut AVANT de charger le contenu (A2), avec un message d'information.
 - [x] Conserver au mieux la position du curseur et du défilement (bloc de premier niveau
       contenant le curseur, sinon position relative ; retour sans édition : état
       CodeMirror intact, curseur et historique compris)
@@ -92,10 +93,25 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       200 Ko 3,5 s. Mesure reproductible côté Node :
       `BENCH=1 pnpm vitest run tests/perf-rich.test.ts --reporter=verbose`.
 - [x] Tests d'aller-retour sur un corpus couvrant toute la syntaxe (`tests/fixtures/`,
-      9 documents + fichiers de référence `.rich.md`, stabilité vérifiée)
+      10 documents + fichiers de référence `.rich.md`, stabilité vérifiée)
 
-Après la phase 2 : 163 tests TS (dont 1 mesure optionnelle ignorée par défaut) et 33
-tests Rust passent, lint / format / clippy OK.
+Après la phase 2 : 163 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
+et 33 tests Rust passent, lint / format / clippy OK.
+
+### Corrections issues de la revue de la phase 2
+
+- [x] **A1** Ouvrir un document (ou « Nouveau ») pendant le premier chargement du mode
+      formaté supprimait l'avertissement : `ModeController` compte les documents chargés
+      et revérifie si le document a changé pendant la bascule.
+- [x] **A2** En mode formaté, un document trop gros ou à risque était chargé dans
+      Milkdown avant la vérification : le mode est maintenant décidé avant le chargement
+      (`FileController.beforeDocumentLoad` -> `ModeController.prepareForContent`).
+- [x] **A3** Liens wiki `[[Page]]` et `#tag` en début de ligne documentés (fixture 10) ;
+      avertissement pour les liens wiki, pas pour les tags.
+- [x] **A4** Formulation du nombre de tests corrigée.
+
+Après corrections : 178 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
+et 33 tests Rust passent, lint / format / clippy OK.
 
 ### Limites connues de la phase 2
 
