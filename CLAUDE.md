@@ -1,0 +1,93 @@
+# CLAUDE.md
+
+Instructions permanentes pour toute IA (ou tout contributeur) qui travaille sur MarkLite.
+À lire avant chaque session. Voir aussi `ARCHITECTURE.md` (organisation technique) et
+`ROADMAP.md` (avancement).
+
+## Le projet
+
+MarkLite est un éditeur Markdown de bureau léger, open source (MIT), construit avec
+Tauri 2 (Rust) et TypeScript sans framework. Deux modes d'édition : brut (CodeMirror 6)
+et formaté (Milkdown, à partir de la phase 2). Le fichier enregistré est toujours du
+Markdown standard (CommonMark + GFM).
+
+C'est aussi un projet portfolio : le code doit rester lisible, typé, commenté là où un
+choix n'est pas évident, et expliqué à l'auteur (il apprend).
+
+## Méthode de travail
+
+- Le développement se fait **par phases** (voir `ROADMAP.md`). Une phase à la fois.
+- **Ne jamais commencer une phase sans validation explicite de l'auteur.**
+- À la fin de chaque phase : tout compile, tous les contrôles passent, puis un court
+  résumé (ce qui est fait, comment tester, limites connues). Mettre à jour `ROADMAP.md`
+  et, si l'organisation change, `ARCHITECTURE.md`.
+- Ne pas réécrire ce qui fonctionne sans raison. Ne supprimer aucune fonctionnalité du
+  cahier des charges (la liste complète est dans `ROADMAP.md`).
+- Aucun `TODO` silencieux, aucun code factice. Ce qui n'est pas fait est écrit dans
+  `ROADMAP.md` ou dans le résumé de phase.
+- Vérifier les versions actuelles des paquets et crates avant de les ajouter, et utiliser
+  les API actuelles de Tauri 2.
+
+## Commandes
+
+```bash
+pnpm install
+pnpm tauri dev                                   # lancer l'application
+pnpm check                                       # typecheck + lint + format + tests TS
+cd src-tauri && cargo test                       # tests Rust
+cd src-tauri && cargo clippy --all-targets -- -D warnings
+cd src-tauri && cargo fmt --check
+pnpm tauri build                                 # binaires de release
+```
+
+Une phase n'est terminée que si `pnpm check`, `cargo test`, `cargo clippy -D warnings`
+et `cargo fmt --check` passent.
+
+## Conventions TypeScript
+
+- TypeScript strict (voir `tsconfig.json`, dont `noUncheckedIndexedAccess` et
+  `exactOptionalPropertyTypes`). Pas de `any`, pas de `// @ts-ignore`.
+- Pas de framework (React, Vue...). DOM natif.
+- **Tous les appels `invoke` sont dans `src/ipc/`**, typés, et nulle part ailleurs.
+- **Tous les textes affichés sont dans `src/i18n/fr.ts`.** Aucun texte en dur dans les
+  composants, y compris les `aria-label`.
+- Les modules reçoivent leurs dépendances par injection (voir `FileController`) pour
+  rester testables sans Tauri ni DOM.
+- Le reste de l'application ne connaît les éditeurs qu'à travers l'interface définie
+  dans `src/editor/types.ts`. Aucun import de CodeMirror ou de Milkdown en dehors de
+  `src/editor/`.
+- **Milkdown ne doit jamais être importé statiquement** depuis `main.ts` ou depuis un
+  module chargé au démarrage : uniquement via `import()` au premier passage en mode
+  formaté.
+
+## Conventions Rust
+
+- `document.rs` : logique pure, sans E/S. `fs_ops.rs` : accès disque. `commands.rs` :
+  commandes Tauri, minces, qui délèguent. `error.rs` : type d'erreur unique.
+- Les erreurs passent au front sous la forme `{ kind, path, detail? }` (`AppError`).
+  Le message lisible est construit côté TS. Tout nouveau `kind` doit être ajouté aux
+  deux endroits (`error.rs` et `src/ipc/index.ts`) et testé.
+- Le front n'a **aucun accès direct** au disque ni aux dialogues (pas de permission
+  `fs` ni `dialog` dans `capabilities/`). Toute nouvelle permission doit être justifiée.
+- `cargo clippy -D warnings` sans exception.
+
+## Règles de sécurité des données (non négociables)
+
+1. Un document n'est marqué « enregistré » qu'après une écriture **réussie**, et
+   uniquement pour la version réellement écrite (mécanisme `snapshot` / `markSaved`).
+2. Toute écriture sur disque passe par l'écriture atomique de `fs_ops.rs`.
+3. Une bascule brut / formaté **sans édition** ne doit jamais modifier un seul octet du
+   Markdown. Le mode formaté ne sérialise le document que s'il a été modifié.
+4. Changer de mode ne doit jamais remettre l'indicateur « modifié » à zéro.
+5. En cas de doute ou d'erreur, on refuse la fermeture plutôt que de perdre du travail.
+6. Un fichier qu'on ne sait pas relire fidèlement (encodage non UTF-8) est refusé,
+   jamais corrompu.
+
+Toute modification qui touche à l'un de ces points doit être accompagnée d'un test.
+
+## Tests
+
+- TS : Vitest, dossier `tests/`. Rust : modules `#[cfg(test)]` dans chaque fichier.
+- Toute correction de bug commence par un test qui reproduit le bug.
+- Les tests d'aller-retour Markdown (phase 2 et suivantes) utilisent des fichiers de
+  référence dans `tests/fixtures/`.

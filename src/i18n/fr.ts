@@ -35,6 +35,8 @@ export const fr = {
     invalidEncoding: (path: string) =>
       `Ce fichier n'est pas encodé en UTF-8 et ne peut pas être ouvert sans risque de le corrompre : ${path}`,
     invalidPath: (path: string) => `Chemin invalide : ${path}`,
+    unknownDocument:
+      "Ce document n'est plus associé à un fichier. Utilisez « Enregistrer sous » pour choisir où l'enregistrer.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,
     dismiss: "Fermer le message",

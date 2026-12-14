@@ -23,6 +23,12 @@ pub enum AppError {
     #[error("invalid path: {path}")]
     InvalidPath { path: String },
 
+    /// Identifiant de document absent du registre (jamais ouvert par Rust, ou libéré).
+    /// Il n'y a pas de chemin connu : `path` est vide et `detail` porte l'identifiant,
+    /// pour garder la forme commune `{ kind, path, detail? }`.
+    #[error("unknown document id {detail}")]
+    UnknownDocument { path: String, detail: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -57,6 +63,18 @@ mod tests {
         let json = serde_json::to_value(&err).unwrap();
         assert_eq!(json["kind"], "notFound");
         assert_eq!(json["path"], "/tmp/a.md");
+    }
+
+    #[test]
+    fn unknown_document_keeps_common_shape() {
+        let err = AppError::UnknownDocument {
+            path: String::new(),
+            detail: "7".into(),
+        };
+        let json = serde_json::to_value(&err).unwrap();
+        assert_eq!(json["kind"], "unknownDocument");
+        assert_eq!(json["path"], "");
+        assert_eq!(json["detail"], "7");
     }
 
     #[test]

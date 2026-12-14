@@ -7,12 +7,14 @@
  * contenu (lu à la demande via `EditorAdapter.snapshot()`), et l'état ne garde
  * que les métadonnées utiles au reste de l'interface.
  */
-import type { LineEnding } from "../ipc";
+import type { DocId, LineEnding } from "../ipc";
 
 export type EditorMode = "raw" | "rich";
 
 export interface DocumentState {
-  /** Chemin absolu, ou `null` pour un document jamais enregistré. */
+  /** Identifiant attribué par Rust, ou `null` pour un document jamais enregistré. */
+  readonly docId: DocId | null;
+  /** Chemin absolu, pour l'affichage seulement (`null` si jamais enregistré). */
   readonly path: string | null;
   readonly lineEnding: LineEnding;
   readonly hasBom: boolean;
@@ -24,7 +26,7 @@ export interface DocumentState {
 export type Listener = (state: DocumentState, previous: DocumentState) => void;
 
 export function initialDocumentState(mode: EditorMode = "raw"): DocumentState {
-  return { path: null, lineEnding: "lf", hasBom: false, modified: false, mode };
+  return { docId: null, path: null, lineEnding: "lf", hasBom: false, modified: false, mode };
 }
 
 /** Petit store observable : un état immuable, remplacé à chaque mise à jour. */

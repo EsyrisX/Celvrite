@@ -13,6 +13,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.invalidEncoding(err.path);
       case "invalidPath":
         return t.errors.invalidPath(err.path);
+      case "unknownDocument":
+        return t.errors.unknownDocument;
       case "io":
         return t.errors.io(err.path, err.detail);
     }
