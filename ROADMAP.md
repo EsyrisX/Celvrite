@@ -16,24 +16,24 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 2, corrections A1 à A4, C1, D1, D2, E1, E2, méthode B1 à B8) :
+État actuel (phase 2 validée ; phase 3, étape 1 en cours) :
 
-| Niveau                                       | Statut                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tests automatisés (local, Linux)             | réussi (203 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                                     |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape D (run 49396752123) ; étape E : non exécuté (en attente d'envoi)                      |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape D (run 49396752123) ; étape E : non exécuté (en attente d'envoi)                      |
-| Recette manuelle Windows                     | phase 2 : faite par Jonathan le 14/12/2026, tout OK sauf 2.11 (curseur), corrigé en D1 puis E1, à revérifier |
+| Niveau                                       | Statut                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (203 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                            |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `5792510` (phase 2) ; phase 3 : non exécuté (en attente d'envoi)     |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `5792510` (phase 2) ; phase 3 : non exécuté (en attente d'envoi)     |
+| Recette manuelle Windows                     | phase 2 : faite par Jonathan le 14/12/2026, tout OK (étiquette `phase-2-validated`) |
 
 ## Recette manuelle
 
 Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
 supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 
-| Phase   | Date       | Résultat                                                                                                                                                                 |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Phase 1 | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                               |
-| Phase 2 | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1, à revérifier ; 2.14 : 15,4 Mo (processus principal seul) |
+| Phase   | Date       | Résultat                                                                                                                                                                                                                                   |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phase 1 | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
+| Phase 2 | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -97,7 +97,7 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       `ExitRequested` côté Rust).
 - [ ] Pas de garde sur la taille des fichiers ouverts (avertir au-delà d'un seuil, phase 6).
 
-## Phase 2 : mode formaté [x] terminée le 14/12/2026 (en attente de validation)
+## Phase 2 : mode formaté [x] validée le 14/12/2026 (`phase-2-validated`, `5792510`)
 
 - [x] Milkdown (`@milkdown/kit` 7.25, presets CommonMark + GFM, historique, cases à
       cocher des tâches) chargé uniquement au premier passage en mode formaté
@@ -191,7 +191,10 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
-## Phase 3 : barre d'outils et raccourcis [ ] en attente de validation
+## Phase 3 : barre d'outils et raccourcis [ ] en cours
+
+Découpage validé par Jonathan le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
+3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
 
 Découpage en tâches (proposé par la supervision, affiné ici). Chaque tâche a un critère
 de validation mesurable et ses dépendances. Rien n'est retiré du cahier des charges :
@@ -218,10 +221,18 @@ la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaq
       actif suit le curseur dans les deux modes ; navigation au clavier possible.
       Dépend de : 3.2, 3.3.
 - [ ] **3.5 Lien, image, bloc de code** : dialogue de lien (texte, URL), image depuis une
-      URL ou depuis un fichier (dialogue natif côté Rust, chemin relatif au document),
-      bloc de code avec choix du langage.
-      Critère : tests des deux modes ; nouvelle commande IPC ajoutée au contrat
-      `ipc-contract.json` ; le front ne reçoit qu'un chemin relatif. Dépend de : 3.4.
+      URL ou depuis un fichier, bloc de code avec choix du langage.
+      Image depuis un fichier (décision du 14/12/2026, dès la phase 3) : commande Rust
+      `choose_image(docId)`, qui ouvre le dialogue natif (png, jpg, jpeg, gif, webp, svg)
+      et renvoie seulement la chaîne à insérer ; Rust ne lit pas l'image et n'écrit rien ;
+      aucune permission `fs` ni `dialog` côté front. Document sans chemin : erreur typée
+      (`documentNotSaved`). Dialogue annulé : rien inséré, pas d'erreur. Chemin relatif
+      au dossier du document calculé par une fonction pure (`/` même sous Windows, `../`
+      autorisé, espaces et parenthèses rendus valides) ; sinon URI `file:///` absolue et
+      message d'information.
+      Critère : tests des deux modes ; commande ajoutée à `ipc-contract.json` ; tests
+      Rust des chemins (simple, sous-dossier, `../`, espaces, accents ; lecteurs
+      différents et antislashs en `#[cfg(windows)]`). Dépend de : 3.4.
 - [ ] **3.6 Tableau** : insertion avec choix lignes / colonnes (les deux modes), puis
       ajout et suppression de lignes et colonnes en mode formaté.
       Critère : tests du Markdown produit (GFM valide, alignements conservés) dans les
@@ -236,15 +247,12 @@ la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaq
       raccourcis de Milkdown et de CodeMirror (interception en phase de capture).
       Dépend de : 3.2, 3.3, 3.5.
 
-Points soumis à décision (non appliqués) :
+Décisions de Jonathan (14/12/2026) :
 
-- Glisser-déposer d'images : le cahier des charges le cite dans la barre d'outils
-  (phase 3) et dans la phase 5 (« Images par glisser-déposer »). Proposition : le
-  laisser en phase 5, avec l'affichage des images locales, et ne faire en 3.5 que
-  l'insertion par URL et par fichier.
-- Image depuis un fichier : nécessite une nouvelle commande Rust (dialogue natif), et les
-  images locales ne s'affichent pas encore en mode formaté (phase 5). En 3.5, seul le
-  Markdown inséré est vérifié.
+- Découpage 3.1 à 3.8 validé.
+- Image depuis un fichier : dès la phase 3 (3.5), avec la commande Rust ci-dessus.
+- Glisser-déposer d'images : phase 5, avec l'affichage des images locales en mode formaté
+  (le point reste dans le cahier des charges, rattaché à la phase 5).
 
 Couverture de la liste d'origine :
 
@@ -254,8 +262,8 @@ Couverture de la liste d'origine :
 - [ ] Gras, italique, barré, code en ligne : 3.2, 3.3, 3.4
 - [ ] Listes à puces, numérotées, de tâches ; citation ; bloc de code (choix du langage) ;
       ligne horizontale : 3.2, 3.3, 3.4, 3.5
-- [ ] Lien, image (fichier, URL, glisser-déposer) : 3.5 (glisser-déposer : voir
-      ci-dessus)
+- [ ] Lien, image (fichier, URL) : 3.5 ; glisser-déposer : phase 5 (décision du
+      14/12/2026)
 - [ ] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
 - [ ] Formule (KaTeX en ligne et bloc), diagramme Mermaid (insertion) : 3.7
 - [ ] État actif des boutons selon la position du curseur : 3.4
@@ -279,7 +287,9 @@ Couverture de la liste d'origine :
 
 - [ ] Tableaux avancés
 - [ ] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande
-- [ ] Images par glisser-déposer
+- [ ] Images par glisser-déposer (cité aussi dans la barre d'outils du cahier des
+      charges ; rattaché à la phase 5 par décision du 14/12/2026), avec l'affichage des
+      images locales en mode formaté
 
 ## Phase 6 : intégration système et sécurité des données [ ]
 

@@ -9,7 +9,7 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
-### Phase 2 (en revue)
+### Phase 2 (`phase-2-validated`)
 
 #### Ajouté
 
