@@ -42,6 +42,10 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Espaces en fin de ligne de fin de paragraphe | Retirés                          | 09      |
 | Plusieurs lignes vides consécutives      | Une seule                            | 09      |
 | Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
+| Italique ou gras sur une ponctuation collée à un mot (le « . » de « entier. ») | Lettre précédente écrite en entité : `entie&#x72;*.*`. Même rendu ; `entier*.*` ne serait pas de l'italique en CommonMark. Source moins lisible, non corrigé | 11 |
+
+Nouvelles listes à puces créées en mode formaté : marqueur `-` (réglage
+`bullet: "-"` de la sortie Milkdown ; le défaut de remark serait `*`).
 
 Conservés tels quels (vérifié) : marqueurs de liste `-`, `*`, `+`, numéros de départ
 (`3.`), listes de tâches, `__gras__` et `_italique_`, liens automatiques, images,

@@ -16,6 +16,7 @@ import {
   editorViewCtx,
   editorViewOptionsCtx,
   parserCtx,
+  remarkStringifyOptionsCtx,
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
@@ -155,6 +156,9 @@ export async function createRichEditor(
         ...prev,
         attributes: { class: "ml-rich", "aria-label": t.editor.richLabel, spellcheck: "true" },
       }));
+      // Nouvelles listes à puces écrites avec `-` (défaut de remark : `*`). Une
+      // liste lue dans le fichier garde son propre marqueur (Milkdown le retient).
+      ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: "-" as const }));
     })
     .use(commonmark)
     .use(gfm)
