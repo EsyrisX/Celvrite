@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView as PmView } from "@milkdown/kit/prose/view";
@@ -24,6 +24,7 @@ import {
 } from "../src/editor/types";
 import { DocumentSession } from "../src/state/session";
 import { createFormatToolbar, type FormatToolbar } from "../src/ui/format-toolbar";
+import type { InsertDialogs } from "../src/ui/insert-dialogs";
 
 const immediate = (update: () => void) => {
   update();
@@ -121,13 +122,18 @@ describe("3.4 : barre d'outils (cible simulée)", () => {
 
   it("tous les boutons ont un aria-label et une infobulle ; raccourci affiché quand il existe", () => {
     const buttons = [...root.querySelectorAll("button")];
-    expect(buttons.length).toBe(13);
+    // 13 boutons de l'étape 1 + 10 de l'étape 2 (lien, image, tableau, 4 pour les
+    // lignes / colonnes, 2 formules, Mermaid), affichés ou non selon le mode.
+    expect(buttons.length).toBe(23);
     for (const b of buttons) {
       expect(b.getAttribute("aria-label")).toBeTruthy();
       expect(b.title).toBeTruthy();
     }
     expect(byLabel(root, "Annuler").title).toBe("Annuler (Ctrl+Z)");
-    expect(byLabel(root, "Gras").title).toBe("Gras");
+    expect(byLabel(root, "Gras").title).toBe("Gras (Ctrl+B)");
+    expect(byLabel(root, "Italique").title).toBe("Italique (Ctrl+I)");
+    expect(byLabel(root, "Lien").title).toBe("Lien (Ctrl+K)");
+    expect(byLabel(root, "Barré").title).toBe("Barré");
   });
 
   it("état enfoncé (aria-pressed) selon le curseur", () => {
@@ -207,6 +213,146 @@ describe("3.4 : barre d'outils (cible simulée)", () => {
   });
 });
 
+/** Dialogues simulés : chaque méthode renvoie la commande donnée (ou `null`). */
+function fakeDialogs(result: EditCommand | null): InsertDialogs & { calls: string[] } {
+  const calls: string[] = [];
+  const answer = (name: string) => () => {
+    calls.push(name);
+    return Promise.resolve(result);
+  };
+  return {
+    calls,
+    link: answer("link"),
+    image: answer("image"),
+    codeBlock: answer("codeBlock"),
+    table: answer("table"),
+  };
+}
+
+describe("3.5 à 3.8 : boutons d'insertion et raccourcis (cible simulée)", () => {
+  let target: FakeTarget;
+  let toolbar: FormatToolbar | null = null;
+
+  const build = (dialogs?: InsertDialogs): HTMLElement => {
+    toolbar = createFormatToolbar(target, { schedule: immediate, ...(dialogs ? { dialogs } : {}) });
+    document.body.append(toolbar.element);
+    return toolbar.element;
+  };
+
+  beforeEach(() => {
+    target = new FakeTarget();
+    for (const id of ["link", "image", "table", "math", "mermaid"] as const)
+      target.supported.add(id);
+  });
+
+  afterEach(() => {
+    toolbar?.destroy();
+    toolbar = null;
+  });
+
+  it("sans dialogues, les boutons lien, image et tableau ne sont pas affichés", () => {
+    const root = build();
+    expect(byLabel(root, "Lien").hidden).toBe(true);
+    expect(byLabel(root, "Image").hidden).toBe(true);
+    expect(byLabel(root, "Tableau").hidden).toBe(true);
+    expect(byLabel(root, "Diagramme Mermaid").hidden).toBe(false);
+  });
+
+  it.each<[string, string, EditCommand]>([
+    ["Lien", "link", { id: "link", href: "https://ex.org", text: "" }],
+    ["Image", "image", { id: "image", src: "a.png", alt: "" }],
+    ["Tableau", "table", { id: "table", rows: 2, columns: 3 }],
+  ])("« %s » ouvre son dialogue puis exécute la commande obtenue", async (label, name, command) => {
+    const dialogs = fakeDialogs(command);
+    const root = build(dialogs);
+    byLabel(root, label).click();
+    await vi.waitFor(() => {
+      expect(target.executed).toEqual([command]);
+    });
+    expect(dialogs.calls).toEqual([name]);
+    expect(target.focused).toBeGreaterThan(0);
+  });
+
+  it("dialogue annulé : rien n'est exécuté", async () => {
+    const dialogs = fakeDialogs(null);
+    const root = build(dialogs);
+    byLabel(root, "Lien").click();
+    await vi.waitFor(() => {
+      expect(dialogs.calls).toEqual(["link"]);
+    });
+    expect(target.executed).toEqual([]);
+  });
+
+  it("bloc de code : dialogue du langage hors d'un bloc, retrait direct dans un bloc", async () => {
+    const dialogs = fakeDialogs({ id: "codeBlock", language: "rust" });
+    const root = build(dialogs);
+    byLabel(root, "Bloc de code").click();
+    await vi.waitFor(() => {
+      expect(target.executed).toEqual([{ id: "codeBlock", language: "rust" }]);
+    });
+    target.move({ active: new Set(["codeBlock"]) });
+    byLabel(root, "Bloc de code").click();
+    expect(target.executed.at(-1)).toEqual({ id: "codeBlock", language: "" });
+    expect(dialogs.calls).toEqual(["codeBlock"]);
+  });
+
+  it("formules et lignes / colonnes : affichées seulement si le mode les offre", () => {
+    const root = build(fakeDialogs(null));
+    expect(byLabel(root, "Formule en ligne").hidden).toBe(false);
+    expect(byLabel(root, "Supprimer la ligne courante").hidden).toBe(true);
+    target.supported.delete("math");
+    for (const id of [
+      "tableAddRow",
+      "tableAddColumn",
+      "tableDeleteRow",
+      "tableDeleteColumn",
+    ] as const) {
+      target.supported.add(id);
+    }
+    target.move({});
+    expect(byLabel(root, "Formule en ligne").hidden).toBe(true);
+    expect(byLabel(root, "Formule en bloc").hidden).toBe(true);
+    expect(byLabel(root, "Supprimer la ligne courante").hidden).toBe(false);
+  });
+
+  it("lignes / colonnes : indisponibles hors d'un tableau", () => {
+    for (const id of [
+      "tableAddRow",
+      "tableAddColumn",
+      "tableDeleteRow",
+      "tableDeleteColumn",
+    ] as const) {
+      target.supported.add(id);
+    }
+    const root = build();
+    const add = byLabel(root, "Ajouter une ligne sous la ligne courante");
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    add.click();
+    expect(target.executed).toEqual([]);
+    target.move({ inTable: true });
+    expect(add.getAttribute("aria-disabled")).toBe("false");
+    add.click();
+    expect(target.executed).toEqual([{ id: "tableAddRow" }]);
+  });
+
+  it("3.8 : trigger passe par le même chemin que le bouton", async () => {
+    const dialogs = fakeDialogs({ id: "link", href: "#a", text: "" });
+    build(dialogs);
+    toolbar?.trigger("bold");
+    toolbar?.trigger("italic");
+    expect(target.executed).toEqual([{ id: "bold" }, { id: "italic" }]);
+    toolbar?.trigger("link");
+    await vi.waitFor(() => {
+      expect(target.executed.at(-1)).toEqual({ id: "link", href: "#a", text: "" });
+    });
+    // Commande absente du mode actif : le raccourci ne fait rien.
+    target.supported.delete("bold");
+    target.move({});
+    toolbar?.trigger("bold");
+    expect(target.executed.filter((c) => c.id === "bold").length).toBe(1);
+  });
+});
+
 describe("3.4 : barre d'outils avec la vraie session", () => {
   let host: HTMLElement;
   let session: DocumentSession;
@@ -280,6 +426,17 @@ describe("3.4 : barre d'outils avec la vraie session", () => {
     byLabel(toolbar.element, "Gras").click();
     expect(session.getMarkdown()).toBe("Un mot ici\n");
     expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("3.7 : bouton des formules affiché en mode brut, masqué en mode formaté", async () => {
+    session.load("Texte\n");
+    expect(byLabel(toolbar.element, "Formule en ligne").hidden).toBe(false);
+    byLabel(toolbar.element, "Formule en ligne").click();
+    expect(session.getMarkdown()).toBe("$$Texte\n");
+    await session.setMode("rich");
+    expect(byLabel(toolbar.element, "Formule en ligne").hidden).toBe(true);
+    expect(byLabel(toolbar.element, "Formule en bloc").hidden).toBe(true);
+    expect(byLabel(toolbar.element, "Diagramme Mermaid").hidden).toBe(false);
   });
 
   it("mise à jour de la barre sur 100 Ko : moins de 5 ms", () => {

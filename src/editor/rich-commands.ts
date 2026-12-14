@@ -22,16 +22,33 @@ import {
   turnIntoTextCommand,
   wrapInHeadingCommand,
 } from "@milkdown/kit/preset/commonmark";
-import { toggleStrikethroughCommand, toggleTaskListCommand } from "@milkdown/kit/preset/gfm";
+import {
+  addRowAfterCommand,
+  toggleStrikethroughCommand,
+  toggleTaskListCommand,
+} from "@milkdown/kit/preset/gfm";
+import {
+  TableMap,
+  addColumn,
+  deleteColumn,
+  deleteRow,
+  isInTable,
+  selectedRect,
+} from "@milkdown/kit/prose/tables";
 import { redoCommand, undoCommand } from "@milkdown/kit/plugin/history";
 import { callCommand } from "@milkdown/kit/utils";
 import { closeHistory, redoDepth, undoDepth } from "@milkdown/kit/prose/history";
-import type { MarkType } from "@milkdown/kit/prose/model";
+import type { MarkType, Node } from "@milkdown/kit/prose/model";
+import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { ActiveState, CommandId, EditCommand, HeadingLevel, ToggleId } from "./types";
 
-/** Commandes implémentées en mode formaté (phase 3, étape 1). */
+/**
+ * Commandes implémentées en mode formaté. `math` en est absente exprès : sans
+ * plugin de formules (phase 5), Milkdown écrirait `\$` (dollar échappé) au lieu
+ * d'une formule. Le bouton est donc masqué dans ce mode.
+ */
 export const RICH_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
   "undo",
   "redo",
@@ -47,6 +64,14 @@ export const RICH_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
   "blockquote",
   "codeBlock",
   "horizontalRule",
+  "link",
+  "image",
+  "table",
+  "tableAddRow",
+  "tableAddColumn",
+  "tableDeleteRow",
+  "tableDeleteColumn",
+  "mermaid",
 ]);
 
 /** Marques du schéma Milkdown -> mises en forme de la barre. */
@@ -110,7 +135,13 @@ export function richActiveState(state: EditorState): ActiveState {
     }
   }
 
-  return { active, headingLevel, canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0 };
+  return {
+    active,
+    headingLevel,
+    canUndo: undoDepth(state) > 0,
+    canRedo: redoDepth(state) > 0,
+    inTable: isInTable(state),
+  };
 }
 
 /** Marques de la barre -> noms dans le schéma Milkdown. */
@@ -156,6 +187,133 @@ function removeMarkAroundCursor(state: EditorState, type: MarkType): Transaction
   return state.tr.removeMark(from, to, type);
 }
 
+/**
+ * Lien. Texte saisi : il remplace la sélection. Texte vide : la sélection devient
+ * le lien (sa mise en forme est gardée) ; sans sélection, l'adresse sert de texte.
+ */
+function insertLink(state: EditorState, href: string, text: string): Transaction | null {
+  const link = state.schema.marks.link;
+  if (!link) return null;
+  const { from, to, empty } = state.selection;
+  if (text === "" && !empty) return state.tr.addMark(from, to, link.create({ href }));
+  const node = state.schema.text(text === "" ? href : text, [link.create({ href })]);
+  return state.tr.replaceSelectionWith(node, false).scrollIntoView();
+}
+
+function insertImage(state: EditorState, src: string, alt: string): Transaction | null {
+  const image = state.schema.nodes.image;
+  if (!image) return null;
+  return state.tr.replaceSelectionWith(image.create({ src, alt }), false).scrollIntoView();
+}
+
+/**
+ * Suppression d'une ligne de tableau. Refusée sur la ligne d'en-tête : un
+ * tableau GFM sans en-tête n'existe pas (le Markdown deviendrait du texte).
+ */
+function deleteTableRow(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+  if (!isInTable(state)) return false;
+  const rect = selectedRect(state);
+  // Le schéma Milkdown exige au moins une ligne de données sous l'en-tête.
+  if (rect.top === 0 || rect.map.height <= 2) return false;
+  return deleteRow(state, dispatch);
+}
+
+/**
+ * Ajout d'une colonne à droite de celle du curseur. Les cellules créées n'ont
+ * aucun alignement (`---`) : la commande de base leur donnerait celui par défaut
+ * du schéma (`:-`). Les colonnes existantes gardent le leur.
+ */
+function addTableColumn(state: EditorState): Transaction | null {
+  if (!isInTable(state)) return null;
+  const rect = selectedRect(state);
+  const tr = addColumn(state.tr, rect, rect.right);
+  const table = tr.doc.nodeAt(rect.tableStart - 1);
+  if (!table) return null;
+  const map = TableMap.get(table);
+  for (let row = 0; row < map.height; row++) {
+    const pos = rect.tableStart + (map.map[row * map.width + rect.right] ?? -1);
+    const cell = tr.doc.nodeAt(pos);
+    if (cell) tr.setNodeMarkup(pos, undefined, { ...cell.attrs, alignment: null });
+  }
+  return tr;
+}
+
+/** Suppression d'une colonne. Refusée s'il n'en reste qu'une (tableau vide). */
+function deleteTableColumn(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+  if (!isInTable(state)) return false;
+  if (selectedRect(state).map.width <= 1) return false;
+  return deleteColumn(state, dispatch);
+}
+
+/**
+ * Nouveau tableau : en-tête + `rows` lignes de données, cellules vides, sans
+ * alignement (`---`, comme en mode brut). Inséré APRÈS le bloc du curseur (ou à
+ * la place d'un paragraphe vide), jamais au milieu d'un paragraphe, que la
+ * commande de Milkdown couperait en deux.
+ */
+function insertTable(state: EditorState, rows: number, columns: number): Transaction | null {
+  const { table, table_header_row, table_row, table_header, table_cell } = state.schema.nodes;
+  if (!table || !table_header_row || !table_row || !table_header || !table_cell) return null;
+  const cells = (type: typeof table_cell): Node[] =>
+    Array.from({ length: columns }, () => type.createAndFill({ alignment: null })).filter(
+      (n): n is Node => n !== null,
+    );
+  const node = table.create(null, [
+    table_header_row.create(null, cells(table_header)),
+    ...Array.from({ length: rows }, () => table_row.create(null, cells(table_cell))),
+  ]);
+  const { $from } = state.selection;
+  const block = $from.depth >= 1 ? $from.node(1) : null;
+  const tr = state.tr;
+  let at: number;
+  if (block?.type.name === "paragraph" && block.content.size === 0) {
+    at = $from.before(1);
+    tr.replaceWith(at, $from.after(1), node);
+  } else {
+    at = $from.depth >= 1 ? $from.after(1) : $from.pos;
+    tr.insert(at, node);
+  }
+  // Curseur dans la première cellule de l'en-tête.
+  return tr.setSelection(TextSelection.near(tr.doc.resolve(at + 1)));
+}
+
+/** Diagramme Mermaid : bloc de code de langage `mermaid` (change le langage d'un bloc existant). */
+function setCodeLanguage(state: EditorState, language: string): Transaction | null {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name === "code_block") {
+      return state.tr.setNodeMarkup($from.before(depth), undefined, { ...node.attrs, language });
+    }
+  }
+  return null;
+}
+
+/**
+ * Commandes réalisées directement par une transaction ProseMirror. `undefined` :
+ * la commande passe par Milkdown ; `null` : elle ne s'applique pas.
+ */
+function directTransaction(
+  view: EditorView,
+  command: EditCommand,
+  current: ActiveState,
+): Transaction | null | undefined {
+  switch (command.id) {
+    case "link":
+      return insertLink(view.state, command.href, command.text);
+    case "image":
+      return insertImage(view.state, command.src, command.alt);
+    case "table":
+      return insertTable(view.state, command.rows, command.columns);
+    case "tableAddColumn":
+      return addTableColumn(view.state);
+    case "mermaid":
+      return current.active.has("codeBlock") ? setCodeLanguage(view.state, "mermaid") : undefined;
+    default:
+      return undefined;
+  }
+}
+
 /** Exécute une commande Milkdown ; `false` si elle ne s'applique pas. */
 function run(ctx: Ctx, key: Parameters<typeof callCommand>[0], payload?: unknown): boolean {
   return callCommand(key, payload)(ctx);
@@ -185,6 +343,12 @@ export function runRichCommand(
     view.dispatch(removal);
     view.dispatch(closeHistory(view.state.tr));
     return true;
+  }
+  const direct = directTransaction(view, command, current);
+  if (direct !== undefined) {
+    if (direct) view.dispatch(direct.scrollIntoView());
+    view.dispatch(closeHistory(view.state.tr));
+    return direct !== null;
   }
   const done = action((ctx) => {
     switch (command.id) {
@@ -218,6 +382,18 @@ export function runRichCommand(
           : run(ctx, createCodeBlockCommand.key, command.language);
       case "horizontalRule":
         return run(ctx, insertHrCommand.key);
+      case "tableAddRow":
+        return run(ctx, addRowAfterCommand.key);
+      case "tableDeleteRow":
+        return deleteTableRow(view.state, (tr) => {
+          view.dispatch(tr);
+        });
+      case "tableDeleteColumn":
+        return deleteTableColumn(view.state, (tr) => {
+          view.dispatch(tr);
+        });
+      case "mermaid":
+        return run(ctx, createCodeBlockCommand.key, "mermaid");
       default:
         return false;
     }

@@ -29,6 +29,11 @@ pub enum AppError {
     #[error("unknown document id {detail}")]
     UnknownDocument { path: String, detail: String },
 
+    /// Action qui exige un document déjà enregistré (ex. insérer une image locale,
+    /// dont le chemin est relatif au dossier du document). `path` est vide.
+    #[error("document not saved yet")]
+    DocumentNotSaved { path: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -75,6 +80,16 @@ mod tests {
         assert_eq!(json["kind"], "unknownDocument");
         assert_eq!(json["path"], "");
         assert_eq!(json["detail"], "7");
+    }
+
+    #[test]
+    fn document_not_saved_keeps_common_shape() {
+        let json = serde_json::to_value(AppError::DocumentNotSaved {
+            path: String::new(),
+        })
+        .unwrap();
+        assert_eq!(json["kind"], "documentNotSaved");
+        assert_eq!(json["path"], "");
     }
 
     #[test]

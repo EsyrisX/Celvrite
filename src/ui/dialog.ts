@@ -1,0 +1,253 @@
+/**
+ * Petit dialogue modal HTML de l'application (3.5), utilisé pour insérer un
+ * lien, une image, un bloc de code ou un tableau. Pas de `window.prompt` : il ne
+ * permet ni plusieurs champs, ni message d'erreur, ni texte d'aide.
+ *
+ * Accessibilité (modèle « dialog » de l'ARIA APG) :
+ * - `role="dialog"`, `aria-modal="true"`, titre relié par `aria-labelledby` ;
+ * - focus initial sur le premier champ (contenu sélectionné) ;
+ * - Entrée valide, Échap annule ; Tab et Maj+Tab restent dans le dialogue ;
+ * - un refus de validation s'affiche dans une zone `role="alert"` et remet le
+ *   focus sur le champ en cause ; rien n'est inséré ;
+ * - à la fermeture, `restoreFocus` rend le focus à l'éditeur.
+ *
+ * Un seul dialogue à la fois : une seconde ouverture pendant qu'un dialogue est
+ * affiché renvoie `null` sans rien afficher.
+ */
+import { t } from "../i18n";
+
+export interface DialogField {
+  readonly name: string;
+  readonly label: string;
+  readonly value?: string;
+  readonly hint?: string;
+  readonly type?: "text" | "number";
+  readonly min?: number;
+  readonly max?: number;
+  /** Suggestions proposées sous le champ (saisie libre toujours possible). */
+  readonly suggestions?: readonly string[];
+}
+
+/** Accès au formulaire ouvert, pour un bouton supplémentaire (« Choisir un fichier… »). */
+export interface DialogForm {
+  value(name: string): string;
+  setValue(name: string, value: string): void;
+  /** Message sous les champs : erreur (`alert`) ou information. Vide : effacé. */
+  setMessage(text: string, kind?: "error" | "info"): void;
+}
+
+export type DialogResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly message: string; readonly field?: string };
+
+export interface DialogSpec<T> {
+  readonly title: string;
+  readonly fields: readonly DialogField[];
+  /** Texte d'information affiché dès l'ouverture. */
+  readonly note?: string;
+  readonly extra?: { readonly label: string; run(form: DialogForm): Promise<void> };
+  validate(values: Readonly<Record<string, string>>): DialogResult<T>;
+}
+
+export interface DialogOptions {
+  /** Élément où placer le dialogue (par défaut `document.body`). */
+  readonly parent?: HTMLElement;
+  /** Appelé à la fermeture (validation ou annulation) : rend le focus à l'éditeur. */
+  readonly restoreFocus?: () => void;
+}
+
+let open = false;
+let counter = 0;
+
+/** Vrai pendant qu'un dialogue est affiché (les raccourcis globaux l'ignorent alors). */
+export function isDialogOpen(): boolean {
+  return open;
+}
+
+export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}): Promise<T | null> {
+  if (open) return Promise.resolve(null);
+  open = true;
+  const id = `ml-dialog-${String(++counter)}`;
+
+  const backdrop = document.createElement("div");
+  backdrop.className = "ml-dialog-backdrop";
+
+  const form = document.createElement("form");
+  form.className = "ml-dialog";
+  form.noValidate = true; // validation faite par `spec.validate`, messages en français
+  form.setAttribute("role", "dialog");
+  form.setAttribute("aria-modal", "true");
+  form.setAttribute("aria-labelledby", `${id}-title`);
+
+  const title = document.createElement("h2");
+  title.id = `${id}-title`;
+  title.className = "ml-dialog__title";
+  title.textContent = spec.title;
+  form.append(title);
+
+  const inputs = new Map<string, HTMLInputElement>();
+  for (const field of spec.fields) {
+    const row = document.createElement("div");
+    row.className = "ml-dialog__field";
+    const input = document.createElement("input");
+    input.id = `${id}-${field.name}`;
+    input.name = field.name;
+    input.type = field.type ?? "text";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    if (field.min !== undefined) input.min = String(field.min);
+    if (field.max !== undefined) input.max = String(field.max);
+    input.value = field.value ?? "";
+    const label = document.createElement("label");
+    label.htmlFor = input.id;
+    label.textContent = field.label;
+    row.append(label, input);
+    if (field.hint) {
+      const hint = document.createElement("p");
+      hint.id = `${input.id}-hint`;
+      hint.className = "ml-dialog__hint";
+      hint.textContent = field.hint;
+      input.setAttribute("aria-describedby", hint.id);
+      row.append(hint);
+    }
+    if (field.suggestions) {
+      const list = document.createElement("datalist");
+      list.id = `${input.id}-list`;
+      for (const suggestion of field.suggestions) {
+        const option = document.createElement("option");
+        option.value = suggestion;
+        list.append(option);
+      }
+      input.setAttribute("list", list.id);
+      row.append(list);
+    }
+    inputs.set(field.name, input);
+    form.append(row);
+  }
+
+  const message = document.createElement("p");
+  message.className = "ml-dialog__message";
+  message.setAttribute("aria-live", "polite");
+  form.append(message);
+
+  const formApi: DialogForm = {
+    value: (name) => inputs.get(name)?.value ?? "",
+    setValue: (name, value) => {
+      const input = inputs.get(name);
+      if (input) input.value = value;
+    },
+    setMessage: (text, kind = "error") => {
+      message.textContent = text;
+      message.dataset.kind = kind;
+      // Une erreur est annoncée tout de suite ; une information, poliment.
+      if (kind === "error" && text !== "") message.setAttribute("role", "alert");
+      else message.removeAttribute("role");
+    },
+  };
+  if (spec.note) formApi.setMessage(spec.note, "info");
+
+  const actions = document.createElement("div");
+  actions.className = "ml-dialog__actions";
+  if (spec.extra) {
+    const extra = spec.extra;
+    const extraButton = document.createElement("button");
+    extraButton.type = "button";
+    extraButton.className = "ml-btn ml-dialog__extra";
+    extraButton.textContent = extra.label;
+    extraButton.addEventListener("click", () => {
+      void extra.run(formApi);
+    });
+    actions.append(extraButton);
+  }
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "ml-btn";
+  cancel.textContent = t.insert.cancel;
+  const ok = document.createElement("button");
+  ok.type = "submit";
+  ok.className = "ml-btn ml-btn--primary";
+  ok.textContent = t.insert.ok;
+  actions.append(cancel, ok);
+  form.append(actions);
+
+  backdrop.append(form);
+  (options.parent ?? document.body).append(backdrop);
+
+  return new Promise<T | null>((resolve) => {
+    const close = (value: T | null) => {
+      backdrop.remove();
+      open = false;
+      options.restoreFocus?.();
+      resolve(value);
+    };
+
+    const submit = () => {
+      const values: Record<string, string> = {};
+      for (const [name, input] of inputs) values[name] = input.value;
+      const result = spec.validate(values);
+      if (result.ok) {
+        close(result.value);
+        return;
+      }
+      formApi.setMessage(result.message, "error");
+      const target = result.field !== undefined ? inputs.get(result.field) : undefined;
+      for (const input of inputs.values()) input.removeAttribute("aria-invalid");
+      if (target) {
+        target.setAttribute("aria-invalid", "true");
+        target.focus();
+        target.select();
+      }
+    };
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submit();
+    });
+    cancel.addEventListener("click", () => {
+      close(null);
+    });
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close(null);
+      } else if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+        // Entrée dans un champ valide le dialogue (même là où `submit` implicite manque).
+        event.preventDefault();
+        submit();
+      } else if (event.key === "Tab") {
+        trapFocus(form, event);
+      }
+    });
+    // Clic sur le fond : annulation, comme Échap.
+    backdrop.addEventListener("mousedown", (event) => {
+      if (event.target === backdrop) {
+        event.preventDefault();
+        close(null);
+      }
+    });
+
+    const first = inputs.values().next().value;
+    if (first) {
+      first.focus();
+      first.select();
+    }
+  });
+}
+
+/** Garde le focus dans le dialogue : Tab sur le dernier élément revient au premier. */
+function trapFocus(form: HTMLElement, event: KeyboardEvent): void {
+  const focusable = Array.from(
+    form.querySelectorAll<HTMLElement>("input, button:not([disabled])"),
+  ).filter((el) => !el.hidden);
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!first || !last) return;
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}

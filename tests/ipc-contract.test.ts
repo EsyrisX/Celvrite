@@ -17,7 +17,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-const { tauriFileApi, tauriDialogApi } = await import("../src/ipc");
+const { tauriFileApi, tauriDialogApi, tauriImageApi } = await import("../src/ipc");
 
 /** Forme d'une valeur : clés triées pour un objet, `typeof` pour une feuille. */
 function shape(value: unknown): unknown {
@@ -56,6 +56,7 @@ describe("contrat IPC (TS -> Rust)", () => {
       "ask_confirm",
       () => tauriDialogApi.confirm({ title: "t", message: "m", confirm: "o", cancel: "n" }),
     ],
+    ["choose_image", () => tauriImageApi.chooseImage(1)],
   ];
 
   it.each(cases)("%s : arguments conformes au contrat", async (name, run) => {
@@ -70,6 +71,11 @@ describe("contrat IPC (TS -> Rust)", () => {
 
   it("« Enregistrer sous » d'un nouveau document envoie docId: null", async () => {
     const call = await lastCallOf(() => tauriFileApi.saveAs(null, "a.md", req));
+    expect(call.args).toMatchObject({ docId: null });
+  });
+
+  it("« Choisir une image » d'un document jamais enregistré envoie docId: null", async () => {
+    const call = await lastCallOf(() => tauriImageApi.chooseImage(null));
     expect(call.args).toMatchObject({ docId: null });
   });
 });

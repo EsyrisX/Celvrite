@@ -4,6 +4,7 @@
 //! - [`error`] : type d'erreur unique, sérialisable vers le front ;
 //! - [`document`] : logique pure (décodage UTF-8, fins de ligne), sans E/S, facile à tester ;
 //! - [`fs_ops`] : lecture / écriture sur disque (écriture atomique) ;
+//! - [`paths`] : chemin d'une image relatif au document (pur, sans E/S) ;
 //! - [`registry`] : identifiants de documents -> chemins obtenus par Rust ;
 //! - [`commands`] : commandes Tauri appelées par le front via `invoke`.
 
@@ -11,6 +12,7 @@ mod commands;
 mod document;
 mod error;
 mod fs_ops;
+mod paths;
 mod registry;
 
 /// Construit et lance l'application Tauri.
@@ -26,6 +28,7 @@ pub fn run() {
             commands::release_document,
             commands::ask_unsaved_changes,
             commands::ask_confirm,
+            commands::choose_image,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");

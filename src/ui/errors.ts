@@ -15,6 +15,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.invalidPath(err.path);
       case "unknownDocument":
         return t.errors.unknownDocument;
+      case "documentNotSaved":
+        return t.errors.documentNotSaved;
       case "io":
         return t.errors.io(err.path, err.detail);
     }

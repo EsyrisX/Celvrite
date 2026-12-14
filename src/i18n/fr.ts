@@ -36,6 +36,16 @@ export const fr = {
     blockquote: "Citation",
     codeBlock: "Bloc de code",
     horizontalRule: "Ligne horizontale",
+    link: "Lien",
+    image: "Image",
+    table: "Tableau",
+    tableAddRow: "Ajouter une ligne sous la ligne courante",
+    tableAddColumn: "Ajouter une colonne à droite de la colonne courante",
+    tableDeleteRow: "Supprimer la ligne courante",
+    tableDeleteColumn: "Supprimer la colonne courante",
+    mathInline: "Formule en ligne",
+    mathBlock: "Formule en bloc",
+    mermaid: "Diagramme Mermaid",
     /** Symboles affichés sur les boutons (le nom complet est dans `aria-label`). */
     glyphs: {
       undo: "↶",
@@ -50,15 +60,68 @@ export const fr = {
       blockquote: "❝",
       codeBlock: "{ }",
       horizontalRule: "―",
+      link: "🔗",
+      image: "🖼",
+      table: "▦",
+      tableAddRow: "+≡",
+      tableAddColumn: "+⫴",
+      tableDeleteRow: "−≡",
+      tableDeleteColumn: "−⫴",
+      mathInline: "∑",
+      mathBlock: "∑¶",
+      mermaid: "◇→",
     },
-    /**
-     * Raccourcis affichés dans les infobulles : seulement ceux qui fonctionnent
-     * déjà dans les deux modes. Ctrl+B, Ctrl+I, Ctrl+K arrivent en 3.8.
-     */
+    /** Raccourcis affichés dans les infobulles (identiques dans les deux modes). */
     shortcuts: {
       undo: "Ctrl+Z",
       redo: "Ctrl+Y",
+      bold: "Ctrl+B",
+      italic: "Ctrl+I",
+      link: "Ctrl+K",
     },
+  },
+
+  /** Dialogues d'insertion (lien, image, bloc de code, tableau). */
+  insert: {
+    ok: "Insérer",
+    cancel: "Annuler",
+    linkTitle: "Insérer un lien",
+    linkUrl: "Adresse",
+    linkUrlHint: "https://…, mailto:…, chemin relatif (notes/page.md) ou ancre (#titre)",
+    linkText: "Texte affiché",
+    linkTextHint: "Facultatif : vide, le texte sélectionné (ou l'adresse) est utilisé",
+    imageTitle: "Insérer une image",
+    imageUrl: "Adresse ou chemin de l'image",
+    imageAlt: "Texte de remplacement",
+    imageAltHint: "Décrit l'image pour les lecteurs d'écran",
+    imageChoose: "Choisir un fichier…",
+    imageAbsolute:
+      "L'image est sur un autre lecteur : son chemin absolu (file:///…) est utilisé. Le document ne pourra pas être déplacé sur un autre ordinateur sans casser ce lien.",
+    imageLocalNote:
+      "Les images locales ne s'affichent pas encore en mode formaté (prévu en phase 5) ; le Markdown est correct.",
+    codeTitle: "Insérer un bloc de code",
+    codeLanguage: "Langage",
+    codeLanguageHint:
+      "Facultatif : choisissez dans la liste ou saisissez un nom (lettres, chiffres, + # . _ -)",
+    tableTitle: "Insérer un tableau",
+    tableRows: "Lignes (sous l'en-tête)",
+    tableColumns: "Colonnes",
+    errors: {
+      empty: "Indiquez une adresse.",
+      forbiddenScheme:
+        "Adresse refusée : les liens javascript:, vbscript: et data: peuvent exécuter du code une fois le document converti en HTML.",
+      unknownScheme:
+        "Adresse refusée : seuls http:, https:, mailto:, les chemins relatifs et les ancres (#…) sont acceptés. Pour une image locale, utilisez « Choisir un fichier… ».",
+      invalidCharacters: "L'adresse contient des caractères interdits (< > ou retour à la ligne).",
+      invalidLanguage:
+        "Nom de langage invalide : seuls les lettres, chiffres et + # . _ - sont permis (un accent grave ou un espace casserait le bloc).",
+      rows: (min: number, max: number) => `Nombre de lignes : un entier de ${min} à ${max}.`,
+      columns: (min: number, max: number) => `Nombre de colonnes : un entier de ${min} à ${max}.`,
+    },
+  },
+
+  zoom: {
+    level: (percent: number) => `Zoom : ${percent} %`,
   },
 
   mode: {
@@ -100,6 +163,8 @@ export const fr = {
     unsavedSave: "Enregistrer",
     unsavedDiscard: "Ne pas enregistrer",
     unsavedCancel: "Annuler",
+    chooseImageTitle: "Choisir une image",
+    imageFilter: "Images",
   },
 
   errors: {
@@ -110,6 +175,8 @@ export const fr = {
     invalidPath: (path: string) => `Chemin invalide : ${path}`,
     unknownDocument:
       "Ce document n'est plus associé à un fichier. Utilisez « Enregistrer sous » pour choisir où l'enregistrer.",
+    documentNotSaved:
+      "Enregistrez d'abord le document : le chemin de l'image est écrit relativement à son dossier.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,
     dismiss: "Fermer le message",
