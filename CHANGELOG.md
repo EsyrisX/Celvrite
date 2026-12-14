@@ -42,6 +42,9 @@ attendant, les changements sont regroupés par phase de développement, sous
 - En mode formaté, un document volumineux ou à risque était d'abord chargé dans l'éditeur
   formaté avant le retour en mode brut ; un fichier de plusieurs Mo aurait figé
   l'application (A2).
+- Un fichier en lecture seule était écrasé à l'enregistrement sous Linux et macOS ; sous
+  Windows, l'enregistrement échouait en laissant peut-être un fichier temporaire. Il est
+  maintenant refusé avec un message clair, sans rien modifier (C1).
 
 #### Sécurité
 

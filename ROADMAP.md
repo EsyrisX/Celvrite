@@ -16,14 +16,14 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 2 et corrections A1 à A4) :
+État actuel (phase 2, corrections A1 à A4, méthode B1 à B8, correction C1) :
 
-| Niveau                                       | Statut                                                   |
-| -------------------------------------------- | -------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (178 TS + 1 mesure ignorée, 33 Rust, clippy, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécutés (en attente d'envoi par la supervision)     |
-| Compilation (CI, 3 systèmes)                 | non exécutée (en attente d'envoi par la supervision)     |
-| Recette manuelle Windows                     | non faite                                                |
+| Niveau                                       | Statut                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (178 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape B (run 49361430089) ; étape C : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape B (run 49361430089) ; étape C : non exécuté (en attente d'envoi) |
+| Recette manuelle Windows                     | non faite                                                                               |
 
 ## Recette manuelle
 
@@ -141,19 +141,17 @@ et 33 tests Rust passent, lint / format / clippy OK.
 - [x] **A3** Liens wiki `[[Page]]` et `#tag` en début de ligne documentés (fixture 10) ;
       avertissement pour les liens wiki, pas pour les tags.
 - [x] **A4** Formulation du nombre de tests corrigée.
+- [x] **C1** Un fichier en lecture seule était écrasé sous Unix (un renommage ignore les
+      droits du fichier remplacé) ; sous Windows, refus avec un temporaire peut-être
+      laissé sur place. L'écriture vérifie maintenant que la cible est accessible en
+      écriture avant de créer le temporaire (`PermissionDenied`, original intact, rien
+      en plus dans le dossier). Test sur les trois systèmes.
 
 Après corrections : 178 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
-et 33 tests Rust passent, lint / format / clippy OK.
+et 34 tests Rust passent, lint / format / clippy OK.
 
 ### Limites connues de la phase 2
 
-- [ ] Windows, fichier en lecture seule (recette 1.9 et 1.17), **risque identifié à la
-      lecture du code, non vérifié** : l'écriture atomique recopie l'attribut
-      « lecture seule » sur le temporaire avant le renommage ; le renommage échoue
-      (attendu), mais Windows refuse ensuite de supprimer un fichier en lecture seule :
-      un `.marklite-tmp` pourrait rester dans le dossier (`src-tauri/src/fs_ops.rs`).
-      Correction possible : ne recopier les droits qu'après le renommage sous Windows,
-      ou retirer l'attribut avant le nettoyage.
 - [ ] Après une édition en mode brut, repasser en mode formaté vide l'historique
       d'annulation du mode formaté (les deux modèles diffèrent).
 - [ ] Mode brut : le front matter est coloré comme un titre souligné (cosmétique).

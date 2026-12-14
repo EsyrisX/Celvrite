@@ -165,8 +165,11 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`src-tauri/src/document.rs`)
 - Les fins de ligne mélangées sont réenregistrées avec le style majoritaire.
   (`src-tauri/src/document.rs`)
-- Le test du dossier en lecture seule est sauté quand on est root (les droits ne
-  s'appliquent pas) ; la CI vérifie dans son journal qu'il s'exécute. (`src-tauri/src/fs_ops.rs`,
+- Un renommage remplace un fichier en lecture seule sous Unix (seuls comptent les droits
+  du dossier) : vérifier l'écriture avant. `write_atomic` ouvre la cible en écriture sans
+  la tronquer avant de créer le temporaire (C1). (`src-tauri/src/fs_ops.rs`)
+- Les tests du dossier et du fichier en lecture seule sont sautés quand on est root (les droits ne
+  s'appliquent pas) ; la CI vérifie dans son journal qu'ils s'exécutent. (`src-tauri/src/fs_ops.rs`,
   `.github/workflows/ci.yml`)
 - Le seuil de 100 Ko du mode formaté a été mesuré sous WebKitGTK (Linux) ; il reste à
   confirmer sous WebView2 (Windows, recette 2.9). (`src/commands/mode.ts`)
