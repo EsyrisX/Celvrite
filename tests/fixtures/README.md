@@ -37,6 +37,8 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Entités (`&copy;`, `&amp;`, `&nbsp;`...) | Caractère direct (`©`, `&`, insécable) | 03    |
 | Échappements inutiles (`1\.` en milieu de ligne) | Retirés                      | 03      |
 | Texte qui ressemblerait à du HTML (`&lt;b&gt;`) | Échappé : `\<b>` (reste du texte) | -    |
+| Lien wiki `[[Page]]` (hors CommonMark)   | `\[\[Page]]` : même rendu CommonMark, mais les liens wiki (Obsidian, etc.) sont cassés : **avertissement** | 10 |
+| `#tag` en début de ligne                 | `\#tag` : même rendu CommonMark, mais les tags (Obsidian, etc.) sont cassés ; pas d'avertissement (trop fréquent, simple échappement) | 10 |
 | Espaces en fin de ligne de fin de paragraphe | Retirés                          | 09      |
 | Plusieurs lignes vides consécutives      | Une seule                            | 09      |
 | Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
@@ -55,6 +57,7 @@ avertit avant d'entrer dans ce mode (`src/markdown/risks.ts`) :
 | ---------------------------- | ---------------------------------------------------------- | ------- |
 | Front matter YAML (`---`)    | Détruit : devient une ligne horizontale et un titre         | 06      |
 | Liens de référence `[a][b]`  | Convertis en liens en ligne ; les définitions disparaissent | 08      |
+| Liens wiki `[[Page]]`        | Échappés en `\[\[Page]]` : le lien ne fonctionne plus       | 10      |
 | Formules `$...$` / `$$...$$` | Non reconnues avant la phase 5 : `\,` devient `,`, etc.     | 09      |
 | HTML brut                    | Conservé, mais affiché comme du code, sans mise en forme    | 05      |
 
