@@ -1,0 +1,12 @@
+# Fins de ligne LF partout, y compris sur Windows (sinon Git convertit en CRLF au
+# checkout : Prettier et les tests octet par octet échoueraient en CI Windows).
+* text=auto eol=lf
+
+# Corpus de fidélité : octets exacts, aucune conversion (espaces finaux, fichier
+# sans saut de ligne final...).
+tests/fixtures/** -text
+
+# Binaires.
+*.png binary
+*.ico binary
+*.icns binary

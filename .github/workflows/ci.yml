@@ -1,0 +1,134 @@
+# Intégration continue de MarkLite.
+#
+# Deux jobs indépendants, à ne pas confondre :
+# - « Tests automatisés » : vérifie le comportement (tests TS et Rust, lint,
+#   formatage, chargement différé de Milkdown) sur Linux, Windows et macOS ;
+# - « Compilation » : vérifie seulement que l'application se compile et
+#   s'empaquette. Une compilation réussie NE valide PAS le fonctionnement :
+#   les binaires produits servent à la recette manuelle (docs/RECETTE-WINDOWS.md).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule le run précédent encore en cours.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tests:
+    name: Tests automatisés (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dépendances système de Tauri (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      # Version de pnpm lue dans le champ `packageManager` de package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Installation des dépendances JS
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm check (typecheck, lint, format, tests TS, chargement différé)
+        run: pnpm check
+
+      - name: cargo fmt --check
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test
+
+      # Le test du dossier en lecture seule est sauté quand on est root (les droits
+      # ne s'appliquent pas). Les runners GitHub ne sont pas root : on vérifie dans
+      # le journal qu'il s'exécute vraiment. (Test Unix uniquement.)
+      - name: Le test « dossier en lecture seule » s'exécute réellement (Unix)
+        if: runner.os != 'Windows'
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          cargo test read_only_directory_fails_cleanly -- --nocapture 2>&1 | tee read-only.log
+          grep -q "test fs_ops::tests::read_only_directory_fails_cleanly ... ok" read-only.log
+          if grep -q "test du dossier en lecture seule sauté" read-only.log; then
+            echo "::error::Le test du dossier en lecture seule a été sauté (exécution en root ?)"
+            exit 1
+          fi
+          echo "OK : test du dossier en lecture seule réellement exécuté (utilisateur $(id -un))."
+
+  build:
+    name: Compilation (ne valide pas le fonctionnement) (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dépendances système de Tauri (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Installation des dépendances JS
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm tauri build
+        run: pnpm tauri build
+
+      # Installateurs non signés (.msi/.exe, .deb/.rpm/.AppImage, .dmg/.app),
+      # téléchargeables depuis la page du run pendant 14 jours.
+      - name: Publication des binaires en artefacts du workflow
+        uses: actions/upload-artifact@v7
+        with:
+          name: marklite-${{ runner.os }}
+          path: src-tauri/target/release/bundle/
+          if-no-files-found: error
+          retention-days: 14
