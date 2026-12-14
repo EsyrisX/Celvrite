@@ -27,6 +27,7 @@ import { EditorState, Plugin, PluginKey, Selection } from "@milkdown/kit/prose/s
 import type { Node } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { t } from "../i18n";
+import { BlockSignature } from "./cursor";
 import {
   Listeners,
   isModifiedAgainst,
@@ -68,6 +69,22 @@ export function sameContent(a: Node, b: Node): boolean {
     if (!sameContent(a.child(i), b.child(i))) return false;
   }
   return true;
+}
+
+/**
+ * Lettres et chiffres visibles d'un bloc de premier niveau commençant à `start`
+ * (position du bloc dans le document), jusqu'à `limit`. Les nœuds sans texte
+ * (images, HTML brut, renvois de notes) ne comptent pas, comme en mode brut.
+ */
+function richSignature(block: Node, start: number, limit = Infinity): BlockSignature {
+  const signature = new BlockSignature();
+  block.descendants((node, offset) => {
+    const at = start + 1 + offset;
+    if (at >= limit) return false;
+    if (node.isText) signature.push(node.text ?? "", at, limit);
+    return true;
+  });
+  return signature;
 }
 
 /** Une transaction est-elle une modification réelle (et non une normalisation automatique) ? */
@@ -230,16 +247,25 @@ export async function createRichEditor(
     getCursorHint(): CursorHint {
       const { selection, doc } = view.state;
       const size = Math.max(doc.content.size, 1);
-      const block = doc.childCount > 0 ? selection.$from.index(0) : -1;
-      return { block, fraction: selection.from / size };
+      const fraction = selection.from / size;
+      if (doc.childCount === 0) return { block: -1, fraction };
+      const block = selection.$from.index(0);
+      const start = selection.$from.before(1);
+      const node = doc.child(block);
+      // Texte visible du début du bloc jusqu'au curseur (seulement ce bloc).
+      const inline = richSignature(node, start, selection.from).anchor();
+      return { block, fraction, inline };
     },
     setCursorHint(hint) {
       const { doc } = view.state;
       let pos: number;
       if (hint.block >= 0 && hint.block < doc.childCount) {
-        pos = 0;
-        for (let i = 0; i < hint.block; i++) pos += doc.child(i).nodeSize;
-        pos += 1; // à l'intérieur du bloc
+        let start = 0;
+        for (let i = 0; i < hint.block; i++) start += doc.child(i).nodeSize;
+        const node = doc.child(hint.block);
+        // Dans le bloc : position de l'ancre, sinon repli sur le début du bloc.
+        const inBlock = hint.inline ? richSignature(node, start).resolve(hint.inline) : null;
+        pos = inBlock ?? start + 1;
       } else {
         pos = Math.round(Math.min(Math.max(hint.fraction, 0), 1) * doc.content.size);
       }

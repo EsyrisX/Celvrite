@@ -3,6 +3,8 @@
  * Le reste de l'application ne connaît que ces interfaces.
  */
 
+import type { InlineAnchor } from "./cursor";
+
 export type EditorMode = "raw" | "rich";
 
 /** Photographie du contenu à un instant donné. */
@@ -47,6 +49,11 @@ export interface CursorHint {
   readonly block: number;
   /** Position relative dans le document, entre 0 et 1. */
   readonly fraction: number;
+  /**
+   * Position à l'intérieur du bloc (lettres et chiffres visibles avant le curseur,
+   * voir `cursor.ts`). Absente : début du bloc.
+   */
+  readonly inline?: InlineAnchor;
 }
 
 export interface SetMarkdownOptions {

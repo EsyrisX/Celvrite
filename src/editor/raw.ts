@@ -22,6 +22,8 @@ import {
 } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { tags } from "@lezer/highlight";
+import type { Tree } from "@lezer/common";
+import { BlockSignature } from "./cursor";
 import { t } from "../i18n";
 import {
   Listeners,
@@ -74,16 +76,78 @@ export function minimalChange(
 /** Nœuds de premier niveau sans équivalent en mode formaté (ignorés pour le curseur). */
 const NON_BLOCK_NODES = new Set(["LinkReference"]);
 
-/** Débuts des blocs de premier niveau, si l'analyse syntaxique aboutit vite. */
-function topLevelBlockStarts(state: EditorState): number[] | null {
+/**
+ * Éléments de syntaxe à exclure du texte visible pour l'ancre du curseur
+ * (`cursor.ts`) : marques Markdown et parties qui ne s'affichent pas en mode
+ * formaté. Seules comptent celles qui peuvent contenir des lettres ou des chiffres
+ * (numéro de liste, case `[x]`, langage d'un bloc de code, URL...), mais on exclut
+ * aussi les autres marques par clarté.
+ */
+const HIDDEN_SYNTAX = new Set([
+  "HeaderMark",
+  "ListMark",
+  "QuoteMark",
+  "EmphasisMark",
+  "StrikethroughMark",
+  "CodeMark",
+  "CodeInfo",
+  "LinkMark",
+  "LinkTitle",
+  "LinkLabel",
+  "TaskMarker",
+  "TableDelimiter",
+  "Image",
+  "HTMLTag",
+  "HTMLBlock",
+  "Comment",
+  "CommentBlock",
+  "ProcessingInstruction",
+  "Entity",
+]);
+
+interface BlockRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Blocs de premier niveau, si l'analyse syntaxique aboutit vite. */
+function topLevelBlocks(state: EditorState): { tree: Tree; blocks: BlockRange[] } | null {
   // 50 ms max : sur un très gros fichier, on se contente de la position relative.
   const tree = ensureSyntaxTree(state, state.doc.length, 50);
   if (!tree) return null;
-  const starts: number[] = [];
+  const blocks: BlockRange[] = [];
   for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
-    if (!NON_BLOCK_NODES.has(node.name)) starts.push(node.from);
+    if (!NON_BLOCK_NODES.has(node.name)) blocks.push({ from: node.from, to: node.to });
   }
-  return starts;
+  return { tree, blocks };
+}
+
+/**
+ * Lettres et chiffres visibles entre `from` et `to` (syntaxe Markdown exclue),
+ * avec leur position dans le document. Coût limité à cette plage.
+ */
+function rawSignature(state: EditorState, tree: Tree, from: number, to: number): BlockSignature {
+  const hidden: BlockRange[] = [];
+  tree.iterate({
+    from,
+    to,
+    enter: (node) => {
+      const isLinkUrl = node.name === "URL" && node.node.parent?.name !== "Autolink";
+      if (HIDDEN_SYNTAX.has(node.name) || isLinkUrl) {
+        hidden.push({ from: node.from, to: node.to });
+        return false;
+      }
+      return true;
+    },
+  });
+  const signature = new BlockSignature();
+  let cursor = from;
+  for (const range of hidden) {
+    if (range.from > cursor) signature.push(state.doc.sliceString(cursor, range.from), cursor, to);
+    cursor = Math.max(cursor, range.to);
+  }
+  if (cursor < to) signature.push(state.doc.sliceString(cursor, to), cursor, to);
+  return signature;
 }
 
 /** Coloration du Markdown. Les couleurs viennent des variables CSS (thèmes). */
@@ -218,20 +282,36 @@ export function createRawEditor(
       const { state } = view;
       const head = state.selection.main.head;
       const fraction = state.doc.length === 0 ? 0 : head / state.doc.length;
-      const starts = topLevelBlockStarts(state);
-      if (!starts) return { block: -1, fraction };
+      const parsed = topLevelBlocks(state);
+      if (!parsed) return { block: -1, fraction };
       let block = -1;
-      for (const [i, start] of starts.entries()) {
-        if (start <= head) block = i;
+      for (const [i, range] of parsed.blocks.entries()) {
+        if (range.from <= head) block = i;
         else break;
       }
-      return { block: Math.max(block, 0), fraction };
+      const range = parsed.blocks[block];
+      if (!range) return { block: Math.max(block, 0), fraction };
+      // Texte visible du début du bloc jusqu'au curseur (seulement ce bloc).
+      const inline = rawSignature(
+        state,
+        parsed.tree,
+        range.from,
+        Math.min(head, range.to),
+      ).anchor();
+      return { block, fraction, inline };
     },
     setCursorHint(hint) {
       const { state } = view;
-      const starts = hint.block >= 0 ? topLevelBlockStarts(state) : null;
-      let pos = starts?.[hint.block];
-      if (pos === undefined) {
+      const parsed = hint.block >= 0 ? topLevelBlocks(state) : null;
+      const range = parsed?.blocks[hint.block];
+      let pos: number;
+      if (parsed && range) {
+        // Dans le bloc : position de l'ancre, sinon repli sur le début du bloc.
+        const inBlock = hint.inline
+          ? rawSignature(state, parsed.tree, range.from, range.to).resolve(hint.inline)
+          : null;
+        pos = inBlock ?? range.from;
+      } else {
         const approx = Math.round(Math.min(Math.max(hint.fraction, 0), 1) * state.doc.length);
         pos = state.doc.lineAt(approx).from;
       }
