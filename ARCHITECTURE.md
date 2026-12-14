@@ -31,6 +31,7 @@ encore dans le code : ils décrivent la cible validée pour les phases suivantes
 src/
   main.ts              assemblage : interface, raccourcis, titre, fermeture
   editor/types.ts      contrats DocumentContent et EditorAdapter, Listeners
+  editor/cursor.ts     ancre du curseur dans un bloc (texte visible), commune aux éditeurs
   editor/raw.ts        mode brut (CodeMirror 6)
   editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
   editor/rich.css      styles du mode formaté (chargés avec rich.ts)
@@ -98,7 +99,9 @@ l'éditeur quitté a changé depuis la dernière synchronisation (révisions) : 
 n'est touché. Vers le formaté : `setMarkdown(md, { resetHistory: true })`. Vers le
 brut : remplacement minimal (préfixe / suffixe communs), annulable d'un Ctrl+Z.
 L'éditeur quitté est masqué, jamais détruit. Position du curseur transmise par
-`CursorHint` (bloc de premier niveau, sinon position relative).
+`CursorHint` : bloc de premier niveau, puis ancre dans le bloc (nombre de lettres et
+chiffres visibles avant le curseur et derniers d'entre eux, `editor/cursor.ts`), sinon
+position relative.
 
 **État « modifié »** : `DocumentSession.isModified()` compare l'éditeur actif à la
 référence enregistrée `{ markdown, éditeur, révision }` : même éditeur et même
@@ -183,3 +186,10 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   sans cela, Git convertit en CRLF sur Windows et les tests octet par octet échouent.
 - `docs/RECETTE-WINDOWS.md` et `tests/fixtures/` sont exclus de Prettier : leur contenu
   exact compte. (`.prettierignore`)
+- Collage en mode formaté : sans le module `clipboard` de Milkdown, le Markdown collé
+  devient du texte ordinaire, échappé à l'enregistrement (`\# Titre`). Le module est
+  activé (D2) ; l'avertissement « éléments mal restitués » ne s'applique qu'au document
+  ouvert, pas à ce qu'on colle. (`src/editor/rich.ts`, `tests/fixtures/README.md`)
+- Ancre du curseur (D1) : côté brut, tout nœud de syntaxe qui contient des lettres ou des
+  chiffres non affichés en mode formaté doit figurer dans `HIDDEN_SYNTAX` (sinon le
+  compte se décale et le curseur tombe à côté). (`src/editor/raw.ts`, `src/editor/cursor.ts`)

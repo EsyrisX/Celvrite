@@ -35,6 +35,10 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Intégration continue GitHub Actions : tests et compilation sur Linux, Windows et macOS.
 - Recette manuelle Windows (`docs/RECETTE-WINDOWS.md`).
 
+#### Modifié
+
+- Copier depuis le mode formaté place du Markdown dans le presse-papiers (texte brut).
+
 #### Corrigé
 
 - Ouvrir un document pendant le premier chargement du mode formaté le faisait passer en
@@ -45,6 +49,11 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Un fichier en lecture seule était écrasé à l'enregistrement sous Linux et macOS ; sous
   Windows, l'enregistrement échouait en laissant peut-être un fichier temporaire. Il est
   maintenant refusé avec un message clair, sans rien modifier (C1).
+- Bascule de mode : le curseur restait au début du bloc (1er élément d'une liste, début
+  d'un paragraphe) ; il garde maintenant sa position dans le bloc (D1).
+- Coller du Markdown en mode formaté le transformait en texte ordinaire, échappé à
+  l'enregistrement ; il est maintenant interprété (titres, listes...), sauf dans un bloc
+  de code (D2).
 
 #### Sécurité
 
