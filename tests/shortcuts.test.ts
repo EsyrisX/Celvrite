@@ -32,4 +32,25 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("s", { ctrlKey: true, altKey: true }))).toBeNull();
     expect(matchShortcut(key("x", { ctrlKey: true }))).toBeNull();
   });
+
+  it("3.8 : Ctrl+B, Ctrl+I, Ctrl+K (sans Maj)", () => {
+    expect(matchShortcut(key("b", { ctrlKey: true }))).toBe("format.bold");
+    expect(matchShortcut(key("i", { ctrlKey: true }))).toBe("format.italic");
+    expect(matchShortcut(key("k", { ctrlKey: true }))).toBe("format.link");
+    expect(matchShortcut(key("B", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchShortcut(key("b"))).toBeNull();
+  });
+
+  it("3.8 : zoom, y compris pavé numérique et clavier AZERTY", () => {
+    expect(matchShortcut(key("+", { ctrlKey: true, shiftKey: true }))).toBe("view.zoomIn");
+    expect(matchShortcut(key("=", { ctrlKey: true }))).toBe("view.zoomIn");
+    expect(matchShortcut(key("+", { ctrlKey: true, code: "NumpadAdd" }))).toBe("view.zoomIn");
+    expect(matchShortcut(key("-", { ctrlKey: true }))).toBe("view.zoomOut");
+    expect(matchShortcut(key("-", { ctrlKey: true, code: "NumpadSubtract" }))).toBe("view.zoomOut");
+    expect(matchShortcut(key("0", { ctrlKey: true }))).toBe("view.zoomReset");
+    // AZERTY : Ctrl+à (touche physique du 0).
+    expect(matchShortcut(key("à", { ctrlKey: true, code: "Digit0" }))).toBe("view.zoomReset");
+    expect(matchShortcut(key("0", { ctrlKey: true, code: "Numpad0" }))).toBe("view.zoomReset");
+    expect(matchShortcut(key("+"))).toBeNull();
+  });
 });

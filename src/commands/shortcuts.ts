@@ -1,5 +1,16 @@
 /** Identifiants des commandes déclenchables au clavier. */
-export type CommandId = "file.new" | "file.open" | "file.save" | "file.saveAs" | "view.toggleMode";
+export type CommandId =
+  | "file.new"
+  | "file.open"
+  | "file.save"
+  | "file.saveAs"
+  | "view.toggleMode"
+  | "format.bold"
+  | "format.italic"
+  | "format.link"
+  | "view.zoomIn"
+  | "view.zoomOut"
+  | "view.zoomReset";
 
 /** Sous-ensemble de `KeyboardEvent` utilisé : facilite les tests. */
 export interface KeyLike {
@@ -8,6 +19,8 @@ export interface KeyLike {
   metaKey: boolean;
   shiftKey: boolean;
   altKey: boolean;
+  /** Touche physique (`KeyboardEvent.code`) : rend le zoom indépendant de la disposition. */
+  code?: string;
 }
 
 /**
@@ -17,6 +30,8 @@ export interface KeyLike {
 export function matchShortcut(e: KeyLike): CommandId | null {
   const mod = e.ctrlKey || e.metaKey;
   if (!mod || e.altKey) return null;
+  const zoom = matchZoom(e);
+  if (zoom) return zoom;
   // Avec Maj enfoncée, `key` vaut "S" (majuscule) : on normalise.
   switch (e.key.toLowerCase()) {
     case "n":
@@ -27,6 +42,44 @@ export function matchShortcut(e: KeyLike): CommandId | null {
       return e.shiftKey ? "file.saveAs" : "file.save";
     case "e":
       return e.shiftKey ? null : "view.toggleMode";
+    // Mêmes commandes que les boutons de la barre (voir `FormatToolbar.trigger`).
+    case "b":
+      return e.shiftKey ? null : "format.bold";
+    case "i":
+      return e.shiftKey ? null : "format.italic";
+    case "k":
+      return e.shiftKey ? null : "format.link";
+    default:
+      return null;
+  }
+}
+
+/**
+ * Zoom : Ctrl et « + », « - » ou « 0 », sur la rangée du haut ou le pavé
+ * numérique, avec ou sans Maj (sur un clavier AZERTY, « + » et « 0 » demandent
+ * Maj ; Ctrl+à, touche physique Digit0, vaut aussi Ctrl+0).
+ */
+function matchZoom(e: KeyLike): CommandId | null {
+  switch (e.key) {
+    case "+":
+    case "=":
+      return "view.zoomIn";
+    case "-":
+    case "_":
+      return "view.zoomOut";
+    case "0":
+      return "view.zoomReset";
+    default:
+      break;
+  }
+  switch (e.code) {
+    case "NumpadAdd":
+      return "view.zoomIn";
+    case "NumpadSubtract":
+      return "view.zoomOut";
+    case "Digit0":
+    case "Numpad0":
+      return "view.zoomReset";
     default:
       return null;
   }

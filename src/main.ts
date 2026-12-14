@@ -12,7 +12,7 @@ import type { EditorAdapter } from "./editor/types";
 import { FileController } from "./commands/file";
 import { ModeController } from "./commands/mode";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
-import { tauriDialogApi, tauriFileApi } from "./ipc";
+import { tauriDialogApi, tauriFileApi, tauriImageApi } from "./ipc";
 import { DocumentStore, initialDocumentState } from "./state/document";
 import { DocumentSession } from "./state/session";
 import { browserStorage, loadSettings } from "./settings";
@@ -20,6 +20,9 @@ import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
 import { createNotifier } from "./ui/notify";
 import { createFormatToolbar } from "./ui/format-toolbar";
+import { createInsertDialogs } from "./ui/insert-dialogs";
+import { isDialogOpen } from "./ui/dialog";
+import { createZoom } from "./ui/zoom";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -98,6 +101,41 @@ function main(): void {
     },
   });
 
+  // Barre de mise en forme : ne connaît que la session (aucun import de Milkdown).
+  // Le choix d'une image se fait pour le document courant (chemin relatif à son
+  // dossier, calculé par Rust).
+  const formatToolbar = createFormatToolbar(session, {
+    dialogs: createInsertDialogs({
+      chooseImage: () => tauriImageApi.chooseImage(store.state.docId),
+      restoreFocus: () => {
+        session.focus();
+      },
+    }),
+  });
+
+  const zoomStatus = document.createElement("span");
+  zoomStatus.className = "ml-zoom";
+  zoomStatus.setAttribute("aria-live", "polite");
+  let zoomTimer: ReturnType<typeof setTimeout> | undefined;
+  const zoom = createZoom((level) => {
+    editorHost.style.setProperty("--ml-zoom", String(level / 100));
+    // CodeMirror remesure ses lignes au redimensionnement de la fenêtre.
+    window.dispatchEvent(new Event("resize"));
+    zoomStatus.textContent = t.zoom.level(level);
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(() => {
+      zoomStatus.textContent = "";
+    }, 1500);
+  });
+  // `passive: false` : sans cela, `preventDefault` est ignoré et la page entière zoomerait.
+  window.addEventListener(
+    "wheel",
+    (e) => {
+      zoom.onWheel(e);
+    },
+    { passive: false, capture: true },
+  );
+
   const run: Record<CommandId, () => void> = {
     "file.new": () => {
       void files.newFile().then(() => {
@@ -112,13 +150,28 @@ function main(): void {
     "file.save": () => void files.save(),
     "file.saveAs": () => void files.saveAs(),
     "view.toggleMode": () => void modes.toggle(),
+    "format.bold": () => {
+      formatToolbar.trigger("bold");
+    },
+    "format.italic": () => {
+      formatToolbar.trigger("italic");
+    },
+    "format.link": () => {
+      formatToolbar.trigger("link");
+    },
+    "view.zoomIn": () => {
+      zoom.zoomIn();
+    },
+    "view.zoomOut": () => {
+      zoom.zoomOut();
+    },
+    "view.zoomReset": () => {
+      zoom.reset();
+    },
   };
 
   const separator = document.createElement("span");
   separator.className = "ml-toolbar__spacer";
-
-  // Barre de mise en forme : ne connaît que la session (aucun import de Milkdown).
-  const formatToolbar = createFormatToolbar(session);
 
   toolbar.append(
     button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
@@ -127,16 +180,21 @@ function main(): void {
     button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
     formatToolbar.element,
     separator,
+    zoomStatus,
     status,
     modeButton,
   );
 
   // Phase de capture : le raccourci est intercepté avant que l'éditeur ne le
-  // voie. `stopPropagation` est nécessaire car Milkdown associe lui-même Ctrl+E
-  // (code en ligne) : sans cela, les deux actions se déclencheraient.
+  // voie. `stopPropagation` est nécessaire car les éditeurs ont leurs propres
+  // associations : Milkdown Ctrl+E (code en ligne), Ctrl+B et Ctrl+I (ses propres
+  // gras / italique) ; CodeMirror Ctrl+I (« sélectionner le nœud parent »). Sans
+  // cela, deux actions se déclencheraient. Pendant un dialogue d'insertion, les
+  // raccourcis sont laissés aux champs du dialogue.
   window.addEventListener(
     "keydown",
     (e) => {
+      if (isDialogOpen()) return;
       const command = matchShortcut(e);
       if (command === null) return;
       e.preventDefault();
