@@ -74,12 +74,12 @@ Get-FileHash .\simple.md                            # empreinte, pour comparer a
 | 2.5 | Mode formaté : Ctrl+B sur un mot | Le mot passe en gras ; Ctrl+E ne met **pas** de code en ligne (il bascule de mode) |
 | 2.6 | Mode formaté : cocher une case d'une liste de tâches `- [ ]` | La case se coche, « ● » apparaît, en brut on voit `- [x]` |
 | 2.7 | Mode formaté : clic sur un lien `https://...` | La fenêtre de l'application ne navigue pas vers le site |
-| 2.8 | Ouvrir `front-matter.md`, Ctrl+E | Avertissement en français (front matter) ; **Rester en brut** ne change rien |
+| 2.8 | Ouvrir `front-matter.md`, Ctrl+E | Avertissement en français (front matter) ; **Rester en mode brut** ne change rien |
 | 2.9 | Ouvrir `gros.md`, Ctrl+E | Avertissement de taille ; si on continue, noter le temps d'affichage : ______ s |
 | 2.10 | Mode formaté actif, ouvrir `front-matter.md` | Retour automatique en brut avec un message d'information |
 | 2.11 | Curseur au milieu d'un long document, Ctrl+E dans les deux sens | Le curseur reste à peu près au même endroit |
 | 2.12 | Mode formaté avec des modifications, fermer la fenêtre | Question « Enregistrer ? » comme en 1.13 |
-| 2.13 | Mode formaté : un paragraphe contenant `<b>texte</b>` | Affiché comme du texte, pas interprété |
+| 2.13 | En brut, taper un paragraphe contenant `<b>texte</b>`, puis Ctrl+E | Avertissement « HTML brut » ; après **Passer en mode formaté**, `<b>texte</b>` est affiché comme du texte, pas interprété |
 | 2.14 | Gestionnaire des tâches, au repos, après 2.1 | Mémoire utilisée : ______ Mo (pour suivre l'évolution d'une phase à l'autre) |
 
 ## Résultat
