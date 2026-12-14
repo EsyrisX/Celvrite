@@ -22,6 +22,7 @@ import {
 import { commonmark } from "@milkdown/kit/preset/commonmark";
 import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
 import { history } from "@milkdown/kit/plugin/history";
+import { clipboard } from "@milkdown/kit/plugin/clipboard";
 import { $prose } from "@milkdown/kit/utils";
 import { EditorState, Plugin, PluginKey, Selection } from "@milkdown/kit/prose/state";
 import type { Node } from "@milkdown/kit/prose/model";
@@ -153,6 +154,11 @@ export async function createRichEditor(
     .use(gfm)
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
+    // Collage : le texte brut collé est interprété comme du Markdown (sinon il
+    // devient du texte ordinaire, échappé à l'enregistrement : `\# Titre`).
+    // Dans un bloc de code, il reste littéral. Le HTML collé est filtré par le
+    // schéma ProseMirror : seuls les éléments connus sont gardés.
+    .use(clipboard)
     .use(history)
     .use(
       editCounter(() => {
