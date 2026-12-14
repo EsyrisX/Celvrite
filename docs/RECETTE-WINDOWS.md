@@ -105,7 +105,7 @@ Markdown brut, avec au moins un titre, trois paragraphes et une liste.
 | 3.2 | Mode brut : sélectionner un mot, cliquer **Gras** | Le mot devient `**mot**`, le bouton Gras apparaît enfoncé, « ● » dans le titre |
 | 3.3 | Juste après 3.2 : **un seul** Ctrl+Z | Le texte redevient exactement l'original ; le « ● » disparaît |
 | 3.4 | Refaire 3.2 et 3.3 avec Italique, Barré, Code en ligne, en brut puis en formaté | Même comportement dans les deux modes ; un seul Ctrl+Z annule chaque commande |
-| 3.5 | Mode brut : sélectionner trois lignes, cliquer **Liste à puces**, puis **Liste numérotée**, puis **Liste de tâches** | Chaque ligne reçoit le bon marqueur (`- `, `1. `, `- [ ] `) ; un seul Ctrl+Z annule chaque étape |
+| 3.5 | Mode brut : sélectionner trois lignes, cliquer **Liste à puces**, puis **Liste numérotée**, puis **Liste de tâches** | Chaque ligne reçoit le bon marqueur (`- ` ; puis `1. `, `2. `, `3. ` ; puis `- [ ] `) ; un seul Ctrl+Z annule chaque étape |
 | 3.6 | Citation, Bloc de code, Ligne horizontale, dans les deux modes | Insérés au bon endroit ; un seul Ctrl+Z les annule |
 | 3.7 | Menu **Style du paragraphe** à la souris : Titre 2, puis Paragraphe | La ligne devient `## ...` puis redevient un paragraphe |
 | 3.8 | Même menu au clavier : Tab jusqu'au menu, Entrée, flèches, Entrée ; puis rouvrir et Échap | Le titre choisi est appliqué ; Échap ferme le menu sans rien changer |
