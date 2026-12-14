@@ -3,6 +3,28 @@
 Avancement de MarkLite. Légende : [x] fait, [ ] à faire, [~] partiel.
 Toute fonctionnalité du cahier des charges initial figure ici et ne doit pas être retirée.
 
+## Niveaux de validation
+
+Quatre niveaux, présentés séparément dans chaque bilan et dans `HANDOVER.md`, jamais
+confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n'est
+« validée » qu'après la recette manuelle de Jonathan (étiquette `phase-N-validated`).
+
+| Niveau                                       | Ce qu'il prouve                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | Le comportement testé est correct sous Linux                           |
+| Tests automatisés (CI Linux, Windows, macOS) | Idem sur les trois systèmes (`.github/workflows/ci.yml`)               |
+| Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
+| Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
+
+État actuel (phase 2 et corrections A1 à A4) :
+
+| Niveau                                       | Statut                                                   |
+| -------------------------------------------- | -------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (178 TS + 1 mesure ignorée, 33 Rust, clippy, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécutés (en attente d'envoi par la supervision)     |
+| Compilation (CI, 3 systèmes)                 | non exécutée (en attente d'envoi par la supervision)     |
+| Recette manuelle Windows                     | non faite                                                |
+
 ## Phase 1 : socle et mode brut [x] terminée (revue technique le 14/12/2026)
 
 - [x] Tauri 2 + Vite + TypeScript strict, ESLint, Prettier, Vitest, `cargo test`, clippy
