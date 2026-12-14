@@ -94,6 +94,32 @@ Get-FileHash .\simple.md                            # empreinte, pour comparer a
 | 2.13 | En brut, taper un paragraphe contenant `<b>texte</b>`, puis Ctrl+E | Avertissement « HTML brut » ; après **Passer en mode formaté**, `<b>texte</b>` est affiché comme du texte, pas interprété |
 | 2.14 | Gestionnaire des tâches, onglet Processus, au repos, après 2.1 : déplier le groupe MarkLite | Mémoire **totale du groupe** (MarkLite + processus WebView2) : ______ Mo ; processus principal seul : ______ Mo |
 
+## Phase 3 : barre de mise en forme (étape 1 : tâches 3.1 à 3.4)
+
+Fichier de travail : une copie de `simple.md` (`barre.md`), créée au Bloc-notes en
+Markdown brut, avec au moins un titre, trois paragraphes et une liste.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 3.1 | Ouvrir `barre.md`, regarder la barre, puis Ctrl+E et regarder de nouveau | Même barre dans les deux modes, chaque bouton a une infobulle (nom, et raccourci pour Annuler / Rétablir) |
+| 3.2 | Mode brut : sélectionner un mot, cliquer **Gras** | Le mot devient `**mot**`, le bouton Gras apparaît enfoncé, « ● » dans le titre |
+| 3.3 | Juste après 3.2 : **un seul** Ctrl+Z | Le texte redevient exactement l'original ; le « ● » disparaît |
+| 3.4 | Refaire 3.2 et 3.3 avec Italique, Barré, Code en ligne, en brut puis en formaté | Même comportement dans les deux modes ; un seul Ctrl+Z annule chaque commande |
+| 3.5 | Mode brut : sélectionner trois lignes, cliquer **Liste à puces**, puis **Liste numérotée**, puis **Liste de tâches** | Chaque ligne reçoit le bon marqueur (`- `, `1. `, `- [ ] `) ; un seul Ctrl+Z annule chaque étape |
+| 3.6 | Citation, Bloc de code, Ligne horizontale, dans les deux modes | Insérés au bon endroit ; un seul Ctrl+Z les annule |
+| 3.7 | Menu **Style du paragraphe** à la souris : Titre 2, puis Paragraphe | La ligne devient `## ...` puis redevient un paragraphe |
+| 3.8 | Même menu au clavier : Tab jusqu'au menu, Entrée, flèches, Entrée ; puis rouvrir et Échap | Le titre choisi est appliqué ; Échap ferme le menu sans rien changer |
+| 3.9 | Déplacer le curseur dans un mot en gras, puis dans une liste, puis dans un titre 3 | Gras enfoncé, puis Liste enfoncée, puis « Titre 3 » affiché par le menu ; idem en mode formaté |
+| 3.10 | Ouvrir un document sans rien modifier : **Annuler** et **Rétablir** | Grisés tant qu'il n'y a rien à annuler ou rétablir ; actifs ensuite |
+| 3.11 | Tab depuis le premier bouton de la barre | Le focus passe d'un bouton à l'autre dans l'ordre, sans sauter de bouton |
+| 3.12 | Noter `Get-FileHash barre.md` ; ouvrir, cliquer dans le texte, survoler les boutons, Ctrl+E deux fois, Ctrl+S sans rien modifier | Empreinte identique : afficher la barre et déplacer le curseur ne modifient rien |
+| 3.13 | Mode formaté : une commande, puis Ctrl+Z, puis Ctrl+S | `Get-FileHash` identique à l'origine |
+
+Limites connues à ne pas noter KO à cette étape : Ctrl+B, Ctrl+I, Ctrl+K arrivent en
+3.8 (étape 2) ; le choix du langage d'un bloc de code, les liens, images, tableaux,
+formules et diagrammes arrivent en 3.5 à 3.7 ; une nouvelle liste créée en mode formaté
+s'écrit avec `*`.
+
 ## Résultat
 
 - Version testée (commit) : ______
