@@ -62,6 +62,12 @@ export class ModeController {
   #busy = false;
   /** L'utilisateur a déjà accepté l'avertissement pour le document actuel. */
   #acknowledged = false;
+  /**
+   * Incrémenté à chaque document chargé. Une bascule vers le mode formaté peut
+   * durer (premier chargement de Milkdown) : si le document a changé pendant ce
+   * temps, la vérification faite au départ ne vaut plus et doit être refaite.
+   */
+  #generation = 0;
 
   constructor(deps: ModeControllerDeps) {
     this.#deps = deps;
@@ -77,6 +83,16 @@ export class ModeController {
 
   /** Renvoie `true` si le mode demandé est actif à la fin. */
   async switchTo(target: EditorMode): Promise<boolean> {
+    const generation = this.#generation;
+    const done = await this.#switch(target);
+    // Document remplacé pendant la bascule (A1) : on revérifie le nouveau.
+    if (done && target === "rich" && this.#generation !== generation) {
+      return !(await this.#leaveRichIfDiscouraged());
+    }
+    return done;
+  }
+
+  async #switch(target: EditorMode): Promise<boolean> {
     const { session, store } = this.#deps;
     if (target === session.mode) return true;
     if (this.#busy) return false;
@@ -109,13 +125,22 @@ export class ModeController {
    */
   async documentLoaded(): Promise<void> {
     this.#acknowledged = false;
+    this.#generation++;
+    await this.#leaveRichIfDiscouraged();
+  }
+
+  /**
+   * En mode formaté avec un document qui le déconseille : repasse en brut et
+   * l'explique. Renvoie `true` si on est repassé en brut.
+   */
+  async #leaveRichIfDiscouraged(): Promise<boolean> {
     const { session } = this.#deps;
-    if (session.mode !== "rich") return;
+    if (session.mode !== "rich") return false;
     const lines = concernLines(session.getMarkdown());
-    if (lines.length === 0) return;
-    if (await this.switchTo("raw")) {
-      this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
-    }
+    if (lines.length === 0) return false;
+    if (!(await this.#switch("raw"))) return false;
+    this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
+    return true;
   }
 
   async #confirmRich(): Promise<boolean> {
