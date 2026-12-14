@@ -35,6 +35,7 @@ export type AppError =
   | { kind: "invalidEncoding"; path: string }
   | { kind: "invalidPath"; path: string }
   | { kind: "unknownDocument"; path: string; detail: string }
+  | { kind: "documentNotSaved"; path: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -71,9 +72,27 @@ export interface ConfirmText {
   cancel: string;
 }
 
+/** Image choisie par le dialogue natif (voir `choose_image` côté Rust). */
+export interface ChosenImage {
+  /** Chaîne à insérer telle quelle comme destination de l'image. */
+  markdownPath: string;
+  /** `true` : URI `file:///` absolue (pas de chemin relatif possible). */
+  absolute: boolean;
+}
+
 export interface DialogApi {
   /** Dialogue natif à deux boutons. `true` si l'utilisateur confirme. */
   confirm(text: ConfirmText): Promise<boolean>;
+}
+
+/** Choix d'une image sur le disque (le dialogue est ouvert par Rust). */
+export interface ImageApi {
+  /**
+   * Dialogue natif « Choisir une image » (Rust ne lit pas l'image). `null` si
+   * l'utilisateur annule ; erreur `documentNotSaved` si le document n'a pas de
+   * chemin (`docId` nul ou inconnu).
+   */
+  chooseImage(docId: DocId | null): Promise<ChosenImage | null>;
 }
 
 const APP_ERROR_KINDS = new Set<string>([
@@ -82,6 +101,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "invalidEncoding",
   "invalidPath",
   "unknownDocument",
+  "documentNotSaved",
   "io",
 ]);
 
@@ -95,6 +115,15 @@ export function isAppError(value: unknown): value is AppError {
 /** Dialogues génériques (implémentation réelle). */
 export const tauriDialogApi: DialogApi = {
   confirm: (text) => invoke<boolean>("ask_confirm", { text }),
+};
+
+/** Choix d'image (implémentation réelle). */
+export const tauriImageApi: ImageApi = {
+  chooseImage: (docId) =>
+    invoke<ChosenImage | null>("choose_image", {
+      text: { title: t.dialogs.chooseImageTitle, filterName: t.dialogs.imageFilter },
+      docId,
+    }),
 };
 
 /** Implémentation réelle, qui appelle les commandes Tauri. */

@@ -191,6 +191,8 @@ body {
 }
 
 .ml-editor {
+  /* Zoom (3.8) : seul le texte de l'éditeur grandit ; --ml-zoom est posé par main.ts. */
+  --ml-font-size: calc(16px * var(--ml-zoom, 1));
   flex: 1;
   min-height: 0; /* indispensable pour que les éditeurs défilent au lieu d'agrandir la page */
 }
@@ -254,4 +256,94 @@ body {
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
+}
+
+/* --- Zoom ------------------------------------------------------------------ */
+
+.ml-zoom {
+  font-size: 12px;
+  color: var(--ml-muted, inherit);
+  min-width: 0;
+}
+
+/* --- Dialogues d'insertion (3.5, 3.6) --------------------------------------- */
+
+.ml-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.ml-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border: 1px solid var(--ml-border);
+  border-radius: 10px;
+  background: var(--ml-bg);
+  color: var(--ml-fg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+}
+
+.ml-dialog__title {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.ml-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.ml-dialog__field input {
+  padding: 6px 8px;
+  border: 1px solid var(--ml-border);
+  border-radius: 6px;
+  background: var(--ml-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.ml-dialog__field input[aria-invalid="true"] {
+  border-color: var(--ml-danger-fg);
+}
+
+.ml-dialog__hint {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.ml-dialog__message {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+
+.ml-dialog__message:empty {
+  display: none;
+}
+
+.ml-dialog__message[data-kind="error"] {
+  color: var(--ml-danger-fg);
+}
+
+.ml-dialog__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.ml-dialog__extra {
+  margin-right: auto;
+}
+
+.ml-btn--primary {
+  font-weight: 600;
 }

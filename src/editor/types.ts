@@ -91,15 +91,20 @@ export type EditCommand =
   /** `language` vide : bloc de code sans langage. */
   | { readonly id: "codeBlock"; readonly language: string }
   | { readonly id: "horizontalRule" }
-  // Étape 2 de la phase 3 (3.5 à 3.7) : dans le contrat, pas encore implémentées.
+  /**
+   * `href` et `src` doivent avoir été validés (`validateUrl`). `text` vide : le
+   * texte sélectionné devient le lien ; sans sélection, l'adresse sert de texte.
+   */
   | { readonly id: "link"; readonly href: string; readonly text: string }
   | { readonly id: "image"; readonly src: string; readonly alt: string }
+  /** `rows` : lignes de données sous l'en-tête (toujours présente). */
   | { readonly id: "table"; readonly rows: number; readonly columns: number }
-  /** Mode formaté seulement (3.6). */
+  /** Mode formaté seulement (3.6) ; en mode brut, le tableau se modifie au clavier. */
   | { readonly id: "tableAddRow" }
   | { readonly id: "tableAddColumn" }
   | { readonly id: "tableDeleteRow" }
   | { readonly id: "tableDeleteColumn" }
+  /** Mode brut seulement jusqu'à la phase 5 (voir ROADMAP). */
   | { readonly id: "math"; readonly display: "inline" | "block" }
   | { readonly id: "mermaid" };
 
@@ -130,6 +135,8 @@ export interface ActiveState {
   readonly headingLevel: HeadingLevel | 0;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  /** Curseur dans un tableau (commandes d'ajout / suppression de lignes et colonnes). */
+  readonly inTable: boolean;
 }
 
 export const EMPTY_ACTIVE_STATE: ActiveState = {
@@ -137,6 +144,7 @@ export const EMPTY_ACTIVE_STATE: ActiveState = {
   headingLevel: 0,
   canUndo: false,
   canRedo: false,
+  inTable: false,
 };
 
 /** La commande est-elle « active » (bouton enfoncé) dans cet état ? */

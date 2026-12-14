@@ -199,6 +199,11 @@ const RAW_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
   "blockquote",
   "codeBlock",
   "horizontalRule",
+  "link",
+  "image",
+  "table",
+  "math",
+  "mermaid",
 ]);
 
 export interface RawEditorOptions {

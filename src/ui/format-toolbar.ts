@@ -13,6 +13,11 @@
  * - Clavier : chaque bouton est atteignable avec Tab ; le menu des titres suit le
  *   modèle « menu » (flèches haut / bas, Début / Fin, Entrée ou Espace, Échap).
  * - Souris : un clic ne prend pas le focus à l'éditeur, qui garde sa sélection.
+ * - Lien, image, tableau, langage d'un bloc de code (3.5, 3.6) : un dialogue
+ *   (`InsertDialogs`, injecté) fournit la commande ; sans dialogues fournis, ces
+ *   boutons ne sont pas affichés.
+ * - Les raccourcis Ctrl+B, Ctrl+I, Ctrl+K appellent `trigger` : exactement le même
+ *   chemin qu'un clic sur le bouton (3.8).
  */
 import { t } from "../i18n";
 import {
@@ -22,11 +27,17 @@ import {
   type EditCommand,
   type HeadingLevel,
 } from "../editor/types";
+import type { InsertDialogs } from "./insert-dialogs";
+
+/** Commandes de la barre déclenchables par un raccourci clavier. */
+export type ShortcutCommand = "bold" | "italic" | "link";
 
 export interface FormatToolbar {
   readonly element: HTMLElement;
   /** Relit l'état de l'éditeur actif et met les boutons à jour. */
   update(): void;
+  /** Même effet qu'un clic sur le bouton (rien si le mode actif ne l'offre pas). */
+  trigger(command: ShortcutCommand): void;
   destroy(): void;
 }
 
@@ -36,6 +47,8 @@ export interface FormatToolbarOptions {
    * `requestAnimationFrame`). Les tests passent une exécution immédiate.
    */
   schedule?: (update: () => void) => void;
+  /** Dialogues d'insertion ; absents : boutons lien, image, tableau masqués. */
+  dialogs?: InsertDialogs;
 }
 
 interface ToggleButton {
@@ -43,9 +56,20 @@ interface ToggleButton {
   readonly command: EditCommand;
   /** Bouton d'état (aria-pressed) ou d'action (Annuler, ligne horizontale...). */
   readonly toggle: boolean;
+  /** Action du clic (par défaut : exécuter `command`). */
+  readonly activate: () => void;
+  /** Bouton qui a besoin d'un dialogue fourni en option. */
+  readonly needsDialog: boolean;
 }
 
 const LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
+
+const TABLE_EDITS: ReadonlySet<string> = new Set([
+  "tableAddRow",
+  "tableAddColumn",
+  "tableDeleteRow",
+  "tableDeleteColumn",
+]);
 
 function defaultSchedule(update: () => void): () => void {
   let pending = false;
@@ -84,22 +108,42 @@ export function createFormatToolbar(
   root.setAttribute("aria-label", f.label);
 
   const buttons: ToggleButton[] = [];
+  const dialogs = options.dialogs;
   const add = (
     command: EditCommand,
     label: string,
     glyph: string,
     toggle: boolean,
     shortcut?: string,
+    action?: { activate: () => void; needsDialog: boolean },
   ) => {
     const button = makeButton(label, glyph, shortcut);
+    const activate =
+      action?.activate ??
+      (() => {
+        target.execute(command);
+        refresh();
+      });
     button.addEventListener("click", () => {
       if (button.getAttribute("aria-disabled") === "true") return;
-      target.execute(command);
-      refresh();
+      activate();
     });
-    buttons.push({ button, command, toggle });
+    buttons.push({ button, command, toggle, activate, needsDialog: action?.needsDialog ?? false });
     root.append(button);
   };
+
+  /** Ouvre un dialogue puis exécute la commande obtenue (rien si annulé). */
+  const withDialog = (open: (d: InsertDialogs) => Promise<EditCommand | null>) => ({
+    needsDialog: true,
+    activate: () => {
+      if (!dialogs) return;
+      void open(dialogs).then((command) => {
+        if (command) target.execute(command);
+        target.focus();
+        refresh();
+      });
+    },
+  });
 
   add({ id: "undo" }, f.undo, f.glyphs.undo, false, f.shortcuts.undo);
   add({ id: "redo" }, f.redo, f.glyphs.redo, false, f.shortcuts.redo);
@@ -217,25 +261,75 @@ export function createFormatToolbar(
   root.append(menuWrap);
 
   // --- Mises en forme, listes, blocs -----------------------------------------
-  add({ id: "bold" }, f.bold, f.glyphs.bold, true);
-  add({ id: "italic" }, f.italic, f.glyphs.italic, true);
+  add({ id: "bold" }, f.bold, f.glyphs.bold, true, f.shortcuts.bold);
+  add({ id: "italic" }, f.italic, f.glyphs.italic, true, f.shortcuts.italic);
   add({ id: "strikethrough" }, f.strikethrough, f.glyphs.strikethrough, true);
   add({ id: "inlineCode" }, f.inlineCode, f.glyphs.inlineCode, true);
   add({ id: "bulletList" }, f.bulletList, f.glyphs.bulletList, true);
   add({ id: "orderedList" }, f.orderedList, f.glyphs.orderedList, true);
   add({ id: "taskList" }, f.taskList, f.glyphs.taskList, true);
   add({ id: "blockquote" }, f.blockquote, f.glyphs.blockquote, true);
-  // Choix du langage : tâche 3.5. D'ici là, bloc de code sans langage.
-  add({ id: "codeBlock", language: "" }, f.codeBlock, f.glyphs.codeBlock, true);
+  // Dans un bloc de code, le bouton le retire (sans dialogue) ; ailleurs, il
+  // demande le langage. Sans dialogues : bloc sans langage.
+  const codeBlockDialog = withDialog((d) => d.codeBlock());
+  add({ id: "codeBlock", language: "" }, f.codeBlock, f.glyphs.codeBlock, true, undefined, {
+    needsDialog: false,
+    activate: () => {
+      if (dialogs && !target.getActiveState().active.has("codeBlock")) {
+        codeBlockDialog.activate();
+        return;
+      }
+      target.execute({ id: "codeBlock", language: "" });
+      refresh();
+    },
+  });
   add({ id: "horizontalRule" }, f.horizontalRule, f.glyphs.horizontalRule, false);
+
+  // --- Insertions (3.5 à 3.7) ------------------------------------------------
+  const link = { id: "link", href: "", text: "" } as const;
+  add(
+    link,
+    f.link,
+    f.glyphs.link,
+    true,
+    f.shortcuts.link,
+    withDialog((d) => d.link()),
+  );
+  add(
+    { id: "image", src: "", alt: "" },
+    f.image,
+    f.glyphs.image,
+    false,
+    undefined,
+    withDialog((d) => d.image()),
+  );
+  add(
+    { id: "table", rows: 1, columns: 1 },
+    f.table,
+    f.glyphs.table,
+    false,
+    undefined,
+    withDialog((d) => d.table()),
+  );
+  // Lignes et colonnes : mode formaté seulement, actifs dans un tableau.
+  add({ id: "tableAddRow" }, f.tableAddRow, f.glyphs.tableAddRow, false);
+  add({ id: "tableAddColumn" }, f.tableAddColumn, f.glyphs.tableAddColumn, false);
+  add({ id: "tableDeleteRow" }, f.tableDeleteRow, f.glyphs.tableDeleteRow, false);
+  add({ id: "tableDeleteColumn" }, f.tableDeleteColumn, f.glyphs.tableDeleteColumn, false);
+  // Formules : mode brut seulement jusqu'à la phase 5 (bouton masqué en formaté).
+  add({ id: "math", display: "inline" }, f.mathInline, f.glyphs.mathInline, false);
+  add({ id: "math", display: "block" }, f.mathBlock, f.glyphs.mathBlock, false);
+  add({ id: "mermaid" }, f.mermaid, f.glyphs.mermaid, false);
 
   // --- Mise à jour de l'état ------------------------------------------------
   const apply = (state: ActiveState) => {
-    for (const { button, command, toggle } of buttons) {
-      button.hidden = !target.supports(command.id);
+    for (const { button, command, toggle, needsDialog } of buttons) {
+      button.hidden = !target.supports(command.id) || (needsDialog && !dialogs);
       if (toggle) button.setAttribute("aria-pressed", String(isCommandActive(state, command)));
       const unavailable =
-        (command.id === "undo" && !state.canUndo) || (command.id === "redo" && !state.canRedo);
+        (command.id === "undo" && !state.canUndo) ||
+        (command.id === "redo" && !state.canRedo) ||
+        (TABLE_EDITS.has(command.id) && !state.inTable);
       button.setAttribute("aria-disabled", String(unavailable));
     }
     menuWrap.hidden = !target.supports("heading") && !target.supports("paragraph");
@@ -262,6 +356,11 @@ export function createFormatToolbar(
   return {
     element: root,
     update: refresh,
+    trigger(id) {
+      const entry = buttons.find((b) => b.command.id === id);
+      if (!entry || entry.button.hidden || !target.supports(id)) return;
+      entry.activate();
+    },
     destroy() {
       unsubscribe();
       document.removeEventListener("mousedown", onDocumentClick);

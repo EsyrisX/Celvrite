@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { createRichEditor } from "../src/editor/rich";
+import { tableMarkdown } from "../src/editor/raw-commands";
 import { isCommandActive, type EditCommand, type EditorAdapter } from "../src/editor/types";
 
 let host: HTMLElement;
@@ -239,5 +240,229 @@ describe("3.3 : état actif", () => {
     }
     expect((performance.now() - start) / rounds).toBeLessThan(5);
     expect(editor.getActiveState().active.has("bold")).toBe(true);
+  });
+});
+
+describe("3.5 à 3.7 : lien, image, tableau, Mermaid (mode formaté)", () => {
+  it("lien : la sélection devient le texte du lien", () => {
+    check(
+      "Un mot ici\n",
+      () => {
+        select("mot");
+      },
+      { id: "link", href: "https://ex.org", text: "" },
+      "Un [mot](https://ex.org) ici\n",
+    );
+  });
+
+  it("lien : la mise en forme de la sélection est gardée ; un texte saisi la remplace", () => {
+    check(
+      "Un **mot** ici\n",
+      () => {
+        select("mot");
+      },
+      { id: "link", href: "a.md", text: "" },
+      // Même rendu ; Milkdown range les marques dans cet ordre.
+      "Un **[mot](a.md)** ici\n",
+    );
+    check(
+      "Un mot ici\n",
+      () => {
+        select("mot");
+      },
+      { id: "link", href: "a.md", text: "autre" },
+      "Un [autre](a.md) ici\n",
+    );
+  });
+
+  it("lien sans texte : l'adresse sert de texte ; crochets échappés", () => {
+    check(
+      "Un  ici\n",
+      () => {
+        caret("Un ", 3);
+      },
+      { id: "link", href: "#t", text: "" },
+      "Un [#t](#t) ici\n",
+    );
+    check(
+      "Un  ici\n",
+      () => {
+        caret("Un ", 3);
+      },
+      { id: "link", href: "a.md", text: "[x]" },
+      "Un [\\[x\\]](a.md) ici\n",
+    );
+  });
+
+  it("image", () => {
+    check(
+      "Voir  ici\n",
+      () => {
+        caret("Voir ", 5);
+      },
+      { id: "image", src: "img/a%20b.png", alt: "Photo" },
+      "Voir ![Photo](img/a%20b.png) ici\n",
+    );
+  });
+
+  it("tableau : inséré après le paragraphe, jamais au milieu, sans alignement", () => {
+    check(
+      "Texte\n",
+      () => {
+        caret("Texte", 2);
+      },
+      { id: "table", rows: 2, columns: 2 },
+      "Texte\n\n|   |   |\n| - | - |\n|   |   |\n|   |   |\n",
+    );
+    expect(editor.getActiveState().inTable).toBe(false);
+  });
+
+  it("tableau : le curseur est dans la première cellule de l'en-tête", () => {
+    editor.load("Texte\n");
+    caret("Texte", 5);
+    editor.execute({ id: "table", rows: 1, columns: 2 });
+    expect(editor.getActiveState().inTable).toBe(true);
+    expect(view.state.selection.$from.parent.type.name).toBe("paragraph");
+    expect(view.state.selection.$from.node(-1).type.name).toBe("table_header");
+  });
+
+  it("le tableau écrit par le mode brut est un tableau GFM valide (1x1 à 50x20)", () => {
+    for (const [rows, columns] of [
+      [1, 1],
+      [3, 4],
+      [50, 20],
+    ] as const) {
+      editor.load(`${tableMarkdown(rows, columns)}\n`);
+      const table = view.state.doc.firstChild;
+      expect(table?.type.name).toBe("table");
+      expect(table?.childCount).toBe(rows + 1);
+      expect(table?.firstChild?.childCount).toBe(columns);
+    }
+  });
+
+  const ALIGNED = "| a | b |\n| :-: | --: |\n| 1 | 2 |\n| 3 | 4 |\n";
+
+  it("ajout de ligne : les alignements des colonnes sont conservés", () => {
+    check(
+      ALIGNED,
+      () => {
+        caret("1");
+      },
+      { id: "tableAddRow" },
+      "|  a  |  b |\n| :-: | -: |\n|  1  |  2 |\n|     |    |\n|  3  |  4 |\n",
+    );
+  });
+
+  it("ajout de colonne : alignements existants conservés, nouvelle colonne sans alignement", () => {
+    check(
+      ALIGNED,
+      () => {
+        caret("a");
+      },
+      { id: "tableAddColumn" },
+      "|  a  |   |  b |\n| :-: | - | -: |\n|  1  |   |  2 |\n|  3  |   |  4 |\n",
+    );
+  });
+
+  it("suppression de ligne et de colonne : alignements restants conservés", () => {
+    check(
+      ALIGNED,
+      () => {
+        caret("3");
+      },
+      { id: "tableDeleteRow" },
+      "|  a  |  b |\n| :-: | -: |\n|  1  |  2 |\n",
+    );
+    check(
+      ALIGNED,
+      () => {
+        caret("a");
+      },
+      { id: "tableDeleteColumn" },
+      "|  b |\n| -: |\n|  2 |\n|  4 |\n",
+    );
+  });
+
+  it("refus : supprimer l'en-tête, la dernière ligne de données ou la dernière colonne", () => {
+    editor.load(ALIGNED);
+    caret("a");
+    expect(editor.execute({ id: "tableDeleteRow" })).toBe(false);
+    editor.load("| a |\n| - |\n| 1 |\n");
+    caret("1");
+    expect(editor.execute({ id: "tableDeleteRow" })).toBe(false);
+    expect(editor.execute({ id: "tableDeleteColumn" })).toBe(false);
+    expect(editor.isModified()).toBe(false);
+  });
+
+  it("hors d'un tableau, les commandes de lignes / colonnes ne font rien", () => {
+    editor.load("Texte\n");
+    caret("Texte");
+    for (const id of [
+      "tableAddRow",
+      "tableAddColumn",
+      "tableDeleteRow",
+      "tableDeleteColumn",
+    ] as const) {
+      expect(editor.execute({ id })).toBe(false);
+    }
+    expect(editor.isModified()).toBe(false);
+  });
+
+  it("Mermaid : bloc de code de langage mermaid (nouveau ou bloc existant)", () => {
+    check(
+      "a --> b\n",
+      () => {
+        caret("a");
+      },
+      { id: "mermaid" },
+      "```mermaid\na --> b\n```\n",
+    );
+    check(
+      "```js\na --> b\n```\n",
+      () => {
+        caret("a");
+      },
+      { id: "mermaid" },
+      "```mermaid\na --> b\n```\n",
+    );
+  });
+
+  it("3.7 : les formules ne sont pas proposées en mode formaté", () => {
+    expect(editor.commands.has("math")).toBe(false);
+    expect(editor.execute({ id: "math", display: "inline" })).toBe(false);
+  });
+
+  it("3.7 : aucune commande du mode formaté ne produit de « \\$ »", () => {
+    const source = "Prix : $5 et $x$ ici\n\n- un $\n\n| a | $ |\n| - | - |\n| 1 | 2 |\n";
+    const commands: EditCommand[] = [
+      { id: "paragraph" },
+      { id: "heading", level: 2 },
+      { id: "bold" },
+      { id: "italic" },
+      { id: "strikethrough" },
+      { id: "inlineCode" },
+      { id: "bulletList" },
+      { id: "orderedList" },
+      { id: "taskList" },
+      { id: "blockquote" },
+      { id: "codeBlock", language: "" },
+      { id: "horizontalRule" },
+      { id: "link", href: "https://ex.org", text: "$" },
+      { id: "image", src: "a.png", alt: "$" },
+      { id: "table", rows: 1, columns: 2 },
+      { id: "mermaid" },
+    ];
+    for (const command of commands) {
+      editor.load(source);
+      select("$5");
+      editor.execute(command);
+      expect(editor.getMarkdown(), JSON.stringify(command)).not.toContain("\\$");
+    }
+    for (const id of ["tableAddRow", "tableAddColumn", "tableDeleteColumn"] as const) {
+      editor.load(source);
+      caret("1");
+      expect(editor.execute({ id })).toBe(true);
+      expect(editor.getMarkdown(), id).not.toContain("\\$");
+    }
   });
 });

@@ -212,3 +212,74 @@ describe("3.2 : état actif", () => {
     expect(editor.getActiveState().active.has("bold")).toBe(true);
   });
 });
+
+describe("3.5 à 3.7 : lien, image, tableau, formules, Mermaid (mode brut)", () => {
+  it.each<[string, EditCommand, string]>([
+    // Le texte sélectionné devient le texte du lien.
+    [
+      "Un ⟦mot⟧ ici\n",
+      { id: "link", href: "https://ex.org", text: "" },
+      "Un [mot](https://ex.org) ici\n",
+    ],
+    // Texte saisi : il remplace la sélection.
+    ["Un ⟦mot⟧ ici\n", { id: "link", href: "a.md", text: "autre" }, "Un [autre](a.md) ici\n"],
+    // La sélection garde sa syntaxe Markdown.
+    ["Un ⟦**mot**⟧ ici\n", { id: "link", href: "a.md", text: "" }, "Un [**mot**](a.md) ici\n"],
+    // Texte vide, sans sélection : l'adresse sert de texte.
+    ["Un ‸ ici\n", { id: "link", href: "#titre", text: "" }, "Un [#titre](#titre) ici\n"],
+    // Crochets et antislash échappés.
+    ["‸\n", { id: "link", href: "a.md", text: "un [x] \\ y" }, "[un \\[x\\] \\\\ y](a.md)\n"],
+    [
+      "Voir ‸\n",
+      { id: "image", src: "img/a%20b.png", alt: "Photo" },
+      "Voir ![Photo](img/a%20b.png)\n",
+    ],
+    // Tableau : en-tête + lignes de données, séparé du texte par une ligne vide.
+    [
+      "Texte‸\n",
+      { id: "table", rows: 2, columns: 2 },
+      "Texte\n\n|   |   |\n| --- | --- |\n|   |   |\n|   |   |\n",
+    ],
+    ["‸\n", { id: "table", rows: 1, columns: 1 }, "|   |\n| --- |\n|   |\n"],
+    ["Un ⟦x+1⟧ ici\n", { id: "math", display: "inline" }, "Un $x+1$ ici\n"],
+    ["Un ‸ ici\n", { id: "math", display: "inline" }, "Un $$ ici\n"],
+    ["Texte‸\n", { id: "math", display: "block" }, "Texte\n\n$$\n\n$$\n"],
+    ["⟦a --> b⟧\n", { id: "mermaid" }, "```mermaid\na --> b\n```\n"],
+  ])("%j + %j", (spec, command, expected) => {
+    check(spec, command, expected);
+  });
+
+  it("le tableau inséré est un tableau GFM (l'état « dans un tableau » est vu)", () => {
+    setup("‸\n");
+    run({ id: "table", rows: 1, columns: 3 });
+    expect(editor.getActiveState().inTable).toBe(true);
+  });
+
+  it("le curseur va dans la première cellule de l'en-tête", () => {
+    setup("Texte‸\n");
+    run({ id: "table", rows: 1, columns: 2 });
+    const head = view().state.selection.main.head;
+    // « |‸  | » : juste après la barre et l'espace de la première cellule.
+    expect(editor.getMarkdown().slice(head - 2, head)).toBe("| ");
+    expect(editor.getMarkdown().lastIndexOf("\n", head)).toBe("Texte\n\n".length - 1);
+  });
+
+  it("formule en bloc : le curseur est sur la ligne vide entre les $$", () => {
+    setup("‸\n");
+    run({ id: "math", display: "block" });
+    expect(editor.getMarkdown()).toBe("$$\n\n$$\n");
+    expect(view().state.selection.main.head).toBe(3);
+  });
+
+  it("les commandes de lignes / colonnes de tableau n'existent pas en mode brut", () => {
+    for (const id of [
+      "tableAddRow",
+      "tableAddColumn",
+      "tableDeleteRow",
+      "tableDeleteColumn",
+    ] as const) {
+      expect(editor.commands.has(id)).toBe(false);
+    }
+    expect(editor.commands.has("math")).toBe(true);
+  });
+});

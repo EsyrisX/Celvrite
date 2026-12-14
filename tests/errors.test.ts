@@ -16,5 +16,6 @@ describe("erreurs venant de Rust", () => {
       "disque plein",
     );
     expect(errorMessage(new Error("boum"))).toBe("Erreur inattendue : boum");
+    expect(errorMessage({ kind: "documentNotSaved", path: "" })).toContain("Enregistrez d'abord");
   });
 });

@@ -16,6 +16,7 @@
 use crate::document::LineEnding;
 use crate::error::{AppError, AppResult};
 use crate::fs_ops;
+use crate::paths;
 use crate::registry::{DocId, DocumentRegistry};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -25,6 +26,7 @@ use tauri_plugin_dialog::{
 };
 
 const MARKDOWN_EXTENSIONS: &[&str] = &["md", "markdown"];
+const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg"];
 
 /// Document chargé, renvoyé au front.
 #[derive(Debug, Serialize)]
@@ -207,6 +209,61 @@ pub async fn ask_unsaved_changes(window: WebviewWindow, text: UnsavedDialogText)
         ))
         .blocking_show_with_result();
     map_unsaved_result(&result, &text.save, &text.discard)
+}
+
+/// Image choisie : la chaîne à insérer dans le Markdown, et si c'est une URI
+/// absolue (`file:///`, autre lecteur sous Windows) plutôt qu'un chemin relatif.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChosenImage {
+    pub markdown_path: String,
+    pub absolute: bool,
+}
+
+/// Dialogue « Choisir une image » ouvert par Rust, dans le dossier du document.
+///
+/// Rust ne lit PAS l'image et n'écrit rien : il renvoie seulement la chaîne à
+/// insérer (chemin relatif au dossier du document, voir `paths.rs`). Le document
+/// doit avoir un chemin connu du registre (sinon `documentNotSaved`). Dialogue
+/// annulé : `None`, sans erreur.
+#[tauri::command]
+pub async fn choose_image(
+    window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
+    text: FileDialogText,
+    doc_id: Option<DocId>,
+) -> AppResult<Option<ChosenImage>> {
+    let doc_path =
+        doc_id
+            .and_then(|id| registry.path_of(id))
+            .ok_or(AppError::DocumentNotSaved {
+                path: String::new(),
+            })?;
+    let doc_dir = doc_path
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .ok_or_else(|| AppError::InvalidPath {
+            path: doc_path.display().to_string(),
+        })?;
+
+    let picked = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(text.title)
+        .set_directory(&doc_dir)
+        .add_filter(text.filter_name, IMAGE_EXTENSIONS)
+        .blocking_pick_file();
+
+    let Some(fp) = picked else {
+        return Ok(None);
+    };
+    let image = file_path_to_buf(fp)?;
+    let (markdown_path, absolute) = paths::image_link(&doc_dir, &image).into_parts();
+    Ok(Some(ChosenImage {
+        markdown_path,
+        absolute,
+    }))
 }
 
 /// Dialogue de confirmation à deux boutons (ex. avertissement avant le mode

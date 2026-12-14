@@ -93,7 +93,12 @@ export function rawActiveState(state: EditorState): ActiveState {
     headingLevel,
     canUndo: undoDepth(state) > 0,
     canRedo: redoDepth(state) > 0,
+    inTable: inTable(state, pos),
   };
+}
+
+function inTable(state: EditorState, pos: number): boolean {
+  return ancestor(nodeAt(state, pos), (n) => n === "Table") !== null;
 }
 
 // --- Mises en forme en ligne -----------------------------------------------------
@@ -363,6 +368,98 @@ function insertHorizontalRule(state: EditorState): TransactionSpec {
   };
 }
 
+// --- Lien, image ----------------------------------------------------------------------
+
+/**
+ * Échappe le texte d'un lien ou d'une image : `[`, `]` et `\` fermeraient ou
+ * casseraient la partie entre crochets. Les retours à la ligne deviennent des
+ * espaces (un texte de lien tient sur une ligne).
+ */
+export function escapeLinkText(text: string): string {
+  return text.replace(/\r?\n/g, " ").replace(/[\\[\]]/g, (c) => `\\${c}`);
+}
+
+/**
+ * Remplace la sélection par `[texte](adresse)` (ou `![alt](adresse)`).
+ * Lien sans texte saisi : le texte sélectionné (déjà du Markdown, gardé tel quel)
+ * devient le texte du lien ; sans sélection, l'adresse elle-même.
+ */
+function insertLink(
+  state: EditorState,
+  prefix: "" | "!",
+  href: string,
+  text: string,
+): TransactionSpec {
+  const range = state.selection.main;
+  const selected = state.sliceDoc(range.from, range.to).replace(/\r?\n/g, " ");
+  const label =
+    prefix === "" && text === ""
+      ? selected !== ""
+        ? selected
+        : escapeLinkText(href)
+      : escapeLinkText(text);
+  const insert = `${prefix}[${label}](${href})`;
+  return {
+    changes: { from: range.from, to: range.to, insert },
+    selection: EditorSelection.cursor(range.from + insert.length),
+  };
+}
+
+// --- Blocs insérés : tableau, formule en bloc -------------------------------------------
+
+/**
+ * Insère `text` comme bloc à part, séparé par des lignes vides du texte voisin
+ * (même règle que la ligne horizontale). `cursor` : position dans `text`.
+ */
+function insertBlock(state: EditorState, text: string, cursor: number): TransactionSpec {
+  const line = state.doc.lineAt(state.selection.main.head);
+  const prev = line.number > 1 ? state.doc.line(line.number - 1).text : "";
+  const next = line.number < state.doc.lines ? state.doc.line(line.number + 1).text : "";
+  const after = next.trim() !== "" ? "\n" : "";
+  if (line.text.trim() === "") {
+    const before = prev.trim() !== "" ? "\n" : "";
+    return {
+      changes: { from: line.from, to: line.to, insert: `${before}${text}${after}` },
+      selection: EditorSelection.cursor(line.from + before.length + cursor),
+    };
+  }
+  return {
+    changes: { from: line.to, insert: `\n\n${text}${after}` },
+    selection: EditorSelection.cursor(line.to + 2 + cursor),
+  };
+}
+
+/**
+ * Tableau GFM : ligne d'en-tête (toujours présente), ligne de délimitation, puis
+ * `rows` lignes de données, toutes à `columns` cellules vides. Le curseur va
+ * dans la première cellule de l'en-tête.
+ */
+export function tableMarkdown(rows: number, columns: number): string {
+  const line = (cell: string) => `|${Array<string>(columns).fill(cell).join("|")}|`;
+  return [line("   "), line(" --- "), ...Array<string>(rows).fill(line("   "))].join("\n");
+}
+
+function insertTable(state: EditorState, rows: number, columns: number): TransactionSpec {
+  return insertBlock(state, tableMarkdown(rows, columns), 2);
+}
+
+// --- Formules (mode brut seulement) ----------------------------------------------------
+
+function insertMath(state: EditorState, display: "inline" | "block"): TransactionSpec {
+  const range = state.selection.main;
+  const selected = state.sliceDoc(range.from, range.to);
+  if (display === "inline") {
+    return {
+      changes: { from: range.from, to: range.to, insert: `$${selected}$` },
+      selection: EditorSelection.cursor(range.from + 1 + selected.length),
+    };
+  }
+  if (selected !== "") {
+    return { changes: { from: range.from, to: range.to, insert: `$$\n${selected}\n$$` } };
+  }
+  return insertBlock(state, "$$\n\n$$", 3);
+}
+
 // --- Point d'entrée --------------------------------------------------------------------
 
 /**
@@ -390,6 +487,17 @@ export function rawCommand(state: EditorState, command: EditCommand): Transactio
       return toggleCodeBlock(state, command.language);
     case "horizontalRule":
       return insertHorizontalRule(state);
+    case "link":
+      return insertLink(state, "", command.href, command.text);
+    case "image":
+      return insertLink(state, "!", command.src, command.alt);
+    case "table":
+      return insertTable(state, command.rows, command.columns);
+    case "math":
+      return insertMath(state, command.display);
+    case "mermaid":
+      // Un diagramme Mermaid est un bloc de code de langage `mermaid`.
+      return toggleCodeBlock(state, "mermaid");
     default:
       return null;
   }

@@ -43,6 +43,13 @@
         "confirm": "Continuer",
         "cancel": "Rester en mode brut"
       }
+    },
+    "choose_image": {
+      "text": {
+        "title": "Choisir une image",
+        "filterName": "Images"
+      },
+      "docId": 1
     }
   }
 }
