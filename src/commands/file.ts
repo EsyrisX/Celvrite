@@ -18,6 +18,12 @@ export interface FileControllerDeps {
   editor: DocumentContent;
   store: DocumentStore;
   notifyError: (message: string) => void;
+  /**
+   * Appelé avec le nouveau contenu juste AVANT de le charger dans l'éditeur
+   * (« Nouveau », « Ouvrir »). Sert à quitter le mode formaté si ce contenu le
+   * déconseille, avant que Milkdown ne doive l'analyser (A2).
+   */
+  beforeDocumentLoad?: (content: string) => Promise<void>;
   /** Appelé après « Nouveau » ou « Ouvrir » réussi (ex. vérifier le mode formaté). */
   onDocumentLoaded?: () => void;
 }
@@ -46,6 +52,7 @@ export class FileController {
     await this.#exclusive(async () => {
       if (!(await this.#confirmDiscard())) return;
       const previous = this.#deps.store.state.docId;
+      await this.#deps.beforeDocumentLoad?.("");
       this.#deps.editor.load("");
       this.#deps.store.update({
         docId: null,
@@ -65,6 +72,7 @@ export class FileController {
       const file = await this.#deps.api.openDialog();
       if (file === null) return;
       const previous = this.#deps.store.state.docId;
+      await this.#deps.beforeDocumentLoad?.(file.content);
       this.#deps.editor.load(file.content);
       this.#deps.store.update({
         docId: file.docId,
