@@ -124,13 +124,13 @@ describe("3.3 : titres, paragraphe, listes, citation, blocs", () => {
     ["## Titre\n", "Titre", { id: "heading", level: 3 }, "### Titre\n"],
     ["## Titre\n", "Titre", { id: "heading", level: 2 }, "Titre\n"],
     ["### Titre\n", "Titre", { id: "paragraph" }, "Titre\n"],
-    ["un\n", "un", { id: "bulletList" }, "* un\n"],
+    ["un\n", "un", { id: "bulletList" }, "- un\n"],
     ["un\n", "un", { id: "orderedList" }, "1. un\n"],
-    ["un\n", "un", { id: "taskList" }, "* [ ] un\n"],
+    ["un\n", "un", { id: "taskList" }, "- [ ] un\n"],
     ["- un\n", "un", { id: "bulletList" }, "un\n"],
     ["1. un\n", "un", { id: "orderedList" }, "un\n"],
     ["- [ ] un\n", "un", { id: "taskList" }, "un\n"],
-    ["1. un\n", "un", { id: "bulletList" }, "* un\n"],
+    ["1. un\n", "un", { id: "bulletList" }, "- un\n"],
     ["un\n", "un", { id: "blockquote" }, "> un\n"],
     ["> un\n", "un", { id: "blockquote" }, "un\n"],
     ["a = 1\n", "a = 1", { id: "codeBlock", language: "js" }, "```js\na = 1\n```\n"],
@@ -464,5 +464,38 @@ describe("3.5 à 3.7 : lien, image, tableau, Mermaid (mode formaté)", () => {
       expect(editor.execute({ id })).toBe(true);
       expect(editor.getMarkdown(), id).not.toContain("\\$");
     }
+  });
+});
+
+describe("point mineur : marqueur des nouvelles listes à puces", () => {
+  it("une nouvelle liste s'écrit avec « - »", () => {
+    check(
+      "un\n",
+      () => {
+        caret("un");
+      },
+      { id: "bulletList" },
+      "- un\n",
+    );
+  });
+
+  it("une liste existante garde son marqueur, même après une édition", () => {
+    editor.load("* a\n* b\n\n+ c\n\nd\n");
+    caret("d");
+    editor.execute({ id: "bulletList" });
+    expect(editor.getMarkdown()).toBe("* a\n* b\n\n+ c\n\n- d\n");
+  });
+});
+
+describe("point mineur : mise en forme d'une ponctuation collée à un mot", () => {
+  // Comportement documenté (fixture 11, tableau des normalisations), pas corrigé :
+  // `entier*.*` ne serait pas de l'italique en CommonMark ; Milkdown écrit donc la
+  // lettre précédente en entité. Le rendu est correct, la source moins lisible.
+  it("italique sur le seul « . » de « entier. »", () => {
+    editor.load("Un nombre entier.\n");
+    const at = posOf("entier.") + "entier".length;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at, at + 1)));
+    expect(editor.execute({ id: "italic" })).toBe(true);
+    expect(editor.getMarkdown()).toBe("Un nombre entie&#x72;*.*\n");
   });
 });
