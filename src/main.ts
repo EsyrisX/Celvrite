@@ -19,6 +19,7 @@ import { browserStorage, loadSettings } from "./settings";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
 import { createNotifier } from "./ui/notify";
+import { createFormatToolbar } from "./ui/format-toolbar";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -116,11 +117,15 @@ function main(): void {
   const separator = document.createElement("span");
   separator.className = "ml-toolbar__spacer";
 
+  // Barre de mise en forme : ne connaît que la session (aucun import de Milkdown).
+  const formatToolbar = createFormatToolbar(session);
+
   toolbar.append(
     button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
     button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
     button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
     button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
+    formatToolbar.element,
     separator,
     status,
     modeButton,
