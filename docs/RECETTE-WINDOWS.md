@@ -115,10 +115,30 @@ Markdown brut, avec au moins un titre, trois paragraphes et une liste.
 | 3.12 | Noter `Get-FileHash barre.md` ; ouvrir, cliquer dans le texte, survoler les boutons, Ctrl+E deux fois, Ctrl+S sans rien modifier | Empreinte identique : afficher la barre et déplacer le curseur ne modifient rien |
 | 3.13 | Mode formaté : une commande, puis Ctrl+Z, puis Ctrl+S | `Get-FileHash` identique à l'origine |
 
-Limites connues à ne pas noter KO à cette étape : Ctrl+B, Ctrl+I, Ctrl+K arrivent en
-3.8 (étape 2) ; le choix du langage d'un bloc de code, les liens, images, tableaux,
-formules et diagrammes arrivent en 3.5 à 3.7 ; une nouvelle liste créée en mode formaté
-s'écrit avec `*`.
+
+## Phase 3 : insertions, raccourcis et zoom (étape 2 : tâches 3.5 à 3.8)
+
+Préparation : dans `C:\recette-marklite\`, un sous-dossier `images\` avec une image
+`photo.png` et une image `ma photo (1).png` ; si possible une image sur un autre lecteur
+(clé USB, `D:`). `barre.md` doit être enregistré dans `C:\recette-marklite\`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 3.14 | Sélectionner un mot, Ctrl+K, saisir `https://exemple.fr`, Entrée (dans les deux modes) | Dialogue avec le focus dans le champ ; le mot devient un lien ; le focus revient au texte |
+| 3.15 | Ctrl+K, saisir `javascript:alert(1)`, Entrée ; puis Échap | Refus avec un message clair, dialogue toujours ouvert ; Échap ferme sans rien changer |
+| 3.16 | Bouton Image, onglet adresse : `https://exemple.fr/a.png` | `![...](https://exemple.fr/a.png)` inséré ; en mode formaté, l'image distante ne s'affiche pas (normal) |
+| 3.17 | Bouton Image, choisir un fichier : `images\photo.png`, puis `images\ma photo (1).png` | `images/photo.png` puis `images/ma%20photo%20%281%29.png` (barres obliques `/`, pas `\`) |
+| 3.18 | Choisir une image sur un autre lecteur (`D:`), si disponible | Adresse `file:///D:/...` et message d'information |
+| 3.19 | Ctrl+N (document jamais enregistré), bouton Image, choisir un fichier | Message invitant à enregistrer d'abord le document ; rien n'est inséré |
+| 3.20 | Bloc de code : choisir `python` ; puis saisir `py thon` | Bloc `` ```python `` ; `py thon` refusé avec un message |
+| 3.21 | Tableau 3 × 2 dans les deux modes ; en formaté, ajouter puis supprimer une ligne et une colonne | Tableau GFM valide en mode brut (ligne d'en-tête et séparateur) ; ajouts et suppressions corrects, un seul Ctrl+Z chacun |
+| 3.22 | Formule : en mode brut, insérer une formule en ligne puis en bloc ; puis regarder la barre en mode formaté | `$...$` et `$$...$$` insérés en brut ; **pas** de bouton Formule en mode formaté (normal jusqu'à la phase 5) |
+| 3.23 | Diagramme Mermaid dans les deux modes | Bloc `` ```mermaid `` inséré |
+| 3.24 | Ctrl+B puis encore Ctrl+B sur un mot, idem Ctrl+I, dans les deux modes | Gras / italique appliqués une fois, puis retirés ; jamais rien d'autre (pas de code en ligne, pas de double application) |
+| 3.25 | Zoom : Ctrl+molette, Ctrl+plus, Ctrl+moins, puis Ctrl+0 ; insister au-delà des bornes | Seul le texte du document change de taille (la barre reste identique) ; 50 % à 300 % ; Ctrl+0 revient à 100 % ; un seul zoom, pas de zoom de toute la fenêtre |
+| 3.26 | Réduire la fenêtre à sa largeur minimale | La barre passe sur plusieurs lignes, tous les boutons restent accessibles |
+| 3.27 | Mode formaté : créer une nouvelle liste à puces, puis Ctrl+E | Marqueur `- ` en mode brut |
+| 3.28 | Noter `Get-FileHash barre.md` ; ouvrir, ouvrir puis fermer (Échap) chaque dialogue d'insertion, Ctrl+E deux fois, Ctrl+S | Empreinte identique |
 
 ## Résultat
 
