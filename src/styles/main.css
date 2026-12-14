@@ -61,6 +61,10 @@ body {
 
 .ml-toolbar {
   display: flex;
+  /* Fenêtre étroite : la barre passe sur plusieurs lignes au lieu de cacher
+     des boutons (dont la bascule de mode) hors de l'écran. */
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   padding: 6px 8px;
   background: var(--ml-toolbar-bg);
@@ -70,6 +74,7 @@ body {
 
 .ml-btn {
   font: inherit;
+  white-space: nowrap;
   font-size: 13px;
   color: inherit;
   background: transparent;
@@ -91,6 +96,8 @@ body {
 /* Barre de mise en forme (phase 3). */
 .ml-format {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   gap: 2px;
   padding-left: 8px;
