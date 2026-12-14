@@ -78,8 +78,11 @@ tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.ri
 **Ouvrir** : `FileController.open` -> confirmation si modifié -> `open_file_dialog`
 (Rust affiche le dialogue, lit, décode, inscrit le chemin dans le registre, renvoie un
 `docId`, le chemin pour affichage, le contenu normalisé en `\n`, la fin de ligne et le
-BOM) -> `editor.load` (nouvel historique, considéré comme enregistré) -> store ->
-`release_document` sur l'ancien `docId`.
+BOM) -> `beforeDocumentLoad` (`ModeController.prepareForContent` : en mode formaté, si
+le nouveau contenu le déconseille, retour en brut AVANT le chargement, A2) ->
+`editor.load` (nouvel historique, considéré comme enregistré) -> store ->
+`release_document` sur l'ancien `docId` -> `onDocumentLoaded`
+(`ModeController.documentLoaded` : message d'information, nouvelle génération, A1).
 
 **Enregistrer** : `editor.snapshot()` renvoie `{ content, marker }` -> `save_file(docId)`
 -> Rust retrouve le chemin dans le registre (sinon `unknownDocument`), réencode (fin de ligne + BOM d'origine) et écrit de façon atomique ->
@@ -145,3 +148,35 @@ rapprochées partagent la même réponse. Toute erreur refuse la fermeture.
 - **Chargement différé vérifié** : un plugin Vite écrit la composition de chaque
   fichier produit, `scripts/check-bundle.mjs` échoue si Milkdown, ProseMirror ou
   remark apparaissent dans le paquet initial (inclus dans `pnpm check`).
+
+## Pièges connus
+
+Une ligne par piège, avec le fichier à lire avant d'y toucher.
+
+- `load()` marque le document comme enregistré ; les bascules de mode utilisent
+  `setMarkdown()`, qui ne le fait pas. Les confondre efface l'indicateur « modifié ».
+  (`src/editor/types.ts`, `src/state/session.ts`)
+- Milkdown ajoute des identifiants aux titres et renumérote les listes après chaque
+  chargement : ce n'est pas une édition (transactions `addToHistory: false` ignorées par
+  le compteur, attribut `id` ignoré par `sameContent`). (`src/editor/rich.ts`)
+- Milkdown associe Ctrl+E au code en ligne : le raccourci global est intercepté en phase
+  de capture avec `stopPropagation`. (`src/main.ts`)
+- Les CR isolés (ancien format Mac) sont convertis en LF au premier enregistrement.
+  (`src-tauri/src/document.rs`)
+- Les fins de ligne mélangées sont réenregistrées avec le style majoritaire.
+  (`src-tauri/src/document.rs`)
+- Le test du dossier en lecture seule est sauté quand on est root (les droits ne
+  s'appliquent pas) ; la CI vérifie dans son journal qu'il s'exécute. (`src-tauri/src/fs_ops.rs`,
+  `.github/workflows/ci.yml`)
+- Le seuil de 100 Ko du mode formaté a été mesuré sous WebKitGTK (Linux) ; il reste à
+  confirmer sous WebView2 (Windows, recette 2.9). (`src/commands/mode.ts`)
+- Tout ajout ou changement de commande IPC passe par `src-tauri/ipc-contract.json`,
+  vérifié côté TS et côté Rust. (`src/ipc/index.ts`, `src-tauri/src/commands.rs`)
+- Bascules pendant un chargement asynchrone : le premier passage en mode formaté attend
+  Milkdown ; un document peut être ouvert pendant ce temps. `ModeController` compte les
+  documents chargés (génération) et revérifie à la fin de la bascule (A1) ; à
+  l'ouverture, le mode est décidé avant de charger le contenu (A2). (`src/commands/mode.ts`)
+- Fins de ligne du dépôt : `.gitattributes` force LF et laisse `tests/fixtures/` intact ;
+  sans cela, Git convertit en CRLF sur Windows et les tests octet par octet échouent.
+- `docs/RECETTE-WINDOWS.md` et `tests/fixtures/` sont exclus de Prettier : leur contenu
+  exact compte. (`.prettierignore`)
