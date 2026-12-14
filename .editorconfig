@@ -10,3 +10,8 @@ trim_trailing_whitespace = true
 
 [*.rs]
 indent_size = 4
+
+# Corpus de test : les octets exacts comptent (espaces finaux, fin de fichier).
+[tests/fixtures/**]
+trim_trailing_whitespace = false
+insert_final_newline = false

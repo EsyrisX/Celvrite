@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, saveSettings } from "../src/settings";
+
+const storageWith = (value: string | null) => ({ getItem: () => value });
+
+describe("réglages", () => {
+  it("valeurs par défaut si rien n'est enregistré ou si le stockage est absent", () => {
+    expect(loadSettings(storageWith(null))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("lit le mode par défaut enregistré", () => {
+    expect(loadSettings(storageWith('{"defaultMode":"rich"}')).defaultMode).toBe("rich");
+  });
+
+  it("ignore les valeurs invalides sans planter", () => {
+    expect(loadSettings(storageWith("pas du json"))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings(storageWith('{"defaultMode":"wysiwyg"}'))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings(storageWith("null"))).toEqual(DEFAULT_SETTINGS);
+    const throwing = {
+      getItem: () => {
+        throw new Error("refusé");
+      },
+    };
+    expect(loadSettings(throwing)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("enregistre en JSON et signale un échec", () => {
+    const saved: Record<string, string> = {};
+    expect(saveSettings({ setItem: (k, v) => (saved[k] = v) }, { defaultMode: "rich" })).toBe(true);
+    expect(saved[SETTINGS_KEY]).toBe('{"defaultMode":"rich"}');
+    const full = {
+      setItem: () => {
+        throw new Error("plein");
+      },
+    };
+    expect(saveSettings(full, DEFAULT_SETTINGS)).toBe(false);
+  });
+});

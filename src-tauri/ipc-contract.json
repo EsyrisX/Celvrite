@@ -2,7 +2,10 @@
   "description": "Contrat des commandes Tauri : nom de commande -> exemple d'arguments tels qu'envoyés par src/ipc (clés en camelCase). Vérifié par tests/ipc-contract.test.ts (côté TS) et par le test Rust ipc_contract (côté commandes). Toute modification de signature doit passer par ce fichier.",
   "commands": {
     "open_file_dialog": {
-      "text": { "title": "Ouvrir", "filterName": "Markdown" }
+      "text": {
+        "title": "Ouvrir",
+        "filterName": "Markdown"
+      }
     },
     "save_file": {
       "docId": 1,
@@ -11,7 +14,10 @@
       "hasBom": false
     },
     "save_file_as": {
-      "text": { "title": "Enregistrer sous", "filterName": "Markdown" },
+      "text": {
+        "title": "Enregistrer sous",
+        "filterName": "Markdown"
+      },
       "docId": 1,
       "suggestedName": "notes.md",
       "content": "# Titre\n",
@@ -28,6 +34,14 @@
         "save": "Enregistrer",
         "discard": "Ne pas enregistrer",
         "cancel": "Annuler"
+      }
+    },
+    "ask_confirm": {
+      "text": {
+        "title": "Mode formaté",
+        "message": "Continuer ?",
+        "confirm": "Continuer",
+        "cancel": "Rester en mode brut"
       }
     }
   }

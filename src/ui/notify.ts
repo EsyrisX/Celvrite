@@ -1,14 +1,27 @@
 import { t } from "../i18n";
 
 /**
- * Bandeau d'erreur non bloquant (plutôt qu'un `alert()` qui fige la WebView).
+ * Bandeau de message non bloquant (plutôt qu'un `alert()` qui fige la WebView).
  * `role="alert"` le fait annoncer par les lecteurs d'écran.
  */
-export function createNotifier(container: HTMLElement): (message: string) => void {
-  return (message) => {
+export type NoticeKind = "error" | "info";
+
+/** Les messages d'information disparaissent seuls après ce délai (les erreurs restent). */
+const INFO_TIMEOUT_MS = 10_000;
+
+export function createNotifier(
+  container: HTMLElement,
+): (message: string, kind?: NoticeKind) => void {
+  return (message, kind = "error") => {
     const banner = document.createElement("div");
-    banner.className = "ml-notice";
-    banner.setAttribute("role", "alert");
+    banner.className = `ml-notice ml-notice--${kind}`;
+    // Erreur : annoncée immédiatement ; information : annoncée sans interrompre.
+    banner.setAttribute("role", kind === "error" ? "alert" : "status");
+    if (kind === "info") {
+      setTimeout(() => {
+        banner.remove();
+      }, INFO_TIMEOUT_MS);
+    }
 
     const text = document.createElement("span");
     text.textContent = message;

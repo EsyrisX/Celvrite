@@ -8,8 +8,9 @@
  * que les métadonnées utiles au reste de l'interface.
  */
 import type { DocId, LineEnding } from "../ipc";
+import type { EditorMode } from "../editor/types";
 
-export type EditorMode = "raw" | "rich";
+export type { EditorMode };
 
 export interface DocumentState {
   /** Identifiant attribué par Rust, ou `null` pour un document jamais enregistré. */

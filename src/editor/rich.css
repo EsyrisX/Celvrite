@@ -1,0 +1,181 @@
+/*
+ * Mode formaté. Chargé avec `rich.ts` (import dynamique) : ce CSS n'est donc
+ * pas dans le paquet initial non plus. Les couleurs viennent des variables de
+ * thème de `styles/main.css`.
+ */
+.ml-pane--rich {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.ml-rich {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 32px 40vh;
+  min-height: 100%;
+  outline: none;
+  font-family: var(--ml-font-text);
+  font-size: var(--ml-font-size);
+  line-height: 1.6;
+  color: var(--ml-fg);
+}
+
+.ml-rich > :first-child {
+  margin-top: 0;
+}
+
+.ml-rich h1,
+.ml-rich h2,
+.ml-rich h3,
+.ml-rich h4,
+.ml-rich h5,
+.ml-rich h6 {
+  margin: 1.2em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.ml-rich h1 {
+  font-size: 1.9em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--ml-border);
+}
+.ml-rich h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--ml-border);
+}
+.ml-rich h3 {
+  font-size: 1.25em;
+}
+.ml-rich h4 {
+  font-size: 1.1em;
+}
+.ml-rich h5,
+.ml-rich h6 {
+  font-size: 1em;
+}
+.ml-rich h6 {
+  color: var(--ml-muted);
+}
+
+.ml-rich p {
+  margin: 0 0 0.9em;
+}
+
+.ml-rich a {
+  color: var(--ml-link);
+  text-decoration: underline;
+  cursor: text;
+}
+
+.ml-rich code {
+  font-family: var(--ml-font-mono);
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--ml-hover);
+  color: var(--ml-code);
+}
+
+.ml-rich pre {
+  margin: 0 0 1em;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--ml-toolbar-bg);
+  border: 1px solid var(--ml-border);
+  overflow-x: auto;
+}
+
+.ml-rich pre code {
+  padding: 0;
+  background: none;
+  color: var(--ml-fg);
+  white-space: pre;
+}
+
+.ml-rich blockquote {
+  margin: 0 0 1em;
+  padding: 0 1em;
+  border-left: 4px solid var(--ml-border);
+  color: var(--ml-muted);
+}
+
+.ml-rich hr {
+  margin: 1.5em 0;
+  border: none;
+  border-top: 2px solid var(--ml-border);
+}
+
+.ml-rich ul,
+.ml-rich ol {
+  margin: 0 0 1em;
+  padding-left: 2em;
+}
+
+.ml-rich li > p {
+  margin: 0.2em 0;
+}
+
+/* Listes de tâches : Milkdown ajoute une vraie case à cocher cliquable. */
+.ml-rich li[data-item-type="task"] {
+  list-style: none;
+  position: relative;
+}
+.ml-rich .milkdown-task-checkbox {
+  position: absolute;
+  left: -1.5em;
+  top: 0.35em;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ml-rich table {
+  border-collapse: collapse;
+  margin: 0 0 1em;
+  overflow: hidden;
+}
+.ml-rich th,
+.ml-rich td {
+  border: 1px solid var(--ml-border);
+  padding: 6px 12px;
+  vertical-align: top;
+  min-width: 3em;
+}
+.ml-rich th {
+  background: var(--ml-toolbar-bg);
+  font-weight: 700;
+}
+.ml-rich td > p,
+.ml-rich th > p {
+  margin: 0;
+}
+
+.ml-rich img {
+  max-width: 100%;
+}
+
+/* HTML brut : affiché tel quel (jamais interprété), en code discret. */
+.ml-rich [data-type="html"] {
+  font-family: var(--ml-font-mono);
+  font-size: 0.9em;
+  color: var(--ml-markup);
+}
+
+/* Notes de bas de page. */
+.ml-rich sup,
+.ml-rich [data-type="footnote_reference"] {
+  color: var(--ml-link);
+  font-size: 0.8em;
+}
+.ml-rich dl,
+.ml-rich [data-type="footnote_definition"] {
+  font-size: 0.9em;
+  color: var(--ml-muted);
+  border-top: 1px solid var(--ml-border);
+  padding-top: 0.5em;
+}
+
+.ml-rich ::selection {
+  background: var(--ml-selection);
+}

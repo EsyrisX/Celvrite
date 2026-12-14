@@ -1,20 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FileController } from "../src/commands/file";
-import type { EditorAdapter, EditorSnapshot } from "../src/editor/types";
+import type { DocumentContent, EditorSnapshot } from "../src/editor/types";
 import type { FileApi, OpenedFile, UnsavedChoice } from "../src/ipc";
 import { DocumentStore } from "../src/state/document";
 
-/** Faux éditeur : un simple texte et un numéro de version comme repère. */
-class FakeEditor implements EditorAdapter {
+/** Faux contenu de document : un simple texte et un numéro de version comme repère. */
+class FakeEditor implements DocumentContent {
   content = "";
   version = 0;
   savedVersion = 0;
-  #listener: (modified: boolean) => void = () => undefined;
+  readonly #listeners = new Set<() => void>();
 
+  #emit(): void {
+    for (const l of this.#listeners) l();
+  }
   type(text: string): void {
     this.content += text;
     this.version += 1;
-    this.#listener(this.version !== this.savedVersion);
+    this.#emit();
   }
   snapshot(): EditorSnapshot {
     return { content: this.content, marker: this.version };
@@ -23,19 +26,20 @@ class FakeEditor implements EditorAdapter {
     this.content = content;
     this.version += 1;
     this.savedVersion = this.version;
-    this.#listener(false);
+    this.#emit();
   }
   markSaved(marker: unknown): void {
     this.savedVersion = marker as number;
-    this.#listener(this.version !== this.savedVersion);
+    this.#emit();
   }
-  onModifiedChange(cb: (modified: boolean) => void): void {
-    this.#listener = cb;
+  isModified(): boolean {
+    return this.version !== this.savedVersion;
+  }
+  onChange(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
   }
   focus(): void {
-    /* rien */
-  }
-  destroy(): void {
     /* rien */
   }
 }
@@ -286,6 +290,24 @@ describe("FileController", () => {
     editor.type("x");
     expect(await ctl.save()).toBe(false);
     expect(errors[0]).toContain("Enregistrer sous");
+  });
+
+  it("prévient après chaque document chargé (nouveau ou ouvert), pas après une annulation", async () => {
+    const loaded = vi.fn();
+    const api = fakeApi({
+      openDialog: vi.fn().mockResolvedValueOnce(crlfFile).mockResolvedValueOnce(null),
+    });
+    const ctl = new FileController({
+      api,
+      editor,
+      store,
+      notifyError: (m) => errors.push(m),
+      onDocumentLoaded: loaded,
+    });
+    await ctl.open();
+    await ctl.open(); // dialogue annulé
+    await ctl.newFile();
+    expect(loaded).toHaveBeenCalledTimes(2);
   });
 
   it("Nouveau vide l'éditeur et oublie le chemin", async () => {

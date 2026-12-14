@@ -67,6 +67,15 @@ pub struct SavedAs {
     pub path: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ConfirmDialogText {
+    pub title: String,
+    pub message: String,
+    pub confirm: String,
+    pub cancel: String,
+}
+
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum UnsavedChoice {
@@ -198,6 +207,23 @@ pub async fn ask_unsaved_changes(window: WebviewWindow, text: UnsavedDialogText)
         ))
         .blocking_show_with_result();
     map_unsaved_result(&result, &text.save, &text.discard)
+}
+
+/// Dialogue de confirmation à deux boutons (ex. avertissement avant le mode
+/// formaté). Renvoie `true` si l'utilisateur confirme ; fermer le dialogue = annuler.
+#[tauri::command]
+pub async fn ask_confirm(window: WebviewWindow, text: ConfirmDialogText) -> bool {
+    window
+        .dialog()
+        .message(text.message)
+        .title(text.title)
+        .kind(MessageDialogKind::Warning)
+        .parent(&window)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            text.confirm,
+            text.cancel,
+        ))
+        .blocking_show()
 }
 
 /// Selon la plateforme, le plugin renvoie soit `Yes`/`No`, soit le libellé du bouton.
@@ -364,6 +390,7 @@ mod ipc_contract {
         let ok = match ty {
             "FileDialogText" => serde_json::from_value::<FileDialogText>(v).map(drop),
             "UnsavedDialogText" => serde_json::from_value::<UnsavedDialogText>(v).map(drop),
+            "ConfirmDialogText" => serde_json::from_value::<ConfirmDialogText>(v).map(drop),
             "DocId" => serde_json::from_value::<DocId>(v).map(drop),
             "Option<DocId>" => serde_json::from_value::<Option<DocId>>(v).map(drop),
             "String" => serde_json::from_value::<String>(v).map(drop),

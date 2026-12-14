@@ -1,0 +1,282 @@
+/**
+ * Mode formaté : Milkdown (`@milkdown/kit`, basé sur ProseMirror), presets
+ * CommonMark + GFM.
+ *
+ * Ce module n'est JAMAIS importé statiquement : `main.ts` le charge par
+ * `import()` au premier passage en mode formaté. Vite en fait donc un fichier
+ * séparé, absent du paquet initial (vérifié par `scripts/check-bundle.mjs`).
+ *
+ * Fidélité : tant que l'utilisateur n'a rien modifié, `getMarkdown()` renvoie la
+ * source reçue, à l'octet près. Le document n'est sérialisé (avec les
+ * normalisations décrites dans `tests/fixtures/README.md`) qu'après une édition.
+ */
+import {
+  Editor,
+  defaultValueCtx,
+  editorViewCtx,
+  editorViewOptionsCtx,
+  parserCtx,
+  rootCtx,
+  serializerCtx,
+} from "@milkdown/kit/core";
+import { commonmark } from "@milkdown/kit/preset/commonmark";
+import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
+import { history } from "@milkdown/kit/plugin/history";
+import { $prose } from "@milkdown/kit/utils";
+import { EditorState, Plugin, PluginKey, Selection } from "@milkdown/kit/prose/state";
+import type { Node } from "@milkdown/kit/prose/model";
+import type { EditorView } from "@milkdown/kit/prose/view";
+import { t } from "../i18n";
+import {
+  Listeners,
+  isModifiedAgainst,
+  isRevisionMarker,
+  type CursorHint,
+  type EditorAdapter,
+  type EditorSnapshot,
+  type RevisionMarker,
+} from "./types";
+import "@milkdown/kit/prose/view/style/prosemirror.css";
+import "@milkdown/kit/prose/tables/style/tables.css";
+import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
+import "./rich.css";
+
+/**
+ * Attributs calculés automatiquement par des plugins Milkdown après le
+ * chargement (pas par l'utilisateur) et jamais écrits dans le Markdown : on les
+ * ignore pour décider si deux documents ont le même contenu.
+ * - `id` des titres : ancre générée à partir du texte (plugin « heading id »).
+ */
+const DERIVED_ATTRS: Readonly<Record<string, readonly string[]>> = {
+  heading: ["id"],
+};
+
+/** Égalité de contenu entre deux documents ProseMirror, sans les attributs dérivés. */
+export function sameContent(a: Node, b: Node): boolean {
+  if (a === b) return true;
+  if (a.type !== b.type || a.childCount !== b.childCount) return false;
+  if (a.isText) return a.text === b.text && a.sameMarkup(b);
+  const ignored = DERIVED_ATTRS[a.type.name] ?? [];
+  for (const key of new Set([...Object.keys(a.attrs), ...Object.keys(b.attrs)])) {
+    if (ignored.includes(key)) continue;
+    if (JSON.stringify(a.attrs[key]) !== JSON.stringify(b.attrs[key])) return false;
+  }
+  if (a.marks.length !== b.marks.length || !a.marks.every((m, i) => m.eq(b.marks[i] ?? m))) {
+    return false;
+  }
+  for (let i = 0; i < a.childCount; i++) {
+    if (!sameContent(a.child(i), b.child(i))) return false;
+  }
+  return true;
+}
+
+/** Une transaction est-elle une modification réelle (et non une normalisation automatique) ? */
+const editKey = new PluginKey<number>("MARKLITE_EDIT_COUNTER");
+
+/**
+ * Compte les modifications réelles. Les plugins Milkdown qui normalisent le
+ * document après coup (identifiants de titres, numéros de liste) marquent leurs
+ * transactions `addToHistory: false` : elles ne sont pas comptées.
+ */
+function editCounter(onEdit: () => void) {
+  return $prose(
+    () =>
+      new Plugin<number>({
+        key: editKey,
+        state: {
+          init: () => 0,
+          apply: (tr, count) =>
+            tr.docChanged && tr.getMeta("addToHistory") !== false ? count + 1 : count,
+        },
+        view: () => ({
+          update: (view: EditorView, prev: EditorState) => {
+            if (editKey.getState(view.state) !== editKey.getState(prev)) onEdit();
+          },
+        }),
+      }),
+  );
+}
+
+export interface RichEditorOptions {
+  /**
+   * Donne accès à la vue ProseMirror une fois créée. Utilisé par les tests pour
+   * simuler des éditions ; la barre d'outils (phase 3) s'appuiera dessus.
+   */
+  onView?: (view: EditorView) => void;
+}
+
+export async function createRichEditor(
+  parent: HTMLElement,
+  options: RichEditorOptions = {},
+): Promise<EditorAdapter> {
+  const pane = document.createElement("div");
+  pane.className = "ml-pane ml-pane--rich";
+  parent.append(pane);
+
+  const listeners = new Listeners();
+  let revision = 0;
+  let replacing = false;
+  let saved: RevisionMarker = { markdown: "", revision: 0 };
+  /** Source reçue par `setMarkdown` et document correspondant, une fois stabilisé. */
+  let source: { markdown: string; doc: Node } | null = null;
+  /** Caches : dernière sérialisation, et dernier Markdown analysé pour `matches`. */
+  let serialized: { doc: Node; markdown: string } | null = null;
+  let parsed: { markdown: string; doc: Node } | null = null;
+
+  const editor = await Editor.make()
+    .config((ctx) => {
+      ctx.set(rootCtx, pane);
+      ctx.set(defaultValueCtx, "");
+      ctx.update(editorViewOptionsCtx, (prev) => ({
+        ...prev,
+        attributes: { class: "ml-rich", "aria-label": t.editor.richLabel, spellcheck: "true" },
+      }));
+    })
+    .use(commonmark)
+    .use(gfm)
+    // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
+    .use(taskCheckboxPlugin)
+    .use(history)
+    .use(
+      editCounter(() => {
+        if (replacing) return;
+        revision++;
+        listeners.emit();
+      }),
+    )
+    .create();
+
+  const view = editor.action((ctx) => ctx.get(editorViewCtx));
+  const parse = (markdown: string): Node => editor.action((ctx) => ctx.get(parserCtx)(markdown));
+  const serialize = (doc: Node): string => editor.action((ctx) => ctx.get(serializerCtx)(doc));
+  options.onView?.(view);
+
+  // Un clic sur un lien ne doit jamais faire naviguer la fenêtre de l'application.
+  pane.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a")) event.preventDefault();
+  });
+
+  const unchangedSinceSource = (): boolean => source !== null && view.state.doc.eq(source.doc);
+
+  const setMarkdown = (markdown: string, resetHistory: boolean): void => {
+    const doc = parse(markdown);
+    replacing = true;
+    try {
+      if (resetHistory) {
+        // Nouvel état = historique d'annulation vide. Les plugins de
+        // normalisation (identifiants de titres) s'exécutent ici, de façon synchrone.
+        view.updateState(
+          EditorState.create({ schema: view.state.schema, doc, plugins: view.state.plugins }),
+        );
+      } else {
+        view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content));
+      }
+    } finally {
+      replacing = false;
+    }
+    // Document stabilisé (après normalisation) : c'est lui qui représente « la source ».
+    source = { markdown, doc: view.state.doc };
+    revision++;
+    listeners.emit();
+  };
+
+  const getMarkdown = (): string => {
+    if (source !== null && unchangedSinceSource()) return source.markdown;
+    const doc = view.state.doc;
+    if (serialized?.doc !== doc) serialized = { doc, markdown: serialize(doc) };
+    return serialized.markdown;
+  };
+
+  const adapter: EditorAdapter = {
+    mode: "rich",
+    get revision() {
+      return revision;
+    },
+    getMarkdown,
+    setMarkdown(markdown, { resetHistory }) {
+      setMarkdown(markdown, resetHistory);
+    },
+    matches(markdown) {
+      // Appelé à chaque frappe (état « modifié ») : on compare d'abord aux
+      // documents déjà en mémoire (O(n), quelques ms), et on n'analyse le
+      // Markdown (coûteux : ~1 s pour 100 Ko) que s'il est inconnu, une seule fois.
+      const doc = view.state.doc;
+      if (source?.markdown === markdown) return sameContent(doc, source.doc);
+      if (serialized?.markdown === markdown) return sameContent(doc, serialized.doc);
+      if (parsed?.markdown !== markdown) parsed = { markdown, doc: parse(markdown) };
+      return sameContent(doc, parsed.doc);
+    },
+    snapshot(): EditorSnapshot {
+      const markdown = getMarkdown();
+      const marker: RevisionMarker = { markdown, revision };
+      return { content: markdown, marker };
+    },
+    load(content) {
+      setMarkdown(content, true);
+      saved = { markdown: content, revision };
+      listeners.emit();
+    },
+    markSaved(marker) {
+      if (!isRevisionMarker(marker)) return;
+      saved = marker;
+      listeners.emit();
+    },
+    isModified() {
+      return isModifiedAgainst(adapter, saved);
+    },
+    onChange(listener) {
+      return listeners.add(listener);
+    },
+    getCursorHint(): CursorHint {
+      const { selection, doc } = view.state;
+      const size = Math.max(doc.content.size, 1);
+      const block = doc.childCount > 0 ? selection.$from.index(0) : -1;
+      return { block, fraction: selection.from / size };
+    },
+    setCursorHint(hint) {
+      const { doc } = view.state;
+      let pos: number;
+      if (hint.block >= 0 && hint.block < doc.childCount) {
+        pos = 0;
+        for (let i = 0; i < hint.block; i++) pos += doc.child(i).nodeSize;
+        pos += 1; // à l'intérieur du bloc
+      } else {
+        pos = Math.round(Math.min(Math.max(hint.fraction, 0), 1) * doc.content.size);
+      }
+      const selection = Selection.near(doc.resolve(Math.min(pos, doc.content.size)));
+      view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+    },
+    setVisible(visible) {
+      pane.hidden = !visible;
+    },
+    focus() {
+      view.focus();
+    },
+    destroy() {
+      void editor.destroy();
+      pane.remove();
+    },
+  };
+  return adapter;
+}
+
+/**
+ * Ce que deviendrait ce Markdown après un passage par le mode formaté avec
+ * édition (analyse puis sérialisation). Sert aux tests de normalisation du
+ * corpus `tests/fixtures/` et à la mesure des performances.
+ */
+export async function richRoundTrip(markdown: string): Promise<string> {
+  const host = document.createElement("div");
+  const editor = await Editor.make()
+    .config((ctx) => {
+      ctx.set(rootCtx, host);
+    })
+    .use(commonmark)
+    .use(gfm)
+    .create();
+  try {
+    return editor.action((ctx) => ctx.get(serializerCtx)(ctx.get(parserCtx)(markdown)));
+  } finally {
+    await editor.destroy();
+  }
+}
