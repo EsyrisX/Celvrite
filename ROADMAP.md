@@ -16,24 +16,24 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 2, corrections A1 à A4, méthode B1 à B8, correction C1) :
+État actuel (phase 2, corrections A1 à A4, C1, D1, D2, méthode B1 à B8) :
 
-| Niveau                                       | Statut                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (178 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape B (run 49361430089) ; étape C : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape B (run 49361430089) ; étape C : non exécuté (en attente d'envoi) |
-| Recette manuelle Windows                     | non faite                                                                               |
+| Niveau                                       | Statut                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (198 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                                         |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape C (run 49365563333) ; étape D : non exécuté (en attente d'envoi)                          |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape C (run 49365563333) ; étape D : non exécuté (en attente d'envoi)                          |
+| Recette manuelle Windows                     | phase 2 : faite par Jonathan (date à compléter), 2 défauts (2.11 et collage), corrigés en D1 et D2, à revérifier |
 
 ## Recette manuelle
 
 Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
 supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 
-| Phase   | Date | Résultat  |
-| ------- | ---- | --------- |
-| Phase 1 | -    | non faite |
-| Phase 2 | -    | non faite |
+| Phase   | Date        | Résultat                                                                                                            |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| Phase 1 | -           | non faite                                                                                                           |
+| Phase 2 | à compléter | 2 défauts : curseur dans les blocs (2.11), collage de Markdown en mode formaté ; corrigés en D1 et D2, à revérifier |
 
 ## Phase 1 : socle et mode brut [x] terminée (revue technique le 14/12/2026)
 
@@ -118,8 +118,9 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       Document à risque ou trop gros ouvert alors qu'on est en mode formaté : on repasse
       en brut AVANT de charger le contenu (A2), avec un message d'information.
 - [x] Conserver au mieux la position du curseur et du défilement (bloc de premier niveau
-      contenant le curseur, sinon position relative ; retour sans édition : état
-      CodeMirror intact, curseur et historique compris)
+      contenant le curseur, puis position dans le bloc par une ancre de texte visible,
+      D1 ; sinon position relative ; retour sans édition : état CodeMirror intact,
+      curseur et historique compris)
 - [x] Seuil de taille : 100 Ko. Mesures dans l'application (WebKitGTK, rendu logiciel,
       2 cœurs), premier passage compris : 25 Ko 0,9 s ; 50 Ko 1,3 s ; 100 Ko 1,7 s ;
       200 Ko 3,5 s. Mesure reproductible côté Node :
@@ -146,8 +147,15 @@ et 33 tests Rust passent, lint / format / clippy OK.
       laissé sur place. L'écriture vérifie maintenant que la cible est accessible en
       écriture avant de créer le temporaire (`PermissionDenied`, original intact, rien
       en plus dans le dossier). Test sur les trois systèmes.
+- [x] **D1** (recette 2.11) Le curseur n'était transmis qu'au niveau des blocs de premier
+      niveau (7e élément d'une liste -> 1er élément). `CursorHint` porte une ancre dans
+      le bloc : lettres et chiffres visibles avant le curseur (`src/editor/cursor.ts`),
+      syntaxe Markdown exclue côté brut ; repli sur le début du bloc. Coût mesuré :
+      1,1 ms par bascule sur 100 Ko (jsdom).
+- [x] **D2** (recette) Le Markdown collé en mode formaté devenait du texte ordinaire,
+      échappé à l'enregistrement : module `clipboard` de Milkdown activé.
 
-Après corrections : 178 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
+Après corrections : 198 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
 et 34 tests Rust passent, lint / format / clippy OK.
 
 ### Limites connues de la phase 2
@@ -159,6 +167,12 @@ et 34 tests Rust passent, lint / format / clippy OK.
       accès aux fichiers locaux) ; les images distantes sont bloquées par la CSP.
 - [ ] Mode formaté : les raccourcis de mise en forme de Milkdown (Ctrl+B, Ctrl+I...)
       fonctionnent déjà, mais seront formalisés et alignés avec le mode brut en phase 3.
+- [ ] Curseur (D1) : quand le texte visible diffère entre les deux modes (entités comme
+      `&copy;`, renvois de notes `[^1]`, HTML brut), l'ancre est recherchée par ses
+      derniers caractères, puis repli sur le début du bloc. Les blocs eux-mêmes peuvent
+      ne pas correspondre un pour un (front matter, définitions de liens).
+- [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
+      Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
 ## Phase 3 : barre d'outils et raccourcis [ ] en attente de validation
 
