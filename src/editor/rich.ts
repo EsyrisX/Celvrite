@@ -28,7 +28,7 @@ import { EditorState, Plugin, PluginKey, Selection } from "@milkdown/kit/prose/s
 import type { Node } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { t } from "../i18n";
-import { BlockSignature } from "./cursor";
+import { BlockSignature, isWordStart } from "./cursor";
 import {
   Listeners,
   isModifiedAgainst,
@@ -259,7 +259,12 @@ export async function createRichEditor(
       const start = selection.$from.before(1);
       const node = doc.child(block);
       // Texte visible du début du bloc jusqu'au curseur (seulement ce bloc).
-      const inline = richSignature(node, start, selection.from).anchor();
+      const at = selection.from;
+      const atWordStart = isWordStart(
+        doc.textBetween(Math.max(at - 1, 0), at, "\n", "\n"),
+        doc.textBetween(at, Math.min(at + 1, doc.content.size), "\n", "\n"),
+      );
+      const inline = richSignature(node, start, at).anchor(atWordStart);
       return { block, fraction, inline };
     },
     setCursorHint(hint) {

@@ -270,3 +270,145 @@ describe("resolveAnchor", () => {
     expect(resolveAnchor("abcdef", { count: 0, tail: "" })).toBe(0);
   });
 });
+
+/** Place le curseur en mode brut juste APRÈS `needle`. */
+function putRawCursorAfter(needle: string): void {
+  const at = session.getMarkdown().indexOf(needle);
+  if (at === -1) throw new Error(`« ${needle} » introuvable en mode brut`);
+  cm().dispatch({ selection: { anchor: at + needle.length } });
+}
+
+/** Place le curseur en mode formaté juste APRÈS `needle`. */
+function putRichCursorAfter(needle: string): void {
+  const view = richView();
+  let found = -1;
+  view.state.doc.descendants((node, pos) => {
+    if (found !== -1) return false;
+    if (!node.isText) return true;
+    const at = (node.text ?? "").indexOf(needle);
+    if (at !== -1) found = pos + at + needle.length;
+    return found === -1;
+  });
+  if (found === -1) throw new Error(`« ${needle} » introuvable en mode formaté`);
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, found)));
+}
+
+/** Texte du bloc de texte courant, avant et après le curseur (mode formaté). */
+function richAround(): { before: string; after: string } {
+  const { $from } = richView().state.selection;
+  const text = $from.parent.textContent;
+  return { before: text.slice(0, $from.parentOffset), after: text.slice($from.parentOffset) };
+}
+
+/** Texte de la ligne courante, avant et après le curseur (mode brut). */
+function rawAround(): { before: string; after: string } {
+  const { state } = cm();
+  const head = state.selection.main.head;
+  const line = state.doc.lineAt(head);
+  return {
+    before: state.doc.sliceString(line.from, head),
+    after: state.doc.sliceString(head, line.to),
+  };
+}
+
+/**
+ * Curseur juste après `needle` dans un mode, bascule, et vérifie qu'il est
+ * juste après `needle` dans l'autre mode (dans les deux sens).
+ */
+async function endRoundTrip(markdown: string, needle: string): Promise<void> {
+  session.load(markdown);
+  putRawCursorAfter(needle);
+  await session.setMode("rich");
+  expect(richAround().before.endsWith(needle), `brut -> formaté, fin de « ${needle} »`).toBe(true);
+  await session.setMode("raw");
+  cm().dispatch({ selection: { anchor: 0 } });
+  await session.setMode("rich");
+  putRichCursorAfter(needle);
+  await session.setMode("raw");
+  expect(rawAround().before.endsWith(needle), `formaté -> brut, fin de « ${needle} »`).toBe(true);
+}
+
+describe("E1 : curseur en fin de mot, d'élément, de ligne, de cellule", () => {
+  it("fin de chaque élément d'une liste de 8 -> même élément, en fin d'élément", async () => {
+    const words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"];
+    const md = words.map((w, i) => `- élément ${i + 1} ${w}`).join("\n") + "\n";
+    for (const [i, w] of words.entries()) {
+      await session.setMode("raw");
+      const item = `élément ${i + 1} ${w}`;
+      await endRoundTrip(md, item);
+      expect(rawAround().after, `fin de l'élément ${i + 1} en brut`).toBe("");
+      await session.setMode("rich");
+      putRichCursorAfter(item);
+      await session.setMode("raw");
+      await session.setMode("rich");
+      expect(richAround(), `fin de l'élément ${i + 1} en formaté`).toEqual({
+        before: item,
+        after: "",
+      });
+    }
+  });
+
+  it("fin de la ligne k d'un paragraphe de 6 lignes -> même ligne", async () => {
+    const lines = [
+      "Lundi matin",
+      "Mardi midi",
+      "Mercredi soir",
+      "Jeudi aube",
+      "Vendredi nuit",
+      "Samedi fin",
+    ];
+    const md = lines.join("\n") + "\n";
+    for (const line of lines) {
+      await session.setMode("raw");
+      await endRoundTrip(md, line);
+      expect(rawAround(), `fin de « ${line} » en brut`).toEqual({ before: line, after: "" });
+    }
+  });
+
+  it("fin d'une cellule de tableau -> même cellule", async () => {
+    const md = "| A | B |\n| --- | --- |\n| x1 | y1 |\n| x2 | y2 |\n| x3 | y3 |\n";
+    for (const cell of ["x1", "x3", "y2", "y3"]) {
+      await session.setMode("raw");
+      await endRoundTrip(md, cell);
+      await session.setMode("rich");
+      expect(richAround(), `fin de la cellule ${cell}`).toEqual({ before: cell, after: "" });
+    }
+  });
+
+  it("fin du dernier bloc du document", async () => {
+    const md = "# Titre\n\nPremier paragraphe.\n\nDernier paragraphe du document\n";
+    await endRoundTrip(md, "Dernier paragraphe du document");
+    expect(rawAround().after).toBe("");
+    await session.setMode("rich");
+    expect(richAround().after).toBe("");
+  });
+
+  it("début de mot et milieu de mot -> même endroit", async () => {
+    const md = "Un mot **important** puis un [exemple](https://exemple.fr) final.\n";
+    // Début de mot (y compris dans du gras et dans un lien).
+    for (const word of ["mot", "important", "exemple", "final"]) {
+      await session.setMode("raw");
+      session.load(md);
+      putRawCursorBefore(word);
+      await session.setMode("rich");
+      expect(richAround().after.startsWith(word), `début de « ${word} »`).toBe(true);
+      await session.setMode("raw");
+      expect(rawAround().after.startsWith(word), `retour, début de « ${word} »`).toBe(true);
+    }
+    // Milieu de mot : « impor|tant », « exem|ple ».
+    for (const [left, right] of [
+      ["impor", "tant"],
+      ["exem", "ple"],
+    ] as const) {
+      await session.setMode("raw");
+      session.load(md);
+      putRawCursorAfter(left);
+      await session.setMode("rich");
+      expect(richAround().before.endsWith(left), `milieu « ${left}|${right} »`).toBe(true);
+      expect(richAround().after.startsWith(right)).toBe(true);
+      await session.setMode("raw");
+      expect(rawAround().before.endsWith(left)).toBe(true);
+      expect(rawAround().after.startsWith(right)).toBe(true);
+    }
+  });
+});

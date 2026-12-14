@@ -23,7 +23,7 @@ import {
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { tags } from "@lezer/highlight";
 import type { Tree } from "@lezer/common";
-import { BlockSignature } from "./cursor";
+import { BlockSignature, isWordStart } from "./cursor";
 import { t } from "../i18n";
 import {
   Listeners,
@@ -292,12 +292,12 @@ export function createRawEditor(
       const range = parsed.blocks[block];
       if (!range) return { block: Math.max(block, 0), fraction };
       // Texte visible du début du bloc jusqu'au curseur (seulement ce bloc).
-      const inline = rawSignature(
-        state,
-        parsed.tree,
-        range.from,
-        Math.min(head, range.to),
-      ).anchor();
+      const inline = rawSignature(state, parsed.tree, range.from, Math.min(head, range.to)).anchor(
+        isWordStart(
+          state.doc.sliceString(Math.max(head - 1, 0), head),
+          state.doc.sliceString(head, head + 1),
+        ),
+      );
       return { block, fraction, inline };
     },
     setCursorHint(hint) {
