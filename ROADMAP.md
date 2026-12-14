@@ -162,20 +162,78 @@ et 33 tests Rust passent, lint / format / clippy OK.
 - [ ] Mode formaté : les raccourcis de mise en forme de Milkdown (Ctrl+B, Ctrl+I...)
       fonctionnent déjà, mais seront formalisés et alignés avec le mode brut en phase 3.
 
-## Phase 3 : barre d'outils et raccourcis [ ]
+## Phase 3 : barre d'outils et raccourcis [ ] en attente de validation
 
-- [ ] Fonctionne dans les deux modes (syntaxe insérée en brut, mise en forme en formaté)
-- [ ] Annuler / Rétablir ; titres H1 à H6 (menu), paragraphe
-- [ ] Gras, italique, barré, code en ligne
+Découpage en tâches (proposé par la supervision, affiné ici). Chaque tâche a un critère
+de validation mesurable et ses dépendances. Rien n'est retiré du cahier des charges :
+la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaque point.
+
+- [ ] **3.1 Contrat commun de commandes d'édition** (`src/editor/types.ts`).
+      Interface pour exécuter une commande (gras, titre N, liste, lien...) et savoir si
+      elle est active à la position du curseur, implémentée par les deux éditeurs ; la
+      session délègue à l'éditeur actif.
+      Critère : tests du contrat avec un faux éditeur ; aucun import de CodeMirror ou de
+      Milkdown hors de `src/editor/`. Dépend de : rien.
+- [ ] **3.2 Implémentation en mode brut** (CodeMirror) : syntaxe Markdown insérée ou
+      retirée autour de la sélection (bascule), sur plusieurs lignes pour les listes,
+      citations et titres ; état actif déduit de l'arbre syntaxique.
+      Critère : tests jsdom pour chaque commande (insertion, retrait, sélection vide,
+      sélection multiligne, annulation en un seul Ctrl+Z). Dépend de : 3.1.
+- [ ] **3.3 Implémentation en mode formaté** (commandes Milkdown).
+      Critère : tests jsdom pour chaque commande, Markdown produit vérifié ; une commande
+      exécutée puis annulée redonne la source exacte (0 octet modifié). Dépend de : 3.1.
+- [ ] **3.4 Barre d'outils** : boutons, menu des titres H1 à H6 et paragraphe,
+      Annuler / Rétablir, état actif (`aria-pressed`), infobulles avec le raccourci,
+      `aria-label` sur tous les boutons, textes dans `src/i18n/fr.ts`.
+      Critère : tests de la barre (DOM) : chaque bouton appelle la bonne commande, l'état
+      actif suit le curseur dans les deux modes ; navigation au clavier possible.
+      Dépend de : 3.2, 3.3.
+- [ ] **3.5 Lien, image, bloc de code** : dialogue de lien (texte, URL), image depuis une
+      URL ou depuis un fichier (dialogue natif côté Rust, chemin relatif au document),
+      bloc de code avec choix du langage.
+      Critère : tests des deux modes ; nouvelle commande IPC ajoutée au contrat
+      `ipc-contract.json` ; le front ne reçoit qu'un chemin relatif. Dépend de : 3.4.
+- [ ] **3.6 Tableau** : insertion avec choix lignes / colonnes (les deux modes), puis
+      ajout et suppression de lignes et colonnes en mode formaté.
+      Critère : tests du Markdown produit (GFM valide, alignements conservés) dans les
+      deux modes. Dépend de : 3.4.
+- [ ] **3.7 Formule et diagramme** : insertion de formule en ligne `$...$` et en bloc
+      `$$...$$`, et d'un bloc Mermaid. Insertion seulement : le rendu arrive en phase 5.
+      Critère : tests du texte inséré dans les deux modes. Dépend de : 3.4.
+- [ ] **3.8 Raccourcis et zoom** : Ctrl+B, Ctrl+I, Ctrl+K (lien) ; zoom Ctrl+molette,
+      Ctrl+plus, Ctrl+moins (taille du texte, sans persistance avant le panneau de
+      paramètres de la phase 4).
+      Critère : `matchShortcut` testé pour chaque raccourci ; aucun conflit avec les
+      raccourcis de Milkdown et de CodeMirror (interception en phase de capture).
+      Dépend de : 3.2, 3.3, 3.5.
+
+Points soumis à décision (non appliqués) :
+
+- Glisser-déposer d'images : le cahier des charges le cite dans la barre d'outils
+  (phase 3) et dans la phase 5 (« Images par glisser-déposer »). Proposition : le
+  laisser en phase 5, avec l'affichage des images locales, et ne faire en 3.5 que
+  l'insertion par URL et par fichier.
+- Image depuis un fichier : nécessite une nouvelle commande Rust (dialogue natif), et les
+  images locales ne s'affichent pas encore en mode formaté (phase 5). En 3.5, seul le
+  Markdown inséré est vérifié.
+
+Couverture de la liste d'origine :
+
+- [ ] Fonctionne dans les deux modes (syntaxe insérée en brut, mise en forme en formaté) :
+      3.1, 3.2, 3.3
+- [ ] Annuler / Rétablir ; titres H1 à H6 (menu), paragraphe : 3.4
+- [ ] Gras, italique, barré, code en ligne : 3.2, 3.3, 3.4
 - [ ] Listes à puces, numérotées, de tâches ; citation ; bloc de code (choix du langage) ;
-      ligne horizontale
-- [ ] Lien, image (fichier, URL, glisser-déposer)
-- [ ] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté)
-- [ ] Formule (KaTeX en ligne et bloc), diagramme Mermaid (insertion)
-- [ ] État actif des boutons selon la position du curseur
-- [ ] Raccourcis : Ctrl+W, Ctrl+Tab, Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+F, Ctrl+H, Ctrl+E,
-      zoom Ctrl+molette / Ctrl+plus / Ctrl+moins
-- [ ] Infobulles avec raccourci, `aria-label` sur tous les boutons
+      ligne horizontale : 3.2, 3.3, 3.4, 3.5
+- [ ] Lien, image (fichier, URL, glisser-déposer) : 3.5 (glisser-déposer : voir
+      ci-dessus)
+- [ ] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
+- [ ] Formule (KaTeX en ligne et bloc), diagramme Mermaid (insertion) : 3.7
+- [ ] État actif des boutons selon la position du curseur : 3.4
+- [ ] Raccourcis : Ctrl+B, Ctrl+I, Ctrl+K, zoom Ctrl+molette / Ctrl+plus / Ctrl+moins :
+      3.8 ; Ctrl+E : fait en phase 2 ; Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H : branchés en
+      phase 4 (onglets, rechercher / remplacer)
+- [ ] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4
 
 ## Phase 4 : interface [ ]
 
