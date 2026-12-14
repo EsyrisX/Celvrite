@@ -91,6 +91,7 @@ function main(): void {
     notifyError: (message) => {
       notify(message, "error");
     },
+    beforeDocumentLoad: (content) => modes.prepareForContent(content),
     onDocumentLoaded: () => {
       void modes.documentLoaded();
     },

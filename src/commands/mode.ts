@@ -68,6 +68,10 @@ export class ModeController {
    * temps, la vérification faite au départ ne vaut plus et doit être refaite.
    */
   #generation = 0;
+  /** Bascule en cours (pour pouvoir l'attendre), ou `null`. */
+  #running: Promise<boolean> | null = null;
+  /** Raisons à afficher une fois le prochain document chargé (A2). */
+  #pendingNotice: string[] | null = null;
 
   constructor(deps: ModeControllerDeps) {
     this.#deps = deps;
@@ -93,10 +97,21 @@ export class ModeController {
   }
 
   async #switch(target: EditorMode): Promise<boolean> {
-    const { session, store } = this.#deps;
-    if (target === session.mode) return true;
+    if (target === this.#deps.session.mode) return true;
     if (this.#busy) return false;
     this.#busy = true;
+    const running = this.#doSwitch(target);
+    this.#running = running;
+    try {
+      return await running;
+    } finally {
+      this.#running = null;
+      this.#busy = false;
+    }
+  }
+
+  async #doSwitch(target: EditorMode): Promise<boolean> {
+    const { session, store } = this.#deps;
     try {
       if (target === "rich" && !(await this.#confirmRich())) return false;
       const loading = !session.richLoaded;
@@ -113,9 +128,24 @@ export class ModeController {
       this.#deps.notify(t.mode.loadFailed, "error");
       store.update({ mode: session.mode });
       return false;
-    } finally {
-      this.#busy = false;
     }
+  }
+
+  /**
+   * À appeler avec le contenu d'un document AVANT de le charger dans l'éditeur
+   * (A2). En mode formaté, si ce contenu le déconseille (taille, risques), on
+   * repasse d'abord en brut : seul l'éditeur brut recevra alors le contenu, et
+   * Milkdown n'aura jamais à analyser un fichier de plusieurs Mo. Le message
+   * d'information est affiché par `documentLoaded`, une fois le document chargé.
+   */
+  async prepareForContent(markdown: string): Promise<void> {
+    // Une bascule en cours (ex. premier chargement de Milkdown) décide du mode
+    // de départ : on l'attend avant de décider.
+    while (this.#running !== null) await this.#running;
+    if (this.#deps.session.mode !== "rich") return;
+    const lines = concernLines(markdown);
+    if (lines.length === 0) return;
+    if (await this.#switch("raw")) this.#pendingNotice = lines;
   }
 
   /**
@@ -126,7 +156,17 @@ export class ModeController {
   async documentLoaded(): Promise<void> {
     this.#acknowledged = false;
     this.#generation++;
+    const pending = this.#pendingNotice;
+    this.#pendingNotice = null;
+    if (pending) {
+      this.#notifyOpenedInRaw(pending);
+      return;
+    }
     await this.#leaveRichIfDiscouraged();
+  }
+
+  #notifyOpenedInRaw(lines: string[]): void {
+    this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
   }
 
   /**
@@ -139,7 +179,7 @@ export class ModeController {
     const lines = concernLines(session.getMarkdown());
     if (lines.length === 0) return false;
     if (!(await this.#switch("raw"))) return false;
-    this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
+    this.#notifyOpenedInRaw(lines);
     return true;
   }
 

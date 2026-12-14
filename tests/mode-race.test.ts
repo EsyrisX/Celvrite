@@ -3,8 +3,9 @@
  * puis charger » (A2), avec une vraie `DocumentSession` et de faux éditeurs.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ModeController } from "../src/commands/mode";
-import type { DialogApi } from "../src/ipc";
+import { FileController } from "../src/commands/file";
+import { ModeController, RICH_MODE_SIZE_LIMIT } from "../src/commands/mode";
+import type { DialogApi, FileApi } from "../src/ipc";
 import { DocumentStore } from "../src/state/document";
 import { DocumentSession } from "../src/state/session";
 import { FakeAdapter } from "./helpers/fake-adapter";
@@ -85,5 +86,76 @@ describe("A1 : document changé pendant le premier chargement du mode formaté",
     await ctl.documentLoaded();
     await ctl.switchTo("rich");
     expect(confirm).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("A2 : décider du mode avant de charger le contenu dans l'éditeur formaté", () => {
+  const BIG = `# Gros\n\n${"Ligne de texte assez longue pour grossir le fichier.\n".repeat(3000)}`;
+
+  async function setupRichWithFiles(content: string) {
+    session.load(SIMPLE);
+    const switching = ctl.switchTo("rich");
+    await flush();
+    releaseRich();
+    await switching;
+    expect(session.mode).toBe("rich");
+    const callsBefore = rich.setMarkdownCalls.length;
+    const api: FileApi = {
+      openDialog: vi.fn().mockResolvedValue({
+        docId: 1,
+        path: "/docs/fichier.md",
+        content,
+        lineEnding: "lf",
+        hasBom: false,
+      }),
+      save: vi.fn(),
+      saveAs: vi.fn(),
+      release: vi.fn().mockResolvedValue(undefined),
+      askUnsavedChanges: vi.fn(),
+    };
+    const files = new FileController({
+      api,
+      editor: session,
+      store,
+      notifyError: () => undefined,
+      beforeDocumentLoad: (markdown) => ctl.prepareForContent(markdown),
+      onDocumentLoaded: () => {
+        void ctl.documentLoaded();
+      },
+    });
+    return { files, callsBefore };
+  }
+
+  it("un fichier trop gros ouvert en mode formaté ne passe jamais par l'éditeur formaté", async () => {
+    expect(BIG.length).toBeGreaterThan(RICH_MODE_SIZE_LIMIT);
+    const { files, callsBefore } = await setupRichWithFiles(BIG);
+    await files.open();
+    await flush();
+    const richCalls = rich.setMarkdownCalls.slice(callsBefore);
+    expect(richCalls.some((c) => c.markdown === BIG)).toBe(false);
+    expect(session.mode).toBe("raw");
+    expect(session.getMarkdown()).toBe(BIG);
+    expect(session.isModified()).toBe(false);
+    // Le message d'information est toujours affiché.
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.message).toContain("volumineux");
+  });
+
+  it("un document à risque ouvert en mode formaté ne passe pas non plus par l'éditeur formaté", async () => {
+    const { files, callsBefore } = await setupRichWithFiles(FRONT);
+    await files.open();
+    await flush();
+    expect(rich.setMarkdownCalls.slice(callsBefore).some((c) => c.markdown === FRONT)).toBe(false);
+    expect(session.mode).toBe("raw");
+    expect(notices[0]?.message).toContain("front matter");
+  });
+
+  it("un document sans risque ouvert en mode formaté y reste", async () => {
+    const { files } = await setupRichWithFiles("# Autre\n\nTexte.\n");
+    await files.open();
+    await flush();
+    expect(session.mode).toBe("rich");
+    expect(rich.getMarkdown()).toBe("# Autre\n\nTexte.\n");
+    expect(notices).toEqual([]);
   });
 });
