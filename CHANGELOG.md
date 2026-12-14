@@ -9,6 +9,20 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
+### Phase 3 (en cours)
+
+#### Ajouté
+
+- Barre de mise en forme : Annuler, Rétablir, menu des titres (paragraphe, titres 1 à
+  6), gras, italique, barré, code en ligne, listes à puces, numérotées et de tâches,
+  citation, bloc de code, ligne horizontale. Fonctionne dans les deux modes : syntaxe
+  Markdown insérée ou retirée en mode brut, mise en forme appliquée en mode formaté.
+- Boutons enfoncés selon la position du curseur (gras, liste, titre courant...).
+- Chaque bouton bascule : un second clic retire la mise en forme ; une commande s'annule
+  d'un seul Ctrl+Z.
+- Accessibilité : boutons atteignables au clavier, menu des titres au clavier (flèches,
+  Entrée, Échap), nom et infobulle sur chaque bouton.
+
 ### Phase 2 (`phase-2-validated`)
 
 #### Ajouté

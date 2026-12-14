@@ -30,7 +30,9 @@ encore dans le code : ils décrivent la cible validée pour les phases suivantes
 ```
 src/
   main.ts              assemblage : interface, raccourcis, titre, fermeture
-  editor/types.ts      contrats DocumentContent et EditorAdapter, Listeners
+  editor/types.ts      contrats DocumentContent, EditorAdapter, EditCommand, ActiveState
+  editor/raw-commands.ts   commandes d'édition du mode brut (fonctions pures)
+  editor/rich-commands.ts  commandes d'édition du mode formaté (chargé avec rich.ts)
   editor/cursor.ts     ancre du curseur dans un bloc (texte visible), commune aux éditeurs
   editor/raw.ts        mode brut (CodeMirror 6)
   editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
@@ -44,6 +46,7 @@ src/
   settings/index.ts    réglages persistés (mode par défaut), lecture tolérante
   ipc/index.ts         types et appels des commandes Rust (FileApi)
   ui/                  titre de fenêtre, messages d'erreur, bandeau de notification
+  ui/format-toolbar.ts barre de mise en forme (ne connaît que CommandTarget)
   i18n/fr.ts           tous les textes de l'interface
   styles/main.css      variables de thème et mise en page
 src-tauri/src/
@@ -112,6 +115,27 @@ titres). Ctrl+Z jusqu'à la version enregistrée redonne « non modifié » dans
 **Fermer** : `onCloseRequested` -> `FileController.canClose` -> si une opération est en
 cours, attente de sa fin -> dialogue à trois choix côté Rust. Plusieurs demandes
 rapprochées partagent la même réponse. Toute erreur refuse la fermeture.
+
+**Commande d'édition** (barre d'outils, et raccourcis en 3.8) : bouton -> `EditCommand`
+(`{ id, paramètres }`) -> `DocumentSession.execute` -> éditeur actif, seulement s'il
+déclare la commande dans `commands` -> une transaction isolée dans l'historique
+(`isolateHistory` en brut, `closeHistory` en formaté). Après chaque changement de
+sélection, de contenu ou de mode, la session notifie `onSelectionChange` ; la barre relit
+`getActiveState()` (au plus une fois par image) : calcul local autour du curseur, qui ne
+modifie jamais le document.
+
+## Contrat des commandes d'édition (phase 3)
+
+- `EditCommand` : union discriminée sur `id`, avec des paramètres typés (`heading` +
+  `level`, `codeBlock` + `language`, `link` + `href` / `text`, `table` + `rows` /
+  `columns`...). Couvre toute la phase 3 dès 3.1 ; le compilateur refuse une commande
+  incomplète.
+- `EditorAdapter.commands` : commandes réellement implémentées. La barre masque les
+  autres (aucun bouton factice) ; `execute` renvoie `false` pour une commande absente.
+- `ActiveState` : un seul objet par déplacement du curseur (`active`, `headingLevel`,
+  `canUndo`, `canRedo`), lu par tous les boutons via `isCommandActive`.
+- `CommandTarget` : ce que la barre attend (implémenté par `DocumentSession`), sans
+  rien savoir de CodeMirror ni de Milkdown.
 
 ## Décisions techniques
 
@@ -193,3 +217,20 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Ancre du curseur (D1) : côté brut, tout nœud de syntaxe qui contient des lettres ou des
   chiffres non affichés en mode formaté doit figurer dans `HIDDEN_SYNTAX` (sinon le
   compte se décale et le curseur tombe à côté). (`src/editor/raw.ts`, `src/editor/cursor.ts`)
+- Commande d'édition et historique : sans `isolateHistory` (CodeMirror) ou `closeHistory`
+  (ProseMirror), une commande exécutée moins de 500 ms après une frappe est fusionnée avec
+  elle dans le même pas d'annulation. (`src/editor/raw.ts`, `src/editor/rich-commands.ts`)
+- Mode formaté : `toggleMark` sans sélection ne change que le texte tapé ensuite ; pour
+  retirer le gras d'un mot avec le curseur dedans, `removeMarkAroundCursor` retire la
+  marque sur toute l'étendue continue. (`src/editor/rich-commands.ts`)
+- Mode brut : `---` directement sous une ligne de texte en fait un titre souligné ;
+  l'insertion d'une ligne horizontale garantit une ligne vide avant.
+  (`src/editor/raw-commands.ts`)
+- État actif : doit rester local (remontée depuis le nœud du curseur, jamais de parcours
+  du document) ; mesuré sous 5 ms sur 100 Ko. (`raw-commands.ts`, `rich-commands.ts`)
+- La barre d'outils ne doit importer ni CodeMirror ni Milkdown (elle passe par
+  `CommandTarget`) ; `check-bundle` échouerait si Milkdown entrait dans le paquet
+  initial. (`src/ui/format-toolbar.ts`)
+- Ajouter une commande : l'ajouter à `EditCommand`, à l'ensemble `commands` de chaque
+  éditeur qui l'implémente, à la barre, aux textes (`src/i18n/fr.ts`) et aux tests ;
+  sans l'ensemble `commands`, la barre ne l'affiche pas. (`src/editor/types.ts`)

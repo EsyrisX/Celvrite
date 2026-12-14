@@ -16,14 +16,14 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 2 validée ; phase 3, étape 1 en cours) :
+État actuel (phase 2 validée ; phase 3, étape 1 livrée : 3.1 à 3.4) :
 
-| Niveau                                       | Statut                                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (203 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                            |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `5792510` (phase 2) ; phase 3 : non exécuté (en attente d'envoi)     |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `5792510` (phase 2) ; phase 3 : non exécuté (en attente d'envoi)     |
-| Recette manuelle Windows                     | phase 2 : faite par Jonathan le 14/12/2026, tout OK (étiquette `phase-2-validated`) |
+| Niveau                                       | Statut                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (334 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                 |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `5792510` (phase 2) ; phase 3, étape 1 : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `5792510` (phase 2) ; phase 3, étape 1 : non exécuté (en attente d'envoi) |
+| Recette manuelle Windows                     | phase 2 : faite par Jonathan le 14/12/2026, tout OK ; phase 3 : non faite                |
 
 ## Recette manuelle
 
@@ -200,21 +200,21 @@ Découpage en tâches (proposé par la supervision, affiné ici). Chaque tâche 
 de validation mesurable et ses dépendances. Rien n'est retiré du cahier des charges :
 la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaque point.
 
-- [ ] **3.1 Contrat commun de commandes d'édition** (`src/editor/types.ts`).
+- [x] **3.1 Contrat commun de commandes d'édition** (`src/editor/types.ts`).
       Interface pour exécuter une commande (gras, titre N, liste, lien...) et savoir si
       elle est active à la position du curseur, implémentée par les deux éditeurs ; la
       session délègue à l'éditeur actif.
       Critère : tests du contrat avec un faux éditeur ; aucun import de CodeMirror ou de
       Milkdown hors de `src/editor/`. Dépend de : rien.
-- [ ] **3.2 Implémentation en mode brut** (CodeMirror) : syntaxe Markdown insérée ou
+- [x] **3.2 Implémentation en mode brut** (CodeMirror) : syntaxe Markdown insérée ou
       retirée autour de la sélection (bascule), sur plusieurs lignes pour les listes,
       citations et titres ; état actif déduit de l'arbre syntaxique.
       Critère : tests jsdom pour chaque commande (insertion, retrait, sélection vide,
       sélection multiligne, annulation en un seul Ctrl+Z). Dépend de : 3.1.
-- [ ] **3.3 Implémentation en mode formaté** (commandes Milkdown).
+- [x] **3.3 Implémentation en mode formaté** (commandes Milkdown).
       Critère : tests jsdom pour chaque commande, Markdown produit vérifié ; une commande
       exécutée puis annulée redonne la source exacte (0 octet modifié). Dépend de : 3.1.
-- [ ] **3.4 Barre d'outils** : boutons, menu des titres H1 à H6 et paragraphe,
+- [x] **3.4 Barre d'outils** : boutons, menu des titres H1 à H6 et paragraphe,
       Annuler / Rétablir, état actif (`aria-pressed`), infobulles avec le raccourci,
       `aria-label` sur tous les boutons, textes dans `src/i18n/fr.ts`.
       Critère : tests de la barre (DOM) : chaque bouton appelle la bonne commande, l'état
@@ -254,19 +254,43 @@ Décisions de Jonathan (14/12/2026) :
 - Glisser-déposer d'images : phase 5, avec l'affichage des images locales en mode formaté
   (le point reste dans le cahier des charges, rattaché à la phase 5).
 
+Étape 1 (3.1 à 3.4) livrée le 14/12/2026 : contrat `EditCommand` / `ActiveState`
+(`src/editor/types.ts`), commandes du mode brut (`src/editor/raw-commands.ts`) et du
+mode formaté (`src/editor/rich-commands.ts`), barre d'outils (`src/ui/format-toolbar.ts`).
+Mesures en jsdom sur 100 Ko : état actif et mise à jour de la barre sous 5 ms.
+
+### Limites connues de la phase 3 (étape 1)
+
+- [ ] Les raccourcis Ctrl+B, Ctrl+I, Ctrl+K ne fonctionnent pas encore en mode brut
+      (3.8) ; en mode formaté, ceux de Milkdown fonctionnent déjà. Les infobulles
+      n'affichent que les raccourcis valables dans les deux modes (Ctrl+Z, Ctrl+Y).
+- [ ] Bloc de code inséré sans langage ; le choix du langage arrive en 3.5.
+- [ ] Mode brut : les commandes agissent sur la sélection principale seulement (pas sur
+      les sélections multiples de CodeMirror).
+- [ ] Mode formaté, sans sélection : « Gras » (et les autres mises en forme) hors d'un
+      mot déjà formaté ne s'applique qu'au texte tapé ensuite (comportement standard
+      de ProseMirror) ; en mode brut, une paire de marques vide est insérée.
+- [ ] Mode formaté : une nouvelle liste à puces s'écrit avec `*` (marqueur par défaut de
+      Milkdown) ; les marqueurs existants (`-`, `+`) sont conservés.
+- [ ] Une image locale ne s'affichera pas en mode formaté avant la phase 5 (attendu,
+      décision du 14/12/2026) : en 3.5, seul le Markdown inséré est vérifié.
+- [ ] Cosmétique : l'infobulle native du bouton des titres peut chevaucher le menu ouvert.
+- [ ] Le paquet initial passe de 538 Ko à 552 Ko (barre et commandes du mode brut) ;
+      Milkdown reste chargé à la demande (`check-bundle`).
+
 Couverture de la liste d'origine :
 
 - [ ] Fonctionne dans les deux modes (syntaxe insérée en brut, mise en forme en formaté) :
       3.1, 3.2, 3.3
-- [ ] Annuler / Rétablir ; titres H1 à H6 (menu), paragraphe : 3.4
-- [ ] Gras, italique, barré, code en ligne : 3.2, 3.3, 3.4
+- [x] Annuler / Rétablir ; titres H1 à H6 (menu), paragraphe : 3.4
+- [x] Gras, italique, barré, code en ligne : 3.2, 3.3, 3.4
 - [ ] Listes à puces, numérotées, de tâches ; citation ; bloc de code (choix du langage) ;
       ligne horizontale : 3.2, 3.3, 3.4, 3.5
 - [ ] Lien, image (fichier, URL) : 3.5 ; glisser-déposer : phase 5 (décision du
       14/12/2026)
 - [ ] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
 - [ ] Formule (KaTeX en ligne et bloc), diagramme Mermaid (insertion) : 3.7
-- [ ] État actif des boutons selon la position du curseur : 3.4
+- [x] État actif des boutons selon la position du curseur : 3.4
 - [ ] Raccourcis : Ctrl+B, Ctrl+I, Ctrl+K, zoom Ctrl+molette / Ctrl+plus / Ctrl+moins :
       3.8 ; Ctrl+E : fait en phase 2 ; Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H : branchés en
       phase 4 (onglets, rechercher / remplacer)
