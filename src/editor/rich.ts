@@ -29,12 +29,11 @@ import type { Node } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { t } from "../i18n";
 import { BlockSignature, isWordStart } from "./cursor";
+import { RICH_COMMANDS, richActiveState, runRichCommand } from "./rich-commands";
 import {
   Listeners,
   isModifiedAgainst,
   isRevisionMarker,
-  EMPTY_ACTIVE_STATE,
-  type CommandId,
   type CursorHint,
   type EditorAdapter,
   type EditorSnapshot,
@@ -262,13 +261,12 @@ export async function createRichEditor(
     onChange(listener) {
       return listeners.add(listener);
     },
-    // Commandes d'édition : implémentées en 3.3.
-    commands: new Set<CommandId>(),
-    execute() {
-      return false;
+    commands: RICH_COMMANDS,
+    execute(command) {
+      return runRichCommand(view, (fn) => editor.action(fn), command);
     },
     getActiveState() {
-      return EMPTY_ACTIVE_STATE;
+      return richActiveState(view.state);
     },
     onSelectionChange(listener) {
       return selectionListeners.add(listener);
