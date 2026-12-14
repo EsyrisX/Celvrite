@@ -13,7 +13,14 @@ import {
   highlightSpecialChars,
   keymap,
 } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  isolateHistory,
+  redo,
+  undo,
+} from "@codemirror/commands";
 import {
   HighlightStyle,
   bracketMatching,
@@ -24,12 +31,12 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { tags } from "@lezer/highlight";
 import type { Tree } from "@lezer/common";
 import { BlockSignature, isWordStart } from "./cursor";
+import { rawActiveState, rawCommand } from "./raw-commands";
 import { t } from "../i18n";
 import {
   Listeners,
   isModifiedAgainst,
   isRevisionMarker,
-  EMPTY_ACTIVE_STATE,
   type CommandId,
   type CursorHint,
   type EditorAdapter,
@@ -176,6 +183,24 @@ const baseTheme = EditorView.theme({
   "&.cm-focused": { outline: "none" },
 });
 
+/** Commandes implémentées en mode brut (phase 3, étape 1). */
+const RAW_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
+  "undo",
+  "redo",
+  "paragraph",
+  "heading",
+  "bold",
+  "italic",
+  "strikethrough",
+  "inlineCode",
+  "bulletList",
+  "orderedList",
+  "taskList",
+  "blockquote",
+  "codeBlock",
+  "horizontalRule",
+]);
+
 export interface RawEditorOptions {
   /** Extensions supplémentaires, prioritaires sur celles de base. */
   extraExtensions?: Extension[];
@@ -285,13 +310,23 @@ export function createRawEditor(
     onChange(listener) {
       return listeners.add(listener);
     },
-    // Commandes d'édition : implémentées en 3.2.
-    commands: new Set<CommandId>(),
-    execute() {
-      return false;
+    commands: RAW_COMMANDS,
+    execute(command) {
+      if (command.id === "undo") return undo(view);
+      if (command.id === "redo") return redo(view);
+      const spec = rawCommand(view.state, command);
+      if (!spec) return false;
+      // Une commande = une transaction isolée dans l'historique : un seul Ctrl+Z.
+      view.dispatch({
+        ...spec,
+        annotations: isolateHistory.of("full"),
+        userEvent: "input.format",
+        scrollIntoView: true,
+      });
+      return true;
     },
     getActiveState() {
-      return EMPTY_ACTIVE_STATE;
+      return rawActiveState(view.state);
     },
     onSelectionChange(listener) {
       return selectionListeners.add(listener);
