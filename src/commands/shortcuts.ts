@@ -1,5 +1,5 @@
 /** Identifiants des commandes déclenchables au clavier. */
-export type CommandId = "file.new" | "file.open" | "file.save" | "file.saveAs";
+export type CommandId = "file.new" | "file.open" | "file.save" | "file.saveAs" | "view.toggleMode";
 
 /** Sous-ensemble de `KeyboardEvent` utilisé : facilite les tests. */
 export interface KeyLike {
@@ -25,6 +25,8 @@ export function matchShortcut(e: KeyLike): CommandId | null {
       return e.shiftKey ? null : "file.open";
     case "s":
       return e.shiftKey ? "file.saveAs" : "file.save";
+    case "e":
+      return e.shiftKey ? null : "view.toggleMode";
     default:
       return null;
   }

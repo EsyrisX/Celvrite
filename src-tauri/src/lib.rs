@@ -25,6 +25,7 @@ pub fn run() {
             commands::save_file_as,
             commands::release_document,
             commands::ask_unsaved_changes,
+            commands::ask_confirm,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");

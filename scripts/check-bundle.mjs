@@ -1,0 +1,46 @@
+// Vérifie, après `vite build`, que le paquet chargé au démarrage ne contient
+// pas le mode formaté (Milkdown, ProseMirror, remark/micromark), qui doit
+// n'être chargé que par `import()` au premier passage en mode formaté.
+//
+// Usage : pnpm build && node scripts/check-bundle.mjs
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const FORBIDDEN =
+  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+)[\\/]/;
+const report = JSON.parse(readFileSync(join("dist", ".vite", "bundle-modules.json"), "utf8"));
+const byFile = new Map(report.map((chunk) => [chunk.fileName, chunk]));
+
+// Paquet initial = point d'entrée + tout ce qu'il importe statiquement.
+const initial = new Set();
+const visit = (file) => {
+  if (initial.has(file)) return;
+  initial.add(file);
+  for (const dep of byFile.get(file)?.imports ?? []) visit(dep);
+};
+for (const chunk of report) if (chunk.isEntry) visit(chunk.fileName);
+
+const leaks = [...initial].flatMap((file) =>
+  (byFile.get(file)?.modules ?? [])
+    .filter((id) => FORBIDDEN.test(id))
+    .map((id) => `${file}: ${id}`),
+);
+const lazy = report.filter((c) => !initial.has(c.fileName));
+const lazyHasMilkdown = lazy.some((c) => c.modules.some((id) => id.includes("@milkdown")));
+
+const kb = (n) => `${(n / 1024).toFixed(0)} Ko`;
+const initialSize = [...initial].reduce((sum, f) => sum + (byFile.get(f)?.size ?? 0), 0);
+const lazySize = lazy.reduce((sum, c) => sum + c.size, 0);
+console.log(`Paquet initial : ${initial.size} fichier(s), ${kb(initialSize)} (non compressé)`);
+console.log(`Chargé à la demande : ${lazy.length} fichier(s), ${kb(lazySize)}`);
+
+if (leaks.length > 0) {
+  console.error("ERREUR : le mode formaté est présent dans le paquet initial :");
+  for (const leak of leaks.slice(0, 20)) console.error(`  ${leak}`);
+  process.exit(1);
+}
+if (!lazyHasMilkdown) {
+  console.error("ERREUR : Milkdown introuvable dans les fichiers chargés à la demande.");
+  process.exit(1);
+}
+console.log("OK : Milkdown n'est chargé qu'à la demande.");

@@ -32,8 +32,14 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   editor = createRawEditor(host);
+  // Transitions de l'état « modifié » observées via `onChange` + `isModified`.
   notifications = [];
-  editor.onModifiedChange((m) => notifications.push(m));
+  let last = false;
+  editor.onChange(() => {
+    const m = editor.isModified();
+    if (m !== last) notifications.push(m);
+    last = m;
+  });
 });
 
 afterEach(() => {
@@ -102,5 +108,93 @@ describe("createRawEditor", () => {
   it("le contenu sort toujours avec des fins de ligne LF", () => {
     editor.load("a\nb");
     expect(editor.snapshot().content).toBe("a\nb");
+  });
+});
+
+describe("createRawEditor : contrat de la phase 2 (P3)", () => {
+  it("revision augmente à chaque modification du texte, pas pour une sélection", () => {
+    editor.load("abc");
+    const r0 = editor.revision;
+    typeAtEnd("d");
+    expect(editor.revision).toBe(r0 + 1);
+    view().dispatch({ selection: { anchor: 1 } });
+    expect(editor.revision).toBe(r0 + 1);
+  });
+
+  it("accepte plusieurs abonnés et permet de se désabonner", () => {
+    let a = 0;
+    let b = 0;
+    const offA = editor.onChange(() => (a += 1));
+    editor.onChange(() => (b += 1));
+    typeAtEnd("x");
+    offA();
+    typeAtEnd("y");
+    expect([a, b]).toEqual([1, 2]);
+  });
+
+  it("setMarkdown ne marque pas le contenu comme enregistré", () => {
+    editor.load("enregistré");
+    editor.setMarkdown("autre", { resetHistory: true });
+    expect(editor.isModified()).toBe(true);
+    editor.setMarkdown("enregistré", { resetHistory: true });
+    expect(editor.isModified()).toBe(false);
+  });
+
+  it("setMarkdown sans remise à zéro s'annule par Ctrl+Z et garde le curseur hors de la zone modifiée", () => {
+    editor.load("début\nmilieu\nfin");
+    view().dispatch({ selection: { anchor: 2 } }); // dans « début »
+    editor.setMarkdown("début\nMILIEU\nfin", { resetHistory: false });
+    expect(editor.getMarkdown()).toBe("début\nMILIEU\nfin");
+    expect(view().state.selection.main.head).toBe(2);
+    undo(view());
+    expect(editor.getMarkdown()).toBe("début\nmilieu\nfin");
+    expect(editor.isModified()).toBe(false);
+  });
+
+  it("setMarkdown avec remise à zéro vide l'historique", () => {
+    editor.load("a");
+    editor.setMarkdown("b", { resetHistory: true });
+    expect(undo(view())).toBe(false);
+  });
+
+  it("setMarkdown identique ne compte pas comme une modification", () => {
+    editor.load("même");
+    const r = editor.revision;
+    editor.setMarkdown("même", { resetHistory: false });
+    expect(editor.revision).toBe(r);
+  });
+
+  it("matches compare exactement le contenu", () => {
+    editor.load("a\nb");
+    expect(editor.matches("a\nb")).toBe(true);
+    expect(editor.matches("a\nc")).toBe(false);
+    expect(editor.matches("a\nb\n")).toBe(false);
+  });
+
+  it("getCursorHint / setCursorHint : bloc de premier niveau", () => {
+    editor.load("# Titre\n\nParagraphe un.\n\n- liste\n- suite\n\nFin.");
+    const listPos = editor.getMarkdown().indexOf("- suite");
+    view().dispatch({ selection: { anchor: listPos } });
+    const hint = editor.getCursorHint();
+    expect(hint.block).toBe(2); // titre (0), paragraphe (1), liste (2)
+    view().dispatch({ selection: { anchor: 0 } });
+    editor.setCursorHint({ block: 3, fraction: 0 });
+    expect(view().state.selection.main.head).toBe(editor.getMarkdown().indexOf("Fin."));
+  });
+
+  it("setCursorHint sans bloc connu utilise la position relative (début de ligne)", () => {
+    editor.load("l1\nl2\nl3\nl4");
+    editor.setCursorHint({ block: -1, fraction: 0.5 });
+    const head = view().state.selection.main.head;
+    expect(view().state.doc.lineAt(head).from).toBe(head);
+    expect(head).toBeGreaterThan(0);
+  });
+
+  it("setVisible masque sans détruire", () => {
+    editor.load("garde");
+    editor.setVisible(false);
+    expect(host.querySelector<HTMLElement>(".ml-pane")?.hidden).toBe(true);
+    editor.setVisible(true);
+    expect(editor.getMarkdown()).toBe("garde");
   });
 });

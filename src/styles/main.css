@@ -88,9 +88,40 @@ body {
   outline-offset: 1px;
 }
 
+.ml-toolbar__spacer {
+  flex: 1;
+}
+
+.ml-status {
+  align-self: center;
+  font-size: 12px;
+  color: var(--ml-muted);
+}
+
+/* Bouton bascule : enfoncé quand le mode formaté est actif. */
+.ml-btn--toggle[aria-pressed="true"] {
+  background: var(--ml-hover);
+  border-color: var(--ml-border);
+  font-weight: 600;
+}
+
+.ml-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .ml-editor {
   flex: 1;
-  min-height: 0; /* indispensable pour que CodeMirror défile au lieu d'agrandir la page */
+  min-height: 0; /* indispensable pour que les éditeurs défilent au lieu d'agrandir la page */
+}
+
+/* Chaque éditeur occupe toute la zone ; celui qui est inactif est masqué (hidden). */
+.ml-pane {
+  height: 100%;
+}
+
+.ml-pane[hidden] {
+  display: none;
 }
 
 .ml-editor .cm-activeLine {
@@ -126,6 +157,13 @@ body {
   color: var(--ml-danger-fg);
   font-size: 13px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.ml-notice--info {
+  background: var(--ml-toolbar-bg);
+  color: var(--ml-fg);
+  border: 1px solid var(--ml-border);
+  white-space: pre-line; /* les listes de raisons sont sur plusieurs lignes */
 }
 
 .ml-notice__close {

@@ -1,0 +1,63 @@
+# Corpus de fidélité du mode formaté
+
+Chaque `NOM.md` est un document de référence. `NOM.rich.md` est ce que le mode formaté
+(Milkdown 7.25, presets CommonMark + GFM) produit **après une édition** : analyse puis
+sérialisation complète. Le test `tests/fixtures.test.ts` vérifie trois choses :
+
+1. **Bascule sans édition** (brut, formaté, brut, et enregistrement en mode formaté) :
+   le fichier est restitué **à l'octet près**, quel que soit son contenu, y compris
+   front matter, HTML, fins de fichier sans saut de ligne. Le mode formaté ne
+   sérialise rien tant qu'on n'a rien modifié.
+2. **Avec édition** : la sortie est exactement `NOM.rich.md`.
+3. **Stabilité** : repasser la sortie dans le mode formaté ne la change plus.
+
+Ces fichiers ne sont pas formatés par Prettier (`.prettierignore`) et `.editorconfig`
+n'y supprime pas les espaces finaux : leurs octets exacts comptent.
+
+Régénérer après une mise à jour de Milkdown, puis **relire le diff** et mettre à jour
+ce fichier :
+
+```bash
+UPDATE_FIXTURES=1 pnpm vitest run tests/fixtures.test.ts
+```
+
+## Normalisations sans perte (le rendu reste identique)
+
+Après une édition en mode formaté, le Markdown est réécrit sous une forme canonique.
+Le document affiché (HTML) est le même ; seule l'écriture change.
+
+| Avant                                    | Après                                | Fixture |
+| ---------------------------------------- | ------------------------------------ | ------- |
+| Ligne horizontale `---` ou `___`         | `***`                                | 01, 04  |
+| Titre souligné (`===`, `---`)            | Titre `#` / `##`                     | 04      |
+| Code indenté de 4 espaces                | Bloc délimité par ` ``` `            | 04      |
+| Bloc délimité par `~~~`                  | ` ``` `                              | 04      |
+| Retour à la ligne par deux espaces       | Barre oblique inverse `\` en fin     | 04      |
+| Tableau                                  | Colonnes alignées avec des espaces   | 03      |
+| Entités (`&copy;`, `&amp;`, `&nbsp;`...) | Caractère direct (`©`, `&`, insécable) | 03    |
+| Échappements inutiles (`1\.` en milieu de ligne) | Retirés                      | 03      |
+| Texte qui ressemblerait à du HTML (`&lt;b&gt;`) | Échappé : `\<b>` (reste du texte) | -    |
+| Espaces en fin de ligne de fin de paragraphe | Retirés                          | 09      |
+| Plusieurs lignes vides consécutives      | Une seule                            | 09      |
+| Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
+
+Conservés tels quels (vérifié) : marqueurs de liste `-`, `*`, `+`, numéros de départ
+(`3.`), listes de tâches, `__gras__` et `_italique_`, liens automatiques, images,
+HTML brut (fixture 05, identique), notes de bas de page y compris sur plusieurs
+paragraphes (fixture 07, identique).
+
+## Pertes réelles (avertissement avant le mode formaté)
+
+Ces éléments sont **modifiés ou perdus** si on édite en mode formaté. MarkLite
+avertit avant d'entrer dans ce mode (`src/markdown/risks.ts`) :
+
+| Élément                      | Ce qui se passe après une édition                          | Fixture |
+| ---------------------------- | ---------------------------------------------------------- | ------- |
+| Front matter YAML (`---`)    | Détruit : devient une ligne horizontale et un titre         | 06      |
+| Liens de référence `[a][b]`  | Convertis en liens en ligne ; les définitions disparaissent | 08      |
+| Formules `$...$` / `$$...$$` | Non reconnues avant la phase 5 : `\,` devient `,`, etc.     | 09      |
+| HTML brut                    | Conservé, mais affiché comme du code, sans mise en forme    | 05      |
+
+Le HTML est restitué fidèlement sur le corpus ; il figure dans l'avertissement parce
+qu'il n'est pas rendu en mode formaté (affiché comme texte, pour la sécurité : il n'est
+jamais interprété).

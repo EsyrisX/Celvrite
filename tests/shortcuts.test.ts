@@ -18,6 +18,11 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("S", { ctrlKey: true, shiftKey: true }))).toBe("file.saveAs");
   });
 
+  it("Ctrl+E bascule entre les modes", () => {
+    expect(matchShortcut(key("e", { ctrlKey: true }))).toBe("view.toggleMode");
+    expect(matchShortcut(key("E", { ctrlKey: true, shiftKey: true }))).toBeNull();
+  });
+
   it("accepte Cmd sous macOS", () => {
     expect(matchShortcut(key("s", { metaKey: true }))).toBe("file.save");
   });

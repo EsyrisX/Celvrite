@@ -17,7 +17,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-const { tauriFileApi } = await import("../src/ipc");
+const { tauriFileApi, tauriDialogApi } = await import("../src/ipc");
 
 /** Forme d'une valeur : clés triées pour un objet, `typeof` pour une feuille. */
 function shape(value: unknown): unknown {
@@ -52,6 +52,10 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["save_file_as", () => tauriFileApi.saveAs(1, "notes.md", req)],
     ["release_document", () => tauriFileApi.release(1)],
     ["ask_unsaved_changes", () => tauriFileApi.askUnsavedChanges("notes.md")],
+    [
+      "ask_confirm",
+      () => tauriDialogApi.confirm({ title: "t", message: "m", confirm: "o", cancel: "n" }),
+    ],
   ];
 
   it.each(cases)("%s : arguments conformes au contrat", async (name, run) => {

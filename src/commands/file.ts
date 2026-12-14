@@ -5,7 +5,7 @@
  * Toutes les dépendances sont injectées (API Rust, éditeur, store, affichage des
  * erreurs) : la logique se teste sans Tauri ni DOM.
  */
-import type { EditorAdapter } from "../editor/types";
+import type { DocumentContent } from "../editor/types";
 import type { DocId, FileApi, SaveRequest } from "../ipc";
 import type { DocumentStore } from "../state/document";
 import { t } from "../i18n";
@@ -14,9 +14,12 @@ import { errorMessage } from "../ui/errors";
 
 export interface FileControllerDeps {
   api: FileApi;
-  editor: EditorAdapter;
+  /** Contenu du document : en pratique la `DocumentSession` (les deux éditeurs). */
+  editor: DocumentContent;
   store: DocumentStore;
   notifyError: (message: string) => void;
+  /** Appelé après « Nouveau » ou « Ouvrir » réussi (ex. vérifier le mode formaté). */
+  onDocumentLoaded?: () => void;
 }
 
 export class FileController {
@@ -32,8 +35,10 @@ export class FileController {
 
   constructor(deps: FileControllerDeps) {
     this.#deps = deps;
-    deps.editor.onModifiedChange((modified) => {
-      deps.store.update({ modified });
+    // Le store ne notifie que si la valeur change : appeler `update` à chaque
+    // frappe ne redessine le titre qu'au passage modifié <-> non modifié.
+    deps.editor.onChange(() => {
+      deps.store.update({ modified: deps.editor.isModified() });
     });
   }
 
@@ -50,6 +55,7 @@ export class FileController {
         modified: false,
       });
       this.#release(previous);
+      this.#deps.onDocumentLoaded?.();
     });
   }
 
@@ -68,6 +74,7 @@ export class FileController {
         modified: false,
       });
       this.#release(previous);
+      this.#deps.onDocumentLoaded?.();
     });
   }
 

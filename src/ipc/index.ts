@@ -63,6 +63,19 @@ export interface FileApi {
   askUnsavedChanges(fileName: string): Promise<UnsavedChoice>;
 }
 
+/** Textes d'un dialogue de confirmation (déjà traduits). */
+export interface ConfirmText {
+  title: string;
+  message: string;
+  confirm: string;
+  cancel: string;
+}
+
+export interface DialogApi {
+  /** Dialogue natif à deux boutons. `true` si l'utilisateur confirme. */
+  confirm(text: ConfirmText): Promise<boolean>;
+}
+
 const APP_ERROR_KINDS = new Set<string>([
   "notFound",
   "permissionDenied",
@@ -78,6 +91,11 @@ export function isAppError(value: unknown): value is AppError {
   const v = value as Record<string, unknown>;
   return typeof v.kind === "string" && APP_ERROR_KINDS.has(v.kind) && typeof v.path === "string";
 }
+
+/** Dialogues génériques (implémentation réelle). */
+export const tauriDialogApi: DialogApi = {
+  confirm: (text) => invoke<boolean>("ask_confirm", { text }),
+};
 
 /** Implémentation réelle, qui appelle les commandes Tauri. */
 export const tauriFileApi: FileApi = {

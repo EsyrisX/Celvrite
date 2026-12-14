@@ -31,6 +31,15 @@ export default tseslint.config(
     files: ["eslint.config.js"],
     ...tseslint.configs.disableTypeChecked,
   },
+  {
+    // Scripts Node en JavaScript (hors tsconfig) : pas de vérification de types.
+    files: ["scripts/**/*.mjs"],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: { ...globals.node },
+    },
+  },
   // Désactive les règles de style qui entreraient en conflit avec Prettier (toujours en dernier).
   prettier,
 );

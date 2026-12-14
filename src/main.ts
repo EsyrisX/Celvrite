@@ -1,25 +1,34 @@
 /**
  * Point d'entrée : construit l'interface et relie les modules entre eux.
+ *
+ * Milkdown (mode formaté) n'est PAS importé ici : il est chargé par `import()`
+ * au premier passage en mode formaté (voir `loadRichEditor`), pour garder un
+ * démarrage rapide. `scripts/check-bundle.mjs` vérifie que le paquet initial ne
+ * le contient pas.
  */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createRawEditor } from "./editor/raw";
+import type { EditorAdapter } from "./editor/types";
 import { FileController } from "./commands/file";
+import { ModeController } from "./commands/mode";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
-import { tauriFileApi } from "./ipc";
-import { DocumentStore } from "./state/document";
+import { tauriDialogApi, tauriFileApi } from "./ipc";
+import { DocumentStore, initialDocumentState } from "./state/document";
+import { DocumentSession } from "./state/session";
+import { browserStorage, loadSettings } from "./settings";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
 import { createNotifier } from "./ui/notify";
 import "./styles/main.css";
 
-function button(label: string, shortcut: string, onClick: () => void): HTMLButtonElement {
+function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
   el.className = "ml-btn";
   el.textContent = label;
   // Accessibilité : nom explicite + infobulle indiquant le raccourci.
   el.setAttribute("aria-label", label);
-  el.title = `${label} (${shortcut})`;
+  el.title = title;
   el.addEventListener("click", onClick);
   return el;
 }
@@ -41,44 +50,91 @@ function main(): void {
 
   root.append(toolbar, editorHost, notices);
 
-  const store = new DocumentStore();
-  const editor = createRawEditor(editorHost);
+  const notify = createNotifier(notices);
+  const settings = loadSettings(browserStorage());
+
+  // Chargement différé : Vite place `editor/rich` (Milkdown + ProseMirror + son
+  // CSS) dans des fichiers séparés, téléchargés seulement à cet appel.
+  const loadRichEditor = async (): Promise<EditorAdapter> => {
+    const { createRichEditor } = await import("./editor/rich");
+    return createRichEditor(editorHost);
+  };
+
+  const store = new DocumentStore(initialDocumentState("raw"));
+  const session = new DocumentSession(createRawEditor(editorHost), loadRichEditor);
+
+  const status = document.createElement("span");
+  status.className = "ml-status";
+  status.setAttribute("role", "status");
+
+  const modeButton = button(t.toolbar.richMode, t.toolbar.richModeTitle, () => {
+    run["view.toggleMode"]();
+  });
+  modeButton.classList.add("ml-btn--toggle");
+
+  const modes = new ModeController({
+    session,
+    store,
+    dialogs: tauriDialogApi,
+    notify,
+    onLoading: (loading) => {
+      modeButton.disabled = loading;
+      modeButton.setAttribute("aria-busy", String(loading));
+      status.textContent = loading ? t.mode.loading : "";
+    },
+  });
+
   const files = new FileController({
     api: tauriFileApi,
-    editor,
+    editor: session,
     store,
-    notifyError: createNotifier(notices),
+    notifyError: (message) => {
+      notify(message, "error");
+    },
+    onDocumentLoaded: () => {
+      void modes.documentLoaded();
+    },
   });
 
   const run: Record<CommandId, () => void> = {
     "file.new": () => {
       void files.newFile().then(() => {
-        editor.focus();
+        session.focus();
       });
     },
     "file.open": () => {
       void files.open().then(() => {
-        editor.focus();
+        session.focus();
       });
     },
     "file.save": () => void files.save(),
     "file.saveAs": () => void files.saveAs(),
+    "view.toggleMode": () => void modes.toggle(),
   };
 
+  const separator = document.createElement("span");
+  separator.className = "ml-toolbar__spacer";
+
   toolbar.append(
-    button(t.toolbar.newFile, "Ctrl+N", run["file.new"]),
-    button(t.toolbar.open, "Ctrl+O", run["file.open"]),
-    button(t.toolbar.save, "Ctrl+S", run["file.save"]),
-    button(t.toolbar.saveAs, "Ctrl+Maj+S", run["file.saveAs"]),
+    button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
+    button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
+    button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
+    button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
+    separator,
+    status,
+    modeButton,
   );
 
-  // Phase de capture : le raccourci est intercepté avant que CodeMirror ne le voie.
+  // Phase de capture : le raccourci est intercepté avant que l'éditeur ne le
+  // voie. `stopPropagation` est nécessaire car Milkdown associe lui-même Ctrl+E
+  // (code en ligne) : sans cela, les deux actions se déclencheraient.
   window.addEventListener(
     "keydown",
     (e) => {
       const command = matchShortcut(e);
       if (command === null) return;
       e.preventDefault();
+      e.stopPropagation();
       run[command]();
     },
     { capture: true },
@@ -91,14 +147,20 @@ function main(): void {
       document.title = title;
       void appWindow.setTitle(title);
     }
+    if (state.mode !== prev.mode) {
+      modeButton.setAttribute("aria-pressed", String(state.mode === "rich"));
+      document.body.dataset.mode = state.mode;
+    }
   });
+  modeButton.setAttribute("aria-pressed", "false");
 
   // Fermeture : si le gestionnaire appelle `preventDefault()`, la fenêtre reste ouverte.
   void appWindow.onCloseRequested(async (event) => {
     if (!(await files.canClose())) event.preventDefault();
   });
 
-  editor.focus();
+  session.focus();
+  if (settings.defaultMode === "rich") void modes.switchTo("rich");
 }
 
 main();

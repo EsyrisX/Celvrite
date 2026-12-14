@@ -31,9 +31,13 @@ Constat de la revue : 25 tests TS et 15 tests Rust passent, lint / format / clip
       Fait le 14/12/2026 : `tempfile::Builder` (nom aléatoire, création exclusive),
       droits d'origine conservés, umask respecté pour un nouveau fichier (et non 0600),
       synchronisation du dossier après renommage sous Unix.
-- [ ] **P3** Faire évoluer `EditorAdapter` et le suivi « modifié » pour deux éditeurs
+- [x] **P3** Faire évoluer `EditorAdapter` et le suivi « modifié » pour deux éditeurs
       (référence enregistrée commune, remplacement du contenu sans marquer enregistré,
       plusieurs abonnés). Prérequis direct de la phase 2.
+      Fait le 14/12/2026 (phase 2) : `getMarkdown`, `setMarkdown(md, { resetHistory })`,
+      `revision`, `matches`, `onChange` multi-abonnés, `getCursorHint` / `setCursorHint`,
+      `setVisible` ; `load`, `snapshot`, `markSaved` conservés. `DocumentSession`
+      (`src/state/session.ts`) porte la référence enregistrée commune aux deux éditeurs.
 - [x] **P4** Tests manquants : adaptateur CodeMirror réel (DOM simulé), contrat des
       arguments IPC, échec d'écriture (nettoyage du temporaire, fichier d'origine intact).
       Fait le 14/12/2026 : `tests/raw-editor-dom.test.ts` (jsdom pour ce fichier seul),
@@ -58,18 +62,50 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       `ExitRequested` côté Rust).
 - [ ] Pas de garde sur la taille des fichiers ouverts (avertir au-delà d'un seuil, phase 6).
 
-## Phase 2 : mode formaté [ ] en attente de validation
+## Phase 2 : mode formaté [x] terminée le 14/12/2026 (en attente de validation)
 
-- [ ] Milkdown (`@milkdown/kit`, plugins CommonMark + GFM) chargé uniquement au premier
-      passage en mode formaté (`import()` dynamique)
-- [ ] Bascule brut / formaté (bouton + Ctrl+E), mode par défaut configurable
-- [ ] Bascule sans édition : Markdown restitué à l'octet près
-- [ ] Bascule avec édition : sérialisation, normalisations connues et documentées
-- [ ] Avertissement avant le mode formaté si le document contient des éléments qu'il ne
-      sait pas restituer (front matter, HTML brut, notes, liens de référence...)
-- [ ] Conserver au mieux la position du curseur et du défilement
-- [ ] Seuil de taille au-delà duquel le mode formaté est déconseillé (à mesurer)
-- [ ] Tests d'aller-retour sur un corpus couvrant toute la syntaxe (`tests/fixtures/`)
+- [x] Milkdown (`@milkdown/kit` 7.25, presets CommonMark + GFM, historique, cases à
+      cocher des tâches) chargé uniquement au premier passage en mode formaté
+      (`import()` dynamique). Vérifié à chaque `pnpm check` par
+      `scripts/check-bundle.mjs` : paquet initial 538 Ko inchangé, Milkdown dans un
+      fichier séparé (473 Ko JS + son CSS).
+- [~] Bascule brut / formaté (bouton + Ctrl+E) [x], indicateur de chargement [x] ;
+  mode par défaut configurable : réglage `defaultMode` persisté et appliqué au
+  démarrage [x], interface pour le modifier dans le panneau de paramètres (phase 4) [ ]
+- [x] Bascule sans édition : Markdown restitué à l'octet près (session : l'éditeur
+      quitté n'est jamais resynchronisé s'il n'a pas changé ; Milkdown renvoie sa source
+      tant que le document est identique). Testé sur tout le corpus.
+- [x] Bascule avec édition : sérialisation, normalisations connues et documentées
+      (`tests/fixtures/README.md`), retour en brut par remplacement minimal annulable
+      d'un seul Ctrl+Z
+- [x] Avertissement avant le mode formaté (dialogue natif `ask_confirm`, une fois par
+      document) : front matter, liens de référence, formules mathématiques (nouveau
+      constat : non gérées avant la phase 5), HTML brut (fidèle mais non rendu).
+      Notes de bas de page : mesurées fidèles sur le corpus, pas d'avertissement.
+      Document à risque ouvert alors qu'on est en mode formaté : repasse en brut avec
+      un message d'information.
+- [x] Conserver au mieux la position du curseur et du défilement (bloc de premier niveau
+      contenant le curseur, sinon position relative ; retour sans édition : état
+      CodeMirror intact, curseur et historique compris)
+- [x] Seuil de taille : 100 Ko. Mesures dans l'application (WebKitGTK, rendu logiciel,
+      2 cœurs), premier passage compris : 25 Ko 0,9 s ; 50 Ko 1,3 s ; 100 Ko 1,7 s ;
+      200 Ko 3,5 s. Mesure reproductible côté Node :
+      `BENCH=1 pnpm vitest run tests/perf-rich.test.ts --reporter=verbose`.
+- [x] Tests d'aller-retour sur un corpus couvrant toute la syntaxe (`tests/fixtures/`,
+      9 documents + fichiers de référence `.rich.md`, stabilité vérifiée)
+
+Après la phase 2 : 163 tests TS (dont 1 mesure optionnelle ignorée par défaut) et 33
+tests Rust passent, lint / format / clippy OK.
+
+### Limites connues de la phase 2
+
+- [ ] Après une édition en mode brut, repasser en mode formaté vide l'historique
+      d'annulation du mode formaté (les deux modèles diffèrent).
+- [ ] Mode brut : le front matter est coloré comme un titre souligné (cosmétique).
+- [ ] Mode formaté : les images à chemin relatif ne s'affichent pas encore (phase 5,
+      accès aux fichiers locaux) ; les images distantes sont bloquées par la CSP.
+- [ ] Mode formaté : les raccourcis de mise en forme de Milkdown (Ctrl+B, Ctrl+I...)
+      fonctionnent déjà, mais seront formalisés et alignés avec le mode brut en phase 3.
 
 ## Phase 3 : barre d'outils et raccourcis [ ]
 

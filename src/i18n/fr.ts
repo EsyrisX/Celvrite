@@ -15,6 +15,35 @@ export const fr = {
     open: "Ouvrir",
     save: "Enregistrer",
     saveAs: "Enregistrer sous",
+    richMode: "Mode formaté",
+    richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
+  },
+
+  mode: {
+    loading: "Chargement du mode formaté…",
+    loadFailed: "Impossible de charger le mode formaté. Le document reste en mode brut.",
+    warningTitle: "Passer en mode formaté ?",
+    warningIntro:
+      "Ce document contient des éléments que le mode formaté ne restitue pas fidèlement si vous le modifiez :",
+    warningOutro:
+      "Tant que vous ne modifiez rien en mode formaté, le fichier reste strictement identique.",
+    continue: "Passer en mode formaté",
+    stayRaw: "Rester en mode brut",
+    openedInRaw: "Document ouvert en mode brut, car le mode formaté le déconseille :",
+    tooLarge: (sizeKb: number) =>
+      `le document est volumineux (${sizeKb} Ko) : le mode formaté peut être lent au-delà de 100 Ko`,
+    risks: {
+      frontMatter: "l'en-tête de métadonnées (front matter) serait détruit",
+      referenceLinks:
+        "les liens de référence seraient convertis en liens classiques et leurs définitions supprimées",
+      math: "les formules mathématiques ne sont pas encore prises en charge et pourraient être altérées",
+      rawHtml: "le HTML brut est conservé mais affiché comme du code, sans mise en forme",
+    },
+  },
+
+  editor: {
+    rawLabel: "Éditeur Markdown (mode brut)",
+    richLabel: "Éditeur Markdown (mode formaté)",
   },
 
   dialogs: {

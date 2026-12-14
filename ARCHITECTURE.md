@@ -6,20 +6,23 @@ encore dans le code : ils décrivent la cible validée pour les phases suivantes
 ## Vue d'ensemble
 
 ```
-┌──────────────────────── WebView (TypeScript) ────────────────────────┐
-│  main.ts  ──►  FileController  ──►  ipc (seul point d'appel invoke)  │
-│     │               │                                                │
-│     │               ├──► EditorAdapter (raw: CodeMirror,             │
-│     │               │                   rich: Milkdown (prévu))      │
-│     │               └──► DocumentStore (métadonnées, pas le texte)   │
-│     └── ui/ (titre, erreurs, notifications)   i18n/ (tous les textes)│
-└───────────────────────────────┬──────────────────────────────────────┘
-                                │ invoke (JSON)
-┌───────────────────────────────▼──────────── Rust (Tauri 2) ──────────┐
-│  commands.rs ──► fs_ops.rs ──► document.rs (pur)     error.rs        │
-│      └──► registry.rs (DocId -> chemin, état Tauri)                  │
-│  dialogues natifs (tauri-plugin-dialog), aucun accès disque côté JS  │
-└──────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────── WebView (TypeScript) ─────────────────────────────┐
+│  main.ts ──► FileController ──► ipc (seul point d'appel invoke)               │
+│     │   └──► ModeController ──► risks (analyse pure), dialogue ask_confirm     │
+│     │              │                                                          │
+│     │              ▼                                                          │
+│     │        DocumentSession (référence « enregistré » commune)               │
+│     │          ├──► EditorAdapter raw  : CodeMirror (toujours présent)        │
+│     │          └──► EditorAdapter rich : Milkdown (import() au 1er Ctrl+E)    │
+│     │        DocumentStore (métadonnées, pas le texte)                        │
+│     └── ui/ (titre, notifications)  i18n/ (textes)  settings/ (réglages)      │
+└──────────────────────────────────────┬────────────────────────────────────────┘
+                                       │ invoke (JSON)
+┌──────────────────────────────────────▼──────────────────── Rust (Tauri 2) ────┐
+│  commands.rs ──► fs_ops.rs ──► document.rs (pur)     error.rs                 │
+│      └──► registry.rs (DocId -> chemin, état Tauri)                           │
+│  dialogues natifs (tauri-plugin-dialog), aucun accès disque côté JS           │
+└───────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Arborescence
@@ -27,12 +30,17 @@ encore dans le code : ils décrivent la cible validée pour les phases suivantes
 ```
 src/
   main.ts              assemblage : interface, raccourcis, titre, fermeture
-  editor/types.ts      contrat EditorAdapter commun aux éditeurs
+  editor/types.ts      contrats DocumentContent et EditorAdapter, Listeners
   editor/raw.ts        mode brut (CodeMirror 6)
-  editor/rich.ts       (prévu, phase 2) mode formaté (Milkdown), chargé par import()
+  editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
+  editor/rich.css      styles du mode formaté (chargés avec rich.ts)
   state/document.ts    DocumentStore : docId, chemin affiché, fin de ligne, BOM, modifié, mode
+  state/session.ts     DocumentSession : deux éditeurs, bascule, référence enregistrée
   commands/file.ts     FileController : nouveau, ouvrir, enregistrer, confirmation
+  commands/mode.ts     ModeController : bascule, avertissements, seuil de taille
   commands/shortcuts.ts  correspondance touches -> commandes
+  markdown/risks.ts    éléments mal restitués par le mode formaté (analyse pure)
+  settings/index.ts    réglages persistés (mode par défaut), lecture tolérante
   ipc/index.ts         types et appels des commandes Rust (FileApi)
   ui/                  titre de fenêtre, messages d'erreur, bandeau de notification
   i18n/fr.ts           tous les textes de l'interface
@@ -45,21 +53,25 @@ src-tauri/src/
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
-tests/                 tests Vitest (Node ; jsdom pour raw-editor-dom.test.ts seulement)
+scripts/check-bundle.mjs  vérifie que le paquet initial ne contient pas Milkdown
+tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
+tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
 ```
 
 ## Responsabilités
 
-| Module           | Rôle                                                                             | Ne doit pas                             |
-| ---------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
-| `document.rs`    | Octets <-> texte, BOM, LF / CRLF                                                 | Faire des E/S                           |
-| `fs_ops.rs`      | Lire, écrire de façon atomique                                                   | Connaître Tauri                         |
-| `commands.rs`    | Dialogues natifs, validation, délégation                                         | Contenir de la logique métier           |
-| `registry.rs`    | Associer un `DocId` aux chemins obtenus par Rust                                 | Accepter un chemin venant du front      |
-| `ipc/`           | Typage et appel des commandes Rust                                               | Être contourné par un `invoke` ailleurs |
-| `FileController` | Enchaînement des opérations fichier, confirmations, verrou anti double opération | Connaître CodeMirror ou Milkdown        |
-| `EditorAdapter`  | Contenu, historique, état modifié de l'éditeur actif                             | Faire des appels IPC                    |
-| `DocumentStore`  | Métadonnées observables du document                                              | Stocker le texte complet                |
+| Module            | Rôle                                                                             | Ne doit pas                             |
+| ----------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
+| `document.rs`     | Octets <-> texte, BOM, LF / CRLF                                                 | Faire des E/S                           |
+| `fs_ops.rs`       | Lire, écrire de façon atomique                                                   | Connaître Tauri                         |
+| `commands.rs`     | Dialogues natifs, validation, délégation                                         | Contenir de la logique métier           |
+| `registry.rs`     | Associer un `DocId` aux chemins obtenus par Rust                                 | Accepter un chemin venant du front      |
+| `ipc/`            | Typage et appel des commandes Rust                                               | Être contourné par un `invoke` ailleurs |
+| `FileController`  | Enchaînement des opérations fichier, confirmations, verrou anti double opération | Connaître CodeMirror ou Milkdown        |
+| `ModeController`  | Bascule de mode, avertissements (risques, taille), indicateur de chargement      | Toucher au contenu du document          |
+| `DocumentSession` | Coordonner les deux éditeurs, référence « enregistré » commune                   | Importer Milkdown (reçu par injection)  |
+| `EditorAdapter`   | Contenu, historique, révision, curseur d'un éditeur                              | Faire des appels IPC                    |
+| `DocumentStore`   | Métadonnées observables du document                                              | Stocker le texte complet                |
 
 ## Flux principaux
 
@@ -74,6 +86,22 @@ BOM) -> `editor.load` (nouvel historique, considéré comme enregistré) -> stor
 `editor.markSaved(marker)`. Si l'utilisateur a tapé pendant l'écriture, le document
 reste marqué modifié. Sans `docId` (jamais enregistré) : `save_file_as`, qui n'associe le
 chemin au document qu'après une écriture réussie et conserve l'identifiant existant.
+
+**Basculer** (Ctrl+E ou bouton) : `ModeController.toggle` -> vers le formaté :
+`detectRichModeRisks` + taille, dialogue `ask_confirm` si besoin (une fois par
+document) -> premier passage : `import("./editor/rich")` avec indicateur ->
+`DocumentSession.setMode`. La session ne transmet le contenu à l'autre éditeur que si
+l'éditeur quitté a changé depuis la dernière synchronisation (révisions) : sinon rien
+n'est touché. Vers le formaté : `setMarkdown(md, { resetHistory: true })`. Vers le
+brut : remplacement minimal (préfixe / suffixe communs), annulable d'un Ctrl+Z.
+L'éditeur quitté est masqué, jamais détruit. Position du curseur transmise par
+`CursorHint` (bloc de premier niveau, sinon position relative).
+
+**État « modifié »** : `DocumentSession.isModified()` compare l'éditeur actif à la
+référence enregistrée `{ markdown, éditeur, révision }` : même éditeur et même
+révision, sinon `matches(markdown)` (comparaison de contenu rapide : `Text` CodeMirror,
+ou document ProseMirror en mémoire en ignorant les attributs calculés comme l'`id` des
+titres). Ctrl+Z jusqu'à la version enregistrée redonne « non modifié » dans les deux modes.
 
 **Fermer** : `onCloseRequested` -> `FileController.canClose` -> si une opération est en
 cours, attente de sa fin -> dialogue à trois choix côté Rust. Plusieurs demandes
@@ -98,27 +126,22 @@ rapprochées partagent la même réponse. Toute erreur refuse la fermeture.
    arguments ; un test TS et un test Rust le vérifient, chacun de son côté.
 6. **Erreurs typées** : Rust envoie un code, le TS écrit le message.
 
-## Cible pour la phase 2 (prévu, à valider)
+## Phase 2 : décisions (réalisé)
 
-Objectif : ajouter Milkdown sans fragiliser CodeMirror ni la sécurité des données.
-
-- **Référence enregistrée commune** : la session du document garde le Markdown
-  enregistré (chaîne) et la révision de chaque éditeur au moment de l'enregistrement.
-  L'état « modifié » ne dépend plus d'un objet propre à CodeMirror.
-- **Contrat d'éditeur élargi** (esquisse) :
-  - `getMarkdown()` : le mode formaté renvoie la source d'origine telle quelle tant
-    qu'aucune édition n'a eu lieu ;
-  - `setMarkdown(markdown, { resetHistory })` : remplace le contenu **sans** le marquer
-    enregistré (utilisé pour les bascules) ;
-  - `revision` : compteur incrémenté à chaque modification réelle ;
-  - `onChange(cb)` qui accepte plusieurs abonnés et renvoie une fonction de désabonnement ;
-  - position du curseur approximative (`getCursorHint` / `setCursorHint`) ;
-  - `load`, `snapshot` et `markSaved` restent disponibles pour ne pas casser la phase 1.
-- **Deux instances vivantes** : CodeMirror n'est pas détruit en passant en mode formaté,
-  il est masqué. Si rien n'a été modifié en mode formaté, le retour en brut retrouve
-  l'état exact (texte, historique d'annulation, curseur).
-- **Fidélité** : bascule sans édition = aucun octet modifié ; bascule avec édition =
-  sérialisation complète avec normalisations documentées et testées.
-- **Chargement différé** : `import("./editor/rich")` au premier Ctrl+E, avec indicateur
-  de chargement. Vérification dans les tests de build que le paquet initial ne contient
-  pas Milkdown.
+- **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
+  (phase 3) doit piloter les deux modes de la même façon.
+- **Le mode formaté ne sérialise qu'après une édition.** `rich.ts` garde la source
+  reçue et le document ProseMirror correspondant une fois stabilisé ; tant que le
+  document est identique (y compris après Ctrl+Z), `getMarkdown()` renvoie la source.
+- **Normalisations automatiques de Milkdown** (identifiants de titres, numéros de
+  liste) : leurs transactions sont marquées `addToHistory: false`, le compteur
+  `revision` les ignore, elles ne comptent donc pas comme une édition.
+- **Deux instances vivantes** : CodeMirror n'est que masqué en mode formaté. Si rien
+  n'a changé en mode formaté, le retour en brut retrouve l'état exact (texte,
+  historique d'annulation, curseur).
+- **Avertissements fondés sur des mesures** : `tests/fixtures/README.md` liste ce qui
+  est normalisé (sans perte) et ce qui est réellement perdu après une édition.
+- **Seuil de taille** : 100 Ko (mesures dans `ROADMAP.md`), simple avertissement.
+- **Chargement différé vérifié** : un plugin Vite écrit la composition de chaque
+  fichier produit, `scripts/check-bundle.mjs` échoue si Milkdown, ProseMirror ou
+  remark apparaissent dans le paquet initial (inclus dans `pnpm check`).
