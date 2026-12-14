@@ -171,6 +171,14 @@ et 34 tests Rust passent, lint / format / clippy OK.
       `&copy;`, renvois de notes `[^1]`, HTML brut), l'ancre est recherchée par ses
       derniers caractères, puis repli sur le début du bloc. Les blocs eux-mêmes peuvent
       ne pas correspondre un pour un (front matter, définitions de liens).
+- [ ] Avertissement avant le mode formaté (E2) : le bouton sélectionné par défaut est
+      « Passer en mode formaté » ; Entrée choisit donc l'option risquée (Échap, lui,
+      annule et laisse en mode brut). Impossible à changer simplement : le constructeur
+      de message de `tauri-plugin-dialog` 2.9 n'a pas d'option de bouton par défaut, et
+      `rfd` 0.18 non plus (`MessageDialog` n'a pas ce champ ; sous Windows, la TaskDialog
+      est créée avec `nDefaultButton: 0`, c'est-à-dire le premier bouton, celui de
+      confirmation ; sous macOS, le premier bouton ajouté est celui par défaut). Seules
+      issues : inverser l'ordre des boutons (exclu) ou un dialogue maison.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
