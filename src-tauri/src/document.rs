@@ -58,6 +58,11 @@ pub fn detect_line_ending(text: &str) -> LineEnding {
 }
 
 /// Remplace `\r\n` et les `\r` isolés (ancien format Mac) par `\n`.
+///
+/// Limite assumée : un fichier qui utilise des `\r` isolés comme fins de ligne (Mac OS
+/// classique, avant 2001) n'est pas restitué tel quel. [`detect_line_ending`] ne
+/// connaît que LF et CRLF : ces `\r` deviennent donc des LF au **premier
+/// enregistrement**. Le contenu textuel est intact ; seules les fins de ligne changent.
 pub fn normalize_newlines(text: &str) -> String {
     if !text.contains('\r') {
         // Cas le plus fréquent : aucune allocation de travail supplémentaire.
@@ -112,6 +117,15 @@ mod tests {
     #[test]
     fn normalizes_all_newline_styles() {
         assert_eq!(normalize_newlines("a\r\nb\rc\nd"), "a\nb\nc\nd");
+    }
+
+    #[test]
+    fn lone_cr_file_becomes_lf_on_save() {
+        // Comportement documenté (voir `normalize_newlines`) : CR isolés -> LF.
+        let d = decode(b"a\rb\r").unwrap();
+        assert_eq!(d.content, "a\nb\n");
+        assert_eq!(d.line_ending, LineEnding::Lf);
+        assert_eq!(encode(&d.content, d.line_ending, d.has_bom), b"a\nb\n");
     }
 
     #[test]

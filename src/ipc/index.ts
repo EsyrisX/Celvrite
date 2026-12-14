@@ -2,7 +2,9 @@
  * Couche d'accès au backend Rust.
  *
  * Toutes les commandes `invoke` sont typées ici, et nulle part ailleurs : si une
- * signature change côté Rust, il n'y a qu'un fichier à mettre à jour. Le reste de
+ * signature change côté Rust, il n'y a qu'un fichier à mettre à jour. Les noms des
+ * commandes et de leurs arguments sont vérifiés des deux côtés contre
+ * `src-tauri/ipc-contract.json` (tests `ipc-contract.test.ts` et `cargo test`). Le reste de
  * l'application dépend de l'interface `FileApi`, ce qui permet de la remplacer par
  * une fausse implémentation dans les tests.
  */
@@ -11,7 +13,15 @@ import { t } from "../i18n";
 
 export type LineEnding = "lf" | "crlf";
 
+/**
+ * Identifiant opaque d'un document, attribué par Rust (`registry.rs`).
+ * Le front n'envoie jamais de chemin pour écrire : seulement cet identifiant.
+ */
+export type DocId = number;
+
 export interface OpenedFile {
+  docId: DocId;
+  /** Pour l'affichage uniquement. */
   path: string;
   content: string;
   lineEnding: LineEnding;
@@ -24,7 +34,13 @@ export type AppError =
   | { kind: "permissionDenied"; path: string }
   | { kind: "invalidEncoding"; path: string }
   | { kind: "invalidPath"; path: string }
+  | { kind: "unknownDocument"; path: string; detail: string }
   | { kind: "io"; path: string; detail: string };
+
+export interface SavedAs {
+  docId: DocId;
+  path: string;
+}
 
 export type UnsavedChoice = "save" | "discard" | "cancel";
 
@@ -36,9 +52,14 @@ export interface SaveRequest {
 
 export interface FileApi {
   openDialog(): Promise<OpenedFile | null>;
-  save(path: string, req: SaveRequest): Promise<void>;
-  /** Renvoie le chemin choisi, ou `null` si l'utilisateur annule. */
-  saveAs(suggestedName: string, req: SaveRequest): Promise<string | null>;
+  save(docId: DocId, req: SaveRequest): Promise<void>;
+  /**
+   * `docId` vaut `null` pour un document jamais enregistré. Renvoie l'identifiant
+   * (conservé s'il existait) et le chemin choisi, ou `null` si l'utilisateur annule.
+   */
+  saveAs(docId: DocId | null, suggestedName: string, req: SaveRequest): Promise<SavedAs | null>;
+  /** Indique à Rust que ce document n'est plus affiché. */
+  release(docId: DocId): Promise<void>;
   askUnsavedChanges(fileName: string): Promise<UnsavedChoice>;
 }
 
@@ -47,6 +68,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "permissionDenied",
   "invalidEncoding",
   "invalidPath",
+  "unknownDocument",
   "io",
 ]);
 
@@ -64,14 +86,17 @@ export const tauriFileApi: FileApi = {
       text: { title: t.dialogs.openTitle, filterName: t.dialogs.markdownFilter },
     }),
 
-  save: (path, req) => invoke<undefined>("save_file", { path, ...req }),
+  save: (docId, req) => invoke<undefined>("save_file", { docId, ...req }),
 
-  saveAs: (suggestedName, req) =>
-    invoke<string | null>("save_file_as", {
+  saveAs: (docId, suggestedName, req) =>
+    invoke<SavedAs | null>("save_file_as", {
       text: { title: t.dialogs.saveAsTitle, filterName: t.dialogs.markdownFilter },
+      docId,
       suggestedName,
       ...req,
     }),
+
+  release: (docId) => invoke<undefined>("release_document", { docId }),
 
   askUnsavedChanges: (fileName) =>
     invoke<UnsavedChoice>("ask_unsaved_changes", {

@@ -3,8 +3,12 @@
 //! Choix de sécurité : le front n'a pas accès au plugin `fs` ni au plugin `dialog`
 //! (voir `capabilities/default.json`). Il ne peut que demander « ouvre un fichier »
 //! ou « enregistre ce texte » ; c'est Rust qui affiche le dialogue natif et choisit
-//! le chemin. Même si du JavaScript malveillant s'exécutait dans la WebView (ex. via
-//! un document piégé), il ne pourrait pas lire ou écrire un fichier arbitraire en silence.
+//! le chemin. Le front ne reçoit ensuite qu'un identifiant de document ([`DocId`]) :
+//! `save_file` n'accepte aucun chemin, il retrouve celui que Rust a lui-même obtenu
+//! (voir `registry.rs`). Même si du JavaScript malveillant s'exécutait dans la
+//! WebView (ex. via un document piégé), il ne pourrait pas lire ou écrire un
+//! fichier arbitraire en silence : il pourrait au pire réécrire un document que
+//! l'utilisateur a lui-même ouvert ou enregistré.
 //!
 //! Les commandes sont `async` : Tauri les exécute alors hors du thread principal,
 //! ce qui permet d'utiliser les variantes `blocking_*` des dialogues sans figer l'interface.
@@ -12,9 +16,10 @@
 use crate::document::LineEnding;
 use crate::error::{AppError, AppResult};
 use crate::fs_ops;
+use crate::registry::{DocId, DocumentRegistry};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tauri::WebviewWindow;
+use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::{
     DialogExt, FilePath, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
@@ -25,6 +30,9 @@ const MARKDOWN_EXTENSIONS: &[&str] = &["md", "markdown"];
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedFile {
+    pub doc_id: DocId,
+    /// Chemin pour l'affichage uniquement (titre, futurs onglets) : le front ne
+    /// peut pas s'en servir pour écrire.
     pub path: String,
     pub content: String,
     pub line_ending: LineEnding,
@@ -32,21 +40,31 @@ pub struct OpenedFile {
 }
 
 /// Textes des dialogues, fournis par le front (traductions centralisées côté TS).
+// `deny_unknown_fields` : une clé inattendue est une erreur plutôt qu'une donnée
+// ignorée en silence (le test de contrat IPC s'appuie dessus).
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FileDialogText {
     pub title: String,
     pub filter_name: String,
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UnsavedDialogText {
     pub title: String,
     pub message: String,
     pub save: String,
     pub discard: String,
     pub cancel: String,
+}
+
+/// Résultat de « Enregistrer sous ».
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedAs {
+    pub doc_id: DocId,
+    pub path: String,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -68,6 +86,7 @@ fn file_path_to_buf(fp: FilePath) -> AppResult<PathBuf> {
 #[tauri::command]
 pub async fn open_file_dialog(
     window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
     text: FileDialogText,
 ) -> AppResult<Option<OpenedFile>> {
     let picked = window
@@ -83,36 +102,55 @@ pub async fn open_file_dialog(
     };
     let path = file_path_to_buf(fp)?;
     let doc = fs_ops::read_document(&path)?;
+    let display = path.display().to_string();
     Ok(Some(OpenedFile {
-        path: path.display().to_string(),
+        // Enregistré seulement après une lecture réussie.
+        doc_id: registry.register(path),
+        path: display,
         content: doc.content,
         line_ending: doc.line_ending,
         has_bom: doc.has_bom,
     }))
 }
 
-/// Enregistre à un chemin déjà connu.
+/// Enregistre un document déjà associé à un fichier (ouvert ou « enregistré sous »).
 #[tauri::command]
 pub async fn save_file(
-    path: String,
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
     content: String,
     line_ending: LineEnding,
     has_bom: bool,
 ) -> AppResult<()> {
-    fs_ops::write_document(&PathBuf::from(path), &content, line_ending, has_bom)
+    let path = path_for(&registry, doc_id)?;
+    fs_ops::write_document(&path, &content, line_ending, has_bom)
+}
+
+/// Chemin enregistré pour `doc_id`, ou erreur `UnknownDocument`.
+fn path_for(registry: &DocumentRegistry, doc_id: DocId) -> AppResult<PathBuf> {
+    registry
+        .path_of(doc_id)
+        .ok_or_else(|| AppError::UnknownDocument {
+            path: String::new(),
+            detail: serde_json::to_string(&doc_id).unwrap_or_default(),
+        })
 }
 
 /// Affiche « Enregistrer sous » puis écrit le fichier.
-/// Renvoie le chemin choisi, ou `None` si l'utilisateur annule.
+/// `doc_id` vaut `None` pour un document jamais enregistré. Renvoie le nouvel
+/// identifiant et le chemin choisi, ou `None` si l'utilisateur annule.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)] // signature imposée par l'IPC : un argument = une clé JSON
 pub async fn save_file_as(
     window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
     text: FileDialogText,
+    doc_id: Option<DocId>,
     suggested_name: String,
     content: String,
     line_ending: LineEnding,
     has_bom: bool,
-) -> AppResult<Option<String>> {
+) -> AppResult<Option<SavedAs>> {
     let picked = window
         .dialog()
         .file()
@@ -127,7 +165,21 @@ pub async fn save_file_as(
     };
     let path = fs_ops::ensure_markdown_extension(file_path_to_buf(fp)?);
     fs_ops::write_document(&path, &content, line_ending, has_bom)?;
-    Ok(Some(path.display().to_string()))
+    // Le chemin n'est associé au document qu'après une écriture réussie.
+    let display = path.display().to_string();
+    let doc_id = registry.rebind_or_register(doc_id, path);
+    Ok(Some(SavedAs {
+        doc_id,
+        path: display,
+    }))
+}
+
+/// Le front n'a plus besoin de ce document (nouveau document, autre fichier ouvert,
+/// et en phase 4 fermeture d'onglet). Sans effet si l'identifiant est inconnu.
+/// Commande synchrone : une simple suppression dans une table, rien de bloquant.
+#[tauri::command]
+pub fn release_document(registry: State<'_, DocumentRegistry>, doc_id: DocId) {
+    registry.release(doc_id);
 }
 
 /// Dialogue « Enregistrer les modifications ? » à trois boutons.
@@ -164,6 +216,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn save_refuses_unknown_document() {
+        let registry = DocumentRegistry::new();
+        let err = path_for(&registry, serde_json::from_str("5").unwrap()).unwrap_err();
+        assert!(matches!(err, AppError::UnknownDocument { ref detail, .. } if detail == "5"));
+    }
+
+    #[test]
+    fn save_writes_only_to_registered_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        let registry = DocumentRegistry::new();
+        let id = registry.register(path.clone());
+        assert_eq!(path_for(&registry, id).unwrap(), path);
+        registry.release(id);
+        assert!(path_for(&registry, id).is_err());
+    }
+
+    #[test]
     fn maps_dialog_results() {
         let m = |r| map_unsaved_result(&r, "Enregistrer", "Ne pas enregistrer");
         assert_eq!(m(MessageDialogResult::Yes), UnsavedChoice::Save);
@@ -176,5 +246,191 @@ mod tests {
             UnsavedChoice::Save
         );
         assert_eq!(m(MessageDialogResult::Cancel), UnsavedChoice::Cancel);
+    }
+}
+
+/// Contrat IPC côté Rust : chaque commande déclarée dans `ipc-contract.json` existe,
+/// est enregistrée dans `lib.rs`, a exactement ces arguments (Tauri convertit les
+/// noms Rust `snake_case` en `camelCase` côté JS), et chaque valeur d'exemple se
+/// désérialise dans le type Rust attendu. Le test TS `ipc-contract.test.ts` vérifie
+/// le même fichier du côté de `src/ipc`.
+///
+/// On lit le code source plutôt que d'introspecter les commandes : la macro
+/// `#[tauri::command]` ne fournit pas la liste des arguments à l'exécution.
+#[cfg(test)]
+mod ipc_contract {
+    use super::*;
+    use serde_json::Value;
+    use std::collections::BTreeMap;
+
+    const CONTRACT: &str = include_str!("../ipc-contract.json");
+    const COMMANDS_RS: &str = include_str!("commands.rs");
+    const LIB_RS: &str = include_str!("lib.rs");
+
+    /// Paramètres injectés par Tauri, qui ne viennent pas du JSON.
+    const INJECTED: &[&str] = &["WebviewWindow", "Window", "AppHandle", "State<"];
+
+    fn camel_case(snake: &str) -> String {
+        let mut out = String::new();
+        let mut upper = false;
+        for c in snake.chars() {
+            if c == '_' {
+                upper = true;
+            } else if upper {
+                out.extend(c.to_uppercase());
+                upper = false;
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    /// Découpe sur les virgules qui ne sont pas à l'intérieur de `<...>`.
+    fn split_params(params: &str) -> Vec<&str> {
+        let (mut depth, mut start, mut out) = (0i32, 0, Vec::new());
+        for (i, c) in params.char_indices() {
+            match c {
+                '<' => depth += 1,
+                '>' => depth -= 1,
+                ',' if depth == 0 => {
+                    out.push(&params[start..i]);
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        out.push(&params[start..]);
+        out.into_iter()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .collect()
+    }
+
+    /// Commandes déclarées dans `commands.rs` : nom -> [(nomJson, type Rust)].
+    fn declared_commands() -> BTreeMap<String, Vec<(String, String)>> {
+        let mut found = BTreeMap::new();
+        // Code de production seulement (avant le premier module de test), et
+        // uniquement les lignes qui sont exactement l'attribut (pas les commentaires).
+        let production = &COMMANDS_RS[..COMMANDS_RS.find("\n#[cfg(test)]").unwrap()];
+        for chunk in production.split("\n#[tauri::command]\n").skip(1) {
+            let after_fn = &chunk[chunk.find("fn ").expect("fn après l'attribut") + 3..];
+            let name = after_fn[..after_fn.find('(').unwrap()].trim().to_string();
+            let open = after_fn.find('(').unwrap();
+            let mut depth = 0;
+            let mut close = open;
+            for (i, c) in after_fn[open..].char_indices() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            close = open + i;
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let params = split_params(&after_fn[open + 1..close])
+                .into_iter()
+                .filter_map(|p| {
+                    let (n, ty) = p.split_once(':').expect("paramètre `nom: Type`");
+                    let ty = ty.trim().to_string();
+                    let injected = INJECTED.iter().any(|i| ty.starts_with(i));
+                    (!injected).then(|| (camel_case(n.trim()), ty))
+                })
+                .collect();
+            found.insert(name, params);
+        }
+        found
+    }
+
+    fn registered_in_lib() -> Vec<String> {
+        let start = LIB_RS
+            .find("generate_handler![")
+            .expect("generate_handler!");
+        let end = start + LIB_RS[start..].find(']').unwrap();
+        LIB_RS[start..end]
+            .split("commands::")
+            .skip(1)
+            .map(|s| s.trim_end_matches([',', ' ', '\n']).trim().to_string())
+            .collect()
+    }
+
+    /// Désérialise la valeur d'exemple dans le type Rust du paramètre.
+    fn check_value(command: &str, arg: &str, ty: &str, value: &Value) {
+        let v = value.clone();
+        let ok = match ty {
+            "FileDialogText" => serde_json::from_value::<FileDialogText>(v).map(drop),
+            "UnsavedDialogText" => serde_json::from_value::<UnsavedDialogText>(v).map(drop),
+            "DocId" => serde_json::from_value::<DocId>(v).map(drop),
+            "Option<DocId>" => serde_json::from_value::<Option<DocId>>(v).map(drop),
+            "String" => serde_json::from_value::<String>(v).map(drop),
+            "LineEnding" => serde_json::from_value::<LineEnding>(v).map(drop),
+            "bool" => serde_json::from_value::<bool>(v).map(drop),
+            other => panic!("type `{other}` ({command}.{arg}) : à ajouter au test de contrat"),
+        };
+        if let Err(e) = ok {
+            panic!("{command}.{arg} : l'exemple du contrat ne correspond pas à `{ty}` : {e}");
+        }
+    }
+
+    #[test]
+    fn contract_matches_rust_commands() {
+        let contract: Value = serde_json::from_str(CONTRACT).expect("JSON du contrat");
+        let commands = contract["commands"].as_object().expect("clé `commands`");
+        let declared = declared_commands();
+
+        let mut contract_names: Vec<_> = commands.keys().cloned().collect();
+        contract_names.sort();
+        let mut declared_names: Vec<_> = declared.keys().cloned().collect();
+        declared_names.sort();
+        assert_eq!(
+            contract_names, declared_names,
+            "commandes du contrat vs commands.rs"
+        );
+
+        let mut registered = registered_in_lib();
+        registered.sort();
+        assert_eq!(
+            registered, declared_names,
+            "commandes enregistrées dans lib.rs"
+        );
+
+        for (name, params) in &declared {
+            let example = commands[name].as_object().expect("objet d'arguments");
+            let mut expected: Vec<_> = params.iter().map(|(n, _)| n.clone()).collect();
+            expected.sort();
+            let mut actual: Vec<_> = example.keys().cloned().collect();
+            actual.sort();
+            assert_eq!(actual, expected, "arguments de `{name}`");
+            for (arg, ty) in params {
+                check_value(name, arg, ty, &example[arg]);
+            }
+        }
+    }
+
+    #[test]
+    fn helpers_behave() {
+        assert_eq!(camel_case("line_ending"), "lineEnding");
+        assert_eq!(camel_case("doc_id"), "docId");
+        assert_eq!(
+            split_params("a: State<'_, X>, b: Option<DocId>"),
+            vec!["a: State<'_, X>", "b: Option<DocId>"]
+        );
+    }
+
+    #[test]
+    fn null_doc_id_is_accepted_for_save_as() {
+        assert!(serde_json::from_value::<Option<DocId>>(Value::Null)
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn unknown_dialog_text_field_is_rejected() {
+        let v = serde_json::json!({ "title": "t", "filterName": "f", "extra": 1 });
+        assert!(serde_json::from_value::<FileDialogText>(v).is_err());
     }
 }

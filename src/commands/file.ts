@@ -6,7 +6,7 @@
  * erreurs) : la logique se teste sans Tauri ni DOM.
  */
 import type { EditorAdapter } from "../editor/types";
-import type { FileApi, SaveRequest } from "../ipc";
+import type { DocId, FileApi, SaveRequest } from "../ipc";
 import type { DocumentStore } from "../state/document";
 import { t } from "../i18n";
 import { displayName } from "../ui/title";
@@ -21,8 +21,14 @@ export interface FileControllerDeps {
 
 export class FileController {
   readonly #deps: FileControllerDeps;
-  /** Empêche deux opérations simultanées (ex. Ctrl+S tapé deux fois très vite). */
-  #busy = false;
+  /**
+   * Opération en cours (dialogue, lecture, écriture), ou `null`. Une seule à la
+   * fois : une commande lancée pendant une autre (ex. Ctrl+S tapé deux fois très
+   * vite) est ignorée. La fermeture de la fenêtre, elle, attend (voir `canClose`).
+   */
+  #current: Promise<unknown> | null = null;
+  /** Demande de fermeture en cours, partagée si l'utilisateur clique plusieurs fois. */
+  #pendingClose: Promise<boolean> | null = null;
 
   constructor(deps: FileControllerDeps) {
     this.#deps = deps;
@@ -34,8 +40,16 @@ export class FileController {
   async newFile(): Promise<void> {
     await this.#exclusive(async () => {
       if (!(await this.#confirmDiscard())) return;
+      const previous = this.#deps.store.state.docId;
       this.#deps.editor.load("");
-      this.#deps.store.update({ path: null, lineEnding: "lf", hasBom: false, modified: false });
+      this.#deps.store.update({
+        docId: null,
+        path: null,
+        lineEnding: "lf",
+        hasBom: false,
+        modified: false,
+      });
+      this.#release(previous);
     });
   }
 
@@ -44,13 +58,16 @@ export class FileController {
       if (!(await this.#confirmDiscard())) return;
       const file = await this.#deps.api.openDialog();
       if (file === null) return;
+      const previous = this.#deps.store.state.docId;
       this.#deps.editor.load(file.content);
       this.#deps.store.update({
+        docId: file.docId,
         path: file.path,
         lineEnding: file.lineEnding,
         hasBom: file.hasBom,
         modified: false,
       });
+      this.#release(previous);
     });
   }
 
@@ -65,26 +82,57 @@ export class FileController {
 
   /**
    * À appeler avant de fermer la fenêtre. Renvoie `true` si on peut fermer.
+   *
+   * Si une opération est en cours (enregistrement, dialogue), on attend sa fin
+   * puis on traite la fermeture normalement, au lieu de l'ignorer sans rien dire.
+   * Plusieurs demandes rapprochées partagent la même réponse (une seule question).
    * En cas d'erreur inattendue, on refuse la fermeture : mieux vaut une fenêtre
    * qui reste ouverte qu'un travail perdu.
    */
-  async canClose(): Promise<boolean> {
-    return (await this.#exclusive(() => this.#confirmDiscard())) ?? false;
+  canClose(): Promise<boolean> {
+    this.#pendingClose ??= this.#closeWhenIdle().finally(() => {
+      this.#pendingClose = null;
+    });
+    return this.#pendingClose;
   }
 
   // --- Implémentation -------------------------------------------------------
 
+  async #closeWhenIdle(): Promise<boolean> {
+    // Boucle : une autre commande a pu démarrer pendant qu'on attendait.
+    while (this.#current !== null) await this.#current;
+    return (await this.#exclusive(() => this.#confirmDiscard())) ?? false;
+  }
+
   async #exclusive<T>(action: () => Promise<T>): Promise<T | undefined> {
-    if (this.#busy) return undefined;
-    this.#busy = true;
+    if (this.#current !== null) return undefined;
+    const running = this.#guarded(action);
+    this.#current = running;
+    try {
+      return await running;
+    } finally {
+      this.#current = null;
+    }
+  }
+
+  /** Exécute l'action ; toute erreur est affichée et transformée en `undefined`. */
+  async #guarded<T>(action: () => Promise<T>): Promise<T | undefined> {
     try {
       return await action();
     } catch (err) {
       this.#deps.notifyError(errorMessage(err));
       return undefined;
-    } finally {
-      this.#busy = false;
     }
+  }
+
+  /**
+   * Prévient Rust qu'un document n'est plus affiché. Nettoyage best-effort : un
+   * échec ne gêne pas l'utilisateur (l'entrée restera simplement en mémoire côté
+   * Rust jusqu'à la fermeture de l'application), il n'est donc pas affiché.
+   */
+  #release(docId: DocId | null): void {
+    if (docId === null) return;
+    this.#deps.api.release(docId).catch(() => undefined);
   }
 
   #request(): { req: SaveRequest; marker: unknown } {
@@ -94,10 +142,10 @@ export class FileController {
   }
 
   async #save(): Promise<boolean> {
-    const { path } = this.#deps.store.state;
-    if (path === null) return this.#saveAs();
+    const { docId } = this.#deps.store.state;
+    if (docId === null) return this.#saveAs();
     const { req, marker } = this.#request();
-    await this.#deps.api.save(path, req);
+    await this.#deps.api.save(docId, req);
     this.#deps.editor.markSaved(marker);
     return true;
   }
@@ -106,9 +154,9 @@ export class FileController {
     const state = this.#deps.store.state;
     const suggested = state.path === null ? `${t.untitled}.md` : displayName(state);
     const { req, marker } = this.#request();
-    const newPath = await this.#deps.api.saveAs(suggested, req);
-    if (newPath === null) return false;
-    this.#deps.store.update({ path: newPath });
+    const saved = await this.#deps.api.saveAs(state.docId, suggested, req);
+    if (saved === null) return false;
+    this.#deps.store.update({ docId: saved.docId, path: saved.path });
     this.#deps.editor.markSaved(marker);
     return true;
   }

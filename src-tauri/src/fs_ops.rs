@@ -32,31 +32,79 @@ pub fn write_document(
 /// courant ou un plantage pendant l'écriture laisserait un fichier vide ou à moitié
 /// écrit. Un renommage dans le même système de fichiers est, lui, atomique : le
 /// fichier contient soit l'ancienne version, soit la nouvelle.
+///
+/// Le temporaire est créé par `tempfile` avec un nom aléatoire et de façon
+/// **exclusive** (`O_CREAT | O_EXCL` sous Unix, `CREATE_NEW` sous Windows) : il ne
+/// peut ni écraser un fichier existant, ni suivre un lien symbolique placé à
+/// l'avance, et deux écritures simultanées ne se marchent pas dessus. S'il reste
+/// non renommé (erreur à n'importe quelle étape), `NamedTempFile` le supprime
+/// automatiquement à sa destruction.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> AppResult<()> {
+    write_atomic_with_hook(path, bytes, |_| Ok(()))
+}
+
+/// Variante interne : `before_persist` est appelé juste avant le renommage. En
+/// production c'est une fonction vide ; les tests s'en servent pour simuler une
+/// panne au pire moment (temporaire écrit, cible pas encore remplacée).
+fn write_atomic_with_hook(
+    path: &Path,
+    bytes: &[u8],
+    before_persist: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> AppResult<()> {
     // Si la cible est un lien symbolique, on écrit dans le fichier réel pour ne pas
     // remplacer le lien par un fichier ordinaire.
     let target = resolve_target(path);
-    let tmp = temp_path_for(&target)?;
+    let io_err = |e: std::io::Error| AppError::from_io(&target, &e);
+    let dir = parent_dir(&target);
+    let original_permissions = fs::metadata(&target).ok().map(|m| m.permissions());
 
-    let result = (|| -> std::io::Result<()> {
-        let mut file = fs::File::create(&tmp)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        // Conserve les permissions du fichier existant (ex. fichier non exécutable,
-        // droits de groupe) au lieu de prendre les droits par défaut.
-        if let Ok(meta) = fs::metadata(&target) {
-            fs::set_permissions(&tmp, meta.permissions())?;
-        }
-        fs::rename(&tmp, &target)
-    })();
-
-    if let Err(e) = result {
-        // Nettoyage best-effort du fichier temporaire.
-        let _ = fs::remove_file(&tmp);
-        return Err(AppError::from_io(&target, &e));
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(".").suffix(".marklite-tmp");
+    // Unix : `tempfile` crée par défaut en 0600. On demande plutôt les droits du
+    // fichier d'origine (ou 0666 pour un nouveau fichier) : le système applique
+    // alors le umask, comme pour un fichier créé normalement par un éditeur.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(
+            original_permissions
+                .clone()
+                .unwrap_or_else(|| fs::Permissions::from_mode(0o666)),
+        );
     }
+
+    let mut tmp = builder.tempfile_in(dir).map_err(io_err)?;
+    tmp.as_file_mut().write_all(bytes).map_err(io_err)?;
+    tmp.as_file().sync_all().map_err(io_err)?;
+    if let Some(perms) = original_permissions {
+        // Remet exactement les droits d'origine (le umask a pu les restreindre).
+        fs::set_permissions(tmp.path(), perms).map_err(io_err)?;
+    }
+    before_persist(tmp.path()).map_err(io_err)?;
+    // `persist` = renommage atomique. En cas d'échec, l'erreur rend le
+    // `NamedTempFile`, qui est détruit ici, donc le temporaire est supprimé.
+    tmp.persist(&target).map_err(|e| io_err(e.error))?;
+    sync_dir(dir);
     Ok(())
+}
+
+/// Dossier contenant la cible (`.` pour un chemin relatif sans dossier).
+fn parent_dir(target: &Path) -> &Path {
+    match target.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    }
+}
+
+/// Sous Unix, le renommage n'est garanti sur disque qu'après synchronisation du
+/// dossier. Best-effort : un échec ici ne remet pas en cause l'écriture déjà faite.
+fn sync_dir(dir: &Path) {
+    #[cfg(unix)]
+    if let Ok(d) = fs::File::open(dir) {
+        let _ = d.sync_all();
+    }
+    #[cfg(not(unix))]
+    let _ = dir;
 }
 
 fn resolve_target(path: &Path) -> PathBuf {
@@ -66,19 +114,6 @@ fn resolve_target(path: &Path) -> PathBuf {
         }
         _ => path.to_path_buf(),
     }
-}
-
-/// `dossier/.nom.md.marklite-tmp` : fichier caché, dans le même dossier que la cible
-/// (le renommage n'est atomique qu'au sein d'un même système de fichiers).
-fn temp_path_for(target: &Path) -> AppResult<PathBuf> {
-    let invalid = || AppError::InvalidPath {
-        path: target.display().to_string(),
-    };
-    let file_name = target.file_name().ok_or_else(invalid)?;
-    let mut tmp_name = std::ffi::OsString::from(".");
-    tmp_name.push(file_name);
-    tmp_name.push(".marklite-tmp");
-    Ok(target.with_file_name(tmp_name))
 }
 
 /// Ajoute `.md` si l'utilisateur a saisi un nom sans extension dans « Enregistrer sous ».
@@ -162,5 +197,124 @@ mod tests {
             ensure_markdown_extension(PathBuf::from("/a/notes.markdown")),
             PathBuf::from("/a/notes.markdown")
         );
+    }
+
+    /// P2 : un fichier existant portant le nom du temporaire (ici un lien vers un
+    /// fichier sans rapport) ne doit être ni suivi ni écrasé.
+    #[cfg(unix)]
+    #[test]
+    fn existing_file_with_temp_name_is_not_clobbered() {
+        let dir = tempfile::tempdir().unwrap();
+        let victim = dir.path().join("victime.txt");
+        fs::write(&victim, "ne pas toucher").unwrap();
+        let trap = dir.path().join(".note.md.marklite-tmp");
+        std::os::unix::fs::symlink(&victim, &trap).unwrap();
+
+        let target = dir.path().join("note.md");
+        write_atomic(&target, b"contenu").unwrap();
+
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "ne pas toucher");
+        assert!(fs::symlink_metadata(&trap)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "contenu");
+    }
+
+    #[test]
+    fn two_writes_use_different_temp_names() {
+        // Le nom aléatoire évite la collision entre deux écritures qui se chevauchent :
+        // on vérifie que deux temporaires coexistent pendant une écriture.
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a.md");
+        write_atomic_with_hook(&a, b"1", |tmp1| {
+            write_atomic_with_hook(&a, b"2", |tmp2| {
+                assert_ne!(tmp1, tmp2);
+                Ok(())
+            })
+            .map_err(|e| std::io::Error::other(e.to_string()))
+        })
+        .unwrap();
+        // La dernière écriture terminée (la première lancée) gagne ; aucun résidu.
+        assert_eq!(fs::read_to_string(&a).unwrap(), "1");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    /// P4 : panne juste avant le renommage : temporaire supprimé, original intact.
+    #[test]
+    fn failure_before_rename_keeps_original_and_cleans_temp() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("note.md");
+        fs::write(&path, "original").unwrap();
+
+        let mut seen_tmp = None;
+        let err = write_atomic_with_hook(&path, b"nouveau", |tmp| {
+            assert!(
+                tmp.exists(),
+                "le temporaire doit exister avant le renommage"
+            );
+            seen_tmp = Some(tmp.to_path_buf());
+            Err(std::io::Error::other("panne simulée"))
+        })
+        .unwrap_err();
+
+        assert!(matches!(err, AppError::Io { .. }));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "original");
+        assert!(!seen_tmp.unwrap().exists());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    /// P4 : dossier en lecture seule. Ignoré si les droits ne s'appliquent pas
+    /// (exécution en root, comme dans certains conteneurs) ; la CI GitHub tourne
+    /// avec un utilisateur normal et l'exécute réellement.
+    #[cfg(unix)]
+    #[test]
+    fn read_only_directory_fails_cleanly() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("note.md");
+        fs::write(&path, "original").unwrap();
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o555)).unwrap();
+
+        if fs::File::create(dir.path().join("sonde")).is_ok() {
+            eprintln!("droits ignorés (root ?) : test du dossier en lecture seule sauté");
+            fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+            return;
+        }
+        let result = write_atomic(&path, b"nouveau");
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+
+        assert!(matches!(result, Err(AppError::PermissionDenied { .. })));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "original");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_original_permissions_and_uses_umask_for_new_files() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+
+        // Fichier existant en 0640 : conservé.
+        let existing = dir.path().join("prive.md");
+        fs::write(&existing, "a").unwrap();
+        fs::set_permissions(&existing, fs::Permissions::from_mode(0o640)).unwrap();
+        write_atomic(&existing, b"b").unwrap();
+        assert_eq!(mode(&existing), 0o640);
+
+        // Nouveau fichier : mêmes droits qu'un fichier créé normalement (umask),
+        // et non le 0600 par défaut de `tempfile`.
+        let reference = dir.path().join("reference");
+        fs::write(&reference, "").unwrap();
+        let created = dir.path().join("nouveau.md");
+        write_atomic(&created, b"c").unwrap();
+        assert_eq!(mode(&created), mode(&reference));
+    }
+
+    #[test]
+    fn relative_path_without_directory_is_supported() {
+        assert_eq!(parent_dir(Path::new("note.md")), Path::new("."));
+        assert_eq!(parent_dir(Path::new("/a/note.md")), Path::new("/a"));
     }
 }

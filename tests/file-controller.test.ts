@@ -45,12 +45,14 @@ function fakeApi(overrides: Partial<FileApi> = {}): FileApi {
     openDialog: vi.fn<FileApi["openDialog"]>().mockResolvedValue(null),
     save: vi.fn<FileApi["save"]>().mockResolvedValue(undefined),
     saveAs: vi.fn<FileApi["saveAs"]>().mockResolvedValue(null),
+    release: vi.fn<FileApi["release"]>().mockResolvedValue(undefined),
     askUnsavedChanges: vi.fn<FileApi["askUnsavedChanges"]>().mockResolvedValue("cancel"),
     ...overrides,
   };
 }
 
 const crlfFile: OpenedFile = {
+  docId: 7,
   path: "/docs/notes.md",
   content: "# Notes\n",
   lineEnding: "crlf",
@@ -75,7 +77,12 @@ describe("FileController", () => {
     const api = fakeApi({ openDialog: vi.fn().mockResolvedValue(crlfFile) });
     await make(api).open();
     expect(editor.content).toBe("# Notes\n");
-    expect(store.state).toMatchObject({ path: "/docs/notes.md", lineEnding: "crlf", hasBom: true });
+    expect(store.state).toMatchObject({
+      docId: 7,
+      path: "/docs/notes.md",
+      lineEnding: "crlf",
+      hasBom: true,
+    });
     expect(store.state.modified).toBe(false);
   });
 
@@ -87,7 +94,8 @@ describe("FileController", () => {
     expect(store.state.modified).toBe(true);
 
     expect(await ctl.save()).toBe(true);
-    expect(api.save).toHaveBeenCalledWith("/docs/notes.md", {
+    // P1 : on envoie l'identifiant attribué par Rust, jamais le chemin.
+    expect(api.save).toHaveBeenCalledWith(7, {
       content: "# Notes\ntexte",
       lineEnding: "crlf",
       hasBom: true,
@@ -118,17 +126,54 @@ describe("FileController", () => {
   });
 
   it("un document sans chemin passe par « Enregistrer sous »", async () => {
-    const api = fakeApi({ saveAs: vi.fn().mockResolvedValue("/docs/nouveau.md") });
+    const api = fakeApi({
+      saveAs: vi.fn().mockResolvedValue({ docId: 3, path: "/docs/nouveau.md" }),
+    });
     const ctl = make(api);
     editor.type("Bonjour");
     expect(await ctl.save()).toBe(true);
-    expect(api.saveAs).toHaveBeenCalledWith("Sans titre.md", {
+    expect(api.saveAs).toHaveBeenCalledWith(null, "Sans titre.md", {
       content: "Bonjour",
       lineEnding: "lf",
       hasBom: false,
     });
     expect(store.state.path).toBe("/docs/nouveau.md");
+    expect(store.state.docId).toBe(3);
     expect(store.state.modified).toBe(false);
+
+    // L'enregistrement suivant réutilise l'identifiant reçu.
+    editor.type("!");
+    await ctl.save();
+    expect(api.save).toHaveBeenCalledWith(3, expect.anything());
+  });
+
+  it("« Enregistrer sous » d'un fichier ouvert transmet son identifiant", async () => {
+    const api = fakeApi({
+      openDialog: vi.fn().mockResolvedValue(crlfFile),
+      saveAs: vi.fn().mockResolvedValue({ docId: 7, path: "/docs/copie.md" }),
+    });
+    const ctl = make(api);
+    await ctl.open();
+    await ctl.saveAs();
+    expect(api.saveAs).toHaveBeenCalledWith(7, "notes.md", expect.anything());
+    expect(store.state).toMatchObject({ docId: 7, path: "/docs/copie.md" });
+  });
+
+  it("libère l'ancien document côté Rust quand on en ouvre un autre", async () => {
+    const api = fakeApi({
+      openDialog: vi
+        .fn()
+        .mockResolvedValueOnce(crlfFile)
+        .mockResolvedValueOnce({ ...crlfFile, docId: 8, path: "/docs/autre.md" }),
+    });
+    const ctl = make(api);
+    await ctl.open();
+    expect(api.release).not.toHaveBeenCalled();
+    await ctl.open();
+    expect(api.release).toHaveBeenCalledWith(7);
+    await ctl.newFile();
+    expect(api.release).toHaveBeenLastCalledWith(8);
+    expect(store.state.docId).toBeNull();
   });
 
   it("annuler « Enregistrer sous » ne change rien", async () => {
@@ -182,12 +227,78 @@ describe("FileController", () => {
     expect(store.state.modified).toBe(true);
   });
 
+  it("fermer pendant un enregistrement attend sa fin au lieu d'être ignoré", async () => {
+    let finishSave: () => void = () => undefined;
+    const api = fakeApi({
+      openDialog: vi.fn().mockResolvedValue(crlfFile),
+      save: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishSave = resolve;
+          }),
+      ),
+    });
+    const ctl = make(api);
+    await ctl.open();
+    editor.type("x");
+    const saving = ctl.save();
+    const closing = ctl.canClose();
+    let closeResult: boolean | undefined;
+    void closing.then((r) => (closeResult = r));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(closeResult).toBeUndefined(); // toujours en attente, pas refusé
+    finishSave();
+    await saving;
+    // Enregistrement terminé, plus rien de modifié : fermeture autorisée sans question.
+    expect(await closing).toBe(true);
+    expect(api.askUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  it("deux demandes de fermeture simultanées ne posent qu'une question", async () => {
+    let answer: (c: UnsavedChoice) => void = () => undefined;
+    const api = fakeApi({
+      askUnsavedChanges: vi.fn(
+        () =>
+          new Promise<UnsavedChoice>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    });
+    const ctl = make(api);
+    editor.type("x");
+    const first = ctl.canClose();
+    const second = ctl.canClose();
+    await Promise.resolve();
+    answer("discard");
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(api.askUnsavedChanges).toHaveBeenCalledOnce();
+  });
+
+  it("une erreur « document inconnu » est affichée en français", async () => {
+    const api = fakeApi({
+      openDialog: vi.fn().mockResolvedValue(crlfFile),
+      save: vi.fn().mockRejectedValue({ kind: "unknownDocument", path: "", detail: "7" }),
+    });
+    const ctl = make(api);
+    await ctl.open();
+    editor.type("x");
+    expect(await ctl.save()).toBe(false);
+    expect(errors[0]).toContain("Enregistrer sous");
+  });
+
   it("Nouveau vide l'éditeur et oublie le chemin", async () => {
     const api = fakeApi({ openDialog: vi.fn().mockResolvedValue(crlfFile) });
     const ctl = make(api);
     await ctl.open();
     await ctl.newFile();
     expect(editor.content).toBe("");
-    expect(store.state).toMatchObject({ path: null, lineEnding: "lf", hasBom: false });
+    expect(store.state).toMatchObject({
+      docId: null,
+      path: null,
+      lineEnding: "lf",
+      hasBom: false,
+    });
   });
 });

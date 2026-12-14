@@ -1,0 +1,71 @@
+/**
+ * Contrat IPC côté TypeScript : ce que `src/ipc` envoie à `invoke` doit avoir
+ * exactement la forme décrite dans `src-tauri/ipc-contract.json` (mêmes noms de
+ * commandes, mêmes clés, mêmes types). Le test Rust `ipc_contract` vérifie le même
+ * fichier contre les signatures des commandes : un renommage d'un seul côté casse
+ * un test au lieu de casser l'application.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import contract from "../src-tauri/ipc-contract.json";
+
+const calls: { cmd: string; args: unknown }[] = [];
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: unknown) => {
+    calls.push({ cmd, args });
+    return Promise.resolve(null);
+  },
+}));
+
+const { tauriFileApi } = await import("../src/ipc");
+
+/** Forme d'une valeur : clés triées pour un objet, `typeof` pour une feuille. */
+function shape(value: unknown): unknown {
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, shape(v)]),
+    );
+  }
+  return value === null ? "null" : typeof value;
+}
+
+const req = { content: "x", lineEnding: "lf" as const, hasBom: false };
+const commands: Record<string, unknown> = contract.commands;
+
+async function lastCallOf(run: () => Promise<unknown>): Promise<{ cmd: string; args: unknown }> {
+  await run();
+  const call = calls.at(-1);
+  if (!call) throw new Error("aucun appel à invoke");
+  return call;
+}
+
+describe("contrat IPC (TS -> Rust)", () => {
+  beforeEach(() => {
+    calls.length = 0;
+  });
+
+  const cases: [string, () => Promise<unknown>][] = [
+    ["open_file_dialog", () => tauriFileApi.openDialog()],
+    ["save_file", () => tauriFileApi.save(1, req)],
+    ["save_file_as", () => tauriFileApi.saveAs(1, "notes.md", req)],
+    ["release_document", () => tauriFileApi.release(1)],
+    ["ask_unsaved_changes", () => tauriFileApi.askUnsavedChanges("notes.md")],
+  ];
+
+  it.each(cases)("%s : arguments conformes au contrat", async (name, run) => {
+    const call = await lastCallOf(run);
+    expect(call.cmd).toBe(name);
+    expect(shape(call.args)).toEqual(shape(commands[name]));
+  });
+
+  it("chaque commande du contrat est appelée par src/ipc", () => {
+    expect(cases.map(([name]) => name).sort()).toEqual(Object.keys(commands).sort());
+  });
+
+  it("« Enregistrer sous » d'un nouveau document envoie docId: null", async () => {
+    const call = await lastCallOf(() => tauriFileApi.saveAs(null, "a.md", req));
+    expect(call.args).toMatchObject({ docId: null });
+  });
+});
