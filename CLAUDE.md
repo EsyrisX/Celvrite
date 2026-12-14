@@ -91,3 +91,51 @@ Toute modification qui touche à l'un de ces points doit être accompagnée d'un
 - Toute correction de bug commence par un test qui reproduit le bug.
 - Les tests d'aller-retour Markdown (phase 2 et suivantes) utilisent des fichiers de
   référence dans `tests/fixtures/`.
+
+## Git et documents de suivi
+
+### Règles Git
+
+- Le développeur commite en local et livre un `git bundle` par étape. La supervision
+  l'envoie sur la branche `revue`, où la CI s'exécute, puis fait avancer `main` après
+  validation de Jonathan. Les étiquettes `phase-N-validated` sont posées après la recette.
+- Le développeur ne fait jamais de `git push` et ne réécrit jamais les commits déjà
+  présents sur `origin/main` (pas de `rebase`, `amend` ni `push --force` sur ces commits).
+- Bundle de fin d'étape :
+  `git bundle create marklite-etape-<X>-<hash court>.bundle origin/main..main`, puis
+  `git bundle verify` sur ce fichier.
+- Identité des commits : `git config user.name "EsyrisX"` et
+  `git config user.email "168106942+EsyrisX@users.noreply.github.com"`.
+- Un commit par tâche (A1, A2..., B1...), message préfixé : `fix:`, `feat:`, `test:`,
+  `docs:`, `ci:`, `chore:`, et citant la tâche (ex. `fix(A1): ...`).
+- Le développeur ne crée aucune étiquette.
+
+### Niveaux de validation
+
+Dans chaque bilan de phase ou d'étape, et dans `HANDOVER.md`, présenter séparément :
+
+| Niveau                                       | Statut                                      |
+| -------------------------------------------- | ------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi / échoué / non exécuté               |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi / échoué / non exécuté (lien du run) |
+| Compilation (CI, 3 systèmes)                 | réussi / échoué / non exécuté               |
+| Recette manuelle Windows                     | faite par Jonathan le... / non faite        |
+
+Une compilation réussie n'est jamais présentée comme une validation du fonctionnement.
+Une phase n'est « validée » qu'après la recette de Jonathan (`docs/RECETTE-WINDOWS.md`).
+
+### Documents de suivi
+
+Le dépôt fait foi ; à la fin de chaque étape, copie `CLAUDE.md`, `ROADMAP.md`,
+`ARCHITECTURE.md`, `HANDOVER.md` et `CHANGELOG.md` dans le projet Claude (dossier
+`marklite/`), en remplaçant les versions existantes.
+
+<!-- prettier-ignore -->
+| Fichier | Développeur | Supervision | Jonathan |
+|---|---|---|---|
+| `CLAUDE.md` | Non, sauf demande explicite | Propose | Valide |
+| `ROADMAP.md` | Coche les tâches, ajoute les limites | Ajoute les problèmes des revues | Valide le périmètre |
+| `ARCHITECTURE.md` | Structure et pièges | Vérifie, propose les décisions | Valide les décisions |
+| `CHANGELOG.md` | Une entrée par changement visible | Vérifie | |
+| `HANDOVER.md` | Le réécrit à la fin de chaque étape | Vérifie | |
+| `docs/RECETTE-WINDOWS.md` | Non | Rédige | Exécute |
