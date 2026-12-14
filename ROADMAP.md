@@ -16,14 +16,14 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 : étape 1 validée ; étape 2 en cours, 3.5 à 3.8) :
+État actuel (phase 3 : étape 1 validée ; étape 2, 3.5 à 3.8, livrée, en attente de revue) :
 
-| Niveau                                       | Statut                                                                                                |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (334 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                              |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi) |
-| Recette manuelle Windows                     | phase 3, étape 1 : faite par Jonathan le 14/12/2026, cas 3.1 à 3.13 OK ; étape 2 : non faite          |
+| Niveau                                       | Statut                                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (462 TS + 1 mesure ignorée, 41 Rust, clippy, fmt) ; tests `#[cfg(windows)]` compilés, non exécutés |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi)     |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi)     |
+| Recette manuelle Windows                     | phase 3, étape 1 : faite par Jonathan le 14/12/2026, cas 3.1 à 3.13 OK ; étape 2 : non faite              |
 
 ## Recette manuelle
 
@@ -192,7 +192,7 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
-## Phase 3 : barre d'outils et raccourcis [ ] en cours (étape 1 validée le 14/12/2026)
+## Phase 3 : barre d'outils et raccourcis [ ] en cours (étape 1 validée le 14/12/2026 ; étape 2 livrée le 15/12/2026)
 
 Découpage validé par Jonathan le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
 3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
@@ -221,7 +221,7 @@ la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaq
       Critère : tests de la barre (DOM) : chaque bouton appelle la bonne commande, l'état
       actif suit le curseur dans les deux modes ; navigation au clavier possible.
       Dépend de : 3.2, 3.3.
-- [ ] **3.5 Lien, image, bloc de code** : dialogue de lien (texte, URL), image depuis une
+- [x] **3.5 Lien, image, bloc de code** : dialogue de lien (texte, URL), image depuis une
       URL ou depuis un fichier, bloc de code avec choix du langage.
       Image depuis un fichier (décision du 14/12/2026, dès la phase 3) : commande Rust
       `choose_image(docId)`, qui ouvre le dialogue natif (png, jpg, jpeg, gif, webp, svg)
@@ -234,14 +234,17 @@ la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaq
       Critère : tests des deux modes ; commande ajoutée à `ipc-contract.json` ; tests
       Rust des chemins (simple, sous-dossier, `../`, espaces, accents ; lecteurs
       différents et antislashs en `#[cfg(windows)]`). Dépend de : 3.4.
-- [ ] **3.6 Tableau** : insertion avec choix lignes / colonnes (les deux modes), puis
+- [x] **3.6 Tableau** : insertion avec choix lignes / colonnes (les deux modes), puis
       ajout et suppression de lignes et colonnes en mode formaté.
       Critère : tests du Markdown produit (GFM valide, alignements conservés) dans les
       deux modes. Dépend de : 3.4.
-- [ ] **3.7 Formule et diagramme** : insertion de formule en ligne `$...$` et en bloc
+- [x] **3.7 Formule et diagramme** : insertion de formule en ligne `$...$` et en bloc
       `$$...$$`, et d'un bloc Mermaid. Insertion seulement : le rendu arrive en phase 5.
-      Critère : tests du texte inséré dans les deux modes. Dépend de : 3.4.
-- [ ] **3.8 Raccourcis et zoom** : Ctrl+B, Ctrl+I, Ctrl+K (lien) ; zoom Ctrl+molette,
+      Formules en **mode brut seulement** jusqu'à la phase 5 (décision de l'étape 2) :
+      sans plugin de formules, Milkdown écrirait `\$`.
+      Critère : tests du texte inséré ; test « aucune commande du mode formaté ne
+      produit `\$` ». Dépend de : 3.4.
+- [x] **3.8 Raccourcis et zoom** : Ctrl+B, Ctrl+I, Ctrl+K (lien) ; zoom Ctrl+molette,
       Ctrl+plus, Ctrl+moins (taille du texte, sans persistance avant le panneau de
       paramètres de la phase 4).
       Critère : `matchShortcut` testé pour chaque raccourci ; aucun conflit avec les
@@ -261,42 +264,77 @@ run 49407654854, recette Windows cas 3.1 à 3.13 OK) : contrat `EditCommand` / `
 mode formaté (`src/editor/rich-commands.ts`), barre d'outils (`src/ui/format-toolbar.ts`).
 Mesures en jsdom sur 100 Ko : état actif et mise à jour de la barre sous 5 ms.
 
-### Limites connues de la phase 3 (étape 1)
+Étape 2 (3.5 à 3.8) livrée le 15/12/2026, en attente de revue et de recette :
+dialogues d'insertion (`src/ui/dialog.ts`, `src/ui/insert-dialogs.ts`), validation des
+saisies (`src/markdown/validate.ts`), commande Rust `choose_image` et chemin relatif
+(`src-tauri/src/paths.rs`), zoom (`src/ui/zoom.ts`), raccourcis Ctrl+B / I / K par
+`FormatToolbar.trigger`.
 
-- [ ] Les raccourcis Ctrl+B, Ctrl+I, Ctrl+K ne fonctionnent pas encore en mode brut
-      (3.8) ; en mode formaté, ceux de Milkdown fonctionnent déjà. Les infobulles
-      n'affichent que les raccourcis valables dans les deux modes (Ctrl+Z, Ctrl+Y).
-- [ ] Bloc de code inséré sans langage ; le choix du langage arrive en 3.5.
+Raccourcis par défaut des éditeurs pour ces touches (vérifiés dans leur code), tous
+remplacés par l'interception en phase de capture :
+
+| Touche                | CodeMirror (`defaultKeymap`)                           | Milkdown (preset CommonMark)                                    |
+| --------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| Ctrl+B                | rien                                                   | gras (sa propre commande)                                       |
+| Ctrl+I                | « sélectionner le nœud parent » (`selectParentSyntax`) | italique (sa propre commande)                                   |
+| Ctrl+K                | rien                                                   | rien                                                            |
+| Ctrl+E                | rien                                                   | code en ligne (déjà remplacé en phase 2 par la bascule de mode) |
+| Ctrl+plus / moins / 0 | rien                                                   | rien                                                            |
+
+### Limites connues de la phase 3
+
+- [x] ~~Les raccourcis Ctrl+B, Ctrl+I, Ctrl+K ne fonctionnent pas encore en mode brut~~
+      : faits en 3.8.
+- [x] ~~Bloc de code inséré sans langage~~ : choix du langage fait en 3.5.
+- [x] ~~Mode formaté : une nouvelle liste à puces s'écrit avec `*`~~ : marqueur `-`
+      depuis l'étape 2 ; les marqueurs existants sont conservés.
+- [ ] Formules : mode brut seulement jusqu'à la phase 5 (bouton masqué en mode formaté,
+      où Milkdown écrirait `\$`). Une formule en ligne insérée sans sélection s'écrit
+      `$$` (curseur entre les deux) : c'est aussi l'ouverture d'une formule en bloc tant
+      que rien n'est tapé.
+- [ ] Gras (et autres marques) sans sélection en mode brut : la paire vide `****` reste
+      dans le document si l'on déplace le curseur sans rien taper. Limite acceptée, non
+      corrigée.
+- [ ] Italique ou gras sur une ponctuation collée à un mot en mode formaté (le « . » de
+      « entier. ») : Milkdown écrit `entie&#x72;*.*`. Rendu correct, source moins
+      lisible ; documenté (fixture 11, tableau des normalisations), non corrigé.
+- [ ] Lien : le bouton insère un nouveau lien ; modifier l'adresse d'un lien existant
+      se fait à la main (pas de dialogue d'édition de lien).
+- [ ] Image locale : non affichée en mode formaté avant la phase 5 (le dialogue le
+      signale) ; seul le Markdown inséré est vérifié. Sur un autre lecteur Windows,
+      l'URI `file:///` absolue rend le document non portable (message d'information).
+- [ ] Tableau en mode brut : pas de commandes de lignes / colonnes (édition au clavier) ;
+      en mode formaté, la ligne d'en-tête, la dernière ligne de données et la dernière
+      colonne ne se suppriment pas (le Markdown ne serait plus un tableau GFM).
+- [ ] Zoom : non persisté (panneau de paramètres de la phase 4).
 - [ ] Mode brut : les commandes agissent sur la sélection principale seulement (pas sur
       les sélections multiples de CodeMirror).
 - [ ] Mode formaté, sans sélection : « Gras » (et les autres mises en forme) hors d'un
       mot déjà formaté ne s'applique qu'au texte tapé ensuite (comportement standard
       de ProseMirror) ; en mode brut, une paire de marques vide est insérée.
-- [ ] Mode formaté : une nouvelle liste à puces s'écrit avec `*` (marqueur par défaut de
-      Milkdown) ; les marqueurs existants (`-`, `+`) sont conservés.
-- [ ] Une image locale ne s'affichera pas en mode formaté avant la phase 5 (attendu,
-      décision du 14/12/2026) : en 3.5, seul le Markdown inséré est vérifié.
 - [ ] Cosmétique : l'infobulle native du bouton des titres peut chevaucher le menu ouvert.
-- [ ] Le paquet initial passe de 538 Ko à 552 Ko (barre et commandes du mode brut) ;
-      Milkdown reste chargé à la demande (`check-bundle`).
+- [ ] Le paquet initial passe de 538 Ko (phase 2) à 552 Ko (étape 1) puis 565 Ko
+      (étape 2 : dialogues, validation, zoom) ; Milkdown reste chargé à la demande
+      (`check-bundle`, 481 Ko).
 
 Couverture de la liste d'origine :
 
-- [ ] Fonctionne dans les deux modes (syntaxe insérée en brut, mise en forme en formaté) :
-      3.1, 3.2, 3.3
+- [x] Fonctionne dans les deux modes (syntaxe insérée en brut, mise en forme en formaté) :
+      3.1, 3.2, 3.3 ; exception : formules en mode brut seulement jusqu'à la phase 5
 - [x] Annuler / Rétablir ; titres H1 à H6 (menu), paragraphe : 3.4
 - [x] Gras, italique, barré, code en ligne : 3.2, 3.3, 3.4
-- [ ] Listes à puces, numérotées, de tâches ; citation ; bloc de code (choix du langage) ;
+- [x] Listes à puces, numérotées, de tâches ; citation ; bloc de code (choix du langage) ;
       ligne horizontale : 3.2, 3.3, 3.4, 3.5
-- [ ] Lien, image (fichier, URL) : 3.5 ; glisser-déposer : phase 5 (décision du
-      14/12/2026)
-- [ ] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
-- [ ] Formule (KaTeX en ligne et bloc), diagramme Mermaid (insertion) : 3.7
+- [~] Lien, image (fichier, URL) : 3.5 [x] ; glisser-déposer : phase 5 (décision du
+  14/12/2026) [ ]
+- [x] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
+- [~] Formule (KaTeX en ligne et bloc) : insertion en mode brut [x], en mode formaté
+  phase 5 [ ] ; diagramme Mermaid (insertion, deux modes) [x] : 3.7
 - [x] État actif des boutons selon la position du curseur : 3.4
-- [ ] Raccourcis : Ctrl+B, Ctrl+I, Ctrl+K, zoom Ctrl+molette / Ctrl+plus / Ctrl+moins :
-      3.8 ; Ctrl+E : fait en phase 2 ; Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H : branchés en
-      phase 4 (onglets, rechercher / remplacer)
-- [ ] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4
+- [~] Raccourcis : Ctrl+B, Ctrl+I, Ctrl+K, zoom Ctrl+molette / Ctrl+plus / Ctrl+moins /
+  Ctrl+0 : 3.8 [x] ; Ctrl+E : fait en phase 2 [x] ; Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H :
+  branchés en phase 4 (onglets, rechercher / remplacer) [ ]
+- [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
 ## Phase 4 : interface [ ]
 
@@ -312,7 +350,8 @@ Couverture de la liste d'origine :
 ## Phase 5 : contenu riche [ ]
 
 - [ ] Tableaux avancés
-- [ ] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande
+- [ ] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande ; commande de
+      formule en mode formaté (levée de la limite de la phase 3)
 - [ ] Images par glisser-déposer (cité aussi dans la barre d'outils du cahier des
       charges ; rattaché à la phase 5 par décision du 14/12/2026), avec l'affichage des
       images locales en mode formaté

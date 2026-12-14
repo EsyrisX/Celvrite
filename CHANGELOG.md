@@ -22,6 +22,26 @@ attendant, les changements sont regroupés par phase de développement, sous
   d'un seul Ctrl+Z.
 - Accessibilité : boutons atteignables au clavier, menu des titres au clavier (flèches,
   Entrée, Échap), nom et infobulle sur chaque bouton.
+- Lien (Ctrl+K) : dialogue avec adresse et texte ; le texte sélectionné devient le texte
+  du lien. Les adresses `javascript:`, `vbscript:` et `data:` sont refusées avec un
+  message (elles pourraient exécuter du code après conversion en HTML).
+- Image : par adresse ou depuis un fichier (dialogue natif) ; le chemin est écrit
+  relativement au dossier du document. Le document doit d'abord être enregistré.
+- Bloc de code avec choix du langage (liste proposée ou saisie libre).
+- Tableau : choix du nombre de lignes et de colonnes ; en mode formaté, ajout et
+  suppression de lignes et de colonnes, alignements conservés.
+- Formules `$...$` et `$$...$$` (mode brut seulement pour l'instant) et diagramme Mermaid
+  (bloc de code `mermaid`, deux modes).
+- Raccourcis Ctrl+B et Ctrl+I dans les deux modes, par les mêmes commandes que les
+  boutons ; raccourcis affichés dans les infobulles.
+- Zoom du texte de l'éditeur : Ctrl+molette, Ctrl+plus, Ctrl+moins, Ctrl+0 (de 50 % à
+  300 %) ; le zoom de la page par WebView2 est désactivé.
+
+#### Modifié
+
+- Mode formaté : une nouvelle liste à puces s'écrit avec `-` au lieu de `*` (les listes
+  existantes gardent leur marqueur).
+- La barre d'outils passe sur plusieurs lignes dans une fenêtre étroite.
 
 ### Phase 2 (`phase-2-validated`)
 
