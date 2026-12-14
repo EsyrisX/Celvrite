@@ -16,24 +16,27 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 2, corrections A1 à A4, C1, D1, D2, méthode B1 à B8) :
+État actuel (phase 2, corrections A1 à A4, C1, D1, D2, E1, E2, méthode B1 à B8) :
 
-| Niveau                                       | Statut                                                                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (198 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                                         |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape C (run 49365563333) ; étape D : non exécuté (en attente d'envoi)                          |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape C (run 49365563333) ; étape D : non exécuté (en attente d'envoi)                          |
-| Recette manuelle Windows                     | phase 2 : faite par Jonathan (date à compléter), 2 défauts (2.11 et collage), corrigés en D1 et D2, à revérifier |
+| Niveau                                       | Statut                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tests automatisés (local, Linux)             | réussi (203 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                                     |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape D (run 49396752123) ; étape E : non exécuté (en attente d'envoi)                      |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape D (run 49396752123) ; étape E : non exécuté (en attente d'envoi)                      |
+| Recette manuelle Windows                     | phase 2 : faite par Jonathan le 14/12/2026, tout OK sauf 2.11 (curseur), corrigé en D1 puis E1, à revérifier |
 
 ## Recette manuelle
 
 Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
 supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 
-| Phase   | Date        | Résultat                                                                                                            |
-| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| Phase 1 | -           | non faite                                                                                                           |
-| Phase 2 | à compléter | 2 défauts : curseur dans les blocs (2.11), collage de Markdown en mode formaté ; corrigés en D1 et D2, à revérifier |
+| Phase   | Date       | Résultat                                                                                                                                                                 |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phase 1 | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                               |
+| Phase 2 | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1, à revérifier ; 2.14 : 15,4 Mo (processus principal seul) |
+
+Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
+mais dans le code, par la supervision.
 
 ## Phase 1 : socle et mode brut [x] terminée (revue technique le 14/12/2026)
 
@@ -152,10 +155,16 @@ et 33 tests Rust passent, lint / format / clippy OK.
       le bloc : lettres et chiffres visibles avant le curseur (`src/editor/cursor.ts`),
       syntaxe Markdown exclue côté brut ; repli sur le début du bloc. Coût mesuré :
       1,1 ms par bascule sur 100 Ko (jsdom).
-- [x] **D2** (recette) Le Markdown collé en mode formaté devenait du texte ordinaire,
-      échappé à l'enregistrement : module `clipboard` de Milkdown activé.
+- [x] **D2** (trouvé dans le code par la supervision) Le Markdown collé en mode formaté
+      devenait du texte ordinaire, échappé à l'enregistrement : module `clipboard` de
+      Milkdown activé.
+- [x] **E1** (recette 2.11, suite de D1) En fin de mot, de ligne, d'élément de liste ou
+      de cellule, le curseur arrivait au début de l'élément suivant : il est maintenant
+      placé juste après le dernier caractère retrouvé, sauf en début de mot.
+- [x] **E2** (recette) Bouton par défaut de l'avertissement : impossible à changer sans
+      inverser l'ordre des boutons, limite documentée ci-dessous.
 
-Après corrections : 198 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
+Après corrections : 203 tests TS passent, plus 1 mesure optionnelle ignorée par défaut,
 et 34 tests Rust passent, lint / format / clippy OK.
 
 ### Limites connues de la phase 2
