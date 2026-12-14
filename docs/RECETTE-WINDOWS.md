@@ -13,23 +13,30 @@ Une phase n'est validée que si tous les cas sont OK ou expliqués.
 
 ## Préparation (une seule fois)
 
-Créer un dossier `C:\recette-marklite\` contenant :
+Créer un dossier `C:\recette-marklite\` contenant les fichiers ci-dessous.
+**Tous les fichiers se créent avec le Bloc-notes, jamais avec MarkLite** : un fichier
+créé ou collé dans MarkLite (surtout en mode formaté) ne correspond plus à ce que le cas
+veut tester.
 
 - `simple.md` : quelques lignes de Markdown, créé avec le Bloc-notes, enregistré en
   **UTF-8** (fins de ligne CRLF, celles de Windows).
 - `bom.md` : même contenu, enregistré avec le Bloc-notes en **UTF-8 avec BOM**.
-- `ansi.md` : un texte avec des accents (« éèà »), enregistré en **ANSI**.
+- `ansi.md` : un texte avec des accents (« éèà »), enregistré en **ANSI**. Vérifier
+  avec `Format-Hex .\ansi.md` que l'on voit l'octet `E9` (é en ANSI), et **pas**
+  `C3 A9` (é en UTF-8) : sinon le fichier n'est pas en ANSI et le cas 1.8 ne teste rien.
 - `lecture-seule.md` : un fichier quelconque, puis clic droit, Propriétés, cocher
   **Lecture seule**.
-- `front-matter.md` :
+- `front-matter.md` : le contenu du bloc ci-dessous, **sans aucun espace en début de
+  ligne et sans ligne vide au-dessus** : la toute première ligne du fichier doit être
+  exactement `---`.
 
-  ```
-  ---
-  titre: Essai
-  ---
+```
+---
+titre: Essai
+---
 
-  # Document
-  ```
+# Document
+```
 
 - `gros.md` : un fichier Markdown de plus de 100 Ko (copier-coller un long texte
   plusieurs fois).
@@ -80,7 +87,7 @@ Get-FileHash .\simple.md                            # empreinte, pour comparer a
 | 2.11 | Curseur au milieu d'un long document, Ctrl+E dans les deux sens | Le curseur reste à peu près au même endroit |
 | 2.12 | Mode formaté avec des modifications, fermer la fenêtre | Question « Enregistrer ? » comme en 1.13 |
 | 2.13 | En brut, taper un paragraphe contenant `<b>texte</b>`, puis Ctrl+E | Avertissement « HTML brut » ; après **Passer en mode formaté**, `<b>texte</b>` est affiché comme du texte, pas interprété |
-| 2.14 | Gestionnaire des tâches, au repos, après 2.1 | Mémoire utilisée : ______ Mo (pour suivre l'évolution d'une phase à l'autre) |
+| 2.14 | Gestionnaire des tâches, onglet Processus, au repos, après 2.1 : déplier le groupe MarkLite | Mémoire **totale du groupe** (MarkLite + processus WebView2) : ______ Mo ; processus principal seul : ______ Mo |
 
 ## Résultat
 
