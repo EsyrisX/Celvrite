@@ -56,6 +56,19 @@ fn write_atomic_with_hook(
     let target = resolve_target(path);
     let io_err = |e: std::io::Error| AppError::from_io(&target, &e);
     let dir = parent_dir(&target);
+
+    // Un renommage ne tient pas compte des droits du fichier remplacé (sous Unix,
+    // seuls comptent ceux du dossier) : sans cette vérification, un fichier en
+    // lecture seule serait écrasé. On ouvre donc la cible existante en écriture,
+    // SANS la tronquer, puis on la referme : cela respecte la lecture seule, le
+    // propriétaire du fichier et l'attribut « lecture seule » de Windows. En cas de
+    // refus, aucun temporaire n'est créé.
+    if fs::symlink_metadata(&target).is_ok() {
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&target)
+            .map_err(io_err)?;
+    }
     let original_permissions = fs::metadata(&target).ok().map(|m| m.permissions());
 
     let mut builder = tempfile::Builder::new();
@@ -219,6 +232,40 @@ mod tests {
             .file_type()
             .is_symlink());
         assert_eq!(fs::read_to_string(&target).unwrap(), "contenu");
+    }
+
+    /// C1 : fichier marqué en lecture seule. Sous Unix, un renommage remplace le
+    /// fichier sans tenir compte de ses droits : sans vérification, l'écriture
+    /// « réussissait ». Attendu sur les trois systèmes : refus, original intact,
+    /// aucun fichier en plus. Sauté si les droits ne s'appliquent pas (root).
+    #[test]
+    fn read_only_file_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lecture-seule.md");
+        fs::write(&path, "original").unwrap();
+        let writable = fs::metadata(&path).unwrap().permissions();
+        let mut read_only = writable.clone();
+        read_only.set_readonly(true);
+        fs::set_permissions(&path, read_only).unwrap();
+
+        if fs::OpenOptions::new().write(true).open(&path).is_ok() {
+            eprintln!("droits ignorés (root ?) : test du fichier en lecture seule sauté");
+            fs::set_permissions(&path, writable).unwrap();
+            return;
+        }
+        let result = write_atomic(&path, b"nouveau");
+
+        let content = fs::read_to_string(&path).unwrap();
+        let entries = fs::read_dir(dir.path()).unwrap().count();
+        // Nettoyage : sous Windows, un fichier en lecture seule bloque la suppression du dossier.
+        fs::set_permissions(&path, writable).unwrap();
+
+        assert!(
+            matches!(result, Err(AppError::PermissionDenied { .. })),
+            "attendu PermissionDenied, obtenu {result:?}"
+        );
+        assert_eq!(content, "original");
+        assert_eq!(entries, 1, "aucun fichier temporaire ne doit rester");
     }
 
     #[test]

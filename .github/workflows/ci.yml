@@ -89,6 +89,20 @@ jobs:
           fi
           echo "OK : test du dossier en lecture seule réellement exécuté (utilisateur $(id -un))."
 
+      # Même vérification pour le test du fichier en lecture seule (C1), sur les trois
+      # systèmes : sous Windows, il vérifie l'attribut « lecture seule ».
+      - name: Le test « fichier en lecture seule » s'exécute réellement
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          cargo test read_only_file_is_refused -- --nocapture 2>&1 | tee read-only-file.log
+          grep -q "test fs_ops::tests::read_only_file_is_refused ... ok" read-only-file.log
+          if grep -q "test du fichier en lecture seule sauté" read-only-file.log; then
+            echo "::error::Le test du fichier en lecture seule a été sauté (droits non appliqués)"
+            exit 1
+          fi
+          echo "OK : test du fichier en lecture seule réellement exécuté."
+
   build:
     name: Compilation (ne valide pas le fonctionnement) (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
