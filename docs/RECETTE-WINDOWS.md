@@ -126,12 +126,12 @@ Préparation : dans `C:\recette-marklite\`, un sous-dossier `images\` avec une i
 |---|---|---|
 | 3.14 | Sélectionner un mot, Ctrl+K, saisir `https://exemple.fr`, Entrée (dans les deux modes) | Dialogue avec le focus dans le champ ; le mot devient un lien ; le focus revient au texte |
 | 3.15 | Ctrl+K, saisir `javascript:alert(1)`, Entrée ; puis Échap | Refus avec un message clair, dialogue toujours ouvert ; Échap ferme sans rien changer |
-| 3.16 | Bouton Image, onglet adresse : `https://exemple.fr/a.png` | `![...](https://exemple.fr/a.png)` inséré ; en mode formaté, l'image distante ne s'affiche pas (normal) |
-| 3.17 | Bouton Image, choisir un fichier : `images\photo.png`, puis `images\ma photo (1).png` | `images/photo.png` puis `images/ma%20photo%20%281%29.png` (barres obliques `/`, pas `\`) |
+| 3.16 | Bouton Image, champ « Adresse ou chemin de l'image » : `https://exemple.fr/a.png` | `![...](https://exemple.fr/a.png)` inséré ; en mode formaté, l'image distante ne s'affiche pas (normal) |
+| 3.17 | Bouton Image, « Choisir un fichier… » : `images\photo.png`, puis `images\ma photo (1).png` | `images/photo.png` puis `images/ma%20photo%20%281%29.png` (barres obliques `/`, pas `\`) |
 | 3.18 | Choisir une image sur un autre lecteur (`D:`), si disponible | Adresse `file:///D:/...` et message d'information |
 | 3.19 | Ctrl+N (document jamais enregistré), bouton Image, choisir un fichier | Message invitant à enregistrer d'abord le document ; rien n'est inséré |
 | 3.20 | Bloc de code : choisir `python` ; puis saisir `py thon` | Bloc `` ```python `` ; `py thon` refusé avec un message |
-| 3.21 | Tableau 3 × 2 dans les deux modes ; en formaté, ajouter puis supprimer une ligne et une colonne | Tableau GFM valide en mode brut (ligne d'en-tête et séparateur) ; ajouts et suppressions corrects, un seul Ctrl+Z chacun |
+| 3.21 | Tableau de 3 lignes (sous l'en-tête) × 2 colonnes, dans les deux modes ; en formaté, ajouter puis supprimer une ligne et une colonne | Tableau GFM valide en mode brut (ligne d'en-tête et séparateur) ; ajouts et suppressions corrects, un seul Ctrl+Z chacun |
 | 3.22 | Formule : en mode brut, insérer une formule en ligne puis en bloc ; puis regarder la barre en mode formaté | `$...$` et `$$...$$` insérés en brut ; **pas** de bouton Formule en mode formaté (normal jusqu'à la phase 5) |
 | 3.23 | Diagramme Mermaid dans les deux modes | Bloc `` ```mermaid `` inséré |
 | 3.24 | Ctrl+B puis encore Ctrl+B sur un mot, idem Ctrl+I, dans les deux modes | Gras / italique appliqués une fois, puis retirés ; jamais rien d'autre (pas de code en ligne, pas de double application) |
