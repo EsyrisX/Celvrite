@@ -5,10 +5,14 @@
  *   d'édition, sinon une version « normalisée » (ici : `---` devient `***`).
  */
 import {
+  EMPTY_ACTIVE_STATE,
   Listeners,
   isModifiedAgainst,
   isRevisionMarker,
+  type ActiveState,
+  type CommandId,
   type CursorHint,
+  type EditCommand,
   type EditorAdapter,
   type EditorMode,
   type RevisionMarker,
@@ -26,6 +30,11 @@ export class FakeAdapter implements EditorAdapter {
   #source: string | null = null;
   #saved: RevisionMarker = { markdown: "", revision: 0 };
   readonly #listeners = new Listeners();
+  readonly #selectionListeners = new Listeners();
+  /** Commandes « implémentées » par ce faux éditeur, et celles exécutées. */
+  commands: ReadonlySet<CommandId> = new Set<CommandId>(["bold", "heading"]);
+  readonly executed: EditCommand[] = [];
+  activeState: ActiveState = EMPTY_ACTIVE_STATE;
 
   constructor(mode: EditorMode) {
     this.mode = mode;
@@ -75,6 +84,21 @@ export class FakeAdapter implements EditorAdapter {
   }
   setCursorHint(hint: CursorHint): void {
     this.hint = hint;
+  }
+  execute(command: EditCommand): boolean {
+    if (!this.commands.has(command.id)) return false;
+    this.executed.push(command);
+    return true;
+  }
+  getActiveState(): ActiveState {
+    return this.activeState;
+  }
+  onSelectionChange(listener: () => void): () => void {
+    return this.#selectionListeners.add(listener);
+  }
+  /** Simule un déplacement du curseur. */
+  moveCursor(): void {
+    this.#selectionListeners.emit();
   }
   setVisible(visible: boolean): void {
     this.visible = visible;

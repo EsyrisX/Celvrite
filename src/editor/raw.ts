@@ -29,6 +29,8 @@ import {
   Listeners,
   isModifiedAgainst,
   isRevisionMarker,
+  EMPTY_ACTIVE_STATE,
+  type CommandId,
   type CursorHint,
   type EditorAdapter,
   type EditorSnapshot,
@@ -188,6 +190,7 @@ export function createRawEditor(
   parent.append(pane);
 
   const listeners = new Listeners();
+  const selectionListeners = new Listeners();
   let revision = 0;
   let saved: RevisionMarker = { markdown: "", revision: 0 };
   // Cache « chaîne -> Text » : comparer à la version enregistrée sans reconstruire
@@ -223,6 +226,8 @@ export function createRawEditor(
         EditorView.contentAttributes.of({ "aria-label": t.editor.rawLabel, spellcheck: "true" }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) changed();
+          // Sélection ou contenu changé : l'état actif de la barre d'outils est à recalculer.
+          if (update.docChanged || update.selectionSet) selectionListeners.emit();
         }),
       ],
     });
@@ -242,6 +247,7 @@ export function createRawEditor(
         // Un nouvel EditorState repart avec un historique d'annulation vide.
         view.setState(makeState(markdown));
         changed();
+        selectionListeners.emit();
         return;
       }
       const change = minimalChange(view.state.doc.toString(), markdown);
@@ -266,6 +272,7 @@ export function createRawEditor(
       saved = { markdown: content, revision };
       cache = { str: content, text: view.state.doc };
       listeners.emit();
+      selectionListeners.emit();
     },
     markSaved(marker) {
       if (!isRevisionMarker(marker)) return;
@@ -277,6 +284,17 @@ export function createRawEditor(
     },
     onChange(listener) {
       return listeners.add(listener);
+    },
+    // Commandes d'édition : implémentées en 3.2.
+    commands: new Set<CommandId>(),
+    execute() {
+      return false;
+    },
+    getActiveState() {
+      return EMPTY_ACTIVE_STATE;
+    },
+    onSelectionChange(listener) {
+      return selectionListeners.add(listener);
     },
     getCursorHint(): CursorHint {
       const { state } = view;

@@ -33,6 +33,8 @@ import {
   Listeners,
   isModifiedAgainst,
   isRevisionMarker,
+  EMPTY_ACTIVE_STATE,
+  type CommandId,
   type CursorHint,
   type EditorAdapter,
   type EditorSnapshot,
@@ -96,7 +98,7 @@ const editKey = new PluginKey<number>("MARKLITE_EDIT_COUNTER");
  * document après coup (identifiants de titres, numéros de liste) marquent leurs
  * transactions `addToHistory: false` : elles ne sont pas comptées.
  */
-function editCounter(onEdit: () => void) {
+function editCounter(onEdit: () => void, onSelection: () => void) {
   return $prose(
     () =>
       new Plugin<number>({
@@ -109,6 +111,10 @@ function editCounter(onEdit: () => void) {
         view: () => ({
           update: (view: EditorView, prev: EditorState) => {
             if (editKey.getState(view.state) !== editKey.getState(prev)) onEdit();
+            // Sélection ou contenu changé : l'état actif de la barre d'outils est à recalculer.
+            if (view.state.selection !== prev.selection || view.state.doc !== prev.doc) {
+              onSelection();
+            }
           },
         }),
       }),
@@ -132,6 +138,7 @@ export async function createRichEditor(
   parent.append(pane);
 
   const listeners = new Listeners();
+  const selectionListeners = new Listeners();
   let revision = 0;
   let replacing = false;
   let saved: RevisionMarker = { markdown: "", revision: 0 };
@@ -161,11 +168,16 @@ export async function createRichEditor(
     .use(clipboard)
     .use(history)
     .use(
-      editCounter(() => {
-        if (replacing) return;
-        revision++;
-        listeners.emit();
-      }),
+      editCounter(
+        () => {
+          if (replacing) return;
+          revision++;
+          listeners.emit();
+        },
+        () => {
+          selectionListeners.emit();
+        },
+      ),
     )
     .create();
 
@@ -249,6 +261,17 @@ export async function createRichEditor(
     },
     onChange(listener) {
       return listeners.add(listener);
+    },
+    // Commandes d'édition : implémentées en 3.3.
+    commands: new Set<CommandId>(),
+    execute() {
+      return false;
+    },
+    getActiveState() {
+      return EMPTY_ACTIVE_STATE;
+    },
+    onSelectionChange(listener) {
+      return selectionListeners.add(listener);
     },
     getCursorHint(): CursorHint {
       const { selection, doc } = view.state;
