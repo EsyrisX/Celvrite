@@ -25,6 +25,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | non exécutée (en attente d'envoi par la supervision)     |
 | Recette manuelle Windows                     | non faite                                                |
 
+## Recette manuelle
+
+Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
+supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
+
+| Phase   | Date | Résultat  |
+| ------- | ---- | --------- |
+| Phase 1 | -    | non faite |
+| Phase 2 | -    | non faite |
+
 ## Phase 1 : socle et mode brut [x] terminée (revue technique le 14/12/2026)
 
 - [x] Tauri 2 + Vite + TypeScript strict, ESLint, Prettier, Vitest, `cargo test`, clippy
@@ -137,6 +147,13 @@ et 33 tests Rust passent, lint / format / clippy OK.
 
 ### Limites connues de la phase 2
 
+- [ ] Windows, fichier en lecture seule (recette 1.9 et 1.17), **risque identifié à la
+      lecture du code, non vérifié** : l'écriture atomique recopie l'attribut
+      « lecture seule » sur le temporaire avant le renommage ; le renommage échoue
+      (attendu), mais Windows refuse ensuite de supprimer un fichier en lecture seule :
+      un `.marklite-tmp` pourrait rester dans le dossier (`src-tauri/src/fs_ops.rs`).
+      Correction possible : ne recopier les droits qu'après le renommage sous Windows,
+      ou retirer l'attribut avant le nettoyage.
 - [ ] Après une édition en mode brut, repasser en mode formaté vide l'historique
       d'annulation du mode formaté (les deux modèles diffèrent).
 - [ ] Mode brut : le front matter est coloré comme un titre souligné (cosmétique).
