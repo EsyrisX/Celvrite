@@ -14,9 +14,12 @@ Une phase n'est validée que si tous les cas sont OK ou expliqués.
 ## Préparation (une seule fois)
 
 Créer un dossier `C:\recette-marklite\` contenant les fichiers ci-dessous.
-**Tous les fichiers se créent avec le Bloc-notes, jamais avec MarkLite** : un fichier
-créé ou collé dans MarkLite (surtout en mode formaté) ne correspond plus à ce que le cas
-veut tester.
+**Tous les fichiers se créent avec le Bloc-notes, jamais avec MarkLite**, et **en
+Markdown brut** : le Bloc-notes de Windows 11 a un mode Markdown mis en forme (barre
+d'état : « Formaté ») qui échappe la syntaxe à l'enregistrement (`---` devient `\---`,
+`# Titre` devient `\# Titre`). Avant de taper, cliquer sur « Formaté » dans la barre
+d'état pour revenir à l'affichage du Markdown brut ; à défaut, créer le fichier en `.txt`
+puis le renommer en `.md`.
 
 - `simple.md` : quelques lignes de Markdown, créé avec le Bloc-notes, enregistré en
   **UTF-8** (fins de ligne CRLF, celles de Windows).
@@ -28,7 +31,9 @@ veut tester.
   **Lecture seule**.
 - `front-matter.md` : le contenu du bloc ci-dessous, **sans aucun espace en début de
   ligne et sans ligne vide au-dessus** : la toute première ligne du fichier doit être
-  exactement `---`.
+  exactement `---`. Contrôle : `Format-Hex .\front-matter.md | Select-Object -First 1`
+  doit commencer par `2D 2D 2D 0D 0A` ; un `5C` (barre oblique inverse) au début
+  signifie que le Bloc-notes a échappé le texte.
 
 ```
 ---
