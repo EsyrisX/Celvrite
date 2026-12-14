@@ -51,6 +51,9 @@ attendant, les changements sont regroupés par phase de développement, sous
   maintenant refusé avec un message clair, sans rien modifier (C1).
 - Bascule de mode : le curseur restait au début du bloc (1er élément d'une liste, début
   d'un paragraphe) ; il garde maintenant sa position dans le bloc (D1).
+- Bascule de mode : un curseur placé en fin de mot, de ligne, d'élément de liste ou de
+  cellule arrivait au début de l'élément suivant ; il reste maintenant à la fin du même
+  élément (E1).
 - Coller du Markdown en mode formaté le transformait en texte ordinaire, échappé à
   l'enregistrement ; il est maintenant interprété (titres, listes...), sauf dans un bloc
   de code (D2).
