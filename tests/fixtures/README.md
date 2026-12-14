@@ -64,3 +64,23 @@ avertit avant d'entrer dans ce mode (`src/markdown/risks.ts`) :
 Le HTML est restitué fidèlement sur le corpus ; il figure dans l'avertissement parce
 qu'il n'est pas rendu en mode formaté (affiché comme texte, pour la sécurité : il n'est
 jamais interprété).
+
+## Collage en mode formaté
+
+Le texte brut collé en mode formaté est interprété comme du Markdown (module
+`clipboard` de Milkdown, `src/editor/rich.ts`), sauf dans un bloc de code où il reste
+littéral. Le HTML collé est filtré par le schéma ProseMirror : seuls les éléments connus
+sont gardés, sans script ni attribut d'événement. Tests : `tests/paste-dom.test.ts`.
+
+L'avertissement avant le mode formaté ne porte que sur le **document ouvert** (à
+l'ouverture et au passage en mode formaté) : rien n'est vérifié au moment d'un collage.
+Un front matter collé en mode formaté est donc interprété comme du Markdown ordinaire,
+sans avertissement :
+
+| Collé                                         | Après enregistrement                         |
+| --------------------------------------------- | -------------------------------------------- |
+| `---` / `titre: Essai` / `---` / `# Document` | `***` / `## titre: Essai` / `# Document`     |
+
+(`---` seul devient une ligne horizontale ; une ligne de texte suivie de `---` est un
+titre souligné de niveau 2 en CommonMark.) Pour coller un front matter, passer en mode
+brut.
