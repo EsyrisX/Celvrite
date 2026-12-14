@@ -1,0 +1,22 @@
+import { t } from "../i18n";
+import { isAppError } from "../ipc";
+
+/** Transforme n'importe quelle erreur reçue en message lisible, en français. */
+export function errorMessage(err: unknown): string {
+  if (isAppError(err)) {
+    switch (err.kind) {
+      case "notFound":
+        return t.errors.notFound(err.path);
+      case "permissionDenied":
+        return t.errors.permissionDenied(err.path);
+      case "invalidEncoding":
+        return t.errors.invalidEncoding(err.path);
+      case "invalidPath":
+        return t.errors.invalidPath(err.path);
+      case "io":
+        return t.errors.io(err.path, err.detail);
+    }
+  }
+  if (err instanceof Error) return t.errors.unknown(err.message);
+  return t.errors.unknown(String(err));
+}

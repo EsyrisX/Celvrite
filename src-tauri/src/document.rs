@@ -1,0 +1,150 @@
+//! Conversion octets <-> texte, sans aucune E/S.
+//!
+//! Choix : l'éditeur travaille toujours avec des fins de ligne `\n` (c'est ce que
+//! CodeMirror produit). On mémorise donc à l'ouverture le style d'origine (LF ou
+//! CRLF) et la présence éventuelle d'un BOM UTF-8, puis on les restitue à
+//! l'enregistrement : un fichier rouvert et réenregistré sans modification reste
+//! identique octet pour octet (sauf fichier aux fins de ligne mélangées, voir
+//! [`detect_line_ending`]).
+
+use serde::{Deserialize, Serialize};
+
+/// Marque d'ordre des octets UTF-8 (ajoutée par certains éditeurs Windows).
+const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LineEnding {
+    Lf,
+    Crlf,
+}
+
+impl LineEnding {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Lf => "\n",
+            Self::Crlf => "\r\n",
+        }
+    }
+}
+
+/// Texte décodé, prêt pour l'éditeur.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecodedText {
+    /// Contenu avec des fins de ligne normalisées en `\n`.
+    pub content: String,
+    pub line_ending: LineEnding,
+    pub has_bom: bool,
+}
+
+/// Erreur de décodage : le fichier n'est pas de l'UTF-8 valide.
+#[derive(Debug, PartialEq, Eq)]
+pub struct NotUtf8;
+
+/// Détecte le style de fin de ligne dominant.
+///
+/// Un fichier peut mélanger les deux styles ; on choisit le majoritaire, ce qui
+/// uniformise le fichier au prochain enregistrement. En cas d'égalité ou en
+/// l'absence de saut de ligne, on choisit LF (convention la plus courante en Markdown).
+pub fn detect_line_ending(text: &str) -> LineEnding {
+    let crlf = text.matches("\r\n").count();
+    let lf_total = text.matches('\n').count();
+    let bare_lf = lf_total - crlf;
+    if crlf > bare_lf {
+        LineEnding::Crlf
+    } else {
+        LineEnding::Lf
+    }
+}
+
+/// Remplace `\r\n` et les `\r` isolés (ancien format Mac) par `\n`.
+pub fn normalize_newlines(text: &str) -> String {
+    if !text.contains('\r') {
+        // Cas le plus fréquent : aucune allocation de travail supplémentaire.
+        return text.to_owned();
+    }
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// Décode le contenu brut d'un fichier.
+pub fn decode(bytes: &[u8]) -> Result<DecodedText, NotUtf8> {
+    let (has_bom, body) = match bytes.strip_prefix(UTF8_BOM) {
+        Some(rest) => (true, rest),
+        None => (false, bytes),
+    };
+    let text = std::str::from_utf8(body).map_err(|_| NotUtf8)?;
+    Ok(DecodedText {
+        line_ending: detect_line_ending(text),
+        content: normalize_newlines(text),
+        has_bom,
+    })
+}
+
+/// Encode le texte de l'éditeur pour l'écriture sur disque.
+pub fn encode(content: &str, line_ending: LineEnding, has_bom: bool) -> Vec<u8> {
+    // Par sécurité, on renormalise : le front est censé envoyer du `\n` uniquement.
+    let normalized = normalize_newlines(content);
+    let text = match line_ending {
+        LineEnding::Lf => normalized,
+        LineEnding::Crlf => normalized.replace('\n', line_ending.as_str()),
+    };
+    let mut out = Vec::with_capacity(text.len() + if has_bom { 3 } else { 0 });
+    if has_bom {
+        out.extend_from_slice(UTF8_BOM);
+    }
+    out.extend_from_slice(text.as_bytes());
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_lf_and_crlf() {
+        assert_eq!(detect_line_ending("a\nb\n"), LineEnding::Lf);
+        assert_eq!(detect_line_ending("a\r\nb\r\n"), LineEnding::Crlf);
+        assert_eq!(detect_line_ending("sans saut"), LineEnding::Lf);
+        // Majoritaire : 2 CRLF contre 1 LF.
+        assert_eq!(detect_line_ending("a\r\nb\r\nc\n"), LineEnding::Crlf);
+    }
+
+    #[test]
+    fn normalizes_all_newline_styles() {
+        assert_eq!(normalize_newlines("a\r\nb\rc\nd"), "a\nb\nc\nd");
+    }
+
+    #[test]
+    fn decodes_bom_and_crlf() {
+        let bytes = b"\xEF\xBB\xBF# Titre\r\n\r\nTexte\r\n";
+        let decoded = decode(bytes).unwrap();
+        assert!(decoded.has_bom);
+        assert_eq!(decoded.line_ending, LineEnding::Crlf);
+        assert_eq!(decoded.content, "# Titre\n\nTexte\n");
+    }
+
+    #[test]
+    fn rejects_invalid_utf8() {
+        // 0xE9 seul = "é" en Latin-1, invalide en UTF-8.
+        assert_eq!(decode(b"caf\xE9"), Err(NotUtf8));
+    }
+
+    #[test]
+    fn round_trip_is_byte_identical() {
+        let samples: [&[u8]; 4] = [
+            b"# Titre\n\n- a\n- b\n",
+            b"# Titre\r\n\r\n- a\r\n",
+            b"\xEF\xBB\xBFaccents : \xC3\xA9\xC3\xA0\r\n",
+            b"",
+        ];
+        for original in samples {
+            let d = decode(original).unwrap();
+            assert_eq!(encode(&d.content, d.line_ending, d.has_bom), original);
+        }
+    }
+
+    #[test]
+    fn encode_converts_to_crlf() {
+        assert_eq!(encode("a\nb", LineEnding::Crlf, false), b"a\r\nb");
+    }
+}
