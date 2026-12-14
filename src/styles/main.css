@@ -1,0 +1,139 @@
+/* Variables de thème : la phase 4 ajoutera le choix manuel clair / sombre. */
+:root {
+  color-scheme: light dark;
+  --ml-bg: #ffffff;
+  --ml-fg: #1f2328;
+  --ml-muted: #656d76;
+  --ml-border: #d0d7de;
+  --ml-toolbar-bg: #f6f8fa;
+  --ml-hover: #eaeef2;
+  --ml-accent: #2563eb;
+  --ml-link: #0969da;
+  --ml-code: #9a3412;
+  --ml-markup: #8c959f;
+  --ml-danger-bg: #ffebe9;
+  --ml-danger-fg: #82071e;
+  --ml-active-line: rgba(234, 238, 242, 0.5);
+  --ml-selection: #b6d4fe;
+  --ml-font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --ml-font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --ml-font-size: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ml-bg: #0d1117;
+    --ml-fg: #e6edf3;
+    --ml-muted: #8d96a0;
+    --ml-border: #30363d;
+    --ml-toolbar-bg: #161b22;
+    --ml-hover: #21262d;
+    --ml-link: #4493f8;
+    --ml-code: #ffa657;
+    --ml-markup: #6e7681;
+    --ml-danger-bg: #3d1214;
+    --ml-danger-fg: #ffa198;
+    --ml-active-line: rgba(110, 118, 129, 0.1);
+    --ml-selection: #264f78;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--ml-bg);
+  color: var(--ml-fg);
+  font-family: var(--ml-font-text);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ml-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--ml-toolbar-bg);
+  border-bottom: 1px solid var(--ml-border);
+  flex: none;
+}
+
+.ml-btn {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.ml-btn:hover {
+  background: var(--ml-hover);
+}
+
+.ml-btn:focus-visible {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 1px;
+}
+
+.ml-editor {
+  flex: 1;
+  min-height: 0; /* indispensable pour que CodeMirror défile au lieu d'agrandir la page */
+}
+
+.ml-editor .cm-activeLine {
+  background: var(--ml-active-line);
+}
+
+.ml-editor .cm-selectionBackground,
+.ml-editor .cm-focused .cm-selectionBackground {
+  background: var(--ml-selection) !important;
+}
+
+.ml-editor .cm-cursor {
+  border-left-color: var(--ml-fg);
+}
+
+.ml-notices {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(480px, calc(100vw - 24px));
+}
+
+.ml-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ml-danger-bg);
+  color: var(--ml-danger-fg);
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.ml-notice__close {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
