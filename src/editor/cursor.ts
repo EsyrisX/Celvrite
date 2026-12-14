@@ -26,10 +26,25 @@ export interface InlineAnchor {
   readonly count: number;
   /** Les derniers d'entre eux (au plus `ANCHOR_TAIL_LENGTH`). */
   readonly tail: string;
+  /**
+   * Le curseur était en DÉBUT de mot (lettre ou chiffre juste après lui, aucun
+   * juste avant). Seul ce cas place le curseur avant le caractère suivant ; tous
+   * les autres le placent juste après le dernier caractère retrouvé (E1).
+   */
+  readonly atWordStart?: boolean;
 }
 
 /** Lettre ou chiffre, dans tous les alphabets. */
 const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+export function isWordChar(ch: string): boolean {
+  return ch.length > 0 && WORD_CHAR.test(ch);
+}
+
+/** Le curseur, entre `before` et `after` (caractères voisins), est-il en début de mot ? */
+export function isWordStart(before: string, after: string): boolean {
+  return isWordChar(after) && !isWordChar(before);
+}
 
 /**
  * Lettres et chiffres visibles d'un bloc, avec la position (dans l'éditeur) de
@@ -55,21 +70,32 @@ export class BlockSignature {
   }
 
   /** Ancre correspondant à la fin de la signature (= position du curseur). */
-  anchor(): InlineAnchor {
-    return { count: this.#chars.length, tail: this.#chars.slice(-ANCHOR_TAIL_LENGTH) };
+  anchor(atWordStart: boolean): InlineAnchor {
+    return {
+      count: this.#chars.length,
+      tail: this.#chars.slice(-ANCHOR_TAIL_LENGTH),
+      atWordStart,
+    };
   }
 
   /**
    * Position dans l'éditeur correspondant à l'ancre, ou `null` pour le repli
-   * (début du bloc). Le curseur est placé juste avant le caractère suivant, donc
-   * dans le même mot.
+   * (début du bloc).
+   *
+   * Par défaut, juste APRÈS le dernier caractère retrouvé : en fin de mot, de
+   * ligne, d'élément de liste ou de cellule, le caractère suivant appartient à
+   * l'élément d'après, il ne faut donc pas s'y placer (E1). En milieu de mot, les
+   * deux positions sont identiques. Seul un curseur en début de mot est placé
+   * juste avant le caractère suivant (le début de ce mot).
    */
   resolve(anchor: InlineAnchor): number | null {
     const index = resolveAnchor(this.#chars, anchor);
     if (index === null || this.positions.length === 0) return null;
     const next = this.positions[index];
-    if (next !== undefined) return next;
-    const last = this.positions[this.positions.length - 1];
+    if (index === 0 || (anchor.atWordStart === true && next !== undefined)) {
+      return next ?? null;
+    }
+    const last = this.positions[index - 1];
     return last === undefined ? null : last + 1;
   }
 }
