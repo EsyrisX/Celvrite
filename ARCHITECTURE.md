@@ -43,16 +43,21 @@ src/
   commands/mode.ts     ModeController : bascule, avertissements, seuil de taille
   commands/shortcuts.ts  correspondance touches -> commandes
   markdown/risks.ts    éléments mal restitués par le mode formaté (analyse pure)
+  markdown/validate.ts validation des saisies : URL, langage de code, taille de tableau (pur)
   settings/index.ts    réglages persistés (mode par défaut), lecture tolérante
   ipc/index.ts         types et appels des commandes Rust (FileApi)
   ui/                  titre de fenêtre, messages d'erreur, bandeau de notification
   ui/format-toolbar.ts barre de mise en forme (ne connaît que CommandTarget)
+  ui/dialog.ts         petit dialogue modal accessible (champs, aide, erreur, bouton en plus)
+  ui/insert-dialogs.ts dialogues lien, image, bloc de code, tableau -> EditCommand
+  ui/zoom.ts           zoom du texte de l'éditeur (bornes, molette)
   i18n/fr.ts           tous les textes de l'interface
   styles/main.css      variables de thème et mise en page
 src-tauri/src/
   lib.rs               construction de l'application, enregistrement des commandes
   commands.rs          commandes exposées au front (+ test du contrat IPC)
   registry.rs          DocumentRegistry : identifiant de document -> chemin
+  paths.rs             chemin d'une image relatif au document, ou URI file:/// (sans E/S)
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
@@ -116,7 +121,8 @@ titres). Ctrl+Z jusqu'à la version enregistrée redonne « non modifié » dans
 cours, attente de sa fin -> dialogue à trois choix côté Rust. Plusieurs demandes
 rapprochées partagent la même réponse. Toute erreur refuse la fermeture.
 
-**Commande d'édition** (barre d'outils, et raccourcis en 3.8) : bouton -> `EditCommand`
+**Commande d'édition** (barre d'outils, raccourcis Ctrl+B / I / K par `trigger` ; pour
+un lien, une image, un tableau ou un langage de code, dialogue d'abord) : bouton -> `EditCommand`
 (`{ id, paramètres }`) -> `DocumentSession.execute` -> éditeur actif, seulement s'il
 déclare la commande dans `commands` -> une transaction isolée dans l'historique
 (`isolateHistory` en brut, `closeHistory` en formaté). Après chaque changement de
@@ -133,7 +139,18 @@ modifie jamais le document.
 - `EditorAdapter.commands` : commandes réellement implémentées. La barre masque les
   autres (aucun bouton factice) ; `execute` renvoie `false` pour une commande absente.
 - `ActiveState` : un seul objet par déplacement du curseur (`active`, `headingLevel`,
-  `canUndo`, `canRedo`), lu par tous les boutons via `isCommandActive`.
+  `canUndo`, `canRedo`, `inTable`), lu par tous les boutons via `isCommandActive`.
+- Commandes à paramètres saisis (lien, image, tableau, langage d'un bloc de code) : la
+  barre demande la commande complète à `InsertDialogs` (injecté par `main.ts`), puis
+  l'exécute. Les valeurs sont validées avant (`markdown/validate.ts`) : un éditeur ne
+  reçoit jamais une adresse `javascript:`.
+- Raccourcis Ctrl+B, Ctrl+I, Ctrl+K : `FormatToolbar.trigger`, même chemin qu'un clic.
+- Commandes propres à un mode : `math` en brut seulement (jusqu'à la phase 5), lignes et
+  colonnes de tableau (`tableAdd*`, `tableDelete*`) en formaté seulement.
+- Image depuis un fichier : `choose_image(docId)` côté Rust ouvre le dialogue natif et
+  renvoie `{ markdownPath, absolute }`, calculé par `paths.rs` à partir du chemin du
+  document lu dans `DocumentRegistry` (jamais envoyé par le front). Rust ne lit pas
+  l'image. Document sans chemin : `documentNotSaved`.
 - `CommandTarget` : ce que la barre attend (implémenté par `DocumentSession`), sans
   rien savoir de CodeMirror ni de Milkdown.
 
@@ -234,3 +251,33 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Ajouter une commande : l'ajouter à `EditCommand`, à l'ensemble `commands` de chaque
   éditeur qui l'implémente, à la barre, aux textes (`src/i18n/fr.ts`) et aux tests ;
   sans l'ensemble `commands`, la barre ne l'affiche pas. (`src/editor/types.ts`)
+- Adresses de lien et d'image : les navigateurs ignorent tabulations, retours à la ligne
+  et espaces dans un schéma (`java\tscript:` s'exécute). `validateUrl` les retire avant
+  de lire le schéma, et refuse tout schéma inconnu plutôt que de lister les dangereux
+  seulement. (`src/markdown/validate.ts`)
+- Une URI `file:` n'est acceptée que si elle vient de `choose_image` (autre lecteur
+  Windows), jamais saisie à la main. (`src/ui/insert-dialogs.ts`)
+- Chemin d'image relatif : `/` même sous Windows, comparaison des dossiers insensible à
+  la casse sous Windows seulement, `%20` et `%28` / `%29` plutôt que `<...>` (lu partout,
+  réutilisable tel quel dans le `src` de l'export HTML). Les tests Windows sont en
+  `#[cfg(windows)]` : exécutés seulement par la CI Windows. (`src-tauri/src/paths.rs`)
+- Mode formaté, tableau : `insertTableCommand` de Milkdown coupe le paragraphe du curseur
+  en deux et donne aux cellules l'alignement par défaut du schéma (`:-`) ; MarkLite
+  construit le tableau lui-même, l'insère après le bloc et met `alignment: null`. Même
+  chose pour l'ajout de colonne (`addColumn` puis alignement retiré). Le schéma exige
+  une ligne de données : la dernière ne se supprime pas. (`src/editor/rich-commands.ts`)
+- Mode formaté, formules : sans plugin de formules, Milkdown échappe `$` en `\$` ; la
+  commande `math` est donc absente de `RICH_COMMANDS` jusqu'à la phase 5 (test qui
+  vérifie qu'aucune commande du mode formaté ne produit `\$`). (`src/editor/rich-commands.ts`)
+- Marqueur des nouvelles listes : réglé par `remarkStringifyOptionsCtx` (`bullet: "-"`) ;
+  les listes lues gardent leur marqueur grâce au greffon de Milkdown qui le mémorise.
+  (`src/editor/rich.ts`)
+- Raccourcis par défaut des éditeurs : Milkdown a Ctrl+B, Ctrl+I et Ctrl+E ; CodeMirror
+  a Ctrl+I (sélection du nœud parent). L'écouteur global en phase de capture avec
+  `stopPropagation` les remplace ; il ignore les touches pendant un dialogue
+  d'insertion (`isDialogOpen`). (`src/main.ts`)
+- Zoom : l'écouteur `wheel` doit être posé avec `passive: false`, sinon `preventDefault`
+  est ignoré et toute la page zoome. Le zoom natif de WebView2 est coupé par
+  `zoomHotkeysEnabled: false` (`tauri.conf.json`, testé). Après un changement de taille,
+  un événement `resize` fait remesurer les lignes à CodeMirror. (`src/ui/zoom.ts`,
+  `src/main.ts`)
