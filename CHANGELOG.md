@@ -1,0 +1,77 @@
+# Journal des modifications
+
+Toutes les modifications notables de MarkLite sont consignées ici.
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas de
+numéro de version : les versions `v0.x.x` sont réservées aux vraies publications. En
+attendant, les changements sont regroupés par phase de développement, sous
+« Non publié ». Chaque entrée est déduite de l'historique Git réel.
+
+## [Non publié]
+
+### Phase 2 (en revue)
+
+#### Ajouté
+
+- Mode formaté (WYSIWYG) avec Milkdown (CommonMark + GFM), chargé seulement au premier
+  passage dans ce mode ; une vérification du build garantit qu'il n'est pas dans le
+  paquet de démarrage.
+- Bascule entre mode brut et mode formaté : bouton dans la barre et raccourci Ctrl+E,
+  avec indicateur de chargement la première fois.
+- Bascule sans modification : le fichier reste identique à l'octet près, même enregistré
+  depuis le mode formaté.
+- Position du curseur conservée au mieux d'un mode à l'autre.
+- Cases à cocher cliquables pour les listes de tâches en mode formaté.
+- Avertissement avant le mode formaté pour les documents contenant des éléments qu'il ne
+  restitue pas fidèlement après une édition : front matter, liens de référence, liens
+  wiki `[[...]]`, formules mathématiques, HTML brut.
+- Avertissement au-delà de 100 Ko (mode formaté lent, seuil mesuré).
+- Document à risque ou trop gros ouvert en mode formaté : retour automatique en mode brut
+  avec un message d'information.
+- Réglage « mode par défaut » enregistré et appliqué au démarrage (pas encore d'écran
+  pour le modifier).
+- Messages d'information (en plus des messages d'erreur).
+- Corpus de fidélité `tests/fixtures/` et liste des normalisations du mode formaté.
+- Intégration continue GitHub Actions : tests et compilation sur Linux, Windows et macOS.
+- Recette manuelle Windows (`docs/RECETTE-WINDOWS.md`).
+
+#### Corrigé
+
+- Ouvrir un document pendant le premier chargement du mode formaté le faisait passer en
+  mode formaté sans avertissement (A1).
+- En mode formaté, un document volumineux ou à risque était d'abord chargé dans l'éditeur
+  formaté avant le retour en mode brut ; un fichier de plusieurs Mo aurait figé
+  l'application (A2).
+
+#### Sécurité
+
+- Mode formaté : le HTML brut est affiché comme du texte, jamais interprété ; un clic sur
+  un lien ne fait pas naviguer la fenêtre de l'application.
+
+### Phase 1 (`phase-1-validated`)
+
+#### Ajouté
+
+- Application de bureau Tauri 2 avec mode brut CodeMirror 6 (coloration Markdown GFM).
+- Nouveau, Ouvrir, Enregistrer, Enregistrer sous, avec les dialogues natifs ; raccourcis
+  Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S.
+- Lecture et écriture en UTF-8 ; BOM et fins de ligne (LF ou CRLF) conservés.
+- Indicateur « ● » de modifications non enregistrées dans le titre de la fenêtre.
+- Confirmation avant de perdre des modifications (nouveau document, ouverture, fermeture).
+- Messages d'erreur en français ; interface suivant le thème clair ou sombre du système.
+
+#### Modifié
+
+- Fermer la fenêtre pendant un enregistrement ou un dialogue attend la fin de l'opération
+  au lieu d'être ignoré sans message.
+
+#### Sécurité
+
+- L'interface n'a aucun accès direct au disque ni aux dialogues : tout passe par des
+  commandes Rust.
+- Le front n'envoie plus de chemin pour enregistrer, seulement un identifiant de document
+  attribué par Rust : impossible d'écrire dans un fichier que l'utilisateur n'a pas ouvert
+  ou choisi.
+- Enregistrement atomique (fichier temporaire puis renommage) : jamais de fichier vide ou
+  à moitié écrit ; temporaire au nom aléatoire créé de façon exclusive.
+- Un fichier qui n'est pas en UTF-8 est refusé plutôt que d'être corrompu.
