@@ -73,6 +73,14 @@ describe("ModeController", () => {
     expect(text.cancel).toBe("Rester en mode brut");
   });
 
+  it("avertit pour les liens wiki", async () => {
+    session.markdown = "Voir [[Page]]\n";
+    confirm.mockResolvedValueOnce(false);
+    await ctl.toggle();
+    expect(firstConfirmText().message).toContain("liens wiki");
+    expect(session.mode).toBe("raw");
+  });
+
   it("ne redemande pas pour le même document après acceptation", async () => {
     session.markdown = "<b>html</b>\n";
     await ctl.toggle();

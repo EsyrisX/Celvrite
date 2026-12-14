@@ -36,6 +36,8 @@ export const fr = {
       frontMatter: "l'en-tête de métadonnées (front matter) serait détruit",
       referenceLinks:
         "les liens de référence seraient convertis en liens classiques et leurs définitions supprimées",
+      wikiLinks:
+        "les liens wiki [[...]] (Obsidian, etc.) seraient échappés en \\[\\[...]] et ne fonctionneraient plus",
       math: "les formules mathématiques ne sont pas encore prises en charge et pourraient être altérées",
       rawHtml: "le HTML brut est conservé mais affiché comme du code, sans mise en forme",
     },

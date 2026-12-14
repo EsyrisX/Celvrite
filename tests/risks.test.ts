@@ -17,6 +17,7 @@ describe("detectRichModeRisks sur le corpus", () => {
     ["07-footnotes.md", []],
     ["08-reference-links.md", ["referenceLinks"]],
     ["09-edge-cases.md", ["math"]],
+    ["10-wiki-links-and-tags.md", ["wikiLinks"]],
   ])("%s -> %j", (name, expected) => {
     expect(detectRichModeRisks(fixture(name))).toEqual(expected);
   });
@@ -38,6 +39,11 @@ describe("detectRichModeRisks : cas particuliers", () => {
     ["lien automatique", "<https://tauri.app> <moi@ex.com>\n", []],
     ["HTML échappé", "\\<b> pas du HTML\n", []],
     ["inégalités", "a < b et c > d, x <3\n", []],
+    ["lien wiki", "voir [[Page]]\n", ["wikiLinks"]],
+    ["lien wiki avec texte", "voir [[Page|texte]]\n", ["wikiLinks"]],
+    ["hashtag seul : pas d'avertissement", "#tag en début de ligne\n", []],
+    ["case de liste de tâches, pas un lien wiki", "- [ ] tâche\n", []],
+    ["lien Markdown entre crochets, pas un lien wiki", "[[1]](https://x.y)\n", []],
   ])("%s", (_label, markdown, expected) => {
     expect(detectRichModeRisks(markdown)).toEqual(expected);
   });
@@ -55,13 +61,19 @@ describe("detectRichModeRisks : cas particuliers", () => {
       "<b>toujours dans le bloc ~~~~</b>",
       "~~~~",
       "",
-      "Le code `<b>` et ``$x$`` ne comptent pas.",
+      "Le code `<b>`, ``$x$`` et `[[Page]]` ne comptent pas.",
     ].join("\n");
     expect(detectRichModeRisks(md)).toEqual([]);
   });
 
   it("renvoie chaque risque une seule fois, dans un ordre fixe", () => {
-    const md = "---\na: 1\n---\n<b>x</b> $y$\n\n[r]: u\n<i>z</i>\n";
-    expect(detectRichModeRisks(md)).toEqual(["frontMatter", "referenceLinks", "math", "rawHtml"]);
+    const md = "---\na: 1\n---\n<b>x</b> $y$\n\n[r]: u\n<i>z</i> [[w]]\n";
+    expect(detectRichModeRisks(md)).toEqual([
+      "frontMatter",
+      "referenceLinks",
+      "wikiLinks",
+      "math",
+      "rawHtml",
+    ]);
   });
 });

@@ -10,12 +10,13 @@
  * avertissement), alors qu'un oubli ferait perdre des données.
  */
 
-export type RichModeRisk = "frontMatter" | "referenceLinks" | "math" | "rawHtml";
+export type RichModeRisk = "frontMatter" | "referenceLinks" | "wikiLinks" | "math" | "rawHtml";
 
 /** Ordre d'affichage dans l'avertissement. */
 export const RISK_ORDER: readonly RichModeRisk[] = [
   "frontMatter",
   "referenceLinks",
+  "wikiLinks",
   "math",
   "rawHtml",
 ];
@@ -26,6 +27,14 @@ const FRONT_MATTER = /^(?:---|\+\+\+)[ \t]*\n[\s\S]*?\n(?:---|\.\.\.|\+\+\+)[ \t
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 /** Définition de lien de référence `[nom]: url` (pas une note `[^1]:`), éventuellement dans une citation. */
 const REFERENCE_DEFINITION = /^(?:[ \t]*>)*[ \t]{0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:/;
+/**
+ * Lien wiki `[[Page]]` ou `[[Page|texte]]` (Obsidian, Foam...). Hors CommonMark :
+ * après une édition, le mode formaté l'écrit `\[\[Page]]`, ce qui casse le lien.
+ * Exclut `[[1]](url)`, qui est un lien Markdown classique dont le texte est `[1]`.
+ * (Les `#tags` en début de ligne deviennent aussi `\#tag`, mais ils sont trop
+ * fréquents pour justifier un avertissement : voir tests/fixtures/README.md.)
+ */
+const WIKI_LINK = /(?<!\\)\[\[[^[\]\n]+\]\](?!\()/;
 /** Balise HTML ouvrante ou fermante, ou commentaire. Exclut `<https://...>` et `\<b>`. */
 const HTML_TAG = /(?<!\\)<(?:\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])|!--)/;
 /** Bloc de formule `$$`. */
@@ -62,6 +71,7 @@ export function detectRichModeRisks(markdown: string): RichModeRisk[] {
     }
     const text = line.replace(INLINE_CODE, "");
     if (REFERENCE_DEFINITION.test(text)) found.add("referenceLinks");
+    if (WIKI_LINK.test(text)) found.add("wikiLinks");
     if (MATH_BLOCK.test(text) || MATH_INLINE.test(text)) found.add("math");
     if (HTML_TAG.test(text)) found.add("rawHtml");
   }
