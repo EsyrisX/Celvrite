@@ -18,7 +18,11 @@
  */
 import {
   Listeners,
+  type ActiveState,
+  type CommandId,
+  type CommandTarget,
   type DocumentContent,
+  type EditCommand,
   type EditorAdapter,
   type EditorMode,
   type EditorSnapshot,
@@ -50,10 +54,12 @@ interface SyncPoint {
 
 export type RichLoader = () => Promise<EditorAdapter>;
 
-export class DocumentSession implements DocumentContent {
+export class DocumentSession implements DocumentContent, CommandTarget {
   readonly #raw: EditorAdapter;
   readonly #loadRich: RichLoader;
   readonly #listeners = new Listeners();
+  /** Changements de sélection (ou de contenu, ou de mode) : pour la barre d'outils. */
+  readonly #selectionListeners = new Listeners();
   #rich: EditorAdapter | null = null;
   #richPromise: Promise<EditorAdapter> | null = null;
   #active: EditorAdapter;
@@ -69,6 +75,9 @@ export class DocumentSession implements DocumentContent {
     this.#saved = { markdown: raw.getMarkdown(), editor: raw, revision: raw.revision };
     raw.onChange(() => {
       this.#emit();
+    });
+    raw.onSelectionChange(() => {
+      this.#emitSelection(raw);
     });
   }
 
@@ -108,6 +117,7 @@ export class DocumentSession implements DocumentContent {
       this.#muted = false;
     }
     this.#emit();
+    this.#selectionListeners.emit();
   }
 
   #loadAll(content: string): void {
@@ -145,6 +155,31 @@ export class DocumentSession implements DocumentContent {
     this.#active.focus();
   }
 
+  // --- Commandes d'édition (barre d'outils) ---------------------------------
+
+  /** Exécute la commande dans l'éditeur actif. */
+  execute(command: EditCommand): boolean {
+    if (!this.#active.commands.has(command.id)) return false;
+    return this.#active.execute(command);
+  }
+
+  supports(id: CommandId): boolean {
+    return this.#active.commands.has(id);
+  }
+
+  getActiveState(): ActiveState {
+    return this.#active.getActiveState();
+  }
+
+  onSelectionChange(listener: () => void): () => void {
+    return this.#selectionListeners.add(listener);
+  }
+
+  /** Seuls les changements de l'éditeur actif intéressent la barre d'outils. */
+  #emitSelection(source: EditorAdapter): void {
+    if (source === this.#active && !this.#muted) this.#selectionListeners.emit();
+  }
+
   // --- Bascule de mode --------------------------------------------------------
 
   /** Charge l'éditeur formaté (une seule fois) sans changer de mode. */
@@ -154,6 +189,9 @@ export class DocumentSession implements DocumentContent {
         rich.setVisible(false);
         rich.onChange(() => {
           this.#emit();
+        });
+        rich.onSelectionChange(() => {
+          this.#emitSelection(rich);
         });
         this.#rich = rich;
         return rich;
@@ -181,6 +219,8 @@ export class DocumentSession implements DocumentContent {
       this.#muted = false;
     }
     this.#emit();
+    // Nouvel éditeur actif : la barre d'outils doit relire son état et ses commandes.
+    this.#selectionListeners.emit();
   }
 
   #switchTo(to: EditorAdapter, rich: EditorAdapter): void {

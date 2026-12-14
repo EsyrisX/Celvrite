@@ -61,6 +61,119 @@ export interface SetMarkdownOptions {
   readonly resetHistory: boolean;
 }
 
+// --- Commandes d'édition (phase 3) ------------------------------------------
+
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * Commande d'édition, avec ses paramètres (union discriminée sur `id`).
+ *
+ * Choix de forme : un identifiant + des paramètres typés, plutôt qu'un nom de
+ * fonction par commande. La barre d'outils, les raccourcis (3.8) et les tests
+ * manipulent ainsi des valeurs simples, que le compilateur vérifie (une
+ * commande `heading` sans `level` ne compile pas). Le même contrat couvre TOUTE
+ * la phase 3 ; chaque éditeur déclare dans `commands` celles qu'il implémente
+ * réellement, et la barre n'affiche que celles-là (aucun bouton factice).
+ */
+export type EditCommand =
+  | { readonly id: "undo" }
+  | { readonly id: "redo" }
+  | { readonly id: "paragraph" }
+  | { readonly id: "heading"; readonly level: HeadingLevel }
+  | { readonly id: "bold" }
+  | { readonly id: "italic" }
+  | { readonly id: "strikethrough" }
+  | { readonly id: "inlineCode" }
+  | { readonly id: "bulletList" }
+  | { readonly id: "orderedList" }
+  | { readonly id: "taskList" }
+  | { readonly id: "blockquote" }
+  /** `language` vide : bloc de code sans langage. */
+  | { readonly id: "codeBlock"; readonly language: string }
+  | { readonly id: "horizontalRule" }
+  // Étape 2 de la phase 3 (3.5 à 3.7) : dans le contrat, pas encore implémentées.
+  | { readonly id: "link"; readonly href: string; readonly text: string }
+  | { readonly id: "image"; readonly src: string; readonly alt: string }
+  | { readonly id: "table"; readonly rows: number; readonly columns: number }
+  /** Mode formaté seulement (3.6). */
+  | { readonly id: "tableAddRow" }
+  | { readonly id: "tableAddColumn" }
+  | { readonly id: "tableDeleteRow" }
+  | { readonly id: "tableDeleteColumn" }
+  | { readonly id: "math"; readonly display: "inline" | "block" }
+  | { readonly id: "mermaid" };
+
+export type CommandId = EditCommand["id"];
+
+/** Commandes dont l'état « actif » s'exprime par un simple oui / non. */
+export type ToggleId =
+  | "bold"
+  | "italic"
+  | "strikethrough"
+  | "inlineCode"
+  | "link"
+  | "bulletList"
+  | "orderedList"
+  | "taskList"
+  | "blockquote"
+  | "codeBlock";
+
+/**
+ * État de la sélection pour la barre d'outils : calculé UNE fois par
+ * déplacement du curseur (un seul parcours local, autour du curseur), puis lu
+ * par tous les boutons, plutôt qu'une question par bouton.
+ */
+export interface ActiveState {
+  /** Mises en forme et conteneurs actifs au curseur. */
+  readonly active: ReadonlySet<ToggleId>;
+  /** Niveau du titre au curseur, ou 0 (paragraphe ou autre bloc). */
+  readonly headingLevel: HeadingLevel | 0;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+}
+
+export const EMPTY_ACTIVE_STATE: ActiveState = {
+  active: new Set(),
+  headingLevel: 0,
+  canUndo: false,
+  canRedo: false,
+};
+
+/** La commande est-elle « active » (bouton enfoncé) dans cet état ? */
+export function isCommandActive(state: ActiveState, command: EditCommand): boolean {
+  switch (command.id) {
+    case "heading":
+      return state.headingLevel === command.level;
+    case "paragraph":
+      return state.headingLevel === 0 && !state.active.has("codeBlock");
+    case "bold":
+    case "italic":
+    case "strikethrough":
+    case "inlineCode":
+    case "link":
+    case "bulletList":
+    case "orderedList":
+    case "taskList":
+    case "blockquote":
+    case "codeBlock":
+      return state.active.has(command.id);
+    default:
+      return false;
+  }
+}
+
+/** Ce que la barre d'outils attend de l'éditeur actif (implémenté par la session). */
+export interface CommandTarget {
+  readonly mode: EditorMode;
+  /** Exécute la commande ; `false` si elle n'est pas disponible ou ne s'applique pas. */
+  execute(command: EditCommand): boolean;
+  supports(id: CommandId): boolean;
+  getActiveState(): ActiveState;
+  /** Appelé après tout changement de sélection, de contenu ou de mode. */
+  onSelectionChange(listener: () => void): () => void;
+  focus(): void;
+}
+
 export interface EditorAdapter extends DocumentContent {
   readonly mode: EditorMode;
   /** Compteur incrémenté à chaque modification réelle du contenu (pas les sélections). */
@@ -77,6 +190,17 @@ export interface EditorAdapter extends DocumentContent {
   matches(markdown: string): boolean;
   getCursorHint(): CursorHint;
   setCursorHint(hint: CursorHint): void;
+  /** Commandes réellement implémentées par cet éditeur. */
+  readonly commands: ReadonlySet<CommandId>;
+  /**
+   * Exécute une commande en UNE transaction (un seul Ctrl+Z l'annule) ; `false`
+   * si elle n'est pas implémentée ou ne s'applique pas à la sélection.
+   */
+  execute(command: EditCommand): boolean;
+  /** État actif au curseur. Ne modifie jamais le document ni `revision`. */
+  getActiveState(): ActiveState;
+  /** Appelé après tout changement de sélection ou de contenu. */
+  onSelectionChange(listener: () => void): () => void;
   /** Affiche ou masque l'éditeur sans le détruire (il garde contenu, historique, curseur). */
   setVisible(visible: boolean): void;
   destroy(): void;
