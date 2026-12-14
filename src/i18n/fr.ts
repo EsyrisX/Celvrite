@@ -19,6 +19,48 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  format: {
+    label: "Mise en forme",
+    undo: "Annuler",
+    redo: "Rétablir",
+    headingMenu: "Style du paragraphe",
+    paragraph: "Paragraphe",
+    heading: (level: number) => `Titre ${level}`,
+    bold: "Gras",
+    italic: "Italique",
+    strikethrough: "Barré",
+    inlineCode: "Code en ligne",
+    bulletList: "Liste à puces",
+    orderedList: "Liste numérotée",
+    taskList: "Liste de tâches",
+    blockquote: "Citation",
+    codeBlock: "Bloc de code",
+    horizontalRule: "Ligne horizontale",
+    /** Symboles affichés sur les boutons (le nom complet est dans `aria-label`). */
+    glyphs: {
+      undo: "↶",
+      redo: "↷",
+      bold: "B",
+      italic: "I",
+      strikethrough: "S",
+      inlineCode: "</>",
+      bulletList: "•",
+      orderedList: "1.",
+      taskList: "☑",
+      blockquote: "❝",
+      codeBlock: "{ }",
+      horizontalRule: "―",
+    },
+    /**
+     * Raccourcis affichés dans les infobulles : seulement ceux qui fonctionnent
+     * déjà dans les deux modes. Ctrl+B, Ctrl+I, Ctrl+K arrivent en 3.8.
+     */
+    shortcuts: {
+      undo: "Ctrl+Z",
+      redo: "Ctrl+Y",
+    },
+  },
+
   mode: {
     loading: "Chargement du mode formaté…",
     loadFailed: "Impossible de charger le mode formaté. Le document reste en mode brut.",

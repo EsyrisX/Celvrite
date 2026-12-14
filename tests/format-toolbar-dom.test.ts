@@ -1,0 +1,299 @@
+// @vitest-environment jsdom
+/**
+ * 3.4 : barre d'outils de mise en forme.
+ * - unitaire : cible simulée (`CommandTarget`) ;
+ * - intégration : vraie session avec CodeMirror et Milkdown.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EditorView } from "@codemirror/view";
+import { TextSelection } from "@milkdown/kit/prose/state";
+import type { EditorView as PmView } from "@milkdown/kit/prose/view";
+import { createRawEditor } from "../src/editor/raw";
+import { createRichEditor } from "../src/editor/rich";
+import {
+  EMPTY_ACTIVE_STATE,
+  Listeners,
+  type ActiveState,
+  type CommandId,
+  type CommandTarget,
+  type EditCommand,
+  type EditorAdapter,
+  type EditorMode,
+} from "../src/editor/types";
+import { DocumentSession } from "../src/state/session";
+import { createFormatToolbar, type FormatToolbar } from "../src/ui/format-toolbar";
+
+const immediate = (update: () => void) => {
+  update();
+};
+
+class FakeTarget implements CommandTarget {
+  mode: EditorMode = "raw";
+  state: ActiveState = EMPTY_ACTIVE_STATE;
+  supported = new Set<CommandId>([
+    "undo",
+    "redo",
+    "paragraph",
+    "heading",
+    "bold",
+    "italic",
+    "strikethrough",
+    "inlineCode",
+    "bulletList",
+    "orderedList",
+    "taskList",
+    "blockquote",
+    "codeBlock",
+    "horizontalRule",
+  ]);
+  readonly executed: EditCommand[] = [];
+  focused = 0;
+  readonly #listeners = new Listeners();
+  execute(command: EditCommand): boolean {
+    this.executed.push(command);
+    return true;
+  }
+  supports(id: CommandId): boolean {
+    return this.supported.has(id);
+  }
+  getActiveState(): ActiveState {
+    return this.state;
+  }
+  onSelectionChange(listener: () => void): () => void {
+    return this.#listeners.add(listener);
+  }
+  focus(): void {
+    this.focused++;
+  }
+  /** Simule un déplacement du curseur avec un nouvel état. */
+  move(state: Partial<ActiveState>): void {
+    this.state = { ...EMPTY_ACTIVE_STATE, ...state };
+    this.#listeners.emit();
+  }
+}
+
+const byLabel = (root: HTMLElement, label: string): HTMLElement => {
+  const el = root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+  if (!el) throw new Error(`« ${label} » introuvable`);
+  return el;
+};
+
+const key = (el: HTMLElement, k: string) => {
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+};
+
+describe("3.4 : barre d'outils (cible simulée)", () => {
+  let target: FakeTarget;
+  let toolbar: FormatToolbar;
+  let root: HTMLElement;
+
+  beforeEach(() => {
+    target = new FakeTarget();
+    toolbar = createFormatToolbar(target, { schedule: immediate });
+    root = toolbar.element;
+    document.body.append(root);
+  });
+
+  afterEach(() => {
+    toolbar.destroy();
+  });
+
+  it.each<[string, EditCommand]>([
+    ["Annuler", { id: "undo" }],
+    ["Rétablir", { id: "redo" }],
+    ["Gras", { id: "bold" }],
+    ["Italique", { id: "italic" }],
+    ["Barré", { id: "strikethrough" }],
+    ["Code en ligne", { id: "inlineCode" }],
+    ["Liste à puces", { id: "bulletList" }],
+    ["Liste numérotée", { id: "orderedList" }],
+    ["Liste de tâches", { id: "taskList" }],
+    ["Citation", { id: "blockquote" }],
+    ["Bloc de code", { id: "codeBlock", language: "" }],
+    ["Ligne horizontale", { id: "horizontalRule" }],
+  ])("« %s » exécute %j", (label, command) => {
+    target.move({ canUndo: true, canRedo: true });
+    byLabel(root, label).click();
+    expect(target.executed).toEqual([command]);
+  });
+
+  it("tous les boutons ont un aria-label et une infobulle ; raccourci affiché quand il existe", () => {
+    const buttons = [...root.querySelectorAll("button")];
+    expect(buttons.length).toBe(13);
+    for (const b of buttons) {
+      expect(b.getAttribute("aria-label")).toBeTruthy();
+      expect(b.title).toBeTruthy();
+    }
+    expect(byLabel(root, "Annuler").title).toBe("Annuler (Ctrl+Z)");
+    expect(byLabel(root, "Gras").title).toBe("Gras");
+  });
+
+  it("état enfoncé (aria-pressed) selon le curseur", () => {
+    target.move({ active: new Set(["bold", "bulletList"]) });
+    expect(byLabel(root, "Gras").getAttribute("aria-pressed")).toBe("true");
+    expect(byLabel(root, "Italique").getAttribute("aria-pressed")).toBe("false");
+    expect(byLabel(root, "Liste à puces").getAttribute("aria-pressed")).toBe("true");
+    target.move({});
+    expect(byLabel(root, "Gras").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("Annuler indisponible : aria-disabled, reste focalisable, le clic ne fait rien", () => {
+    target.move({ canUndo: false });
+    const undo = byLabel(root, "Annuler");
+    expect(undo.getAttribute("aria-disabled")).toBe("true");
+    expect((undo as HTMLButtonElement).disabled).toBe(false);
+    undo.click();
+    expect(target.executed).toEqual([]);
+  });
+
+  it("une commande non implémentée par l'éditeur actif n'est pas affichée", () => {
+    target.supported.delete("taskList");
+    toolbar.update();
+    expect(byLabel(root, "Liste de tâches").hidden).toBe(true);
+    expect(byLabel(root, "Gras").hidden).toBe(false);
+  });
+
+  it("un clic souris ne retire pas le focus à l'éditeur", () => {
+    const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    byLabel(root, "Gras").dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("menu des titres : libellé courant, ouverture et navigation au clavier", () => {
+    target.move({ headingLevel: 2 });
+    const menuButton = byLabel(root, "Style du paragraphe");
+    expect(menuButton.textContent).toBe("Titre 2");
+    const menu = root.querySelector<HTMLElement>("[role=menu]");
+    expect(menu?.hidden).toBe(true);
+
+    menuButton.focus();
+    key(menuButton, "ArrowDown");
+    expect(menu?.hidden).toBe(false);
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    // Le focus arrive sur l'entrée cochée (Titre 2).
+    expect(document.activeElement?.textContent).toBe("Titre 2");
+    expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
+
+    key(document.activeElement as HTMLElement, "ArrowDown");
+    expect(document.activeElement?.textContent).toBe("Titre 3");
+    key(document.activeElement as HTMLElement, "Home");
+    expect(document.activeElement?.textContent).toBe("Paragraphe");
+    key(document.activeElement as HTMLElement, "ArrowUp");
+    expect(document.activeElement?.textContent).toBe("Titre 6");
+    key(document.activeElement as HTMLElement, "Enter");
+    expect(target.executed).toEqual([{ id: "heading", level: 6 }]);
+    expect(menu?.hidden).toBe(true);
+    expect(target.focused).toBe(1); // retour à l'éditeur
+  });
+
+  it("menu des titres : Échap ferme et rend le focus au bouton", () => {
+    const menuButton = byLabel(root, "Style du paragraphe");
+    menuButton.click();
+    key(document.activeElement as HTMLElement, "Escape");
+    expect(root.querySelector<HTMLElement>("[role=menu]")?.hidden).toBe(true);
+    expect(document.activeElement).toBe(menuButton);
+    expect(target.executed).toEqual([]);
+  });
+
+  it("se met à jour à chaque changement de sélection, puis plus après destroy", () => {
+    target.move({ active: new Set(["italic"]) });
+    expect(byLabel(root, "Italique").getAttribute("aria-pressed")).toBe("true");
+    const italic = byLabel(root, "Italique");
+    toolbar.destroy();
+    target.move({});
+    expect(italic.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("3.4 : barre d'outils avec la vraie session", () => {
+  let host: HTMLElement;
+  let session: DocumentSession;
+  let raw: EditorAdapter;
+  let rich: EditorAdapter | null;
+  let pm: PmView | null;
+  let toolbar: FormatToolbar;
+
+  const cm = (): EditorView => {
+    const v = EditorView.findFromDOM(host);
+    if (!v) throw new Error("CodeMirror introuvable");
+    return v;
+  };
+
+  beforeEach(() => {
+    host = document.createElement("div");
+    document.body.append(host);
+    rich = null;
+    pm = null;
+    raw = createRawEditor(host);
+    session = new DocumentSession(raw, async () => {
+      rich = await createRichEditor(host, {
+        onView: (v) => {
+          pm = v;
+        },
+      });
+      return rich;
+    });
+    toolbar = createFormatToolbar(session, { schedule: immediate });
+    document.body.append(toolbar.element);
+  });
+
+  afterEach(() => {
+    toolbar.destroy();
+    host.remove();
+  });
+
+  it("règle 3 : barre affichée, curseur déplacé, bascules : document intact à l'octet près", async () => {
+    const md = readFileSync(
+      join(import.meta.dirname, "fixtures", "04-alternative-syntax.md"),
+      "utf8",
+    );
+    session.load(md);
+    const rawRevision = raw.revision;
+    for (let pos = 0; pos < md.length; pos += 17) cm().dispatch({ selection: { anchor: pos } });
+    await session.setMode("rich");
+    const richRevision = rich?.revision;
+    const view = pm as unknown as PmView;
+    for (let pos = 1; pos < view.state.doc.content.size; pos += 5) {
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos))));
+    }
+    expect(session.snapshot().content).toBe(md);
+    await session.setMode("raw");
+    expect(session.getMarkdown()).toBe(md);
+    expect(raw.revision).toBe(rawRevision);
+    expect(rich?.revision).toBe(richRevision);
+    expect(session.isModified()).toBe(false);
+  });
+
+  it("le bouton Gras agit dans les deux modes, et l'état suit le mode actif", async () => {
+    session.load("Un mot ici\n");
+    cm().dispatch({ selection: { anchor: 3, head: 6 } });
+    byLabel(toolbar.element, "Gras").click();
+    expect(session.getMarkdown()).toBe("Un **mot** ici\n");
+    expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("true");
+
+    await session.setMode("rich");
+    const view = pm as unknown as PmView;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 5)));
+    expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("true");
+    byLabel(toolbar.element, "Gras").click();
+    expect(session.getMarkdown()).toBe("Un mot ici\n");
+    expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("mise à jour de la barre sur 100 Ko : moins de 5 ms", () => {
+    const para = "Paragraphe avec du **gras** et une liste :\n\n- élément\n\n";
+    const md = para.repeat(Math.ceil(100_000 / para.length));
+    session.load(md);
+    const middle = md.indexOf("gras", md.length / 2);
+    cm().dispatch({ selection: { anchor: middle + 1 } });
+    const rounds = 50;
+    const start = performance.now();
+    for (let i = 0; i < rounds; i++) {
+      cm().dispatch({ selection: { anchor: middle + 1 + (i % 3) } }); // déclenche update()
+    }
+    expect((performance.now() - start) / rounds).toBeLessThan(5);
+    expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("true");
+  });
+});
