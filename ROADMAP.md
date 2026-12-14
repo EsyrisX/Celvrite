@@ -16,24 +16,25 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 2 validée ; phase 3, étape 1 livrée : 3.1 à 3.4) :
+État actuel (phase 3 : étape 1 validée ; étape 2 en cours, 3.5 à 3.8) :
 
-| Niveau                                       | Statut                                                                                   |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (334 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                 |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `5792510` (phase 2) ; phase 3, étape 1 : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `5792510` (phase 2) ; phase 3, étape 1 : non exécuté (en attente d'envoi) |
-| Recette manuelle Windows                     | phase 2 : faite par Jonathan le 14/12/2026, tout OK ; phase 3 : non faite                |
+| Niveau                                       | Statut                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (334 TS + 1 mesure ignorée, 34 Rust, clippy, fmt)                                              |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi) |
+| Recette manuelle Windows                     | phase 3, étape 1 : faite par Jonathan le 14/12/2026, cas 3.1 à 3.13 OK ; étape 2 : non faite          |
 
 ## Recette manuelle
 
 Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
 supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 
-| Phase   | Date       | Résultat                                                                                                                                                                                                                                   |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Phase 1 | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
-| Phase 2 | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
+| Phase            | Date       | Résultat                                                                                                                                                                                                                                   |
+| ---------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phase 1          | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
+| Phase 2          | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
+| Phase 3, étape 1 | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -191,7 +192,7 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
-## Phase 3 : barre d'outils et raccourcis [ ] en cours
+## Phase 3 : barre d'outils et raccourcis [ ] en cours (étape 1 validée le 14/12/2026)
 
 Découpage validé par Jonathan le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
 3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
@@ -254,7 +255,8 @@ Décisions de Jonathan (14/12/2026) :
 - Glisser-déposer d'images : phase 5, avec l'affichage des images locales en mode formaté
   (le point reste dans le cahier des charges, rattaché à la phase 5).
 
-Étape 1 (3.1 à 3.4) livrée le 14/12/2026 : contrat `EditCommand` / `ActiveState`
+Étape 1 (3.1 à 3.4) livrée et validée le 14/12/2026 (revue de la supervision, CI verte
+run 49407654854, recette Windows cas 3.1 à 3.13 OK) : contrat `EditCommand` / `ActiveState`
 (`src/editor/types.ts`), commandes du mode brut (`src/editor/raw-commands.ts`) et du
 mode formaté (`src/editor/rich-commands.ts`), barre d'outils (`src/ui/format-toolbar.ts`).
 Mesures en jsdom sur 100 Ko : état actif et mise à jour de la barre sous 5 ms.
