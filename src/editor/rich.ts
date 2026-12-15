@@ -130,6 +130,18 @@ export interface RichEditorOptions {
   onView?: (view: EditorView) => void;
 }
 
+/** Curseur (ou sélection) dans un titre ou une cellule de tableau. */
+export function hardBreakForbidden(state: EditorState): boolean {
+  const { $from, $to } = state.selection;
+  for (const $pos of [$from, $to]) {
+    for (let depth = $pos.depth; depth > 0; depth--) {
+      const name = $pos.node(depth).type.name;
+      if (name === "heading" || name === "table_cell" || name === "table_header") return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Preset CommonMark de Milkdown SANS `remarkPreserveEmptyLinePlugin` (F1).
  *
@@ -218,6 +230,22 @@ export async function createRichEditor(
   const serialize = (doc: Node): string =>
     editor.action((ctx) => ctx.get(serializerCtx)(dropEmptyParagraphs(doc)));
   options.onView?.(view);
+
+  // F2 : Maj+Entrée (saut de ligne « \\ ») n'a pas d'équivalent Markdown dans un
+  // titre ni dans une cellule de tableau. Milkdown changeait le titre en titre
+  // souligné (« Titre\\ » puis « ===== »), et perdait le saut dans une cellule.
+  // On ne fait rien (ni action, ni erreur). Écouteur en phase de capture sur le
+  // conteneur : il passe avant le raccourci de Milkdown, posé sur l'éditeur.
+  pane.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Enter" || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+      if (!hardBreakForbidden(view.state)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
 
   // Un clic sur un lien ne doit jamais faire naviguer la fenêtre de l'application.
   pane.addEventListener("click", (event) => {
