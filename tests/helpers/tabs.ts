@@ -1,0 +1,185 @@
+/**
+ * Onglets réels pour les tests (jsdom) : CodeMirror par onglet, un Milkdown
+ * partagé, FileController et ModeController branchés sur une fausse API de
+ * fichiers (disque en mémoire, pannes d'écriture programmables).
+ */
+import { EditorView } from "@codemirror/view";
+import { isolateHistory } from "@codemirror/commands";
+import { closeHistory } from "@milkdown/kit/prose/history";
+import type { EditorView as PmView } from "@milkdown/kit/prose/view";
+import { FileController } from "../../src/commands/file";
+import { ModeController } from "../../src/commands/mode";
+import { createRawEditor } from "../../src/editor/raw";
+import { createRichEditor } from "../../src/editor/rich";
+import type { DialogApi, DocId, FileApi, SaveRequest, UnsavedChoice } from "../../src/ipc";
+import { DocumentStore } from "../../src/state/document";
+import { DocumentSession, SharedRich } from "../../src/state/session";
+import { Workspace, type Tab } from "../../src/state/workspace";
+
+/** Disque simulé : contenu écrit par document, pannes programmables. */
+export class FakeDisk {
+  readonly files = new Map<DocId, string>();
+  readonly released: DocId[] = [];
+  readonly saves: { docId: DocId; content: string }[] = [];
+  nextId = 100;
+  /** Prochaines écritures à faire échouer. */
+  failures = 0;
+  /** Réponses aux questions « Enregistrer les modifications ? » (dans l'ordre). */
+  answers: UnsavedChoice[] = [];
+  asked: string[] = [];
+  /** Écritures en attente (pour tester les opérations concurrentes). */
+  hold: Promise<void> | null = null;
+
+  api(): FileApi {
+    return {
+      openDialog: () => Promise.resolve(null),
+      save: async (docId: DocId, req: SaveRequest) => {
+        if (this.hold) await this.hold;
+        if (this.failures > 0) {
+          this.failures--;
+          // Tauri rejette avec l'objet AppError sérialisé, pas avec une Error.
+          // eslint-disable-next-line @typescript-eslint/only-throw-error
+          throw { kind: "io", path: `/doc${String(docId)}.md`, detail: "panne simulée" };
+        }
+        this.files.set(docId, req.content);
+        this.saves.push({ docId, content: req.content });
+      },
+      saveAs: (_docId, _name, req) => {
+        if (this.failures > 0) {
+          this.failures--;
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- objet AppError, comme Tauri
+          return Promise.reject({ kind: "io", path: "/nouveau.md", detail: "panne simulée" });
+        }
+        const docId = this.nextId++;
+        this.files.set(docId, req.content);
+        this.saves.push({ docId, content: req.content });
+        return Promise.resolve({ docId, path: `/doc${String(docId)}.md` });
+      },
+      release: (docId: DocId) => {
+        this.released.push(docId);
+        return Promise.resolve();
+      },
+      askUnsavedChanges: (name: string) => {
+        this.asked.push(name);
+        return Promise.resolve(this.answers.shift() ?? "cancel");
+      },
+    };
+  }
+}
+
+export interface TabsFixture {
+  workspace: Workspace;
+  disk: FakeDisk;
+  errors: string[];
+  host: HTMLElement;
+  /** Vue ProseMirror de l'éditeur formaté partagé (après son premier chargement). */
+  richView(): PmView;
+  destroy(): void;
+}
+
+const yes: DialogApi = { confirm: () => Promise.resolve(true) };
+
+const rawViews = new WeakMap<Tab, EditorView>();
+
+/** Vue CodeMirror de l'éditeur brut de l'onglet. */
+export function rawView(tab: Tab): EditorView {
+  const view = rawViews.get(tab);
+  if (!view) throw new Error("onglet inconnu");
+  return view;
+}
+
+export function createTabsFixture(): TabsFixture {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const disk = new FakeDisk();
+  const api = disk.api();
+  const errors: string[] = [];
+  let pm: PmView | null = null;
+  const shared = new SharedRich(() =>
+    createRichEditor(host, {
+      onView: (v) => {
+        pm = v;
+      },
+    }),
+  );
+  const workspace = new Workspace({
+    createTab: (id): Tab => {
+      const raw = createRawEditor(host);
+      const pane = host.lastElementChild?.querySelector<HTMLElement>(".cm-editor");
+      const view = pane ? EditorView.findFromDOM(pane) : null;
+      if (!view) throw new Error("vue CodeMirror introuvable");
+      const session = new DocumentSession(raw, shared);
+      const store = new DocumentStore();
+      const files = new FileController({
+        api,
+        editor: session,
+        store,
+        notifyError: (m) => errors.push(m),
+      });
+      const modes = new ModeController({
+        session,
+        store,
+        dialogs: yes,
+        notify: () => undefined,
+        onLoading: () => undefined,
+      });
+      const tab: Tab = {
+        id,
+        session,
+        store,
+        files,
+        modes,
+        destroy: () => {
+          raw.destroy();
+        },
+      };
+      rawViews.set(tab, view);
+      return tab;
+    },
+    releaseDocument: (docId) => {
+      void api.release(docId);
+    },
+  });
+  return {
+    workspace,
+    disk,
+    errors,
+    host,
+    richView: () => {
+      if (!pm) throw new Error("Milkdown pas encore chargé");
+      return pm;
+    },
+    destroy: () => {
+      for (const tab of workspace.tabs) tab.destroy();
+      host.remove();
+    },
+  };
+}
+
+/** Charge un « fichier » dans l'onglet (comme une ouverture réussie). */
+export function loadFile(tab: Tab, docId: DocId, content: string): void {
+  tab.session.load(content);
+  tab.store.update({ docId, path: `/doc${String(docId)}.md`, modified: false });
+}
+
+/**
+ * Frappe de `text` à la fin du dernier paragraphe, comme au clavier, dans
+ * l'éditeur actif de l'onglet ; une étape d'annulation à elle seule.
+ */
+export function typeAtEnd(fx: TabsFixture, tab: Tab, text: string): void {
+  if (tab.session.mode === "rich") {
+    const view = fx.richView();
+    const at = view.state.doc.content.size - 1;
+    const tr = view.state.tr.insertText(text, at);
+    view.dispatch(closeHistory(tr));
+    return;
+  }
+  const view = rawView(tab);
+  const length = view.state.doc.length;
+  const at = view.state.doc.sliceString(length - 1) === "\n" ? length - 1 : length;
+  view.dispatch({
+    changes: { from: at, insert: text },
+    userEvent: "input.type",
+    annotations: isolateHistory.of("full"),
+  });
+}
