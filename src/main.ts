@@ -26,6 +26,7 @@ import { createFormatToolbar } from "./ui/format-toolbar";
 import { createInsertDialogs } from "./ui/insert-dialogs";
 import { isDialogOpen } from "./ui/dialog";
 import { createZoom } from "./ui/zoom";
+import { createTabBar } from "./ui/tab-bar";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -131,6 +132,17 @@ function main(): void {
   });
   const active = (): Tab => workspace.active;
   const target = new ActiveTabTarget(workspace);
+
+  const tabBar = createTabBar(workspace, {
+    panel: editorHost,
+    afterAction: () => {
+      target.focus();
+    },
+    onNew: () => {
+      run["file.new"]();
+    },
+  });
+  root.insertBefore(tabBar.element, editorHost);
 
   // Barre de mise en forme : ne connaît que l'onglet actif (aucun import de
   // Milkdown). Le choix d'une image se fait pour le document de l'onglet actif
