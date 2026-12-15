@@ -16,15 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 validée ; phase 4, étape 1a : conception des onglets, en attente de
-revue) :
+État actuel (phase 3 validée ; phase 4 : conception validée, étape 1b (4.1 à 4.7) livrée,
+en attente de revue) :
 
-| Niveau                                       | Statut                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi sur `f0ef7fb` (477 TS + 1 mesure ignorée, 41 Rust, clippy, fmt) ; étape 1a : documentation seule |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `f0ef7fb` (`phase-3-validated`) ; étape 1a : non exécuté (en attente d'envoi)            |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `f0ef7fb` ; étape 1a : non exécuté (en attente d'envoi)                                  |
-| Recette manuelle Windows                     | phase 3 : faite par Jonathan les 14 et 15/12/2026, cas 3.1 à 3.31 OK ; phase 4 : non faite              |
+| Niveau                                       | Statut                                                                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (542 TS + 1 mesure ignorée, 56 Rust, clippy, fmt) ; tests `#[cfg(windows)]` compilés et passés à clippy pour Windows, non exécutés |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `f0ef7fb` (`phase-3-validated`) ; étape 1b : non exécuté (en attente d'envoi)                                              |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `f0ef7fb` ; étape 1b : non exécuté (en attente d'envoi)                                                                    |
+| Recette manuelle Windows                     | phase 3 : faite par Jonathan les 14 et 15/12/2026, cas 3.1 à 3.31 OK ; phase 4 : non faite                                                |
 
 ## Recette manuelle
 
@@ -357,17 +357,23 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [ ] en cours (étape 1a : conception, en attente de revue)
+## Phase 4 : interface [ ] en cours (étape 1b livrée le 15/12/2026, en attente de revue)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
-Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets
-(conception) » de `ARCHITECTURE.md`), relue avant tout code (1b).
+Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
+de `ARCHITECTURE.md`), relue avant tout code (1b). Conception validée le 15/12/2026 avec
+quatre ajustements (identité de fichier recalculée à chaque comparaison, test par
+séquences aléatoires, barre utilisable avec 20 onglets à la largeur minimale,
+`localStorage` confirmé pour les paramètres).
+
+Décision de Jonathan (15/12/2026) : un seul Milkdown partagé ; l'historique
+d'annulation du mode formaté est perdu en changeant d'onglet (limite ci-dessous).
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
-- [ ] Onglets multiples, ● par onglet, confirmation à la fermeture d'un onglet modifié :
+- [x] Onglets multiples, ● par onglet, confirmation à la fermeture d'un onglet modifié :
       4.3 à 4.6
-- [ ] Fichiers récents (persistés dans le dossier de configuration) : 4.7
+- [x] Fichiers récents (persistés dans le dossier de configuration) : 4.7
 - [ ] Barre d'état : mots, caractères, ligne / colonne, encodage, fin de ligne, mode : 4.8
 - [~] Thèmes : suivi du système fait ; choix manuel clair / sombre à faire : 4.12
 - [ ] Rechercher / remplacer (casse, regex en mode brut) : 4.9, 4.10
@@ -384,7 +390,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
 - [x] **4.0 Conception des onglets** (`ARCHITECTURE.md`) et découpage de la phase.
       Critère : revue de la supervision avant 4.3. Dépend de : rien.
-- [ ] **4.1 `validateUrl` après décodage.** Le schéma est vérifié après décodage des
+- [x] **4.1 `validateUrl` après décodage.** Le schéma est vérifié après décodage des
       entités HTML (nommées et numériques, décimales et hexadécimales, avec ou sans `;`)
       et des échappements par barre oblique inverse.
       Critère : tests refusant `javascript&colon;alert(1)`, `&#106;avascript:alert(1)`,
@@ -392,20 +398,27 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       mélangée, combinaisons) ; adresses légitimes toujours acceptées (dont `&amp;` dans
       une requête). Décision « l'export HTML nettoie lui-même au rendu » écrite dans
       `ARCHITECTURE.md` (fait en 4.0). Dépend de : rien.
-- [ ] **4.2 `paths.rs` : préfixes comparés par genre.** `Disk` et `VerbatimDisk` d'une
+- [x] **4.2 `paths.rs` : préfixes comparés par genre.** `Disk` et `VerbatimDisk` d'une
       même lettre sont le même lecteur (casse ignorée) ; `UNC` et `VerbatimUNC` d'un même
       serveur et partage, le même partage.
       Critère : tests `#[cfg(windows)]` (`\\?\C:\...` et `C:\...` donnent un chemin
       relatif ; `\\?\UNC\srv\p\...` et `\\srv\p\...` aussi ; lecteurs différents :
       URI `file:///`), exécutés par la CI Windows. Dépend de : rien.
-- [ ] **4.3 Modèle d'onglets** (sans DOM) : `Tab`, `TabManager`, Milkdown partagé et
+- [x] **4.3 Modèle d'onglets** (sans DOM) : `Tab`, `TabManager`, Milkdown partagé et
       prêté à l'onglet actif, référence « enregistré » ramenée au texte au rendu du prêt.
       Critère : tests avec de faux éditeurs puis les vrais (jsdom) : changer d'onglet sans
       édition, en brut comme en formaté, ne modifie aucun octet ; états « modifié »
       indépendants ; `markSaved` appliqué au bon onglet même après un changement d'onglet
       pendant l'écriture ; la révision de l'instance partagée ne fait jamais passer un
-      autre onglet pour enregistré. Dépend de : 4.0.
-- [ ] **4.4 Fichiers par onglet** : « Nouveau » et « Ouvrir » créent un onglet (sauf
+      autre onglet pour enregistré. **Ajout de la revue** : séquences aléatoires sur 3
+      onglets (changer d'onglet, de mode, taper, annuler, enregistrer, échec simulé,
+      fermer, ouvrir), graine fixe et rejouable, comparées après chaque opération à un
+      modèle (texte, « modifié », octets d'un onglet non édité) ; au moins 2 000
+      opérations ; graine et séquence minimale affichées en cas d'échec.
+      Fait : `tests/workspace-random-dom.test.ts`, 4 graines × 500 opérations (~4 s) ;
+      sensibilité vérifiée en introduisant volontairement deux défauts dans la session
+      (détectés). Dépend de : 4.0.
+- [x] **4.4 Fichiers par onglet** : « Nouveau » et « Ouvrir » créent un onglet (sauf
       onglet vide non modifié, réutilisé), verrou d'opération par onglet, dialogues un à
       la fois, `release_document` à la fermeture. Rust : fichier déjà ouvert reconnu par
       identité de fichier, réponse `alreadyOpen(docId)` sans relecture ; contrat IPC mis à
@@ -413,23 +426,52 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       Critère : tests TS des opérations concurrentes (enregistrer A puis activer B,
       fermer A pendant son enregistrement) ; tests Rust : même fichier par deux chemins
       (lien symbolique sous Unix, casse et préfixe `\\?\` en `#[cfg(windows)]`).
-      Dépend de : 4.3.
-- [ ] **4.5 Fermetures** : onglet modifié (question, « Annuler » garde l'onglet) ;
+      **Ajout de la revue** : l'écriture atomique remplace le fichier, son identité change
+      à chaque enregistrement : l'identité n'est jamais mémorisée, elle est recalculée à
+      chaque comparaison depuis le chemin de chaque document (fichier disparu : ne
+      correspond à rien). Tests : rouvrir après enregistrement atomique → même `docId` ;
+      après « Enregistrer sous », l'ancien chemin ne correspond plus.
+      Fait, plus : « Enregistrer sous » vers un fichier ouvert dans un autre onglet est
+      refusé (erreur `openInAnotherTab`). Dépend de : 4.3.
+- [x] **4.5 Fermetures** : onglet modifié (question, « Annuler » garde l'onglet) ;
       fenêtre avec plusieurs onglets modifiés (question unique, « Tout enregistrer » de
       gauche à droite, arrêt au premier échec ou dialogue annulé sans rien fermer).
       Critère : tests de chaque branche, dont échec d'écriture et « Enregistrer sous »
       annulé (fenêtre et onglets restent ouverts, règle n° 5). Dépend de : 4.4.
-- [ ] **4.6 Barre d'onglets** : `role="tablist"`, flèches, Origine / Fin, ● par onglet,
+- [x] **4.6 Barre d'onglets** : `role="tablist"`, flèches, Origine / Fin, ● par onglet,
       bouton de fermeture avec `aria-label`, chemin en infobulle, titre de la fenêtre
       selon l'onglet actif, mode et ancre du curseur restaurés à l'activation ; textes
       dans `fr.ts`.
       Critère : tests DOM (clavier, ●, fermeture, onglet actif) ; mémoire avec 10 onglets
-      mesurée et notée (jsdom, puis recette WebView2). Dépend de : 4.3.
-- [ ] **4.7 Fichiers récents** (Rust `recent.rs`, menu dans la barre). Au plus 10 ; le
+      mesurée et notée (jsdom, puis recette WebView2). **Ajout de la revue** : avec 20
+      onglets et la fenêtre à sa largeur minimale (480 px), la barre reste utilisable
+      (défilement, onglet actif toujours visible).
+      Fait : tests DOM ; vérifié dans l'application compilée (Linux, Xvfb) avec 20
+      onglets à 480 × 320. Mémoire (jsdom) : 10 onglets de 29 Ko, tous passés en mode
+      formaté, 17,4 Mo de tas JS (jsdom crée toutes les lignes de CodeMirror ; dans
+      WebView2, CodeMirror n'affiche que la partie visible : à mesurer en recette).
+      Dépend de : 4.3.
+- [x] **4.7 Fichiers récents** (Rust `recent.rs`, menu dans la barre). Au plus 10 ; le
       front envoie un identifiant, jamais un chemin ; écriture atomique.
       Critère : tests Rust (ajout en tête, doublons fusionnés, limite 10, fichier de
       configuration absent ou corrompu → liste vide, fichier disparu → erreur typée et
       entrée retirée) ; commande au contrat IPC ; tests TS du menu. Dépend de : 4.4.
+
+### Limites connues de l'étape 1 (phase 4)
+
+- [ ] Changer d'onglet perd l'historique d'annulation du mode formaté de l'onglet quitté
+      (un seul Milkdown partagé, décision de Jonathan) ; celui du mode brut est gardé.
+- [ ] Ctrl+W, Ctrl+Tab : à l'étape 2 (4.11). D'ici là, fermeture par le bouton « × »,
+      Suppr sur l'onglet ou clic du milieu ; changement d'onglet à la souris ou ← / →.
+- [ ] Le premier onglet garde le mode qu'il avait quand un fichier y est ouvert (onglet
+      vide réutilisé) ; les nouveaux onglets prennent le mode par défaut.
+- [ ] Les identifiants des fichiers récents ne valent que pendant la vie de
+      l'application (attribués à la lecture de `recent.json`).
+- [ ] Cosmétique : l'infobulle native du bouton « Récents » peut chevaucher le menu
+      ouvert (même cas que le menu des titres).
+- [ ] Le dialogue natif « Ouvrir » n'a pas pu être piloté sous Xvfb : l'ouverture,
+      « déjà ouvert » et les fichiers récents sont vérifiés par les tests Rust et TS,
+      pas dans l'application compilée.
 
 ### Étape 2 : barre d'état, rechercher et remplacer, raccourcis
 
@@ -470,7 +512,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 - [ ] **4.14 Panneau de paramètres** : thème, police, taille (et zoom par défaut), mode
       par défaut ; sauvegarde automatique absente ou signalée « à venir (phase 6) ».
       Stockage : réglages d'interface sans chemin, donc `localStorage` comme aujourd'hui
-      (`settings/index.ts`, lecture tolérante) ; à confirmer à la revue.
+      (`settings/index.ts`, lecture tolérante) ; confirmé à la revue du 15/12/2026.
       Critère : lecture d'un stockage absent ou corrompu sans erreur ; test de bout en
       bout : mode par défaut « formaté » puis ouverture d'un gros fichier ou d'un fichier
       à risque → reste en brut sans que Milkdown l'analyse (A2) ; accessibilité clavier

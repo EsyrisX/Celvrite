@@ -9,6 +9,27 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
+### Phase 4 (en cours)
+
+#### Ajouté
+
+- Onglets : « Nouveau » et « Ouvrir » ouvrent un onglet ; ● sur chaque onglet modifié ;
+  fermeture par « × », Suppr ou clic du milieu, avec la question habituelle si l'onglet
+  est modifié ; navigation au clavier (← / →, Origine, Fin) ; la barre défile quand les
+  onglets ne tiennent pas dans la fenêtre.
+- Ouvrir un fichier déjà ouvert active son onglet au lieu de l'ouvrir une deuxième fois.
+- Fermer la fenêtre avec plusieurs documents modifiés pose une seule question
+  (Tout enregistrer / Ne rien enregistrer / Annuler).
+- Menu « Récents » : les 10 derniers fichiers ouverts ou enregistrés, gardés d'une
+  session à l'autre ; un fichier disparu est signalé et retiré de la liste.
+
+#### Sécurité
+
+- Adresses de lien et d'image : le schéma est vérifié après décodage des entités HTML
+  et des échappements (`javascript&colon;`, `&#106;avascript:`, `javascript\:` sont
+  refusés).
+- « Enregistrer sous » vers un fichier déjà ouvert dans un autre onglet est refusé.
+
 ### Phase 3 (en cours)
 
 #### Ajouté
