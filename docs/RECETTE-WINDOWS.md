@@ -148,6 +148,32 @@ Préparation : dans `C:\recette-marklite\`, un sous-dossier `images\` avec une i
 | 3.30 | Créer au Bloc-notes (Markdown brut) `lignes.md` contenant `Bonjour.`, une ligne vide, `<br />`, une ligne vide, `Fin.` ; noter `Get-FileHash` ; ouvrir dans MarkLite, Ctrl+E (accepter l'avertissement), Ctrl+E, Ctrl+S | Empreinte identique (aucune modification sans édition) ; puis, après avoir modifié un mot en mode formaté et enregistré, la ligne `<br />` a disparu |
 | 3.31 | Mode formaté : Maj+Entrée dans un titre, puis dans une cellule de tableau, puis dans un paragraphe | Titre et cellule : rien ne se passe (le titre garde son `#` en mode brut) ; paragraphe : saut de ligne, écrit `\` en fin de ligne en mode brut |
 
+## Phase 4 : onglets et fichiers récents (étape 1)
+
+Préparation : `simple.md`, `barre.md`, `front-matter.md` et un nouveau `autre.md` (créés
+au Bloc-notes, en Markdown brut) dans `C:\recette-marklite\`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 4.1 | Ouvrir `simple.md`, puis `barre.md`, puis `autre.md` | Trois onglets ; le titre de la fenêtre suit l'onglet actif ; le chemin complet s'affiche en infobulle sur l'onglet |
+| 4.2 | Ouvrir de nouveau `barre.md` | Pas de nouvel onglet : l'onglet existant est activé |
+| 4.3 | Dans `barre.md`, modifier un mot, Ctrl+S, puis rouvrir `barre.md` par Ouvrir | Toujours l'onglet existant (pas de doublon après un enregistrement) |
+| 4.4 | Fermer tous les onglets sauf un vide « Sans titre » non modifié, puis Ouvrir `simple.md` | Le fichier s'ouvre **dans** l'onglet vide (pas d'onglet en plus) |
+| 4.5 | Modifier `simple.md`, passer à `barre.md`, revenir | La modification est là ; « ● » seulement sur l'onglet `simple.md` |
+| 4.6 | Noter `Get-FileHash front-matter.md` ; l'ouvrir, Ctrl+E (accepter), passer à un autre onglet, revenir, plusieurs fois, puis Ctrl+S | Empreinte identique (aucune modification sans édition) ; l'onglet revient bien en mode formaté |
+| 4.7 | Onglet en mode formaté : taper un mot, passer à un autre onglet, revenir, Ctrl+Z | Le mot est toujours là ; **Ctrl+Z ne l'annule pas** : c'est la limite acceptée (historique du mode formaté perdu en changeant d'onglet) |
+| 4.8 | Fermer (croix de l'onglet) un onglet modifié : **Annuler**, puis **Ne pas enregistrer** | Annuler : l'onglet reste ; Ne pas enregistrer : l'onglet se ferme, le fichier sur disque est inchangé |
+| 4.9 | Fermer un onglet modifié et choisir **Enregistrer** | Enregistré puis fermé |
+| 4.10 | Deux onglets modifiés, dont un « Sans titre » ; fermer la fenêtre (croix, puis Alt+F4) | Une seule question qui nomme les deux documents. **Annuler** : rien ne change. **Tout enregistrer** puis Annuler dans « Enregistrer sous » : **rien ne se ferme**. **Ne rien enregistrer** : la fenêtre se ferme |
+| 4.11 | Onglet `autre.md` : Enregistrer sous… en choisissant `barre.md` (ouvert dans un autre onglet) | Refus avec un message clair ; aucun fichier modifié |
+| 4.12 | Clavier : Tab jusqu'à la barre d'onglets, flèches gauche / droite, Origine, Fin | L'onglet actif change ; le focus suit |
+| 4.13 | Ouvrir 20 onglets (Nouveau), réduire la fenêtre à sa largeur minimale | Barre d'onglets défilable, l'onglet actif reste visible, chaque onglet reste fermable |
+| 4.14 | Menu **Récents** | Les fichiers ouverts, le plus récent en premier, sans doublon, 10 au plus ; un clic ouvre le fichier (ou active son onglet) |
+| 4.15 | Fermer MarkLite, le relancer, menu Récents | La liste est conservée |
+| 4.16 | Supprimer `autre.md` dans l'Explorateur, puis le choisir dans Récents | Message « Le fichier n'existe plus », et il disparaît de la liste |
+| 4.17 | Ctrl+K, saisir `javascript&colon;alert(1)`, puis `&#106;avascript:alert(1)` | Les deux sont refusés avec un message clair |
+| 4.18 | Ouvrir 10 onglets, dont 5 passés en mode formaté ; Gestionnaire des tâches, groupe MarkLite déplié | Mémoire totale du groupe : ______ Mo (à comparer aux 15,4 Mo du processus principal en phase 2) |
+
 ## Résultat
 
 - Version testée (commit) : ______
