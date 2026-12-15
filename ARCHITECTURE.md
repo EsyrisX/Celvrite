@@ -268,6 +268,13 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
    fichier peut venir d'ailleurs ou être modifié en mode brut. L'export HTML nettoie
    donc lui-même chaque URL au rendu (après décodage, liste blanche de schémas), sans
    jamais compter sur cette vérification.
+8. **Rechargement de la page interdit (R1).** Dans une WebView, F5 ou Ctrl+R
+   rechargent la page : l'application repart de zéro et perd tout ce qui n'est pas
+   enregistré, sans question (constaté en recette sous Windows). Trois protections :
+   `browserAcceleratorKeys: false` (WebView2), interception de F5, Ctrl+F5, Ctrl+R,
+   Ctrl+Maj+R en phase de capture avant toute autre logique (`reload-guard.ts`), et
+   menu contextuel de la page (« Actualiser ») supprimé hors des zones de saisie.
+   **Pas de filet `beforeunload`**, volontairement : voir « Pièges connus ».
 
 ## Phase 2 : décisions (réalisé)
 
@@ -407,3 +414,31 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`RANDOM_SEED=n`), la séquence minimale est imprimée. Le modèle ne prédit Ctrl+Z
   qu'à l'intérieur d'un même éditeur (pile vidée à chaque changement d'onglet ou de
   mode). (`tests/workspace-random-dom.test.ts`)
+- Rechargement (R1, P0) : F5, Ctrl+F5, Ctrl+R, Ctrl+Maj+R (Cmd sous macOS) et
+  « Actualiser » du menu contextuel rechargent la page et perdent les documents non
+  enregistrés. Protections :
+  - Windows : `"browserAcceleratorKeys": false` dans `tauri.conf.json` (tauri-utils
+    2.11.1, `WindowConfig::browser_accelerator_keys` → tauri-runtime-wry 2.14.0
+    `with_browser_accelerator_keys` → wry 0.58.2, `src/webview2/mod.rs` :
+    `ICoreWebView2Settings3::SetAreBrowserAcceleratorKeysEnabled(false)`). Sans effet
+    sous Linux et macOS. Désactive aussi Ctrl+F, Ctrl+P et les autres raccourcis propres
+    au navigateur (pas ceux d'édition : copier, coller, annuler).
+  - Partout : `installReloadGuard(window)`, PREMIÈRE instruction de `main()` (test qui
+    le vérifie) : écouteur `keydown` en capture sur `window`, inscrit avant tous les
+    autres, avec `stopImmediatePropagation` ; aussi pendant un dialogue d'insertion.
+  - Menu contextuel : supprimé hors des zones de saisie (sous WebKitGTK, il propose
+    « Reload » sur la barre d'outils, vu dans l'application compilée) ; dans l'éditeur,
+    le menu d'édition reste (couper, copier, coller, orthographe).
+  - Tout nouveau raccourci global (étape 2 : Ctrl+F, Ctrl+H, Ctrl+W, Ctrl+Tab) passe par
+    l'écouteur de `main.ts`, qui s'exécute APRÈS la protection : ne jamais inscrire un
+    écouteur avant elle. (`src/commands/reload-guard.ts`, `src/main.ts`)
+- Pas de filet `beforeunload` (R1, étudié et écarté) : on ne peut pas démontrer ici
+  qu'il ne bloquerait pas la fermeture normale. Notre fermeture passe par
+  `onCloseRequested` (nos questions), puis Tauri détruit la fenêtre ; le comportement
+  de `beforeunload` à cette destruction n'est pas documenté de façon uniforme pour
+  WebView2 et WebKitGTK, et WebView2 afficherait alors son propre dialogue « Quitter
+  le site ? » (non traduit, hors de nos questions), voire une deuxième question après
+  la nôtre. Sans pouvoir le vérifier sous Windows, le risque de bloquer ou de doubler
+  la fermeture l'emporte, d'autant que les trois protections ci-dessus ferment déjà
+  tous les chemins de rechargement connus. À réexaminer seulement avec un essai réel
+  sous les trois systèmes.

@@ -475,6 +475,17 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
 ### Étape 2 : barre d'état, rechercher et remplacer, raccourcis
 
+- [x] **R1 (P0, prioritaire, livré seul)** : F5 rechargeait la page et perdait les
+      documents non enregistrés, sans question (recette Windows, run 49552957816 ;
+      Ctrl+R, Ctrl+Maj+R, Ctrl+F5 considérés identiques). Corrigé le 15/12/2026 :
+      `browserAcceleratorKeys: false` (WebView2), interception en phase de capture avant
+      toute autre logique (`reload-guard.ts`, aussi pendant un dialogue), menu
+      contextuel « Actualiser » supprimé hors des zones de saisie. `beforeunload` étudié
+      et écarté (raison dans `ARCHITECTURE.md`). Vérifié dans l'application compilée sous
+      Linux (Xvfb) : F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5 sans effet, texte conservé ; menu
+      « Reload » absent de la barre, menu d'édition présent dans l'éditeur. Vérification
+      sous Windows : recette de Jonathan sur l'installateur de la CI.
+
 - [ ] **4.8 Barre d'état** : mots, caractères, ligne / colonne, encodage (UTF-8, BOM),
       fin de ligne, mode, et avertissement « CR isolés convertis au prochain
       enregistrement » (détecté par Rust à l'ouverture).

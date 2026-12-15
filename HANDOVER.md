@@ -1,38 +1,40 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1b de la phase 4
-(tâches 4.1 à 4.7), le 15/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : correction R1 (phase 4, étape 2), le
+15/12/2026.
 
 ## État actuel
 
-- Base : `origin/revue` = `33086b2` (conception 4.0 validée). `origin/main` = `f0ef7fb`
-  (`phase-3-validated`).
-- Phase en cours : **phase 4, étape 1b livrée** (onglets, fichiers récents, deux
-  corrections de sécurité), en attente de revue, de CI et de recette. **Ne pas
-  commencer l'étape 2** (barre d'état, rechercher / remplacer, raccourcis) avant
-  validation.
-- Commits de l'étape : `fix(4.1)`, `fix(4.2)`, `feat(4.3)` à `feat(4.7)`,
-  `docs(phase 4, étape 1b)`.
-- Livraison : `marklite-phase4-etape-1b-<hash>.bundle` (`origin/revue..main`). Le
-  développeur ne pousse jamais sur GitHub.
+- ## État actuel
+
+- Base : `origin/main` = `9b38203` (étape 1b relue, plus deux commits de recette de la
+  supervision). Dernière étiquette : `phase-3-validated` (`f0ef7fb`).
+- Phase en cours : **phase 4, étape 2**. **R1 (P0) livré seul** : F5 / Ctrl+R
+  rechargeaient la page et perdaient les documents non enregistrés. Bundle
+  `marklite-phase4-etape-2-R1-<hash>.bundle` (`origin/main..main`), à vérifier par
+  Jonathan sur l'installateur de la CI (F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5, clic droit sur
+  la barre d'outils).
+- Suite : 4.8 à 4.11 sur la même branche locale ; le bundle final de l'étape 2 partira
+  de `origin/revue`.
+- Le développeur ne pousse jamais sur GitHub.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : 542 tests TS + 1 mesure ignorée (dont 2 000 opérations aléatoires sur onglets), 56 tests Rust (dont lecture seule, exécutés hors root), clippy, fmt, `check-bundle` ; tests `#[cfg(windows)]` compilés et passés à clippy pour Windows, non exécutés |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (en attente d'envoi)                                                                                                                                                                                                                              |
-| Compilation (CI, 3 systèmes)                 | non exécuté (en attente d'envoi) ; compilation Linux locale réussie                                                                                                                                                                                           |
-| Recette manuelle Windows                     | phase 3 : faite (3.1 à 3.31 OK) ; phase 4 : non faite                                                                                                                                                                                                         |
+| Niveau                                       | Statut                                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi après R1 : 565 tests TS + 1 mesure ignorée, 56 tests Rust, clippy, fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 1b : voir run 49552957816 (supervision) ; R1 : non exécuté (en attente d'envoi)         |
+| Compilation (CI, 3 systèmes)                 | R1 : non exécuté (en attente d'envoi) ; compilation Linux locale réussie                      |
+| Recette manuelle Windows                     | étape 1 de la phase 4 : en cours (F5 constaté par Jonathan) ; R1 : non faite                  |
 
-Vérifications locales en plus des tests (pas une recette) : application compilée sous
-Xvfb (Linux) : trois onglets dont un en mode formaté, ● par onglet, 20 onglets dans une
-fenêtre de 480 × 320 (barre défilante, onglet actif visible), menu « Récents » vide.
-Non vérifiés dans l'application : le dialogue natif « Ouvrir » (non pilotable sous Xvfb),
-donc « déjà ouvert » et l'ouverture d'un fichier récent (couverts par les tests Rust et TS).
+Vérification locale de R1 (pas une recette) : application compilée sous Xvfb (Linux,
+WebKitGTK) : texte tapé, puis F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5 : rien ne se recharge, le
+texte reste ; clic droit sur la barre d'outils : plus de menu « Reload » ; clic droit
+dans l'éditeur : menu d'édition présent. Le réglage WebView2 ne s'applique que sous
+Windows : non vérifiable ici.
 
-## Ce que l'étape 1b a ajouté
+1b a ajouté
 
 - 4.1 `validateUrl` : schéma lu après décodage (entités, échappements).
 - 4.2 `paths.rs` : lecteurs et partages comparés par genre (`Prefix`).

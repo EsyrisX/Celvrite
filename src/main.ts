@@ -12,6 +12,7 @@ import type { EditorAdapter } from "./editor/types";
 import { FileController } from "./commands/file";
 import { ModeController } from "./commands/mode";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
+import { installReloadGuard } from "./commands/reload-guard";
 import { tauriDialogApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { DocumentStore, initialDocumentState } from "./state/document";
@@ -43,6 +44,10 @@ function button(label: string, title: string, onClick: () => void): HTMLButtonEl
 }
 
 function main(): void {
+  // R1 : avant tout le reste (voir reload-guard.ts) : F5 / Ctrl+R ne doivent
+  // jamais recharger la page et perdre les documents non enregistrés.
+  installReloadGuard(window);
+
   const root = document.getElementById("app");
   if (!root) throw new Error("#app introuvable");
 
