@@ -174,6 +174,17 @@ au Bloc-notes, en Markdown brut) dans `C:\recette-marklite\`.
 | 4.17 | Ctrl+K, saisir `javascript&colon;alert(1)`, puis `&#106;avascript:alert(1)` | Les deux sont refusés avec un message clair |
 | 4.18 | Ouvrir 10 onglets, dont 5 passés en mode formaté ; Gestionnaire des tâches, groupe MarkLite déplié | Mémoire totale du groupe : ______ Mo (à comparer aux 15,4 Mo du processus principal en phase 2) |
 
+## Rechargement de la page (R1) : à refaire à chaque phase
+
+| # | Cas | Attendu |
+|---|---|---|
+| R.1 | Modifier un document sans l'enregistrer, en mode brut : F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5 | Rien ne se passe ; le texte et le « ● » sont toujours là |
+| R.2 | Même chose en mode formaté, puis avec plusieurs onglets modifiés | Idem : aucun onglet perdu |
+| R.3 | Ctrl+K (dialogue de lien ouvert), puis F5 et Ctrl+R | Rien ne se passe ; le dialogue reste ouvert |
+| R.4 | Clic droit sur la barre d'outils et sur la barre d'onglets | Pas de menu « Actualiser » (pas de menu du tout hors du texte) |
+| R.5 | Clic droit dans le texte, puis Ctrl+C, Ctrl+V, Ctrl+Z, Ctrl+A | Le menu d'édition (couper, copier, coller) reste disponible ; les raccourcis d'édition fonctionnent |
+| R.6 | Ctrl+F et Ctrl+P | Ni barre de recherche du navigateur, ni impression du navigateur (la recherche de MarkLite arrive en 4.9) |
+
 ## Résultat
 
 - Version testée (commit) : ______
