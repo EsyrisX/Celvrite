@@ -23,6 +23,12 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Menu « Récents » : les 10 derniers fichiers ouverts ou enregistrés, gardés d'une
   session à l'autre ; un fichier disparu est signalé et retiré de la liste.
 
+#### Corrigé
+
+- F5, Ctrl+R, Ctrl+Maj+R et Ctrl+F5 rechargeaient l'application et perdaient les
+  documents non enregistrés, sans question ; ces touches sont désormais sans effet, et
+  « Actualiser » n'apparaît plus dans le menu contextuel (R1).
+
 #### Sécurité
 
 - Adresses de lien et d'image : le schéma est vérifié après décodage des entités HTML
