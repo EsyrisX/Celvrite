@@ -34,6 +34,11 @@ pub enum AppError {
     #[error("document not saved yet")]
     DocumentNotSaved { path: String },
 
+    /// « Enregistrer sous » vers un fichier déjà ouvert dans un autre onglet :
+    /// refusé, deux onglets écriraient le même fichier (4.4).
+    #[error("file already open in another tab: {path}")]
+    OpenInAnotherTab { path: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -80,6 +85,16 @@ mod tests {
         assert_eq!(json["kind"], "unknownDocument");
         assert_eq!(json["path"], "");
         assert_eq!(json["detail"], "7");
+    }
+
+    #[test]
+    fn open_in_another_tab_keeps_common_shape() {
+        let json = serde_json::to_value(AppError::OpenInAnotherTab {
+            path: "/a.md".into(),
+        })
+        .unwrap();
+        assert_eq!(json["kind"], "openInAnotherTab");
+        assert_eq!(json["path"], "/a.md");
     }
 
     #[test]

@@ -1,12 +1,13 @@
 /**
- * Commandes Fichier : nouveau, ouvrir, enregistrer, enregistrer sous,
- * et la confirmation avant de perdre des modifications.
+ * Commandes Fichier d'un onglet : charger un fichier ouvert, enregistrer,
+ * enregistrer sous, et la confirmation avant de perdre des modifications.
+ * « Nouveau » et « Ouvrir » créent des onglets : voir `Workspace` (phase 4).
  *
  * Toutes les dépendances sont injectées (API Rust, éditeur, store, affichage des
  * erreurs) : la logique se teste sans Tauri ni DOM.
  */
 import type { DocumentContent } from "../editor/types";
-import type { DocId, FileApi, SaveRequest } from "../ipc";
+import type { DocId, FileApi, OpenedFile, SaveRequest } from "../ipc";
 import type { DocumentStore } from "../state/document";
 import { t } from "../i18n";
 import { displayName } from "../ui/title";
@@ -20,11 +21,11 @@ export interface FileControllerDeps {
   notifyError: (message: string) => void;
   /**
    * Appelé avec le nouveau contenu juste AVANT de le charger dans l'éditeur
-   * (« Nouveau », « Ouvrir »). Sert à quitter le mode formaté si ce contenu le
+   * (fichier ouvert). Sert à quitter le mode formaté si ce contenu le
    * déconseille, avant que Milkdown ne doive l'analyser (A2).
    */
   beforeDocumentLoad?: (content: string) => Promise<void>;
-  /** Appelé après « Nouveau » ou « Ouvrir » réussi (ex. vérifier le mode formaté). */
+  /** Appelé après le chargement d'un fichier (ex. vérifier le mode formaté). */
   onDocumentLoaded?: () => void;
 }
 
@@ -48,29 +49,14 @@ export class FileController {
     });
   }
 
-  async newFile(): Promise<void> {
-    await this.#exclusive(async () => {
-      if (!(await this.#confirmDiscard())) return;
-      const previous = this.#deps.store.state.docId;
-      await this.#deps.beforeDocumentLoad?.("");
-      this.#deps.editor.load("");
-      this.#deps.store.update({
-        docId: null,
-        path: null,
-        lineEnding: "lf",
-        hasBom: false,
-        modified: false,
-      });
-      this.#release(previous);
-      this.#deps.onDocumentLoaded?.();
-    });
-  }
-
-  async open(): Promise<void> {
-    await this.#exclusive(async () => {
-      if (!(await this.#confirmDiscard())) return;
-      const file = await this.#deps.api.openDialog();
-      if (file === null) return;
+  /**
+   * Charge dans cet onglet un fichier que Rust vient de lire (« Ouvrir », fichier
+   * récent). L'onglet est neuf ou vide et non modifié : pas de question. Le
+   * document précédent de l'onglet, s'il y en avait un, est libéré côté Rust.
+   * Renvoie `false` si une autre opération de l'onglet est en cours.
+   */
+  async adopt(file: OpenedFile): Promise<boolean> {
+    const done = await this.#exclusive(async () => {
       const previous = this.#deps.store.state.docId;
       await this.#deps.beforeDocumentLoad?.(file.content);
       this.#deps.editor.load(file.content);
@@ -81,9 +67,11 @@ export class FileController {
         hasBom: file.hasBom,
         modified: false,
       });
-      this.#release(previous);
+      if (previous !== file.docId) this.#release(previous);
       this.#deps.onDocumentLoaded?.();
+      return true;
     });
+    return done ?? false;
   }
 
   /** Renvoie `true` si le document a bien été enregistré. */

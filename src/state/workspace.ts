@@ -13,7 +13,9 @@
 import type { FileController } from "../commands/file";
 import type { ModeController } from "../commands/mode";
 import { Listeners } from "../editor/types";
-import type { DocId } from "../ipc";
+import type { EditorMode } from "../editor/types";
+import type { DocId, FileApi } from "../ipc";
+import { errorMessage } from "../ui/errors";
 import type { DocumentStore } from "./document";
 import type { DocumentSession } from "./session";
 
@@ -32,6 +34,11 @@ export interface WorkspaceDeps {
   createTab(id: number): Tab;
   /** Prévient Rust qu'un document n'est plus affiché (`release_document`). */
   releaseDocument(docId: DocId): void;
+  /** Dialogue « Ouvrir » (dialogues sérialisés : voir `ipc/queue.ts`). */
+  api: Pick<FileApi, "openDialog">;
+  notifyError(message: string): void;
+  /** Mode des nouveaux onglets (réglage « mode par défaut »). */
+  defaultMode(): EditorMode;
 }
 
 export class Workspace {
@@ -87,6 +94,56 @@ export class Workspace {
     await tab.session.resume();
   }
 
+  /**
+   * « Nouveau » : un nouvel onglet vide, sauf si l'onglet actif est déjà un
+   * « Sans titre » vide et non modifié (il est simplement gardé).
+   */
+  async newDocument(): Promise<Tab> {
+    if (this.#isPristine(this.#active)) return this.#active;
+    const tab = this.addTab();
+    await this.activate(tab);
+    await tab.modes.applyDefaultMode(this.#deps.defaultMode());
+    return tab;
+  }
+
+  /**
+   * « Ouvrir » : dialogue natif, puis le fichier dans un nouvel onglet (ou dans
+   * l'onglet actif s'il est vide et non modifié). Fichier déjà ouvert (Rust
+   * compare les fichiers, le front ne voit jamais de chemin à comparer) : son
+   * onglet est activé. Renvoie l'onglet affiché, ou `null` (annulé, erreur).
+   */
+  async open(): Promise<Tab | null> {
+    try {
+      const outcome = await this.#deps.api.openDialog();
+      if (outcome === null) return null;
+      if (outcome.kind === "alreadyOpen") {
+        const tab = this.findByDocId(outcome.docId);
+        if (tab) await this.activate(tab);
+        return tab ?? null;
+      }
+      const reuse = this.#isPristine(this.#active);
+      const tab = reuse ? this.#active : this.addTab();
+      if (!(await tab.files.adopt(outcome))) {
+        // Opération concurrente dans cet onglet : le fichier n'y est pas chargé.
+        if (!reuse) this.#remove(tab);
+        this.#deps.releaseDocument(outcome.docId);
+        return null;
+      }
+      await this.activate(tab);
+      if (!reuse) await tab.modes.applyDefaultMode(this.#deps.defaultMode());
+      return tab;
+    } catch (err) {
+      this.#deps.notifyError(errorMessage(err));
+      return null;
+    }
+  }
+
+  /** Onglet « Sans titre », vide et non modifié : peut recevoir un document. */
+  #isPristine(tab: Tab): boolean {
+    const { path, docId, modified } = tab.store.state;
+    return path === null && docId === null && !modified && tab.session.getMarkdown() === "";
+  }
+
   /** Onglet affichant ce document, s'il est ouvert. */
   findByDocId(docId: DocId): Tab | undefined {
     return this.#tabs.find((tab) => tab.store.state.docId === docId);
@@ -107,6 +164,19 @@ export class Workspace {
       this.#closing.set(tab, pending);
     }
     return pending;
+  }
+
+  /**
+   * Fermeture de la fenêtre : chaque onglet modifié pose sa question, de gauche
+   * à droite ; la fenêtre ne se ferme que si tous l'acceptent. (Remplacé par une
+   * question unique en 4.5.)
+   */
+  async canCloseWindow(): Promise<boolean> {
+    for (const tab of this.#tabs) {
+      if (tab.store.state.modified) await this.activate(tab);
+      if (!(await tab.files.canClose())) return false;
+    }
+    return true;
   }
 
   async #close(tab: Tab): Promise<boolean> {

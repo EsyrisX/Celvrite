@@ -11,7 +11,15 @@ import { FileController } from "../../src/commands/file";
 import { ModeController } from "../../src/commands/mode";
 import { createRawEditor } from "../../src/editor/raw";
 import { createRichEditor } from "../../src/editor/rich";
-import type { DialogApi, DocId, FileApi, SaveRequest, UnsavedChoice } from "../../src/ipc";
+import type {
+  DialogApi,
+  DocId,
+  FileApi,
+  OpenOutcome,
+  SaveRequest,
+  UnsavedChoice,
+} from "../../src/ipc";
+import type { EditorMode } from "../../src/editor/types";
 import { DocumentStore } from "../../src/state/document";
 import { DocumentSession, SharedRich } from "../../src/state/session";
 import { Workspace, type Tab } from "../../src/state/workspace";
@@ -29,10 +37,12 @@ export class FakeDisk {
   asked: string[] = [];
   /** Écritures en attente (pour tester les opérations concurrentes). */
   hold: Promise<void> | null = null;
+  /** Réponses successives du dialogue « Ouvrir » (`null` : annulé). */
+  toOpen: (OpenOutcome | null)[] = [];
 
   api(): FileApi {
     return {
-      openDialog: () => Promise.resolve(null),
+      openDialog: () => Promise.resolve(this.toOpen.shift() ?? null),
       save: async (docId: DocId, req: SaveRequest) => {
         if (this.hold) await this.hold;
         if (this.failures > 0) {
@@ -67,6 +77,18 @@ export class FakeDisk {
   }
 }
 
+/** Fichier tel que Rust le renvoie après « Ouvrir ». */
+export function opened(docId: DocId, content: string): OpenOutcome {
+  return {
+    kind: "opened",
+    docId,
+    path: `/doc${String(docId)}.md`,
+    content,
+    lineEnding: "lf",
+    hasBom: false,
+  };
+}
+
 export interface TabsFixture {
   workspace: Workspace;
   disk: FakeDisk;
@@ -88,7 +110,7 @@ export function rawView(tab: Tab): EditorView {
   return view;
 }
 
-export function createTabsFixture(): TabsFixture {
+export function createTabsFixture(options: { defaultMode?: EditorMode } = {}): TabsFixture {
   const host = document.createElement("div");
   document.body.append(host);
   const disk = new FakeDisk();
@@ -139,6 +161,9 @@ export function createTabsFixture(): TabsFixture {
     releaseDocument: (docId) => {
       void api.release(docId);
     },
+    api,
+    notifyError: (m) => errors.push(m),
+    defaultMode: () => options.defaultMode ?? "raw",
   });
   return {
     workspace,

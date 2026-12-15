@@ -4,7 +4,7 @@
  * Milkdown partagé). Règles de sécurité des données vérifiées onglet par onglet.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createTabsFixture, loadFile, typeAtEnd, type TabsFixture } from "./helpers/tabs";
+import { createTabsFixture, loadFile, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
 import type { Tab } from "../src/state/workspace";
 
 /** Contenu que le mode formaté normaliserait (titre souligné, `*`) s'il le sérialisait. */
@@ -124,5 +124,91 @@ describe("4.3 : fermeture d'onglet (base)", () => {
     expect(ws().tabs.length).toBe(1);
     expect(ws().active.store.state.path).toBeNull();
     expect(ws().active.session.getMarkdown()).toBe("");
+  });
+});
+
+describe("4.4 : Nouveau et Ouvrir créent des onglets", () => {
+  it("Ouvrir : nouvel onglet après l'actif, activé, document chargé", async () => {
+    fx.disk.toOpen = [opened(3, "# Trois\n")];
+    const c = await ws().open();
+    expect(c).not.toBeNull();
+    expect(ws().tabs).toEqual([a, c, b]);
+    expect(ws().active).toBe(c);
+    expect(c?.session.getMarkdown()).toBe("# Trois\n");
+    expect(c?.store.state).toMatchObject({ docId: 3, path: "/doc3.md", modified: false });
+  });
+
+  it("fichier déjà ouvert (réponse de Rust) : son onglet est activé, rien n'est relu", async () => {
+    fx.disk.toOpen = [{ kind: "alreadyOpen", docId: 1 }];
+    await ws().activate(b);
+    expect(await ws().open()).toBe(a);
+    expect(ws().active).toBe(a);
+    expect(ws().tabs.length).toBe(2);
+  });
+
+  it("dialogue annulé : rien ne change", async () => {
+    expect(await ws().open()).toBeNull();
+    expect(ws().tabs).toEqual([a, b]);
+  });
+
+  it("onglet « Sans titre » vide et non modifié : réutilisé par Ouvrir, gardé par Nouveau", async () => {
+    await ws().closeTab(a);
+    await ws().closeTab(b);
+    const empty = ws().active;
+    expect(await ws().newDocument()).toBe(empty);
+    fx.disk.toOpen = [opened(5, "cinq\n")];
+    expect(await ws().open()).toBe(empty);
+    expect(ws().tabs).toEqual([empty]);
+    // Plus vide : Nouveau crée un onglet.
+    const fresh = await ws().newDocument();
+    expect(fresh).not.toBe(empty);
+    expect(ws().tabs.length).toBe(2);
+  });
+
+  it("mode par défaut formaté : appliqué aux nouveaux onglets, sauf contenu déconseillé (A2)", async () => {
+    fx.destroy();
+    fx = createTabsFixture({ defaultMode: "rich" });
+    fx.disk.toOpen = [
+      opened(1, "Un\n"),
+      opened(2, "Texte\n"),
+      opened(3, "---\ntitle: x\n---\n\nTexte\n"),
+    ];
+    // Le premier remplit l'onglet vide de départ, qui garde son mode (au
+    // démarrage, `main.ts` lui applique le mode par défaut).
+    expect((await ws().open())?.session.mode).toBe("raw");
+    const first = await ws().open();
+    expect(first?.session.mode).toBe("rich");
+    const risky = await ws().open();
+    expect(risky?.session.mode).toBe("raw");
+    expect(risky?.session.getMarkdown()).toBe("---\ntitle: x\n---\n\nTexte\n");
+  });
+});
+
+describe("4.4 : opérations concurrentes", () => {
+  it("fermer un onglet pendant son enregistrement attend la fin de l'écriture", async () => {
+    typeAtEnd(fx, b, "x");
+    let release!: () => void;
+    fx.disk.hold = new Promise((r) => {
+      release = r;
+    });
+    const saving = b.files.save();
+    const closing = ws().closeTab(b);
+    await Promise.resolve();
+    expect(ws().tabs).toContain(b);
+    release();
+    expect(await saving).toBe(true);
+    // Enregistré entre-temps : plus de question, l'onglet se ferme.
+    expect(await closing).toBe(true);
+    expect(fx.disk.asked).toEqual([]);
+    expect(ws().tabs).toEqual([a]);
+    expect(fx.disk.files.get(2)).toContain("Fin Bx");
+  });
+
+  it("deux demandes de fermeture du même onglet partagent la même question", async () => {
+    typeAtEnd(fx, b, "x");
+    fx.disk.answers = ["discard"];
+    const [one, two] = await Promise.all([ws().closeTab(b), ws().closeTab(b)]);
+    expect([one, two]).toEqual([true, true]);
+    expect(fx.disk.asked.length).toBe(1);
   });
 });
