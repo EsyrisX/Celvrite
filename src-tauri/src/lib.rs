@@ -5,6 +5,7 @@
 //! - [`document`] : logique pure (décodage UTF-8, fins de ligne), sans E/S, facile à tester ;
 //! - [`fs_ops`] : lecture / écriture sur disque (écriture atomique) ;
 //! - [`paths`] : chemin d'une image relatif au document (pur, sans E/S) ;
+//! - [`recent`] : fichiers récents, persistés dans le dossier de configuration ;
 //! - [`registry`] : identifiants de documents -> chemins obtenus par Rust ;
 //! - [`commands`] : commandes Tauri appelées par le front via `invoke`.
 
@@ -13,6 +14,7 @@ mod document;
 mod error;
 mod fs_ops;
 mod paths;
+mod recent;
 mod registry;
 
 /// Construit et lance l'application Tauri.
@@ -21,6 +23,18 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         // État partagé entre toutes les commandes (accessible via `State<DocumentRegistry>`).
         .manage(registry::DocumentRegistry::new())
+        // Fichiers récents : lus au démarrage dans le dossier de configuration
+        // (absent ou illisible : liste vide).
+        .setup(|app| {
+            use tauri::Manager;
+            let file = app
+                .path()
+                .app_config_dir()
+                .ok()
+                .map(|dir| dir.join("recent.json"));
+            app.manage(recent::RecentFiles::load(file));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::open_file_dialog,
             commands::save_file,
@@ -29,6 +43,8 @@ pub fn run() {
             commands::ask_unsaved_changes,
             commands::ask_confirm,
             commands::choose_image,
+            commands::list_recent,
+            commands::open_recent,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");

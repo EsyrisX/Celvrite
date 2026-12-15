@@ -19,6 +19,12 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  recent: {
+    button: "Récents",
+    title: "Fichiers récents",
+    empty: "Aucun fichier récent",
+  },
+
   tabs: {
     label: "Documents ouverts",
     new: "Nouvel onglet",
@@ -188,6 +194,10 @@ export const fr = {
     invalidPath: (path: string) => `Chemin invalide : ${path}`,
     unknownDocument:
       "Ce document n'est plus associé à un fichier. Utilisez « Enregistrer sous » pour choisir où l'enregistrer.",
+    recentMissing: (path: string) =>
+      path === ""
+        ? "Ce fichier récent n'est plus dans la liste. Rouvrez le menu « Récents »."
+        : `Le fichier n'existe plus : ${path}\nIl a été retiré des fichiers récents.`,
     openInAnotherTab: (path: string) =>
       `Ce fichier est déjà ouvert dans un autre onglet : ${path}\nFermez cet onglet, ou choisissez un autre nom.`,
     documentNotSaved:

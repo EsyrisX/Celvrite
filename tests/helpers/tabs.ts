@@ -39,6 +39,8 @@ export class FakeDisk {
   hold: Promise<void> | null = null;
   /** Réponses successives du dialogue « Ouvrir » (`null` : annulé). */
   toOpen: (OpenOutcome | null)[] = [];
+  /** Fichiers récents : réponse de Rust par identifiant (absent : `recentMissing`). */
+  recent = new Map<number, OpenOutcome>();
 
   api(): FileApi {
     return {
@@ -166,6 +168,14 @@ export function createTabsFixture(options: { defaultMode?: EditorMode } = {}): T
       void api.release(docId);
     },
     api,
+    recent: {
+      open: (id: number) => {
+        const outcome = disk.recent.get(id);
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- objet AppError, comme Tauri
+        if (!outcome) return Promise.reject({ kind: "recentMissing", path: `/r${String(id)}.md` });
+        return Promise.resolve(outcome);
+      },
+    },
     notifyError: (m) => errors.push(m),
     defaultMode: () => options.defaultMode ?? "raw",
   });

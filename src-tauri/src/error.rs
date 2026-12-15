@@ -39,6 +39,11 @@ pub enum AppError {
     #[error("file already open in another tab: {path}")]
     OpenInAnotherTab { path: String },
 
+    /// Fichier récent disparu (ou entrée inconnue : `path` vide) ; l'entrée a
+    /// été retirée de la liste (4.7).
+    #[error("recent file missing: {path}")]
+    RecentMissing { path: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -85,6 +90,16 @@ mod tests {
         assert_eq!(json["kind"], "unknownDocument");
         assert_eq!(json["path"], "");
         assert_eq!(json["detail"], "7");
+    }
+
+    #[test]
+    fn recent_missing_keeps_common_shape() {
+        let json = serde_json::to_value(AppError::RecentMissing {
+            path: "/a.md".into(),
+        })
+        .unwrap();
+        assert_eq!(json["kind"], "recentMissing");
+        assert_eq!(json["path"], "/a.md");
     }
 
     #[test]
