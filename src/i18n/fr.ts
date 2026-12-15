@@ -113,6 +113,8 @@ export const fr = {
       unknownScheme:
         "Adresse refusée : seuls http:, https:, mailto:, les chemins relatifs et les ancres (#…) sont acceptés. Pour une image locale, utilisez « Choisir un fichier… ».",
       invalidCharacters: "L'adresse contient des caractères interdits (< > ou retour à la ligne).",
+      unverifiableEncoding:
+        "Adresse refusée : avant le schéma, elle contient une entité HTML (&nom;) que MarkLite ne sait pas vérifier. Écrivez l'adresse en clair.",
       invalidLanguage:
         "Nom de langage invalide : seuls les lettres, chiffres et + # . _ - sont permis (un accent grave ou un espace casserait le bloc).",
       rows: (min: number, max: number) => `Nombre de lignes : un entier de ${min} à ${max}.`,

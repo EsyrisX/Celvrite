@@ -239,3 +239,18 @@ describe("dialogues de bloc de code et de tableau", () => {
     await expect(result).resolves.toEqual({ id: "table", rows: 50, columns: 20 });
   });
 });
+
+describe("4.1 : formes encodées refusées dans le dialogue", () => {
+  it.each(["javascript&colon;alert(1)", "&#106;avascript:alert(1)", "javascript\\:alert(1)"])(
+    "%j",
+    (url) => {
+      const { dialogs } = deps();
+      void dialogs.link();
+      type("href", url);
+      press("Enter");
+      expect(isDialogOpen()).toBe(true);
+      expect(message()?.getAttribute("role")).toBe("alert");
+      press("Escape");
+    },
+  );
+});
