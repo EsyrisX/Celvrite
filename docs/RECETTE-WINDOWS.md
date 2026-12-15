@@ -140,6 +140,14 @@ Préparation : dans `C:\recette-marklite\`, un sous-dossier `images\` avec une i
 | 3.27 | Mode formaté : créer une nouvelle liste à puces, puis Ctrl+E | Marqueur `- ` en mode brut |
 | 3.28 | Noter `Get-FileHash barre.md` ; ouvrir, ouvrir puis fermer (Échap) chaque dialogue d'insertion, Ctrl+E deux fois, Ctrl+S | Empreinte identique |
 
+## Phase 3 : lignes vides et sauts de ligne en mode formaté (étape F)
+
+| # | Cas | Attendu |
+|---|---|---|
+| 3.29 | Mode formaté : à la fin d'un paragraphe, Entrée deux fois puis taper un mot ; puis Entrée trois fois puis un mot ; Ctrl+E | En mode brut, une seule ligne vide entre les paragraphes, **aucun** `<br />` ; au Ctrl+E suivant, pas d'avertissement « HTML brut » |
+| 3.30 | Créer au Bloc-notes (Markdown brut) `lignes.md` contenant `Bonjour.`, une ligne vide, `<br />`, une ligne vide, `Fin.` ; noter `Get-FileHash` ; ouvrir dans MarkLite, Ctrl+E (accepter l'avertissement), Ctrl+E, Ctrl+S | Empreinte identique (aucune modification sans édition) ; puis, après avoir modifié un mot en mode formaté et enregistré, la ligne `<br />` a disparu |
+| 3.31 | Mode formaté : Maj+Entrée dans un titre, puis dans une cellule de tableau, puis dans un paragraphe | Titre et cellule : rien ne se passe (le titre garde son `#` en mode brut) ; paragraphe : saut de ligne, écrit `\` en fin de ligne en mode brut |
+
 ## Résultat
 
 - Version testée (commit) : ______
