@@ -212,3 +212,110 @@ describe("4.4 : opérations concurrentes", () => {
     expect(fx.disk.asked.length).toBe(1);
   });
 });
+
+describe("4.5 : fermetures", () => {
+  it("onglet modifié : activé avant la question ; « Annuler » le garde", async () => {
+    typeAtEnd(fx, a, "x");
+    await ws().activate(b);
+    fx.disk.answers = ["cancel"];
+    expect(await ws().closeTab(a)).toBe(false);
+    expect(ws().active).toBe(a);
+    expect(ws().tabs).toEqual([a, b]);
+    expect(fx.disk.asked).toEqual(["doc1.md"]);
+    expect(fx.disk.released).toEqual([]);
+  });
+
+  it("onglet modifié, « Enregistrer » qui échoue : l'onglet reste, toujours modifié", async () => {
+    typeAtEnd(fx, a, "x");
+    fx.disk.answers = ["save"];
+    fx.disk.failures = 1;
+    expect(await ws().closeTab(a)).toBe(false);
+    expect(ws().tabs).toContain(a);
+    expect(a.store.state.modified).toBe(true);
+    expect(fx.errors.length).toBe(1);
+  });
+
+  it("fenêtre, aucun onglet modifié : fermeture sans question", async () => {
+    expect(await ws().canCloseWindow()).toBe(true);
+    expect(fx.disk.asked).toEqual([]);
+  });
+
+  it("fenêtre, un seul onglet modifié : la question habituelle, onglet activé", async () => {
+    typeAtEnd(fx, b, "x");
+    await ws().activate(a);
+    fx.disk.answers = ["discard"];
+    expect(await ws().canCloseWindow()).toBe(true);
+    expect(fx.disk.asked).toEqual(["doc2.md"]);
+    expect(ws().active).toBe(b);
+  });
+
+  it("fenêtre, plusieurs onglets modifiés : une seule question qui les nomme", async () => {
+    typeAtEnd(fx, a, "x");
+    await ws().activate(b);
+    typeAtEnd(fx, b, "y");
+    fx.disk.answers = ["cancel"];
+    expect(await ws().canCloseWindow()).toBe(false);
+    expect(fx.disk.asked).toEqual(["doc1.md + doc2.md"]);
+    fx.disk.answers = ["discard"];
+    expect(await ws().canCloseWindow()).toBe(true);
+    expect(fx.disk.saves).toEqual([]);
+  });
+
+  it("« Tout enregistrer » : de gauche à droite", async () => {
+    typeAtEnd(fx, a, "x");
+    await ws().activate(b);
+    typeAtEnd(fx, b, "y");
+    fx.disk.answers = ["save"];
+    expect(await ws().canCloseWindow()).toBe(true);
+    expect(fx.disk.saves.map((s) => s.docId)).toEqual([1, 2]);
+    expect([a.store.state.modified, b.store.state.modified]).toEqual([false, false]);
+  });
+
+  it("« Tout enregistrer » avec un échec : arrêt, rien n'est fermé, ce qui est enregistré le reste", async () => {
+    // Ordre des onglets : A, B, C (C ajouté après B).
+    await ws().activate(b);
+    const c = ws().addTab();
+    loadFile(c, 3, "Trois\n");
+    expect(ws().tabs).toEqual([a, b, c]);
+    for (const tab of [a, b, c]) {
+      await ws().activate(tab);
+      typeAtEnd(fx, tab, "x");
+    }
+    fx.disk.answers = ["save"];
+    // A réussit, B échoue : C n'est pas tenté.
+    const saveB = b.files.save.bind(b.files);
+    b.files.save = () => {
+      fx.disk.failures = 1;
+      return saveB();
+    };
+    expect(await ws().canCloseWindow()).toBe(false);
+    expect(fx.disk.saves.map((s) => s.docId)).toEqual([1]);
+    expect(ws().tabs).toEqual([a, b, c]);
+    expect([a, b, c].map((t) => t.store.state.modified)).toEqual([false, true, true]);
+    expect(fx.errors.length).toBe(1);
+  });
+
+  it("« Tout enregistrer » : un « Enregistrer sous » annulé arrête aussi la fermeture", async () => {
+    const untitled = ws().addTab();
+    await ws().activate(untitled);
+    typeAtEnd(fx, untitled, "nouveau");
+    typeAtEnd(fx, a, "x");
+    fx.disk.answers = ["save"];
+    // Le faux « Enregistrer sous » réussit toujours : on le fait annuler.
+    untitled.files.saveAs = () => Promise.resolve(false);
+    const saveUntitled = untitled.files.save.bind(untitled.files);
+    untitled.files.save = () => saveUntitled().then(() => false);
+    expect(await ws().canCloseWindow()).toBe(false);
+    expect(ws().tabs.length).toBe(3);
+  });
+
+  it("deux demandes de fermeture de la fenêtre : une seule question", async () => {
+    typeAtEnd(fx, a, "x");
+    await ws().activate(b);
+    typeAtEnd(fx, b, "y");
+    fx.disk.answers = ["discard"];
+    const [one, two] = await Promise.all([ws().canCloseWindow(), ws().canCloseWindow()]);
+    expect([one, two]).toEqual([true, true]);
+    expect(fx.disk.asked.length).toBe(1);
+  });
+});

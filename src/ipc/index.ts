@@ -67,6 +67,11 @@ export interface FileApi {
   /** Indique à Rust que ce document n'est plus affiché. */
   release(docId: DocId): Promise<void>;
   askUnsavedChanges(fileName: string): Promise<UnsavedChoice>;
+  /**
+   * Fermeture de la fenêtre avec plusieurs documents modifiés (4.5) : une seule
+   * question (Tout enregistrer / Ne rien enregistrer / Annuler), même commande Rust.
+   */
+  askUnsavedChangesMany(fileNames: readonly string[]): Promise<UnsavedChoice>;
 }
 
 /** Textes d'un dialogue de confirmation (déjà traduits). */
@@ -158,6 +163,17 @@ export const tauriFileApi: FileApi = {
         message: t.dialogs.unsavedMessage(fileName),
         save: t.dialogs.unsavedSave,
         discard: t.dialogs.unsavedDiscard,
+        cancel: t.dialogs.unsavedCancel,
+      },
+    }),
+
+  askUnsavedChangesMany: (fileNames) =>
+    invoke<UnsavedChoice>("ask_unsaved_changes", {
+      text: {
+        title: t.dialogs.unsavedTitle,
+        message: t.dialogs.unsavedManyMessage(fileNames),
+        save: t.dialogs.unsavedSaveAll,
+        discard: t.dialogs.unsavedDiscardAll,
         cancel: t.dialogs.unsavedCancel,
       },
     }),

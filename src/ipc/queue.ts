@@ -25,6 +25,7 @@ export function queuedFileApi(api: FileApi, queue: DialogQueue): FileApi {
     saveAs: (docId, name, req) => queue.run(() => api.saveAs(docId, name, req)),
     release: (docId) => api.release(docId),
     askUnsavedChanges: (name) => queue.run(() => api.askUnsavedChanges(name)),
+    askUnsavedChangesMany: (names) => queue.run(() => api.askUnsavedChangesMany(names)),
   };
 }
 

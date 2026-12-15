@@ -113,6 +113,7 @@ describe("A2 : décider du mode avant de charger le contenu dans l'éditeur form
       saveAs: vi.fn(),
       release: vi.fn().mockResolvedValue(undefined),
       askUnsavedChanges: vi.fn(),
+      askUnsavedChangesMany: vi.fn(),
     };
     const files = new FileController({
       api,

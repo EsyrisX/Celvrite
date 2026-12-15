@@ -165,6 +165,10 @@ export const fr = {
     unsavedSave: "Enregistrer",
     unsavedDiscard: "Ne pas enregistrer",
     unsavedCancel: "Annuler",
+    unsavedManyMessage: (fileNames: readonly string[]) =>
+      `${String(fileNames.length)} documents ont des modifications non enregistrées :\n${fileNames.map((n) => `• ${n}`).join("\n")}\n\nLes enregistrer avant de fermer ?`,
+    unsavedSaveAll: "Tout enregistrer",
+    unsavedDiscardAll: "Ne rien enregistrer",
     chooseImageTitle: "Choisir une image",
     imageFilter: "Images",
   },

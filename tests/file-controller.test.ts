@@ -51,6 +51,7 @@ function fakeApi(overrides: Partial<FileApi> = {}): FileApi {
     saveAs: vi.fn<FileApi["saveAs"]>().mockResolvedValue(null),
     release: vi.fn<FileApi["release"]>().mockResolvedValue(undefined),
     askUnsavedChanges: vi.fn<FileApi["askUnsavedChanges"]>().mockResolvedValue("cancel"),
+    askUnsavedChangesMany: vi.fn<FileApi["askUnsavedChangesMany"]>().mockResolvedValue("cancel"),
     ...overrides,
   };
 }

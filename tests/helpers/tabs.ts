@@ -73,6 +73,10 @@ export class FakeDisk {
         this.asked.push(name);
         return Promise.resolve(this.answers.shift() ?? "cancel");
       },
+      askUnsavedChangesMany: (names: readonly string[]) => {
+        this.asked.push(names.join(" + "));
+        return Promise.resolve(this.answers.shift() ?? "cancel");
+      },
     };
   }
 }
