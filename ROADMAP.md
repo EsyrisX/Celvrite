@@ -16,15 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 : étapes 1 et 2 recettées ; étape F, corrections F1 et F2, livrée,
-en attente de revue) :
+État actuel (phase 3 validée ; phase 4, étape 1a : conception des onglets, en attente de
+revue) :
 
-| Niveau                                       | Statut                                                                                                                      |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (477 TS + 1 mesure ignorée, 41 Rust, clippy, fmt)                                                                    |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 (run 49421889001, tests Windows des chemins exécutés) ; étape F : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 (run 49421889001) ; étape F : non exécuté (en attente d'envoi)                                     |
-| Recette manuelle Windows                     | étape 1 : 14/12/2026, cas 3.1 à 3.13 OK ; étape 2 : 15/12/2026, cas 3.14 à 3.28 OK ; étape F : non faite                    |
+| Niveau                                       | Statut                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi sur `f0ef7fb` (477 TS + 1 mesure ignorée, 41 Rust, clippy, fmt) ; étape 1a : documentation seule |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `f0ef7fb` (`phase-3-validated`) ; étape 1a : non exécuté (en attente d'envoi)            |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `f0ef7fb` ; étape 1a : non exécuté (en attente d'envoi)                                  |
+| Recette manuelle Windows                     | phase 3 : faite par Jonathan les 14 et 15/12/2026, cas 3.1 à 3.31 OK ; phase 4 : non faite              |
 
 ## Recette manuelle
 
@@ -37,6 +37,7 @@ supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 | Phase 2          | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
 | Phase 3, étape 1 | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
 | Phase 3, étape 2 | 15/12/2026 | cas 3.14 à 3.28 OK (insertions, raccourcis, zoom) ; défauts relevés pendant la recette : lignes vides écrites en `<br />` (F1) et Maj+Entrée dans un titre ou une cellule (F2), corrigés à l'étape F                                       |
+| Phase 3, étape F | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `f0ef7fb`                                                                                                                                     |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -194,7 +195,7 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
-## Phase 3 : barre d'outils et raccourcis [ ] en cours (étapes 1 et 2 recettées les 14 et 15/12/2026 ; corrections F1, F2 livrées le 15/12/2026)
+## Phase 3 : barre d'outils et raccourcis [x] validée le 15/12/2026 (`phase-3-validated`, `f0ef7fb`)
 
 Découpage validé par Jonathan le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
 3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
@@ -356,16 +357,124 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [ ]
+## Phase 4 : interface [ ] en cours (étape 1a : conception, en attente de revue)
 
-- [ ] Onglets multiples, ● par onglet, confirmation à la fermeture d'un onglet modifié
-- [ ] Fichiers récents (persistés dans le dossier de configuration)
-- [ ] Barre d'état : mots, caractères, ligne / colonne, encodage, fin de ligne, mode
-- [~] Thèmes : suivi du système fait ; choix manuel clair / sombre à faire
-- [ ] Rechercher / remplacer (casse, regex en mode brut)
-- [ ] Mode concentration
-- [ ] Panneau de paramètres persisté (thème, police, taille, mode par défaut, sauvegarde auto)
-- [~] Textes centralisés pour traduction future (fait pour l'existant, à maintenir)
+Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
+Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets
+(conception) » de `ARCHITECTURE.md`), relue avant tout code (1b).
+
+Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
+
+- [ ] Onglets multiples, ● par onglet, confirmation à la fermeture d'un onglet modifié :
+      4.3 à 4.6
+- [ ] Fichiers récents (persistés dans le dossier de configuration) : 4.7
+- [ ] Barre d'état : mots, caractères, ligne / colonne, encodage, fin de ligne, mode : 4.8
+- [~] Thèmes : suivi du système fait ; choix manuel clair / sombre à faire : 4.12
+- [ ] Rechercher / remplacer (casse, regex en mode brut) : 4.9, 4.10
+- [ ] Mode concentration : 4.13
+- [ ] Panneau de paramètres persisté (thème, police, taille, mode par défaut, sauvegarde
+      auto) : 4.14 ; sauvegarde automatique : phase 6, signalée « à venir » dans le panneau
+      (aucun réglage factice)
+- [~] Textes centralisés pour traduction future (fait pour l'existant, à maintenir) :
+  vérifié à chaque tâche
+- [ ] Raccourcis Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H (reportés de la phase 3) : 4.11
+- [ ] Signaler dans la barre d'état la conversion des CR isolés (limite de la phase 1) : 4.8
+
+### Étape 1 : onglets, fichiers récents, deux corrections de sécurité
+
+- [x] **4.0 Conception des onglets** (`ARCHITECTURE.md`) et découpage de la phase.
+      Critère : revue de la supervision avant 4.3. Dépend de : rien.
+- [ ] **4.1 `validateUrl` après décodage.** Le schéma est vérifié après décodage des
+      entités HTML (nommées et numériques, décimales et hexadécimales, avec ou sans `;`)
+      et des échappements par barre oblique inverse.
+      Critère : tests refusant `javascript&colon;alert(1)`, `&#106;avascript:alert(1)`,
+      `javascript\:alert(1)` et des variantes (`&#x6A;`, `&#0000106`, `&Tab;`, casse
+      mélangée, combinaisons) ; adresses légitimes toujours acceptées (dont `&amp;` dans
+      une requête). Décision « l'export HTML nettoie lui-même au rendu » écrite dans
+      `ARCHITECTURE.md` (fait en 4.0). Dépend de : rien.
+- [ ] **4.2 `paths.rs` : préfixes comparés par genre.** `Disk` et `VerbatimDisk` d'une
+      même lettre sont le même lecteur (casse ignorée) ; `UNC` et `VerbatimUNC` d'un même
+      serveur et partage, le même partage.
+      Critère : tests `#[cfg(windows)]` (`\\?\C:\...` et `C:\...` donnent un chemin
+      relatif ; `\\?\UNC\srv\p\...` et `\\srv\p\...` aussi ; lecteurs différents :
+      URI `file:///`), exécutés par la CI Windows. Dépend de : rien.
+- [ ] **4.3 Modèle d'onglets** (sans DOM) : `Tab`, `TabManager`, Milkdown partagé et
+      prêté à l'onglet actif, référence « enregistré » ramenée au texte au rendu du prêt.
+      Critère : tests avec de faux éditeurs puis les vrais (jsdom) : changer d'onglet sans
+      édition, en brut comme en formaté, ne modifie aucun octet ; états « modifié »
+      indépendants ; `markSaved` appliqué au bon onglet même après un changement d'onglet
+      pendant l'écriture ; la révision de l'instance partagée ne fait jamais passer un
+      autre onglet pour enregistré. Dépend de : 4.0.
+- [ ] **4.4 Fichiers par onglet** : « Nouveau » et « Ouvrir » créent un onglet (sauf
+      onglet vide non modifié, réutilisé), verrou d'opération par onglet, dialogues un à
+      la fois, `release_document` à la fermeture. Rust : fichier déjà ouvert reconnu par
+      identité de fichier, réponse `alreadyOpen(docId)` sans relecture ; contrat IPC mis à
+      jour.
+      Critère : tests TS des opérations concurrentes (enregistrer A puis activer B,
+      fermer A pendant son enregistrement) ; tests Rust : même fichier par deux chemins
+      (lien symbolique sous Unix, casse et préfixe `\\?\` en `#[cfg(windows)]`).
+      Dépend de : 4.3.
+- [ ] **4.5 Fermetures** : onglet modifié (question, « Annuler » garde l'onglet) ;
+      fenêtre avec plusieurs onglets modifiés (question unique, « Tout enregistrer » de
+      gauche à droite, arrêt au premier échec ou dialogue annulé sans rien fermer).
+      Critère : tests de chaque branche, dont échec d'écriture et « Enregistrer sous »
+      annulé (fenêtre et onglets restent ouverts, règle n° 5). Dépend de : 4.4.
+- [ ] **4.6 Barre d'onglets** : `role="tablist"`, flèches, Origine / Fin, ● par onglet,
+      bouton de fermeture avec `aria-label`, chemin en infobulle, titre de la fenêtre
+      selon l'onglet actif, mode et ancre du curseur restaurés à l'activation ; textes
+      dans `fr.ts`.
+      Critère : tests DOM (clavier, ●, fermeture, onglet actif) ; mémoire avec 10 onglets
+      mesurée et notée (jsdom, puis recette WebView2). Dépend de : 4.3.
+- [ ] **4.7 Fichiers récents** (Rust `recent.rs`, menu dans la barre). Au plus 10 ; le
+      front envoie un identifiant, jamais un chemin ; écriture atomique.
+      Critère : tests Rust (ajout en tête, doublons fusionnés, limite 10, fichier de
+      configuration absent ou corrompu → liste vide, fichier disparu → erreur typée et
+      entrée retirée) ; commande au contrat IPC ; tests TS du menu. Dépend de : 4.4.
+
+### Étape 2 : barre d'état, rechercher et remplacer, raccourcis
+
+- [ ] **4.8 Barre d'état** : mots, caractères, ligne / colonne, encodage (UTF-8, BOM),
+      fin de ligne, mode, et avertissement « CR isolés convertis au prochain
+      enregistrement » (détecté par Rust à l'ouverture).
+      Critère : aucun parcours complet du document à chaque frappe (compteurs différés
+      et/ou incrémentaux) ; mesuré sur 1 Mo : frappe sans coût mesurable (< 1 ms), mise à
+      jour des compteurs < 30 ms, au plus une par 300 ms ; ligne / colonne immédiates.
+      Dépend de : 4.3.
+- [ ] **4.9 Rechercher / remplacer, mode brut** : casse, expression régulière, mot
+      entier, suivant / précédent, remplacer, tout remplacer (un seul Ctrl+Z) ; regex
+      invalide signalée sans exception. Panneau de l'application, textes dans `fr.ts`.
+      Critère : tests jsdom (dont regex invalide, remplacement par groupe `$1`, tout
+      remplacer annulable d'un coup). Dépend de : 4.3.
+- [ ] **4.10 Rechercher / remplacer, mode formaté** : casse (sans regex, comme prévu au
+      cahier des charges). Un remplacement est une édition : sérialisation et
+      normalisations habituelles ; l'avertissement « éléments mal restitués » s'applique
+      comme pour toute édition.
+      Critère : tests : rechercher seul ne modifie aucun octet ; remplacer produit le
+      Markdown attendu ; texte dans un lien, un titre, une cellule. Dépend de : 4.9.
+- [ ] **4.11 Raccourcis Ctrl+W, Ctrl+Tab / Ctrl+Maj+Tab, Ctrl+F, Ctrl+H**, par les mêmes
+      commandes que l'interface. Vérifier les raccourcis par défaut de CodeMirror
+      (Ctrl+F : son propre panneau), de Milkdown et de WebView2 (Ctrl+F, Ctrl+W, Ctrl+Tab
+      du navigateur) ; un seul effet par touche.
+      Critère : `matchShortcut` testé ; tableau des raccourcis par défaut documenté ;
+      vérification dans l'application compilée. Dépend de : 4.5, 4.9.
+
+### Étape 3 : thème, mode concentration, paramètres
+
+- [ ] **4.12 Thème manuel** : système / clair / sombre, y compris le mode formaté et
+      les dialogues.
+      Critère : tests du choix appliqué et persisté ; contraste vérifié (WCAG AA) sur
+      les deux thèmes. Dépend de : 4.14 pour la persistance, sinon rien.
+- [ ] **4.13 Mode concentration** : interface masquée sauf le texte, sortie par Échap
+      ou raccourci, rien de perdu (onglets, curseur).
+      Critère : tests DOM d'entrée / sortie et du focus. Dépend de : 4.6, 4.8.
+- [ ] **4.14 Panneau de paramètres** : thème, police, taille (et zoom par défaut), mode
+      par défaut ; sauvegarde automatique absente ou signalée « à venir (phase 6) ».
+      Stockage : réglages d'interface sans chemin, donc `localStorage` comme aujourd'hui
+      (`settings/index.ts`, lecture tolérante) ; à confirmer à la revue.
+      Critère : lecture d'un stockage absent ou corrompu sans erreur ; test de bout en
+      bout : mode par défaut « formaté » puis ouverture d'un gros fichier ou d'un fichier
+      à risque → reste en brut sans que Milkdown l'analyse (A2) ; accessibilité clavier
+      du panneau. Dépend de : 4.12.
 
 ## Phase 5 : contenu riche [ ]
 
