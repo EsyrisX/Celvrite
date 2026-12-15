@@ -43,6 +43,16 @@ attendant, les changements sont regroupés par phase de développement, sous
   existantes gardent leur marqueur).
 - La barre d'outils passe sur plusieurs lignes dans une fenêtre étroite.
 
+#### Corrigé
+
+- Mode formaté : laisser une ligne vide (Entrée deux fois) écrivait `<br />` dans le
+  fichier, puis déclenchait l'avertissement « HTML brut ». Les lignes vides en trop ne
+  sont plus enregistrées, comme en Markdown standard ; les lignes `<br />` seules déjà
+  présentes disparaissent après une édition (F1).
+- Mode formaté : Maj+Entrée dans un titre le transformait en titre souligné, et dans une
+  cellule de tableau le saut de ligne était perdu ; la touche est maintenant sans effet
+  dans ces deux éléments (F2).
+
 ### Phase 2 (`phase-2-validated`)
 
 #### Ajouté
