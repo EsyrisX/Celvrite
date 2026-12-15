@@ -167,7 +167,7 @@ au Bloc-notes, en Markdown brut) dans `C:\recette-marklite\`.
 | 4.10 | Deux onglets modifiés, dont un « Sans titre » ; fermer la fenêtre (croix, puis Alt+F4) | Une seule question qui nomme les deux documents. **Annuler** : rien ne change. **Tout enregistrer** puis Annuler dans « Enregistrer sous » : **rien ne se ferme**. **Ne rien enregistrer** : la fenêtre se ferme |
 | 4.11 | Onglet `autre.md` : Enregistrer sous… en choisissant `barre.md` (ouvert dans un autre onglet) | Refus avec un message clair ; aucun fichier modifié |
 | 4.12 | Clavier : Tab jusqu'à la barre d'onglets, flèches gauche / droite, Origine, Fin | L'onglet actif change ; le focus suit |
-| 4.13 | Ouvrir 20 onglets (Nouveau), réduire la fenêtre à sa largeur minimale | Barre d'onglets défilable, l'onglet actif reste visible, chaque onglet reste fermable |
+| 4.13 | Créer 20 onglets : bouton « + » (ou Ctrl+N) puis taper une lettre dans chacun (un onglet vide est réutilisé), puis réduire la fenêtre à sa largeur minimale | Barre d'onglets défilable, l'onglet actif reste visible, chaque onglet reste fermable |
 | 4.14 | Menu **Récents** | Les fichiers ouverts, le plus récent en premier, sans doublon, 10 au plus ; un clic ouvre le fichier (ou active son onglet) |
 | 4.15 | Fermer MarkLite, le relancer, menu Récents | La liste est conservée |
 | 4.16 | Supprimer `autre.md` dans l'Explorateur, puis le choisir dans Récents | Message « Le fichier n'existe plus », et il disparaît de la liste |
