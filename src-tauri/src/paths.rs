@@ -58,10 +58,30 @@ pub fn encode_path_segment(segment: &str) -> String {
     out
 }
 
-/// Lecteur (`C:`) ou préfixe UNC d'un chemin Windows, en majuscules ; `None` ailleurs.
-fn prefix_of(path: &Path) -> Option<String> {
+/// Volume d'un chemin Windows, comparé par genre et non par texte (4.2) :
+/// `C:` et `\\?\C:` sont le même lecteur, `\\srv\p` et `\\?\UNC\srv\p` le même
+/// partage. Casse ignorée (Windows ne la distingue pas pour ces noms).
+#[derive(Debug, PartialEq, Eq)]
+enum Volume {
+    Disk(u8),
+    Share(String, String),
+    /// Autres préfixes (`\\.\COM1`, `\\?\autre`) : comparés par texte.
+    Other(String),
+}
+
+/// Volume du chemin ; `None` sans préfixe (Linux, macOS, chemin sans lecteur).
+fn prefix_of(path: &Path) -> Option<Volume> {
     match path.components().next() {
-        Some(Component::Prefix(p)) => Some(p.as_os_str().to_string_lossy().to_uppercase()),
+        Some(Component::Prefix(p)) => Some(match p.kind() {
+            Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+                Volume::Disk(letter.to_ascii_uppercase())
+            }
+            Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => Volume::Share(
+                server.to_string_lossy().to_lowercase(),
+                share.to_string_lossy().to_lowercase(),
+            ),
+            _ => Volume::Other(p.as_os_str().to_string_lossy().to_uppercase()),
+        }),
         _ => None,
     }
 }
@@ -219,6 +239,36 @@ mod tests {
         assert_eq!(
             file_uri(Path::new("/home/jo/mon image.png")),
             "file:///home/jo/mon%20image.png"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_verbatim_drive_is_the_same_drive() {
+        assert_eq!(
+            rel(r"\\?\C:\Users\Jo\Notes", r"C:\Users\Jo\Notes\img\a.png"),
+            ImageLink::Relative("img/a.png".into())
+        );
+        assert_eq!(
+            rel(r"c:\Users\Jo\Notes", r"\\?\C:\Users\Jo\Images\a.png"),
+            ImageLink::Relative("../Images/a.png".into())
+        );
+        assert_eq!(
+            rel(r"\\?\C:\Notes", r"D:\a.png"),
+            ImageLink::AbsoluteUri("file:///D:/a.png".into())
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_verbatim_unc_is_the_same_share() {
+        assert_eq!(
+            rel(r"\\?\UNC\Srv\Partage\Notes", r"\\srv\partage\Notes\a.png"),
+            ImageLink::Relative("a.png".into())
+        );
+        assert_eq!(
+            rel(r"\\srv\partage\Notes", r"\\srv\autre\a.png"),
+            ImageLink::AbsoluteUri("file://srv/autre/a.png".into())
         );
     }
 
