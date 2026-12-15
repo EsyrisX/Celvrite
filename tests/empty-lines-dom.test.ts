@@ -2,6 +2,7 @@
 /**
  * F1 : lignes vides en mode formaté (Entrée plusieurs fois). Comportement Markdown
  * standard : les paragraphes vides ne sont pas enregistrés, jamais de `<br />`.
+ * F2 : Maj+Entrée sans effet dans un titre ou une cellule de tableau.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -132,5 +133,44 @@ describe("F1 : lignes vides (Entrée plusieurs fois)", () => {
     const md = editor.getMarkdown();
     expect(md).not.toContain("<br");
     expect(detectRichModeRisks(md)).toEqual([]);
+  });
+});
+
+describe("F2 : Maj+Entrée dans un titre ou une cellule de tableau", () => {
+  it("titre : aucune action, le titre reste un titre ATX", () => {
+    editor.load("# Titre\n");
+    caretAfter("Tit");
+    const before = view.state.doc;
+    press("Enter", { shiftKey: true });
+    expect(view.state.doc.eq(before)).toBe(true);
+    type("x");
+    expect(editor.getMarkdown()).toBe("# Titxre\n");
+  });
+
+  it("cellule de tableau : aucune action (pas de saut perdu ni de texte collé)", () => {
+    editor.load("| a | b |\n| - | - |\n| x | y |\n");
+    caretAfter("x");
+    const before = view.state.doc;
+    const event = new KeyboardEvent("keydown", {
+      key: "Enter",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    view.dom.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(view.state.doc.eq(before)).toBe(true);
+    expect(editor.isModified()).toBe(false);
+    expect(editor.getMarkdown()).toBe("| a | b |\n| - | - |\n| x | y |\n");
+  });
+
+  it("paragraphe, liste, citation : Maj+Entrée produit toujours un saut de ligne « \\ »", () => {
+    editor.load("Para\n\n- item\n\n> cite\n");
+    for (const anchor of ["Para", "item", "cite"]) {
+      caretAfter(anchor);
+      press("Enter", { shiftKey: true });
+      type("2");
+    }
+    expect(editor.getMarkdown()).toBe("Para\\\n2\n\n- item\\\n  2\n\n> cite\\\n> 2\n");
   });
 });
