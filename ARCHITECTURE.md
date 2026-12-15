@@ -39,19 +39,26 @@ src/
   editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
   editor/rich.css      styles du mode formaté (chargés avec rich.ts)
   state/document.ts    DocumentStore : docId, chemin affiché, fin de ligne, BOM, modifié, mode
-  state/session.ts     DocumentSession : deux éditeurs, bascule, référence enregistrée
-  commands/file.ts     FileController : nouveau, ouvrir, enregistrer, confirmation
+  state/session.ts     DocumentSession (un onglet) : bascule, référence enregistrée ;
+                       SharedRich : le Milkdown unique prêté à l'onglet actif
+  state/workspace.ts   Workspace : onglets, onglet actif, Nouveau / Ouvrir / Récents, fermetures
+  state/active-tab.ts  CommandTarget et état du document « de l'onglet actif » (barre, titre)
+  commands/file.ts     FileController (un onglet) : charger, enregistrer, confirmation
   commands/mode.ts     ModeController : bascule, avertissements, seuil de taille
   commands/shortcuts.ts  correspondance touches -> commandes
   markdown/risks.ts    éléments mal restitués par le mode formaté (analyse pure)
   markdown/validate.ts validation des saisies : URL, langage de code, taille de tableau (pur)
   settings/index.ts    réglages persistés (mode par défaut), lecture tolérante
-  ipc/index.ts         types et appels des commandes Rust (FileApi)
+  ipc/index.ts         types et appels des commandes Rust (FileApi, RecentApi...)
+  ipc/queue.ts         dialogues natifs un à la fois (DialogQueue)
   ui/                  titre de fenêtre, messages d'erreur, bandeau de notification
   ui/format-toolbar.ts barre de mise en forme (ne connaît que CommandTarget)
   ui/dialog.ts         petit dialogue modal accessible (champs, aide, erreur, bouton en plus)
   ui/insert-dialogs.ts dialogues lien, image, bloc de code, tableau -> EditCommand
   ui/zoom.ts           zoom du texte de l'éditeur (bornes, molette)
+  ui/tab-bar.ts        barre d'onglets (tablist accessible, défilement)
+  ui/recent-menu.ts    menu « Récents »
+  editor/empty-lines.ts  lignes vides du mode formaté (F1)
   i18n/fr.ts           tous les textes de l'interface
   styles/main.css      variables de thème et mise en page
 src-tauri/src/
@@ -59,6 +66,7 @@ src-tauri/src/
   commands.rs          commandes exposées au front (+ test du contrat IPC)
   registry.rs          DocumentRegistry : identifiant de document -> chemin
   paths.rs             chemin d'une image relatif au document, ou URI file:/// (sans E/S)
+  recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
@@ -70,18 +78,19 @@ tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.ri
 
 ## Responsabilités
 
-| Module            | Rôle                                                                             | Ne doit pas                             |
-| ----------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
-| `document.rs`     | Octets <-> texte, BOM, LF / CRLF                                                 | Faire des E/S                           |
-| `fs_ops.rs`       | Lire, écrire de façon atomique                                                   | Connaître Tauri                         |
-| `commands.rs`     | Dialogues natifs, validation, délégation                                         | Contenir de la logique métier           |
-| `registry.rs`     | Associer un `DocId` aux chemins obtenus par Rust                                 | Accepter un chemin venant du front      |
-| `ipc/`            | Typage et appel des commandes Rust                                               | Être contourné par un `invoke` ailleurs |
-| `FileController`  | Enchaînement des opérations fichier, confirmations, verrou anti double opération | Connaître CodeMirror ou Milkdown        |
-| `ModeController`  | Bascule de mode, avertissements (risques, taille), indicateur de chargement      | Toucher au contenu du document          |
-| `DocumentSession` | Coordonner les deux éditeurs, référence « enregistré » commune                   | Importer Milkdown (reçu par injection)  |
-| `EditorAdapter`   | Contenu, historique, révision, curseur d'un éditeur                              | Faire des appels IPC                    |
-| `DocumentStore`   | Métadonnées observables du document                                              | Stocker le texte complet                |
+| Module            | Rôle                                                                        | Ne doit pas                             |
+| ----------------- | --------------------------------------------------------------------------- | --------------------------------------- |
+| `document.rs`     | Octets <-> texte, BOM, LF / CRLF                                            | Faire des E/S                           |
+| `fs_ops.rs`       | Lire, écrire de façon atomique                                              | Connaître Tauri                         |
+| `commands.rs`     | Dialogues natifs, validation, délégation                                    | Contenir de la logique métier           |
+| `registry.rs`     | Associer un `DocId` aux chemins obtenus par Rust                            | Accepter un chemin venant du front      |
+| `ipc/`            | Typage et appel des commandes Rust                                          | Être contourné par un `invoke` ailleurs |
+| `Workspace`       | Onglets, onglet actif, ouverture, fermetures (onglet, fenêtre)              | Comparer ou renvoyer un chemin          |
+| `FileController`  | Opérations fichier d'un onglet, confirmations, verrou par onglet            | Connaître CodeMirror ou Milkdown        |
+| `ModeController`  | Bascule de mode, avertissements (risques, taille), indicateur de chargement | Toucher au contenu du document          |
+| `DocumentSession` | Coordonner les deux éditeurs, référence « enregistré » commune              | Importer Milkdown (reçu par injection)  |
+| `EditorAdapter`   | Contenu, historique, révision, curseur d'un éditeur                         | Faire des appels IPC                    |
+| `DocumentStore`   | Métadonnées observables du document                                         | Stocker le texte complet                |
 
 ## Flux principaux
 
@@ -155,10 +164,18 @@ modifie jamais le document.
 - `CommandTarget` : ce que la barre attend (implémenté par `DocumentSession`), sans
   rien savoir de CodeMirror ni de Milkdown.
 
-## Onglets (conception, phase 4) **(prévu)**
+## Onglets (phase 4)
 
-Proposée le 15/12/2026, à valider avant tout code (étape 1b). Mesures : tas JS sous
-jsdom, document de 29 Ko, 10 instances (jsdom alourdit le DOM : ordres de grandeur).
+Conception validée le 15/12/2026 (avec les ajustements ci-dessous), réalisée à l'étape
+1b. Mesures de la conception : tas JS sous jsdom, document de 29 Ko, 10 instances
+(jsdom alourdit le DOM : ordres de grandeur). Mesure de l'étape 1b : 10 onglets de
+29 Ko, tous passés en mode formaté, 17,4 Mo (jsdom crée toutes les lignes de
+CodeMirror, que WebView2 n'affiche qu'en partie).
+
+Réalisation : `Workspace` (`state/workspace.ts`) tient les onglets ; chaque `Tab` a sa
+`DocumentSession`, son `DocumentStore`, son `FileController` et son `ModeController`.
+`SharedRich` (`state/session.ts`) prête l'unique Milkdown : prêter à un onglet fait
+d'abord rendre l'instance au précédent (`surrender`, synchrone).
 
 **Contenu d'un onglet** (`Tab`, une instance par document ouvert) : sa `DocumentSession`
 (éditeur brut, mode courant, référence « enregistré », révisions), son `DocumentStore`
@@ -204,7 +221,9 @@ onglet : avec 8 onglets, 8 dialogues successifs, et « Annuler » au 5e serait a
 
 **Même fichier ouvert deux fois.** Rust compare, après le dialogue, le fichier choisi à
 ceux du registre par **identité de fichier** (volume + numéro de fichier sous Windows,
-périphérique + inode ailleurs ; crate à choisir et vérifier en 1b, ex. `same-file`) et
+périphérique + inode ailleurs ; crate `same-file` 1.0.6), **recalculée à chaque
+comparaison** depuis le chemin de chaque document (ajustement de la revue : l'écriture
+atomique remplace le fichier, son identité change à chaque enregistrement), et
 non par texte : casse (Windows, macOS), liens symboliques, préfixes `\\?\` sont ainsi
 couverts. Si le fichier est déjà ouvert, Rust renvoie seulement son `docId` sans relire
 le fichier ; le front active l'onglet. Ce que le front ne fait jamais : comparer ou
@@ -370,3 +389,21 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   tableau ; Milkdown en faisait un titre souligné ou perdait le saut. Un écouteur en
   phase de capture sur le conteneur de l'éditeur l'ignore dans ces deux éléments
   (`hardBreakForbidden`). (`src/editor/rich.ts`)
+- Identité de fichier : ne JAMAIS la mémoriser (à l'ouverture ou ailleurs) ;
+  l'écriture atomique remplace le fichier et change son inode / numéro de fichier.
+  `DocumentRegistry::find_same_file` la recalcule depuis les chemins à chaque appel.
+  (`src-tauri/src/registry.rs`)
+- Milkdown partagé : un marqueur `snapshot` pris sur Milkdown ne vaut que pendant le prêt
+  où il a été pris (`lease`) ; après un changement d'onglet, seul son texte compte. Ne
+  jamais appeler `markSaved` de l'instance partagée pour un marqueur d'un autre prêt.
+  Les révisions de Milkdown sont croissantes (une égalité ne peut pas venir d'un autre
+  onglet), la référence ramenée au texte est une seconde protection. (`src/state/session.ts`)
+- Onglet suspendu : son éditeur brut fait foi (contenu recopié depuis Milkdown seulement
+  s'il a été édité) ; `snapshot`, `isModified` et l'enregistrement d'un onglet inactif
+  passent par lui. (`src/state/session.ts`)
+- Dialogues natifs : toujours par la `DialogQueue` (un seul à la fois) ; les écritures,
+  elles, n'y passent pas. (`src/ipc/queue.ts`, `src/main.ts`)
+- Test par séquences aléatoires : en cas d'échec, rejouer la graine affichée
+  (`RANDOM_SEED=n`), la séquence minimale est imprimée. Le modèle ne prédit Ctrl+Z
+  qu'à l'intérieur d'un même éditeur (pile vidée à chaque changement d'onglet ou de
+  mode). (`tests/workspace-random-dom.test.ts`)
