@@ -13,8 +13,11 @@ import { FileController } from "./commands/file";
 import { ModeController } from "./commands/mode";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { tauriDialogApi, tauriFileApi, tauriImageApi } from "./ipc";
+import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { DocumentStore, initialDocumentState } from "./state/document";
-import { DocumentSession } from "./state/session";
+import { DocumentSession, SharedRich } from "./state/session";
+import { Workspace, type Tab } from "./state/workspace";
+import { ActiveTabTarget, followActiveDocument } from "./state/active-tab";
 import { browserStorage, loadSettings } from "./settings";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
@@ -64,9 +67,6 @@ function main(): void {
     return createRichEditor(editorHost);
   };
 
-  const store = new DocumentStore(initialDocumentState("raw"));
-  const session = new DocumentSession(createRawEditor(editorHost), loadRichEditor);
-
   const status = document.createElement("span");
   status.className = "ml-status";
   status.setAttribute("role", "status");
@@ -76,39 +76,70 @@ function main(): void {
   });
   modeButton.classList.add("ml-btn--toggle");
 
-  const modes = new ModeController({
-    session,
-    store,
-    dialogs: tauriDialogApi,
-    notify,
-    onLoading: (loading) => {
-      modeButton.disabled = loading;
-      modeButton.setAttribute("aria-busy", String(loading));
-      status.textContent = loading ? t.mode.loading : "";
-    },
-  });
+  const onLoading = (loading: boolean): void => {
+    modeButton.disabled = loading;
+    modeButton.setAttribute("aria-busy", String(loading));
+    status.textContent = loading ? t.mode.loading : "";
+  };
+  const notifyError = (message: string): void => {
+    notify(message, "error");
+  };
 
-  const files = new FileController({
-    api: tauriFileApi,
-    editor: session,
-    store,
-    notifyError: (message) => {
-      notify(message, "error");
-    },
-    beforeDocumentLoad: (content) => modes.prepareForContent(content),
-    onDocumentLoaded: () => {
-      void modes.documentLoaded();
-    },
-  });
+  // Dialogues natifs un à la fois, quel que soit l'onglet qui les demande.
+  const queue = new DialogQueue();
+  const fileApi = queuedFileApi(tauriFileApi, queue);
+  const dialogApi = queuedDialogApi(tauriDialogApi, queue);
 
-  // Barre de mise en forme : ne connaît que la session (aucun import de Milkdown).
-  // Le choix d'une image se fait pour le document courant (chemin relatif à son
-  // dossier, calculé par Rust).
-  const formatToolbar = createFormatToolbar(session, {
+  // Un seul Milkdown pour tous les onglets, prêté à l'onglet actif (phase 4).
+  const sharedRich = new SharedRich(loadRichEditor);
+
+  const createTab = (id: number): Tab => {
+    const raw = createRawEditor(editorHost);
+    const session = new DocumentSession(raw, sharedRich);
+    const store = new DocumentStore(initialDocumentState("raw"));
+    const modes = new ModeController({ session, store, dialogs: dialogApi, notify, onLoading });
+    const files = new FileController({
+      api: fileApi,
+      editor: session,
+      store,
+      notifyError,
+      beforeDocumentLoad: (content) => modes.prepareForContent(content),
+      onDocumentLoaded: () => {
+        void modes.documentLoaded();
+      },
+    });
+    return {
+      id,
+      session,
+      store,
+      files,
+      modes,
+      destroy: () => {
+        raw.destroy();
+      },
+    };
+  };
+
+  const workspace = new Workspace({
+    createTab,
+    releaseDocument: (docId) => {
+      tauriFileApi.release(docId).catch(() => undefined);
+    },
+    api: fileApi,
+    notifyError,
+    defaultMode: () => settings.defaultMode,
+  });
+  const active = (): Tab => workspace.active;
+  const target = new ActiveTabTarget(workspace);
+
+  // Barre de mise en forme : ne connaît que l'onglet actif (aucun import de
+  // Milkdown). Le choix d'une image se fait pour le document de l'onglet actif
+  // (chemin relatif à son dossier, calculé par Rust).
+  const formatToolbar = createFormatToolbar(target, {
     dialogs: createInsertDialogs({
-      chooseImage: () => tauriImageApi.chooseImage(store.state.docId),
+      chooseImage: () => tauriImageApi.chooseImage(active().store.state.docId),
       restoreFocus: () => {
-        session.focus();
+        target.focus();
       },
     }),
   });
@@ -138,18 +169,18 @@ function main(): void {
 
   const run: Record<CommandId, () => void> = {
     "file.new": () => {
-      void files.newFile().then(() => {
-        session.focus();
+      void workspace.newDocument().then(() => {
+        target.focus();
       });
     },
     "file.open": () => {
-      void files.open().then(() => {
-        session.focus();
+      void workspace.open().then(() => {
+        target.focus();
       });
     },
-    "file.save": () => void files.save(),
-    "file.saveAs": () => void files.saveAs(),
-    "view.toggleMode": () => void modes.toggle(),
+    "file.save": () => void active().files.save(),
+    "file.saveAs": () => void active().files.saveAs(),
+    "view.toggleMode": () => void active().modes.toggle(),
     "format.bold": () => {
       formatToolbar.trigger("bold");
     },
@@ -205,26 +236,29 @@ function main(): void {
   );
 
   const appWindow = getCurrentWindow();
-  store.subscribe((state, prev) => {
-    if (state.path !== prev.path || state.modified !== prev.modified) {
-      const title = windowTitle(state);
+  let shownTitle = "";
+  let shownMode = "";
+  followActiveDocument(workspace, (state) => {
+    const title = windowTitle(state);
+    if (title !== shownTitle) {
+      shownTitle = title;
       document.title = title;
       void appWindow.setTitle(title);
     }
-    if (state.mode !== prev.mode) {
+    if (state.mode !== shownMode) {
+      shownMode = state.mode;
       modeButton.setAttribute("aria-pressed", String(state.mode === "rich"));
       document.body.dataset.mode = state.mode;
     }
   });
-  modeButton.setAttribute("aria-pressed", "false");
 
   // Fermeture : si le gestionnaire appelle `preventDefault()`, la fenêtre reste ouverte.
   void appWindow.onCloseRequested(async (event) => {
-    if (!(await files.canClose())) event.preventDefault();
+    if (!(await workspace.canCloseWindow())) event.preventDefault();
   });
 
-  session.focus();
-  if (settings.defaultMode === "rich") void modes.switchTo("rich");
+  target.focus();
+  if (settings.defaultMode === "rich") void active().modes.switchTo("rich");
 }
 
 main();

@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FileController } from "../src/commands/file";
 import { ModeController, RICH_MODE_SIZE_LIMIT } from "../src/commands/mode";
-import type { DialogApi, FileApi } from "../src/ipc";
+import type { DialogApi, FileApi, OpenedFile } from "../src/ipc";
 import { DocumentStore } from "../src/state/document";
 import { DocumentSession } from "../src/state/session";
 import { FakeAdapter } from "./helpers/fake-adapter";
@@ -100,14 +100,15 @@ describe("A2 : décider du mode avant de charger le contenu dans l'éditeur form
     await switching;
     expect(session.mode).toBe("rich");
     const callsBefore = rich.setMarkdownCalls.length;
+    const file: OpenedFile = {
+      docId: 1,
+      path: "/docs/fichier.md",
+      content,
+      lineEnding: "lf",
+      hasBom: false,
+    };
     const api: FileApi = {
-      openDialog: vi.fn().mockResolvedValue({
-        docId: 1,
-        path: "/docs/fichier.md",
-        content,
-        lineEnding: "lf",
-        hasBom: false,
-      }),
+      openDialog: vi.fn(),
       save: vi.fn(),
       saveAs: vi.fn(),
       release: vi.fn().mockResolvedValue(undefined),
@@ -123,13 +124,14 @@ describe("A2 : décider du mode avant de charger le contenu dans l'éditeur form
         void ctl.documentLoaded();
       },
     });
-    return { files, callsBefore };
+    // « Ouvrir » vu de l'onglet (vide, en mode formaté) : chargement du fichier lu par Rust.
+    return { open: () => files.adopt(file), callsBefore };
   }
 
   it("un fichier trop gros ouvert en mode formaté ne passe jamais par l'éditeur formaté", async () => {
     expect(BIG.length).toBeGreaterThan(RICH_MODE_SIZE_LIMIT);
-    const { files, callsBefore } = await setupRichWithFiles(BIG);
-    await files.open();
+    const { open, callsBefore } = await setupRichWithFiles(BIG);
+    await open();
     await flush();
     const richCalls = rich.setMarkdownCalls.slice(callsBefore);
     expect(richCalls.some((c) => c.markdown === BIG)).toBe(false);
@@ -142,8 +144,8 @@ describe("A2 : décider du mode avant de charger le contenu dans l'éditeur form
   });
 
   it("un document à risque ouvert en mode formaté ne passe pas non plus par l'éditeur formaté", async () => {
-    const { files, callsBefore } = await setupRichWithFiles(FRONT);
-    await files.open();
+    const { open, callsBefore } = await setupRichWithFiles(FRONT);
+    await open();
     await flush();
     expect(rich.setMarkdownCalls.slice(callsBefore).some((c) => c.markdown === FRONT)).toBe(false);
     expect(session.mode).toBe("raw");
@@ -151,8 +153,8 @@ describe("A2 : décider du mode avant de charger le contenu dans l'éditeur form
   });
 
   it("un document sans risque ouvert en mode formaté y reste", async () => {
-    const { files } = await setupRichWithFiles("# Autre\n\nTexte.\n");
-    await files.open();
+    const { open } = await setupRichWithFiles("# Autre\n\nTexte.\n");
+    await open();
     await flush();
     expect(session.mode).toBe("rich");
     expect(rich.getMarkdown()).toBe("# Autre\n\nTexte.\n");

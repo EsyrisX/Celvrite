@@ -19,6 +19,9 @@ export type LineEnding = "lf" | "crlf";
  */
 export type DocId = number;
 
+/** Résultat de « Ouvrir » : fichier lu, ou déjà ouvert dans un onglet (4.4). */
+export type OpenOutcome = ({ kind: "opened" } & OpenedFile) | { kind: "alreadyOpen"; docId: DocId };
+
 export interface OpenedFile {
   docId: DocId;
   /** Pour l'affichage uniquement. */
@@ -36,6 +39,7 @@ export type AppError =
   | { kind: "invalidPath"; path: string }
   | { kind: "unknownDocument"; path: string; detail: string }
   | { kind: "documentNotSaved"; path: string }
+  | { kind: "openInAnotherTab"; path: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -52,7 +56,8 @@ export interface SaveRequest {
 }
 
 export interface FileApi {
-  openDialog(): Promise<OpenedFile | null>;
+  /** `null` si l'utilisateur annule. */
+  openDialog(): Promise<OpenOutcome | null>;
   save(docId: DocId, req: SaveRequest): Promise<void>;
   /**
    * `docId` vaut `null` pour un document jamais enregistré. Renvoie l'identifiant
@@ -102,6 +107,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "invalidPath",
   "unknownDocument",
   "documentNotSaved",
+  "openInAnotherTab",
   "io",
 ]);
 
@@ -129,7 +135,7 @@ export const tauriImageApi: ImageApi = {
 /** Implémentation réelle, qui appelle les commandes Tauri. */
 export const tauriFileApi: FileApi = {
   openDialog: () =>
-    invoke<OpenedFile | null>("open_file_dialog", {
+    invoke<OpenOutcome | null>("open_file_dialog", {
       text: { title: t.dialogs.openTitle, filterName: t.dialogs.markdownFilter },
     }),
 

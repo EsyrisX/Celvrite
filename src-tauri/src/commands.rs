@@ -41,6 +41,39 @@ pub struct OpenedFile {
     pub has_bom: bool,
 }
 
+/// Résultat de « Ouvrir » (4.4) : le fichier lu, ou l'onglet qui l'affiche déjà.
+#[derive(Debug, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum OpenOutcome {
+    Opened(OpenedFile),
+    /// Fichier déjà ouvert : seulement son identifiant, sans relecture ; le front
+    /// active l'onglet correspondant.
+    AlreadyOpen {
+        doc_id: DocId,
+    },
+}
+
+/// Ouvre `path` : identifiant existant si le même fichier est déjà ouvert,
+/// sinon lecture puis inscription au registre (seulement après une lecture réussie).
+pub(crate) fn open_path(registry: &DocumentRegistry, path: PathBuf) -> AppResult<OpenOutcome> {
+    if let Some(doc_id) = registry.find_same_file(&path, None) {
+        return Ok(OpenOutcome::AlreadyOpen { doc_id });
+    }
+    let doc = fs_ops::read_document(&path)?;
+    let display = path.display().to_string();
+    Ok(OpenOutcome::Opened(OpenedFile {
+        doc_id: registry.register(path),
+        path: display,
+        content: doc.content,
+        line_ending: doc.line_ending,
+        has_bom: doc.has_bom,
+    }))
+}
+
 /// Textes des dialogues, fournis par le front (traductions centralisées côté TS).
 // `deny_unknown_fields` : une clé inattendue est une erreur plutôt qu'une donnée
 // ignorée en silence (le test de contrat IPC s'appuie dessus).
@@ -92,14 +125,14 @@ fn file_path_to_buf(fp: FilePath) -> AppResult<PathBuf> {
         .map_err(|_| AppError::InvalidPath { path: display })
 }
 
-/// Affiche le dialogue « Ouvrir » puis lit le fichier choisi.
-/// Renvoie `None` si l'utilisateur annule.
+/// Affiche le dialogue « Ouvrir » puis lit le fichier choisi (ou signale qu'il
+/// est déjà ouvert). Renvoie `None` si l'utilisateur annule.
 #[tauri::command]
 pub async fn open_file_dialog(
     window: WebviewWindow,
     registry: State<'_, DocumentRegistry>,
     text: FileDialogText,
-) -> AppResult<Option<OpenedFile>> {
+) -> AppResult<Option<OpenOutcome>> {
     let picked = window
         .dialog()
         .file()
@@ -112,16 +145,7 @@ pub async fn open_file_dialog(
         return Ok(None);
     };
     let path = file_path_to_buf(fp)?;
-    let doc = fs_ops::read_document(&path)?;
-    let display = path.display().to_string();
-    Ok(Some(OpenedFile {
-        // Enregistré seulement après une lecture réussie.
-        doc_id: registry.register(path),
-        path: display,
-        content: doc.content,
-        line_ending: doc.line_ending,
-        has_bom: doc.has_bom,
-    }))
+    open_path(&registry, path).map(Some)
 }
 
 /// Enregistre un document déjà associé à un fichier (ouvert ou « enregistré sous »).
@@ -175,6 +199,12 @@ pub async fn save_file_as(
         return Ok(None);
     };
     let path = fs_ops::ensure_markdown_extension(file_path_to_buf(fp)?);
+    // Fichier déjà ouvert dans un autre onglet : deux onglets l'écriraient.
+    if registry.find_same_file(&path, doc_id).is_some() {
+        return Err(AppError::OpenInAnotherTab {
+            path: path.display().to_string(),
+        });
+    }
     fs_ops::write_document(&path, &content, line_ending, has_bom)?;
     // Le chemin n'est associé au document qu'après une écriture réussie.
     let display = path.display().to_string();
@@ -185,8 +215,8 @@ pub async fn save_file_as(
     }))
 }
 
-/// Le front n'a plus besoin de ce document (nouveau document, autre fichier ouvert,
-/// et en phase 4 fermeture d'onglet). Sans effet si l'identifiant est inconnu.
+/// Le front n'a plus besoin de ce document (onglet fermé, ou autre fichier ouvert
+/// dans l'onglet). Sans effet si l'identifiant est inconnu.
 /// Commande synchrone : une simple suppression dans une table, rien de bloquant.
 #[tauri::command]
 pub fn release_document(registry: State<'_, DocumentRegistry>, doc_id: DocId) {
@@ -291,6 +321,39 @@ fn map_unsaved_result(result: &MessageDialogResult, save: &str, discard: &str) -
         MessageDialogResult::Custom(label) if label == save => UnsavedChoice::Save,
         MessageDialogResult::Custom(label) if label == discard => UnsavedChoice::Discard,
         _ => UnsavedChoice::Cancel,
+    }
+}
+
+#[cfg(test)]
+mod open_tests {
+    use super::*;
+
+    #[test]
+    fn outcome_shapes_seen_by_the_front() {
+        let already = serde_json::to_value(OpenOutcome::AlreadyOpen {
+            doc_id: DocumentRegistry::new().register("/a.md".into()),
+        })
+        .unwrap();
+        assert_eq!(
+            already,
+            serde_json::json!({ "kind": "alreadyOpen", "docId": 1 })
+        );
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        std::fs::write(&path, "# a\r\n").unwrap();
+        let registry = DocumentRegistry::new();
+        let opened = serde_json::to_value(open_path(&registry, path.clone()).unwrap()).unwrap();
+        assert_eq!(opened["kind"], "opened");
+        assert_eq!(opened["docId"], 1);
+        assert_eq!(opened["content"], "# a\n");
+        assert_eq!(opened["lineEnding"], "crlf");
+        // Deuxième ouverture : déjà ouvert, sans relecture.
+        let again = serde_json::to_value(open_path(&registry, path).unwrap()).unwrap();
+        assert_eq!(
+            again,
+            serde_json::json!({ "kind": "alreadyOpen", "docId": 1 })
+        );
     }
 }
 

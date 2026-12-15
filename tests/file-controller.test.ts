@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FileController } from "../src/commands/file";
 import type { DocumentContent, EditorSnapshot } from "../src/editor/types";
-import type { FileApi, OpenedFile, UnsavedChoice } from "../src/ipc";
+import type { FileApi, OpenOutcome, OpenedFile, UnsavedChoice } from "../src/ipc";
 import { DocumentStore } from "../src/state/document";
 
 /** Faux contenu de document : un simple texte et un numéro de version comme repère. */
@@ -55,13 +55,20 @@ function fakeApi(overrides: Partial<FileApi> = {}): FileApi {
   };
 }
 
-const crlfFile: OpenedFile = {
+const crlfFile: OpenOutcome & OpenedFile = {
+  kind: "opened",
   docId: 7,
   path: "/docs/notes.md",
   content: "# Notes\n",
   lineEnding: "crlf",
   hasBom: true,
 };
+
+/** « Ouvrir » vu de l'onglet : dialogue (faux) puis chargement dans l'onglet. */
+async function openIn(ctl: FileController, api: FileApi): Promise<void> {
+  const outcome = await api.openDialog();
+  if (outcome?.kind === "opened") await ctl.adopt(outcome);
+}
 
 describe("FileController", () => {
   let editor: FakeEditor;
@@ -79,7 +86,7 @@ describe("FileController", () => {
 
   it("ouvre un fichier et mémorise ses métadonnées", async () => {
     const api = fakeApi({ openDialog: vi.fn().mockResolvedValue(crlfFile) });
-    await make(api).open();
+    await openIn(make(api), api);
     expect(editor.content).toBe("# Notes\n");
     expect(store.state).toMatchObject({
       docId: 7,
@@ -93,7 +100,7 @@ describe("FileController", () => {
   it("suit l'état modifié et le remet à zéro après enregistrement", async () => {
     const api = fakeApi({ openDialog: vi.fn().mockResolvedValue(crlfFile) });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     editor.type("texte");
     expect(store.state.modified).toBe(true);
 
@@ -119,7 +126,7 @@ describe("FileController", () => {
       ),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     editor.type("a");
     const saving = ctl.save();
     await Promise.resolve();
@@ -157,7 +164,7 @@ describe("FileController", () => {
       saveAs: vi.fn().mockResolvedValue({ docId: 7, path: "/docs/copie.md" }),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     await ctl.saveAs();
     expect(api.saveAs).toHaveBeenCalledWith(7, "notes.md", expect.anything());
     expect(store.state).toMatchObject({ docId: 7, path: "/docs/copie.md" });
@@ -171,13 +178,11 @@ describe("FileController", () => {
         .mockResolvedValueOnce({ ...crlfFile, docId: 8, path: "/docs/autre.md" }),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     expect(api.release).not.toHaveBeenCalled();
-    await ctl.open();
+    await openIn(ctl, api);
     expect(api.release).toHaveBeenCalledWith(7);
-    await ctl.newFile();
-    expect(api.release).toHaveBeenLastCalledWith(8);
-    expect(store.state.docId).toBeNull();
+    expect(store.state.docId).toBe(8);
   });
 
   it("annuler « Enregistrer sous » ne change rien", async () => {
@@ -205,7 +210,7 @@ describe("FileController", () => {
       askUnsavedChanges: vi.fn().mockResolvedValue("save"),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     editor.type("x");
     expect(await ctl.canClose()).toBe(true);
     expect(api.save).toHaveBeenCalledOnce();
@@ -224,7 +229,7 @@ describe("FileController", () => {
       save: vi.fn().mockRejectedValue({ kind: "permissionDenied", path: "/docs/notes.md" }),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     editor.type("x");
     expect(await ctl.canClose()).toBe(false);
     expect(errors).toEqual(["Accès refusé : /docs/notes.md"]);
@@ -243,7 +248,7 @@ describe("FileController", () => {
       ),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     editor.type("x");
     const saving = ctl.save();
     const closing = ctl.canClose();
@@ -286,13 +291,13 @@ describe("FileController", () => {
       save: vi.fn().mockRejectedValue({ kind: "unknownDocument", path: "", detail: "7" }),
     });
     const ctl = make(api);
-    await ctl.open();
+    await openIn(ctl, api);
     editor.type("x");
     expect(await ctl.save()).toBe(false);
     expect(errors[0]).toContain("Enregistrer sous");
   });
 
-  it("prévient après chaque document chargé (nouveau ou ouvert), pas après une annulation", async () => {
+  it("prévient après chaque document chargé, pas après une annulation", async () => {
     const loaded = vi.fn();
     const api = fakeApi({
       openDialog: vi.fn().mockResolvedValueOnce(crlfFile).mockResolvedValueOnce(null),
@@ -304,23 +309,29 @@ describe("FileController", () => {
       notifyError: (m) => errors.push(m),
       onDocumentLoaded: loaded,
     });
-    await ctl.open();
-    await ctl.open(); // dialogue annulé
-    await ctl.newFile();
-    expect(loaded).toHaveBeenCalledTimes(2);
+    await openIn(ctl, api);
+    await openIn(ctl, api); // dialogue annulé
+    expect(loaded).toHaveBeenCalledTimes(1);
   });
 
-  it("Nouveau vide l'éditeur et oublie le chemin", async () => {
-    const api = fakeApi({ openDialog: vi.fn().mockResolvedValue(crlfFile) });
-    const ctl = make(api);
-    await ctl.open();
-    await ctl.newFile();
-    expect(editor.content).toBe("");
-    expect(store.state).toMatchObject({
-      docId: null,
-      path: null,
-      lineEnding: "lf",
-      hasBom: false,
+  it("charger un fichier pendant un enregistrement de l'onglet est refusé (verrou par onglet)", async () => {
+    let finish!: () => void;
+    const api = fakeApi({
+      save: vi.fn(
+        () =>
+          new Promise<void>((r) => {
+            finish = r;
+          }),
+      ),
+      openDialog: vi.fn().mockResolvedValue(crlfFile),
     });
+    const ctl = make(api);
+    await openIn(ctl, api);
+    editor.type("x");
+    const saving = ctl.save();
+    expect(await ctl.adopt({ ...crlfFile, docId: 9 })).toBe(false);
+    finish();
+    expect(await saving).toBe(true);
+    expect(store.state.docId).toBe(7);
   });
 });

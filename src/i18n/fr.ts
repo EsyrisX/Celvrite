@@ -177,6 +177,8 @@ export const fr = {
     invalidPath: (path: string) => `Chemin invalide : ${path}`,
     unknownDocument:
       "Ce document n'est plus associé à un fichier. Utilisez « Enregistrer sous » pour choisir où l'enregistrer.",
+    openInAnotherTab: (path: string) =>
+      `Ce fichier est déjà ouvert dans un autre onglet : ${path}\nFermez cet onglet, ou choisissez un autre nom.`,
     documentNotSaved:
       "Enregistrez d'abord le document : le chemin de l'image est écrit relativement à son dossier.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,

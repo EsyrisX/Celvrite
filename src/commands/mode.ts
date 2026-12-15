@@ -165,6 +165,22 @@ export class ModeController {
     await this.#leaveRichIfDiscouraged();
   }
 
+  /**
+   * Nouvel onglet (« Nouveau », « Ouvrir ») : il commence en mode brut ; si le
+   * mode par défaut est le formaté, on y passe, sauf si le contenu le déconseille
+   * (on reste en brut et on l'explique, sans dialogue : A2). Milkdown n'analyse
+   * donc jamais un contenu déconseillé.
+   */
+  async applyDefaultMode(mode: EditorMode): Promise<void> {
+    if (mode !== "rich" || this.#deps.session.mode === "rich") return;
+    const lines = concernLines(this.#deps.session.getMarkdown());
+    if (lines.length > 0) {
+      this.#notifyOpenedInRaw(lines);
+      return;
+    }
+    await this.switchTo("rich");
+  }
+
   #notifyOpenedInRaw(lines: string[]): void {
     this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
   }
