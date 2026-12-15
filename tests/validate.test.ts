@@ -101,3 +101,39 @@ describe("validateTableSize", () => {
     expect(validateTableSize(rows, columns)).toEqual({ ok: false, reason });
   });
 });
+
+describe("4.1 : schéma vérifié après décodage (entités, échappements)", () => {
+  it.each<string>([
+    "javascript&colon;alert(1)",
+    "&#106;avascript:alert(1)",
+    "javascript\\:alert(1)",
+    "&#x6A;avascript:alert(1)",
+    "&#X6a;avascript:alert(1)",
+    "&#0000106;avascript:alert(1)",
+    "&#106avascript:alert(1)",
+    "JaVa&#83;cript&colon;alert(1)",
+    "java&Tab;script:alert(1)",
+    "java&NewLine;script:alert(1)",
+    "javascript&#58;alert(1)",
+    "javascript&#x3a;alert(1)",
+    "&amp;#106;avascript:alert(1)",
+    "vbscript&colon;x",
+    "dat&#97;:text/html,x",
+  ])("refusé : %j", (input) => {
+    expect(validateUrl(input)).toEqual({ ok: false, reason: "forbiddenScheme" });
+  });
+
+  it("entité nommée inconnue avant le schéma : refus prudent", () => {
+    expect(validateUrl("java&scriptfoo;:x")).toEqual({ ok: false, reason: "unverifiableEncoding" });
+  });
+
+  it.each<[string, string]>([
+    ["https://ex.org/?a=1&amp;b=2", "https://ex.org/?a=1&amp;b=2"],
+    ["https://ex.org/?q=&eacute;t&eacute;", "https://ex.org/?q=&eacute;t&eacute;"],
+    ["notes/R&D.md", "notes/R&D.md"],
+    ["#titre&#45;2", "#titre&#45;2"],
+    ["mailto:a&#64;ex.org", "mailto:a&#64;ex.org"],
+  ])("toujours accepté : %j", (input, expected) => {
+    expect(validateUrl(input)).toEqual({ ok: true, value: expected });
+  });
+});
