@@ -19,6 +19,13 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  tabs: {
+    label: "Documents ouverts",
+    new: "Nouvel onglet",
+    close: (name: string) => `Fermer ${name}`,
+    modified: (name: string) => `${name}, modifié`,
+  },
+
   format: {
     label: "Mise en forme",
     undo: "Annuler",
