@@ -33,6 +33,7 @@ src/
   editor/types.ts      contrats DocumentContent, EditorAdapter, EditCommand, ActiveState
   editor/raw-commands.ts   commandes d'édition du mode brut (fonctions pures)
   editor/rich-commands.ts  commandes d'édition du mode formaté (chargé avec rich.ts)
+  editor/empty-lines.ts    lignes vides du mode formaté : paragraphes vides, `<br />` (F1)
   editor/cursor.ts     ancre du curseur dans un bloc (texte visible), commune aux éditeurs
   editor/raw.ts        mode brut (CodeMirror 6)
   editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
@@ -281,3 +282,15 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   `zoomHotkeysEnabled: false` (`tauri.conf.json`, testé). Après un changement de taille,
   un événement `resize` fait remesurer les lignes à CodeMirror. (`src/ui/zoom.ts`,
   `src/main.ts`)
+- Milkdown écrit les paragraphes vides en `<br />` par défaut
+  (`remarkPreserveEmptyLinePlugin`, preset-commonmark 7.25) : module retiré (ses deux
+  éléments, options et greffon, filtrés hors du tableau `commonmark`). Le sérialiseur de
+  Milkdown n'exécute PAS les transformations remark (seule l'analyse le fait) : les
+  paragraphes vides sont donc retirés du document ProseMirror avant `serializerCtx`
+  (`dropEmptyParagraphs`), et les lignes `<br />` seules à l'analyse (`dropEmptyLines`).
+  À revérifier à chaque mise à jour de Milkdown. (`src/editor/rich.ts`,
+  `src/editor/empty-lines.ts`, `tests/empty-lines-dom.test.ts`)
+- Maj+Entrée (`hardbreak`) n'a pas d'équivalent Markdown dans un titre ni une cellule de
+  tableau ; Milkdown en faisait un titre souligné ou perdait le saut. Un écouteur en
+  phase de capture sur le conteneur de l'éditeur l'ignore dans ces deux éléments
+  (`hardBreakForbidden`). (`src/editor/rich.ts`)

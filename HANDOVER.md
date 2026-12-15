@@ -1,58 +1,57 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de la phase 3, étape 2
-(tâches 3.5 à 3.8), le 15/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape F de la phase 3
+(corrections F1, F2), le 15/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `c07dd15`. Dernière étiquette : `phase-2-validated` (`5792510`).
-- Phase en cours : **phase 3, étape 2 livrée** (3.5 à 3.8 et trois points mineurs), en
-  attente de revue par la supervision, de la CI et de la recette Windows. La phase 4 n'est
-  pas commencée (attendre la validation explicite de Jonathan).
-- Commits de l'étape (sur `c07dd15`) : `docs: étape 1 de la phase 3 validée`,
-  `feat(3.5-3.7)`, `feat(3.8)`, `fix(points mineurs)`, `fix(3.5-3.8)` (barre sur
-  plusieurs lignes), `docs(phase 3, étape 2)`. 3.5, 3.6 et 3.7 modifient les mêmes
-  fichiers (commandes des deux éditeurs, barre, textes) : un seul commit pour les trois.
-- Livraison : `marklite-phase3-etape-2-<hash>.bundle` (`origin/main..main`). Le
+- Base : `origin/revue` = `6f3c934` (étape 2 de la phase 3 relue et recettée, plus les
+  commits de recette de la supervision). `origin/main` = `c07dd15`. Dernière étiquette :
+  `phase-2-validated` (`5792510`).
+- Phase en cours : **phase 3, étape F livrée** (deux défauts trouvés pendant la recette
+  de l'étape 2), en attente de revue, de CI et de recette. La phase 3 sera validable
+  ensuite. La phase 4 n'est pas commencée (attendre la validation explicite de Jonathan).
+- Commits de l'étape : `fix(F1)`, `fix(F2)`, `docs(F3)`.
+- Livraison : `marklite-phase3-etape-F-<hash>.bundle` (`origin/revue..main`). Le
   développeur ne pousse jamais sur GitHub.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                                |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : 462 tests TS + 1 mesure ignorée, 41 tests Rust (dont lecture seule, exécutés hors root), clippy, fmt, `check-bundle`                                                                         |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : réussi (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi). Les tests Rust `#[cfg(windows)]` n'ont jamais tourné : seulement compilés (cible Windows, `cargo check` et `clippy`) |
-| Compilation (CI, 3 systèmes)                 | étape 2 : non exécuté (en attente d'envoi) ; compilation Linux locale de l'application réussie                                                                                                        |
-| Recette manuelle Windows                     | étape 1 : faite par Jonathan le 14/12/2026 (cas 3.1 à 3.13 OK) ; étape 2 : non faite                                                                                                                  |
+| Niveau                                       | Statut                                                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : 477 tests TS + 1 mesure ignorée, 41 tests Rust (dont lecture seule, exécutés hors root), clippy, fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 2 : réussi (run 49421889001) ; étape F : non exécuté (en attente d'envoi)                                               |
+| Compilation (CI, 3 systèmes)                 | étape 2 : réussi (run 49421889001) ; étape F : non exécuté (en attente d'envoi)                                               |
+| Recette manuelle Windows                     | étape 2 : faite par Jonathan le 15/12/2026, cas 3.14 à 3.28 OK ; étape F : non faite                                          |
 
-Vérification locale en plus des tests : application compilée lancée sous Xvfb (Linux,
-WebKitGTK) : Ctrl+B, Ctrl+K, refus de `javascript:` dans le dialogue, zoom à 130 %,
-bascule en mode formaté. Ce n'est pas une recette.
+Vérification locale en plus des tests (pas une recette) : application compilée lancée
+sous Xvfb (Linux, WebKitGTK) : Entrée ×3 en mode formaté puis retour en brut, une seule
+ligne vide et aucun `<br />` ; Maj+Entrée dans un titre sans effet.
 
-## Ce que l'étape 2 a ajouté
+## Ce que l'étape F a changé
 
-- 3.5 : dialogues HTML accessibles (`src/ui/dialog.ts`), dialogues d'insertion
-  (`src/ui/insert-dialogs.ts`), validation pure (`src/markdown/validate.ts` : URL,
-  langage, taille de tableau), commande Rust `choose_image(docId)` + `paths.rs` +
-  erreur `documentNotSaved`.
-- 3.6 : tableau dans les deux modes ; lignes et colonnes en mode formaté
-  (alignements conservés, en-tête / dernière ligne / dernière colonne protégées).
-- 3.7 : formules en mode brut seulement (bouton masqué en formaté) ; Mermaid deux modes.
-- 3.8 : Ctrl+B / I / K par `FormatToolbar.trigger` (même chemin que les boutons) ;
-  zoom 50 % à 300 % (`src/ui/zoom.ts`), zoom natif de WebView2 coupé.
-- Points mineurs : marqueur `-` des nouvelles listes (mode formaté) ; italique sur un
-  « . » collé (fixture 11, non corrigé) ; `****` en mode brut (limite documentée).
+- **F1** : `remarkPreserveEmptyLinePlugin` retiré du preset CommonMark
+  (`src/editor/rich.ts`) ; `src/editor/empty-lines.ts` : `dropEmptyParagraphs` (avant la
+  sérialisation) et `dropEmptyLines` (à l'analyse, lignes `<br />` seules). Fixture 12 et
+  ligne du tableau des normalisations. Tests : `tests/empty-lines-dom.test.ts`.
+- **F2** : Maj+Entrée ignoré dans les titres et cellules de tableau (`hardBreakForbidden`,
+  écouteur en phase de capture dans `rich.ts`).
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- Dialogue « Choisir un fichier… » d'une image sous Windows : chemin relatif avec `/`,
-  espaces en `%20`, image sur un autre lecteur (message `file:///`), document jamais
-  enregistré (message).
-- Un seul zoom : Ctrl+molette et Ctrl+plus / moins / 0 (AZERTY : Ctrl+à) ne doivent pas
-  zoomer toute la fenêtre WebView2.
-- Ctrl+I en mode brut : italique (et non plus la sélection du nœud parent).
-- Barre d'outils dans une fenêtre étroite (passe sur deux lignes).
+- Mode formaté : Entrée ×2 et ×3 entre deux paragraphes, puis Ctrl+E : une seule ligne
+  vide, aucun `<br />`, aucun avertissement « HTML brut » en revenant en mode formaté.
+- Fichier contenant déjà des lignes `<br />` : bascule sans édition puis enregistrement,
+  fichier identique ; après une édition, les lignes disparaissent.
+- Maj+Entrée dans un titre et dans une cellule : rien ne se passe ; dans un paragraphe :
+  saut de ligne.
+
+## Observation hors périmètre (non corrigée)
+
+En revenant du mode brut avec le curseur juste après un « . » final, le curseur du mode
+formaté se place avant le point : l'ancre du curseur (D1, E1) ne compte que les lettres
+et chiffres. À décider par la supervision (correction ou limite documentée).
 
 ## Décisions en attente de Jonathan
 
@@ -70,6 +69,7 @@ cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo
 cargo check --target x86_64-pc-windows-msvc --tests   # compile les tests #[cfg(windows)]
 pnpm tauri build                                  # binaires de release
 UPDATE_FIXTURES=1 pnpm vitest run tests/fixtures.test.ts   # régénérer le corpus (relire le diff)
+git fetch origin +refs/heads/revue:refs/remotes/origin/revue   # la branche revue n'est pas dans le refspec par défaut du clone
 ```
 
 Les tests de lecture seule sont sautés en root : pour les exécuter localement, lancer le
@@ -78,7 +78,8 @@ binaire de test (`target/debug/deps/marklite_lib-*`) avec un utilisateur normal.
 ## À lire avant de coder
 
 - `CLAUDE.md` : conventions, règles de sécurité des données, Git et documents de suivi.
-- `ARCHITECTURE.md` : « Contrat des commandes d'édition » et **« Pièges connus »**
-  (URL et schémas, chemin d'image, tableau Milkdown, `\$`, zoom et `passive: false`...).
-- `ROADMAP.md` : phase 3, limites connues, tableau des raccourcis par défaut des éditeurs.
-- `tests/fixtures/README.md` : normalisations du mode formaté (dont la fixture 11).
+- `ARCHITECTURE.md` : « Pièges connus », dont les deux nouveaux (paragraphes vides de
+  Milkdown, Maj+Entrée) : le sérialiseur de Milkdown n'exécute pas les transformations
+  remark.
+- `ROADMAP.md` : phase 3, corrections F1 et F2, limites connues.
+- `tests/fixtures/README.md` : normalisations du mode formaté (fixtures 11 et 12).

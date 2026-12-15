@@ -16,14 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 : étape 1 validée ; étape 2, 3.5 à 3.8, livrée, en attente de revue) :
+État actuel (phase 3 : étapes 1 et 2 recettées ; étape F, corrections F1 et F2, livrée,
+en attente de revue) :
 
-| Niveau                                       | Statut                                                                                                    |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (462 TS + 1 mesure ignorée, 41 Rust, clippy, fmt) ; tests `#[cfg(windows)]` compilés, non exécutés |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi)     |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 3 (run 49407654854) ; étape 2 : non exécuté (en attente d'envoi)     |
-| Recette manuelle Windows                     | phase 3, étape 1 : faite par Jonathan le 14/12/2026, cas 3.1 à 3.13 OK ; étape 2 : non faite              |
+| Niveau                                       | Statut                                                                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (477 TS + 1 mesure ignorée, 41 Rust, clippy, fmt)                                                                    |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 (run 49421889001, tests Windows des chemins exécutés) ; étape F : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 (run 49421889001) ; étape F : non exécuté (en attente d'envoi)                                     |
+| Recette manuelle Windows                     | étape 1 : 14/12/2026, cas 3.1 à 3.13 OK ; étape 2 : 15/12/2026, cas 3.14 à 3.28 OK ; étape F : non faite                    |
 
 ## Recette manuelle
 
@@ -35,6 +36,7 @@ supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 | Phase 1          | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
 | Phase 2          | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
 | Phase 3, étape 1 | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
+| Phase 3, étape 2 | 15/12/2026 | cas 3.14 à 3.28 OK (insertions, raccourcis, zoom) ; défauts relevés pendant la recette : lignes vides écrites en `<br />` (F1) et Maj+Entrée dans un titre ou une cellule (F2), corrigés à l'étape F                                       |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -192,7 +194,7 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
-## Phase 3 : barre d'outils et raccourcis [ ] en cours (étape 1 validée le 14/12/2026 ; étape 2 livrée le 15/12/2026)
+## Phase 3 : barre d'outils et raccourcis [ ] en cours (étapes 1 et 2 recettées les 14 et 15/12/2026 ; corrections F1, F2 livrées le 15/12/2026)
 
 Découpage validé par Jonathan le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
 3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
@@ -264,7 +266,8 @@ run 49407654854, recette Windows cas 3.1 à 3.13 OK) : contrat `EditCommand` / `
 mode formaté (`src/editor/rich-commands.ts`), barre d'outils (`src/ui/format-toolbar.ts`).
 Mesures en jsdom sur 100 Ko : état actif et mise à jour de la barre sous 5 ms.
 
-Étape 2 (3.5 à 3.8) livrée le 15/12/2026, en attente de revue et de recette :
+Étape 2 (3.5 à 3.8) livrée le 15/12/2026, revue de la supervision OK (CI run
+49421889001), recette Windows du 15/12/2026 cas 3.14 à 3.28 OK :
 dialogues d'insertion (`src/ui/dialog.ts`, `src/ui/insert-dialogs.ts`), validation des
 saisies (`src/markdown/validate.ts`), commande Rust `choose_image` et chemin relatif
 (`src-tauri/src/paths.rs`), zoom (`src/ui/zoom.ts`), raccourcis Ctrl+B / I / K par
@@ -280,6 +283,18 @@ remplacés par l'interception en phase de capture :
 | Ctrl+K                | rien                                                   | rien                                                            |
 | Ctrl+E                | rien                                                   | code en ligne (déjà remplacé en phase 2 par la bascule de mode) |
 | Ctrl+plus / moins / 0 | rien                                                   | rien                                                            |
+
+### Corrections de l'étape F (recette de l'étape 2)
+
+- [x] **F1** (P2) En mode formaté, Entrée deux fois créait un paragraphe vide enregistré
+      en `<br />` (module `remarkPreserveEmptyLinePlugin` de `@milkdown/preset-commonmark`
+      7.25) : HTML dans le fichier, puis avertissement « HTML brut ». Décision de
+      Jonathan : comportement Markdown standard. Module retiré ; paragraphes vides
+      retirés avant la sérialisation ; lignes `<br />` seules supprimées après une
+      édition (normalisation, fixture 12) ; document non modifié restitué à l'octet près.
+- [x] **F2** (P3) Maj+Entrée dans un titre le transformait en titre souligné ; dans une
+      cellule de tableau, le saut était perdu. Maj+Entrée y est désormais sans effet ;
+      inchangé dans les paragraphes, listes et citations (`\`).
 
 ### Limites connues de la phase 3
 
@@ -307,6 +322,11 @@ remplacés par l'interception en phase de capture :
       en mode formaté, la ligne d'en-tête, la dernière ligne de données et la dernière
       colonne ne se suppriment pas (le Markdown ne serait plus un tableau GFM).
 - [ ] Zoom : non persisté (panneau de paramètres de la phase 4).
+- [ ] Mode formaté : des lignes vides en trop ne sont pas conservées (comportement
+      Markdown standard, F1). Entrée deux fois sans rien taper marque le document comme
+      modifié, même si le Markdown enregistré est identique.
+- [ ] Mode formaté : pas de saut de ligne possible dans un titre ni dans une cellule de
+      tableau (Markdown ne le permet pas ; F2).
 - [ ] Mode brut : les commandes agissent sur la sélection principale seulement (pas sur
       les sélections multiples de CodeMirror).
 - [ ] Mode formaté, sans sélection : « Gras » (et les autres mises en forme) hors d'un
