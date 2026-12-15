@@ -16,6 +16,7 @@ import { Listeners } from "../editor/types";
 import type { EditorMode } from "../editor/types";
 import type { DocId, FileApi } from "../ipc";
 import { errorMessage } from "../ui/errors";
+import { displayName } from "../ui/title";
 import type { DocumentStore } from "./document";
 import type { DocumentSession } from "./session";
 
@@ -34,8 +35,8 @@ export interface WorkspaceDeps {
   createTab(id: number): Tab;
   /** Prévient Rust qu'un document n'est plus affiché (`release_document`). */
   releaseDocument(docId: DocId): void;
-  /** Dialogue « Ouvrir » (dialogues sérialisés : voir `ipc/queue.ts`). */
-  api: Pick<FileApi, "openDialog">;
+  /** Dialogues « Ouvrir » et question unique à la fermeture (sérialisés : `ipc/queue.ts`). */
+  api: Pick<FileApi, "openDialog" | "askUnsavedChangesMany">;
   notifyError(message: string): void;
   /** Mode des nouveaux onglets (réglage « mode par défaut »). */
   defaultMode(): EditorMode;
@@ -49,6 +50,8 @@ export class Workspace {
   #nextId = 1;
   /** Fermetures en cours, par onglet : deux demandes partagent la même réponse. */
   readonly #closing = new Map<Tab, Promise<boolean>>();
+  /** Fermeture de la fenêtre en cours (une seule question pour plusieurs demandes). */
+  #closingWindow: Promise<boolean> | null = null;
 
   constructor(deps: WorkspaceDeps) {
     this.#deps = deps;
@@ -167,16 +170,49 @@ export class Workspace {
   }
 
   /**
-   * Fermeture de la fenêtre : chaque onglet modifié pose sa question, de gauche
-   * à droite ; la fenêtre ne se ferme que si tous l'acceptent. (Remplacé par une
-   * question unique en 4.5.)
+   * Fermeture de la fenêtre (4.5). On attend d'abord la fin des opérations en
+   * cours dans chaque onglet. Puis :
+   * - aucun onglet modifié : on ferme ;
+   * - un seul : la question habituelle, onglet activé pour qu'on le voie ;
+   * - plusieurs : UNE question qui les nomme (Tout enregistrer / Ne rien
+   *   enregistrer / Annuler). « Tout enregistrer » enregistre de gauche à
+   *   droite (un « Enregistrer sous » par document sans titre) et s'arrête au
+   *   premier échec ou dialogue annulé : la fenêtre reste ouverte, aucun onglet
+   *   n'est fermé, ceux déjà enregistrés le restent (règle n° 5).
+   * Deux demandes rapprochées partagent la même réponse.
    */
-  async canCloseWindow(): Promise<boolean> {
-    for (const tab of this.#tabs) {
-      if (tab.store.state.modified) await this.activate(tab);
-      if (!(await tab.files.canClose())) return false;
+  canCloseWindow(): Promise<boolean> {
+    this.#closingWindow ??= this.#closeWindow().finally(() => {
+      this.#closingWindow = null;
+    });
+    return this.#closingWindow;
+  }
+
+  async #closeWindow(): Promise<boolean> {
+    try {
+      for (const tab of this.#tabs) await tab.files.whenIdle();
+      const modified = this.#tabs.filter((tab) => tab.store.state.modified);
+      const [only] = modified;
+      if (only === undefined) return true;
+      if (modified.length === 1) {
+        await this.activate(only);
+        return await only.files.canClose();
+      }
+      const choice = await this.#deps.api.askUnsavedChangesMany(
+        modified.map((tab) => displayName(tab.store.state)),
+      );
+      if (choice === "cancel") return false;
+      if (choice === "discard") return true;
+      for (const tab of modified) {
+        await this.activate(tab);
+        if (!(await tab.files.save())) return false;
+      }
+      return true;
+    } catch (err) {
+      // En cas de doute, on refuse de fermer plutôt que de perdre du travail.
+      this.#deps.notifyError(errorMessage(err));
+      return false;
     }
-    return true;
   }
 
   async #close(tab: Tab): Promise<boolean> {

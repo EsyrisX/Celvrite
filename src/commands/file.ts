@@ -99,11 +99,16 @@ export class FileController {
     return this.#pendingClose;
   }
 
+  /** Attend la fin de l'opération en cours dans cet onglet (enregistrement, dialogue). */
+  async whenIdle(): Promise<void> {
+    // Boucle : une autre commande a pu démarrer pendant qu'on attendait.
+    while (this.#current !== null) await this.#current;
+  }
+
   // --- Implémentation -------------------------------------------------------
 
   async #closeWhenIdle(): Promise<boolean> {
-    // Boucle : une autre commande a pu démarrer pendant qu'on attendait.
-    while (this.#current !== null) await this.#current;
+    await this.whenIdle();
     return (await this.#exclusive(() => this.#confirmDiscard())) ?? false;
   }
 
