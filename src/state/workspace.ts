@@ -1,0 +1,145 @@
+/**
+ * Onglets (phase 4, conception dans ARCHITECTURE.md « Onglets ») : la liste des
+ * documents ouverts et l'onglet actif.
+ *
+ * Chaque onglet a sa session (son éditeur brut, son mode, sa référence
+ * « enregistrée »), son `DocumentStore` et ses contrôleurs fichier et mode.
+ * L'éditeur formaté est partagé (`SharedRich`) : changer d'onglet suspend
+ * l'onglet quitté (qui rend l'éditeur formaté) puis reprend le nouvel onglet.
+ *
+ * Aucun accès au DOM ici : les onglets sont fabriqués par `createTab`, injecté
+ * (en pratique `main.ts`), ce qui permet de tester avec de faux éditeurs.
+ */
+import type { FileController } from "../commands/file";
+import type { ModeController } from "../commands/mode";
+import { Listeners } from "../editor/types";
+import type { DocId } from "../ipc";
+import type { DocumentStore } from "./document";
+import type { DocumentSession } from "./session";
+
+export interface Tab {
+  /** Identifiant propre à l'interface (stable pendant la vie de l'onglet). */
+  readonly id: number;
+  readonly session: DocumentSession;
+  readonly store: DocumentStore;
+  readonly files: FileController;
+  readonly modes: ModeController;
+  /** Détruit l'éditeur brut de l'onglet (appelé une fois l'onglet fermé). */
+  destroy(): void;
+}
+
+export interface WorkspaceDeps {
+  createTab(id: number): Tab;
+  /** Prévient Rust qu'un document n'est plus affiché (`release_document`). */
+  releaseDocument(docId: DocId): void;
+}
+
+export class Workspace {
+  readonly #deps: WorkspaceDeps;
+  readonly #listeners = new Listeners();
+  #tabs: Tab[] = [];
+  #active: Tab;
+  #nextId = 1;
+  /** Fermetures en cours, par onglet : deux demandes partagent la même réponse. */
+  readonly #closing = new Map<Tab, Promise<boolean>>();
+
+  constructor(deps: WorkspaceDeps) {
+    this.#deps = deps;
+    this.#active = this.#create();
+    this.#tabs = [this.#active];
+  }
+
+  get tabs(): readonly Tab[] {
+    return this.#tabs;
+  }
+
+  get active(): Tab {
+    return this.#active;
+  }
+
+  /** Liste des onglets ou onglet actif modifiés (pas l'état « modifié » : voir chaque store). */
+  onChange(listener: () => void): () => void {
+    return this.#listeners.add(listener);
+  }
+
+  /** Nouvel onglet, placé juste après l'onglet actif, non affiché. */
+  addTab(): Tab {
+    const tab = this.#create();
+    tab.session.suspend();
+    const at = this.#tabs.indexOf(this.#active) + 1;
+    this.#tabs = [...this.#tabs.slice(0, at), tab, ...this.#tabs.slice(at)];
+    this.#listeners.emit();
+    return tab;
+  }
+
+  /**
+   * Affiche `tab`. L'onglet quitté est suspendu d'abord (il rend l'éditeur
+   * formaté, son contenu recopié seulement s'il a été édité).
+   */
+  async activate(tab: Tab): Promise<void> {
+    if (!this.#tabs.includes(tab)) return;
+    const previous = this.#active;
+    if (previous !== tab) {
+      previous.session.suspend();
+      this.#active = tab;
+      this.#listeners.emit();
+    }
+    await tab.session.resume();
+  }
+
+  /** Onglet affichant ce document, s'il est ouvert. */
+  findByDocId(docId: DocId): Tab | undefined {
+    return this.#tabs.find((tab) => tab.store.state.docId === docId);
+  }
+
+  /**
+   * Ferme un onglet : s'il est modifié, la question habituelle (via son
+   * `FileController`, qui attend aussi la fin d'un enregistrement en cours).
+   * « Annuler », un échec d'enregistrement ou toute erreur : l'onglet reste.
+   * Fermer le dernier onglet laisse un onglet « Sans titre » vide.
+   */
+  closeTab(tab: Tab): Promise<boolean> {
+    let pending = this.#closing.get(tab);
+    if (pending === undefined) {
+      pending = this.#close(tab).finally(() => {
+        this.#closing.delete(tab);
+      });
+      this.#closing.set(tab, pending);
+    }
+    return pending;
+  }
+
+  async #close(tab: Tab): Promise<boolean> {
+    if (!this.#tabs.includes(tab)) return true;
+    // L'utilisateur doit voir ce qu'il ferme avant qu'on lui pose la question.
+    if (tab.store.state.modified) await this.activate(tab);
+    if (!(await tab.files.canClose())) return false;
+    this.#remove(tab);
+    return true;
+  }
+
+  /** Retire l'onglet (sans question), active un voisin, libère son document. */
+  #remove(tab: Tab): void {
+    const index = this.#tabs.indexOf(tab);
+    if (index < 0) return;
+    let remaining = this.#tabs.filter((t) => t !== tab);
+    if (remaining.length === 0) remaining = [this.#create()];
+    this.#tabs = remaining;
+    if (this.#active === tab) {
+      tab.session.suspend();
+      const next = remaining[Math.min(index, remaining.length - 1)] ?? remaining[0];
+      if (next) {
+        this.#active = next;
+        void next.session.resume();
+      }
+    }
+    const { docId } = tab.store.state;
+    tab.destroy();
+    if (docId !== null) this.#deps.releaseDocument(docId);
+    this.#listeners.emit();
+  }
+
+  #create(): Tab {
+    return this.#deps.createTab(this.#nextId++);
+  }
+}
