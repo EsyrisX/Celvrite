@@ -43,6 +43,10 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Plusieurs lignes vides consécutives      | Une seule                            | 09      |
 | Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
 | Italique ou gras sur une ponctuation collée à un mot (le « . » de « entier. ») | Lettre précédente écrite en entité : `entie&#x72;*.*`. Même rendu ; `entier*.*` ne serait pas de l'italique en CommonMark. Source moins lisible, non corrigé | 11 |
+| Ligne `<br />` seule (paragraphe vide écrit par Milkdown avant F1), lignes vides multiples | Supprimées : deux blocs restent séparés par une seule ligne vide. Un `<br />` au milieu d'un paragraphe est conservé | 12 |
+
+Paragraphes vides (Entrée plusieurs fois en mode formaté) : non enregistrés,
+comportement Markdown standard (F1). Milkdown les écrivait en `<br />` par défaut.
 
 Nouvelles listes à puces créées en mode formaté : marqueur `-` (réglage
 `bullet: "-"` de la sortie Milkdown ; le défaut de remark serait `*`).

@@ -20,11 +20,11 @@ import {
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
-import { commonmark } from "@milkdown/kit/preset/commonmark";
+import { commonmark, remarkPreserveEmptyLinePlugin } from "@milkdown/kit/preset/commonmark";
 import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
 import { history } from "@milkdown/kit/plugin/history";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
-import { $prose } from "@milkdown/kit/utils";
+import { $prose, $remark } from "@milkdown/kit/utils";
 import { EditorState, Plugin, PluginKey, Selection } from "@milkdown/kit/prose/state";
 import type { Node } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -40,6 +40,7 @@ import {
   type EditorSnapshot,
   type RevisionMarker,
 } from "./types";
+import { dropEmptyLines, dropEmptyParagraphs } from "./empty-lines";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
@@ -129,6 +130,33 @@ export interface RichEditorOptions {
   onView?: (view: EditorView) => void;
 }
 
+/**
+ * Preset CommonMark de Milkdown SANS `remarkPreserveEmptyLinePlugin` (F1).
+ *
+ * Ce module (preset-commonmark 7.25) écrit chaque paragraphe vide (Entrée deux
+ * fois) sous la forme d'une ligne `<br />`, et relit ces lignes comme des
+ * paragraphes vides : du HTML dans le fichier, puis l'avertissement « HTML brut »
+ * à chaque passage en mode formaté. Décision : comportement Markdown standard.
+ *
+ * Méthode : `commonmark` est un tableau aplati de greffons ; `$remark` renvoie la
+ * paire `[options, plugin]`, toutes deux présentes dans ce tableau. On retire les
+ * deux. Sans son contexte d'options, `preservesEmptyLine(ctx)` est faux et le
+ * paragraphe vide est sérialisé comme un paragraphe sans contenu, que
+ * `dropEmptyParagraphs` retire avant la sérialisation.
+ */
+const markliteCommonmark = commonmark.filter(
+  (plugin) =>
+    plugin !== remarkPreserveEmptyLinePlugin.plugin &&
+    plugin !== remarkPreserveEmptyLinePlugin.options,
+);
+
+/**
+ * Transformation remark appliquée à l'analyse : supprime les lignes `<br />`
+ * seules. Les paragraphes vides sont retirés avant la sérialisation par
+ * `dropEmptyParagraphs` (voir `empty-lines.ts`).
+ */
+const markliteDropEmptyLines = $remark("marklite-drop-empty-lines", () => () => dropEmptyLines);
+
 export async function createRichEditor(
   parent: HTMLElement,
   options: RichEditorOptions = {},
@@ -160,7 +188,8 @@ export async function createRichEditor(
       // liste lue dans le fichier garde son propre marqueur (Milkdown le retient).
       ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: "-" as const }));
     })
-    .use(commonmark)
+    .use(markliteCommonmark)
+    .use(markliteDropEmptyLines)
     .use(gfm)
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
@@ -186,7 +215,8 @@ export async function createRichEditor(
 
   const view = editor.action((ctx) => ctx.get(editorViewCtx));
   const parse = (markdown: string): Node => editor.action((ctx) => ctx.get(parserCtx)(markdown));
-  const serialize = (doc: Node): string => editor.action((ctx) => ctx.get(serializerCtx)(doc));
+  const serialize = (doc: Node): string =>
+    editor.action((ctx) => ctx.get(serializerCtx)(dropEmptyParagraphs(doc)));
   options.onView?.(view);
 
   // Un clic sur un lien ne doit jamais faire naviguer la fenêtre de l'application.
@@ -332,12 +362,16 @@ export async function richRoundTrip(markdown: string): Promise<string> {
   const editor = await Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, host);
+      ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: "-" as const }));
     })
-    .use(commonmark)
+    .use(markliteCommonmark)
+    .use(markliteDropEmptyLines)
     .use(gfm)
     .create();
   try {
-    return editor.action((ctx) => ctx.get(serializerCtx)(ctx.get(parserCtx)(markdown)));
+    return editor.action((ctx) =>
+      ctx.get(serializerCtx)(dropEmptyParagraphs(ctx.get(parserCtx)(markdown))),
+    );
   } finally {
     await editor.destroy();
   }
