@@ -155,6 +155,77 @@ modifie jamais le document.
 - `CommandTarget` : ce que la barre attend (implémenté par `DocumentSession`), sans
   rien savoir de CodeMirror ni de Milkdown.
 
+## Onglets (conception, phase 4) **(prévu)**
+
+Proposée le 15/12/2026, à valider avant tout code (étape 1b). Mesures : tas JS sous
+jsdom, document de 29 Ko, 10 instances (jsdom alourdit le DOM : ordres de grandeur).
+
+**Contenu d'un onglet** (`Tab`, une instance par document ouvert) : sa `DocumentSession`
+(éditeur brut, mode courant, référence « enregistré », révisions), son `DocumentStore`
+(`docId`, chemin affiché, fin de ligne, BOM, modifié, mode), l'avertissement du mode
+formaté déjà accepté, la génération (A1), l'opération fichier en cours, et l'ancre du
+curseur s'il est en mode formaté. Tout ce qui décrit le fichier sur disque ou ce qui
+doit survivre à un changement d'onglet est dans l'onglet ; rien n'est global sauf
+l'onglet actif, les dialogues natifs (un à la fois) et l'éditeur formaté partagé.
+
+**Éditeurs.** Une instance CodeMirror par onglet, masquée quand l'onglet est inactif :
+environ 0,6 Mo par onglet mesuré, et elle garde d'elle-même texte, curseur, défilement
+et historique d'annulation. **Une seule instance Milkdown, partagée**, créée au premier
+passage en mode formaté (comme aujourd'hui) et prêtée à l'onglet actif : environ 3,4 Mo
+l'instance, donc 10 onglets ≈ 6 Mo + 3,4 Mo, contre ≈ 40 Mo avec un Milkdown par
+onglet. Contrepartie acceptée : l'historique d'annulation du mode formaté est perdu en
+changeant d'onglet (déjà le cas en changeant de mode, limite de la phase 2). Mesure de
+contrôle prévue dans la recette (processus WebView2 avec 10 onglets).
+
+**Sécurité des données, onglet par onglet.**
+
+- `snapshot` / `markSaved` : le marqueur appartient à l'onglet enregistré, pas à l'onglet
+  actif. Changer d'onglet pendant l'écriture ne change rien ; ce qui a été tapé entre-temps
+  reste « modifié ».
+- Prêt de Milkdown : quand un onglet en mode formaté devient inactif, son contenu n'est
+  recopié dans son CodeMirror **que s'il a été édité** (même règle que la bascule de mode) ;
+  sinon rien n'est sérialisé et le fichier reste identique à l'octet près. Sa référence
+  « enregistré », si elle désignait Milkdown, est ramenée à son seul texte : la révision
+  de l'instance partagée continue d'avancer pour les autres onglets et ne doit jamais
+  faire croire qu'un onglet est enregistré. À la réactivation : `setMarkdown` avec
+  nouvel historique, puis restauration du curseur (ancre D1).
+- Fermeture : toute erreur (écriture, dialogue) laisse l'onglet ouvert. `release_document`
+  n'est appelé qu'une fois l'onglet réellement fermé.
+
+**Fermer un onglet modifié** : la question actuelle (Enregistrer / Ne pas enregistrer /
+Annuler) pour cet onglet, activé d'abord pour que l'utilisateur voie ce qu'il ferme.
+« Annuler » ou un échec d'enregistrement : l'onglet reste. **Fermer la fenêtre** : un seul
+onglet modifié, même question ; plusieurs, une seule question qui les nomme (« Tout
+enregistrer / Ne rien enregistrer / Annuler »). « Tout enregistrer » enregistre de gauche
+à droite (un dialogue « Enregistrer sous » pour chaque document sans titre) ; le moindre
+échec ou dialogue annulé arrête la fermeture, sans fermer aucun onglet (ceux déjà
+enregistrés le restent). « Annuler » : rien ne change. Pourquoi pas une question par
+onglet : avec 8 onglets, 8 dialogues successifs, et « Annuler » au 5e serait ambigu.
+
+**Même fichier ouvert deux fois.** Rust compare, après le dialogue, le fichier choisi à
+ceux du registre par **identité de fichier** (volume + numéro de fichier sous Windows,
+périphérique + inode ailleurs ; crate à choisir et vérifier en 1b, ex. `same-file`) et
+non par texte : casse (Windows, macOS), liens symboliques, préfixes `\\?\` sont ainsi
+couverts. Si le fichier est déjà ouvert, Rust renvoie seulement son `docId` sans relire
+le fichier ; le front active l'onglet. Ce que le front ne fait jamais : comparer ou
+renvoyer un chemin.
+
+**Opérations concurrentes.** Un verrou d'opération **par onglet** (aujourd'hui un seul,
+global) : enregistrer A puis passer à B et l'éditer est permis. Les dialogues natifs
+restent un à la fois (file d'attente globale). Fermer un onglet pendant son
+enregistrement attend la fin de l'écriture, puis pose la question si l'onglet est
+encore modifié (même principe que `canClose` aujourd'hui). « Nouveau » et « Ouvrir »
+créent un onglet ; le seul cas de remplacement est un onglet « Sans titre » vide et non
+modifié, qui est réutilisé.
+
+**Fichiers récents** (cadrage du 15/12/2026). Module Rust `recent.rs` : au plus 10
+entrées, fichier JSON dans le dossier de configuration de l'application, écrit par
+l'écriture atomique de `fs_ops.rs`. Le front reçoit `{ id, nom, dossier }` pour
+l'affichage et ne renvoie que `id` (`open_recent(id)`), comme pour `docId`. Fichier
+disparu : erreur typée, message, entrée retirée. Fichier de configuration absent ou
+illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir » et
+« Enregistrer sous » réussis.
+
 ## Décisions techniques
 
 1. **Le front n'a aucun accès au disque.** Les dialogues sont ouverts par Rust, qui
@@ -173,6 +244,11 @@ modifie jamais le document.
 5. **Contrat IPC unique** : `src-tauri/ipc-contract.json` décrit chaque commande et ses
    arguments ; un test TS et un test Rust le vérifient, chacun de son côté.
 6. **Erreurs typées** : Rust envoie un code, le TS écrit le message.
+7. **Adresses dans le HTML exporté (décision pour la phase 6).** La vérification de
+   `validateUrl` à l'insertion protège seulement contre une erreur de saisie : le
+   fichier peut venir d'ailleurs ou être modifié en mode brut. L'export HTML nettoie
+   donc lui-même chaque URL au rendu (après décodage, liste blanche de schémas), sans
+   jamais compter sur cette vérification.
 
 ## Phase 2 : décisions (réalisé)
 
