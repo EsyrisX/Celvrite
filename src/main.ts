@@ -12,7 +12,7 @@ import type { EditorAdapter } from "./editor/types";
 import { FileController } from "./commands/file";
 import { ModeController } from "./commands/mode";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
-import { tauriDialogApi, tauriFileApi, tauriImageApi } from "./ipc";
+import { tauriDialogApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { DocumentStore, initialDocumentState } from "./state/document";
 import { DocumentSession, SharedRich } from "./state/session";
@@ -27,6 +27,7 @@ import { createInsertDialogs } from "./ui/insert-dialogs";
 import { isDialogOpen } from "./ui/dialog";
 import { createZoom } from "./ui/zoom";
 import { createTabBar } from "./ui/tab-bar";
+import { createRecentMenu } from "./ui/recent-menu";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -127,8 +128,18 @@ function main(): void {
       tauriFileApi.release(docId).catch(() => undefined);
     },
     api: fileApi,
+    recent: tauriRecentApi,
     notifyError,
     defaultMode: () => settings.defaultMode,
+  });
+
+  const recentMenu = createRecentMenu({
+    api: tauriRecentApi,
+    onOpen: (id) => {
+      void workspace.openRecent(id).then(() => {
+        target.focus();
+      });
+    },
   });
   const active = (): Tab => workspace.active;
   const target = new ActiveTabTarget(workspace);
@@ -219,6 +230,7 @@ function main(): void {
   toolbar.append(
     button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
     button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
+    recentMenu.element,
     button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
     button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
     formatToolbar.element,

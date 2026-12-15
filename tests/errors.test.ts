@@ -17,6 +17,10 @@ describe("erreurs venant de Rust", () => {
     );
     expect(errorMessage(new Error("boum"))).toBe("Erreur inattendue : boum");
     expect(errorMessage({ kind: "documentNotSaved", path: "" })).toContain("Enregistrez d'abord");
+    expect(errorMessage({ kind: "recentMissing", path: "/a.md" })).toContain(
+      "n'existe plus : /a.md",
+    );
+    expect(errorMessage({ kind: "recentMissing", path: "" })).toContain("Récents");
     expect(errorMessage({ kind: "openInAnotherTab", path: "/a.md" })).toContain(
       "déjà ouvert dans un autre onglet : /a.md",
     );

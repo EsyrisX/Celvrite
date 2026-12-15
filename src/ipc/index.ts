@@ -40,6 +40,7 @@ export type AppError =
   | { kind: "unknownDocument"; path: string; detail: string }
   | { kind: "documentNotSaved"; path: string }
   | { kind: "openInAnotherTab"; path: string }
+  | { kind: "recentMissing"; path: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -95,6 +96,27 @@ export interface DialogApi {
   confirm(text: ConfirmText): Promise<boolean>;
 }
 
+/** Entrée de la liste des fichiers récents (tenue par Rust, 4.7). */
+export interface RecentEntry {
+  /** Identifiant à renvoyer pour l'ouvrir : le front n'envoie jamais de chemin. */
+  id: number;
+  name: string;
+  /** Dossier, pour l'infobulle seulement. */
+  dir: string;
+}
+
+export interface RecentApi {
+  list(): Promise<RecentEntry[]>;
+  /** Fichier disparu : erreur `recentMissing` (l'entrée est retirée côté Rust). */
+  open(id: number): Promise<OpenOutcome>;
+}
+
+/** Fichiers récents (implémentation réelle). */
+export const tauriRecentApi: RecentApi = {
+  list: () => invoke<RecentEntry[]>("list_recent", {}),
+  open: (id) => invoke<OpenOutcome>("open_recent", { id }),
+};
+
 /** Choix d'une image sur le disque (le dialogue est ouvert par Rust). */
 export interface ImageApi {
   /**
@@ -113,6 +135,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "unknownDocument",
   "documentNotSaved",
   "openInAnotherTab",
+  "recentMissing",
   "io",
 ]);
 

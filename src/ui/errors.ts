@@ -17,6 +17,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.unknownDocument;
       case "documentNotSaved":
         return t.errors.documentNotSaved;
+      case "recentMissing":
+        return t.errors.recentMissing(err.path);
       case "openInAnotherTab":
         return t.errors.openInAnotherTab(err.path);
       case "io":

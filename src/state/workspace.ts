@@ -14,7 +14,7 @@ import type { FileController } from "../commands/file";
 import type { ModeController } from "../commands/mode";
 import { Listeners } from "../editor/types";
 import type { EditorMode } from "../editor/types";
-import type { DocId, FileApi } from "../ipc";
+import type { DocId, FileApi, OpenOutcome, RecentApi } from "../ipc";
 import { errorMessage } from "../ui/errors";
 import { displayName } from "../ui/title";
 import type { DocumentStore } from "./document";
@@ -37,6 +37,8 @@ export interface WorkspaceDeps {
   releaseDocument(docId: DocId): void;
   /** Dialogues « Ouvrir » et question unique à la fermeture (sérialisés : `ipc/queue.ts`). */
   api: Pick<FileApi, "openDialog" | "askUnsavedChangesMany">;
+  /** Fichiers récents (4.7). */
+  recent: Pick<RecentApi, "open">;
   notifyError(message: string): void;
   /** Mode des nouveaux onglets (réglage « mode par défaut »). */
   defaultMode(): EditorMode;
@@ -115,9 +117,18 @@ export class Workspace {
    * compare les fichiers, le front ne voit jamais de chemin à comparer) : son
    * onglet est activé. Renvoie l'onglet affiché, ou `null` (annulé, erreur).
    */
-  async open(): Promise<Tab | null> {
+  open(): Promise<Tab | null> {
+    return this.#show(() => this.#deps.api.openDialog());
+  }
+
+  /** Fichier récent `id` (4.7) : même suite que « Ouvrir ». */
+  openRecent(id: number): Promise<Tab | null> {
+    return this.#show(() => this.#deps.recent.open(id));
+  }
+
+  async #show(read: () => Promise<OpenOutcome | null>): Promise<Tab | null> {
     try {
-      const outcome = await this.#deps.api.openDialog();
+      const outcome = await read();
       if (outcome === null) return null;
       if (outcome.kind === "alreadyOpen") {
         const tab = this.findByDocId(outcome.docId);

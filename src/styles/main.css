@@ -436,3 +436,21 @@ body {
   outline: 2px solid var(--ml-accent, Highlight);
   outline-offset: -2px;
 }
+
+/* --- Menu « Récents » (4.7) ------------------------------------------------- */
+
+.ml-recent__menu {
+  min-width: 220px;
+  max-width: min(420px, 90vw);
+}
+
+.ml-recent__menu .ml-menu__item {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ml-recent__menu .ml-menu__item[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}

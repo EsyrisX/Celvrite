@@ -17,6 +17,7 @@ use crate::document::LineEnding;
 use crate::error::{AppError, AppResult};
 use crate::fs_ops;
 use crate::paths;
+use crate::recent::{RecentEntry, RecentFiles};
 use crate::registry::{DocId, DocumentRegistry};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -131,6 +132,7 @@ fn file_path_to_buf(fp: FilePath) -> AppResult<PathBuf> {
 pub async fn open_file_dialog(
     window: WebviewWindow,
     registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
     text: FileDialogText,
 ) -> AppResult<Option<OpenOutcome>> {
     let picked = window
@@ -145,7 +147,50 @@ pub async fn open_file_dialog(
         return Ok(None);
     };
     let path = file_path_to_buf(fp)?;
-    open_path(&registry, path).map(Some)
+    let outcome = open_path(&registry, path.clone())?;
+    recent.touch(&path);
+    Ok(Some(outcome))
+}
+
+/// Liste des fichiers récents (nom et dossier pour l'affichage, identifiant).
+#[tauri::command]
+pub fn list_recent(recent: State<'_, RecentFiles>) -> Vec<RecentEntry> {
+    recent.list()
+}
+
+/// Ouvre l'entrée `id` de la liste des fichiers récents. Le front n'envoie que
+/// l'identifiant : le chemin est celui que Rust a mémorisé. Fichier disparu :
+/// entrée retirée et erreur `recentMissing`.
+#[tauri::command]
+pub async fn open_recent(
+    registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
+    id: u64,
+) -> AppResult<OpenOutcome> {
+    open_recent_entry(&registry, &recent, id)
+}
+
+pub(crate) fn open_recent_entry(
+    registry: &DocumentRegistry,
+    recent: &RecentFiles,
+    id: u64,
+) -> AppResult<OpenOutcome> {
+    let Some(path) = recent.path_of(id) else {
+        return Err(AppError::RecentMissing {
+            path: String::new(),
+        });
+    };
+    match open_path(registry, path.clone()) {
+        Ok(outcome) => {
+            recent.touch(&path);
+            Ok(outcome)
+        }
+        Err(AppError::NotFound { path }) => {
+            recent.remove(id);
+            Err(AppError::RecentMissing { path })
+        }
+        Err(err) => Err(err),
+    }
 }
 
 /// Enregistre un document déjà associé à un fichier (ouvert ou « enregistré sous »).
@@ -179,6 +224,7 @@ fn path_for(registry: &DocumentRegistry, doc_id: DocId) -> AppResult<PathBuf> {
 pub async fn save_file_as(
     window: WebviewWindow,
     registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
     text: FileDialogText,
     doc_id: Option<DocId>,
     suggested_name: String,
@@ -208,6 +254,7 @@ pub async fn save_file_as(
     fs_ops::write_document(&path, &content, line_ending, has_bom)?;
     // Le chemin n'est associé au document qu'après une écriture réussie.
     let display = path.display().to_string();
+    recent.touch(&path);
     let doc_id = registry.rebind_or_register(doc_id, path);
     Ok(Some(SavedAs {
         doc_id,
@@ -327,6 +374,42 @@ fn map_unsaved_result(result: &MessageDialogResult, save: &str, discard: &str) -
 #[cfg(test)]
 mod open_tests {
     use super::*;
+
+    #[test]
+    fn open_recent_reads_rust_path_and_removes_a_vanished_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let registry = DocumentRegistry::new();
+        let recent = RecentFiles::load(None);
+        let a = dir.path().join("a.md");
+        let b = dir.path().join("b.md");
+        std::fs::write(&a, "# a\n").unwrap();
+        std::fs::write(&b, "# b\n").unwrap();
+        recent.touch(&a);
+        recent.touch(&b);
+        let id_a = recent.list()[1].id;
+        let id_b = recent.list()[0].id;
+
+        let opened = open_recent_entry(&registry, &recent, id_a).unwrap();
+        assert!(matches!(opened, OpenOutcome::Opened(ref f) if f.content == "# a\n"));
+        // Ouvert : remonté en tête.
+        assert_eq!(recent.list()[0].id, id_a);
+        // Déjà ouvert : pas relu.
+        assert!(matches!(
+            open_recent_entry(&registry, &recent, id_a).unwrap(),
+            OpenOutcome::AlreadyOpen { .. }
+        ));
+
+        std::fs::remove_file(&b).unwrap();
+        let err = open_recent_entry(&registry, &recent, id_b).unwrap_err();
+        assert!(matches!(err, AppError::RecentMissing { ref path } if path.ends_with("b.md")));
+        assert_eq!(recent.list().len(), 1);
+
+        // Identifiant inconnu (liste changée entre-temps).
+        assert!(matches!(
+            open_recent_entry(&registry, &recent, 999).unwrap_err(),
+            AppError::RecentMissing { ref path } if path.is_empty()
+        ));
+    }
 
     #[test]
     fn outcome_shapes_seen_by_the_front() {
@@ -516,6 +599,7 @@ mod ipc_contract {
             "String" => serde_json::from_value::<String>(v).map(drop),
             "LineEnding" => serde_json::from_value::<LineEnding>(v).map(drop),
             "bool" => serde_json::from_value::<bool>(v).map(drop),
+            "u64" => serde_json::from_value::<u64>(v).map(drop),
             other => panic!("type `{other}` ({command}.{arg}) : à ajouter au test de contrat"),
         };
         if let Err(e) = ok {
