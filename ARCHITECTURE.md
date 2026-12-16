@@ -302,26 +302,34 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
   fichier produit, `scripts/check-bundle.mjs` échoue si Milkdown, ProseMirror ou
   remark apparaissent dans le paquet initial (inclus dans `pnpm check`).
 
-## Raccourcis clavier (4.11)
+## Raccourcis clavier (4.11, 4.13)
 
 Un seul écouteur global, dans `main.ts`, en phase de capture, inscrit APRÈS la protection
 R1 (`installReloadGuard`, première instruction de `main()`). Il appelle les mêmes
 commandes que l'interface et arrête l'événement (`stopPropagation`) : les éditeurs ne
 voient jamais ces touches. Pendant un dialogue d'insertion, il ne fait rien ; dans un
-champ de saisie (panneau de recherche), Ctrl+B / I / K sont ignorés.
+champ de saisie (panneau de recherche), Ctrl+B / I / K sont ignorés. Il ne dépend pas
+du mode concentration : tous les raccourcis y restent actifs.
 
-| Touche                              | MarkLite                                               | CodeMirror (`defaultKeymap`, `historyKeymap`)               | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)              |
-| ----------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S  | fichier                                                | —                                                           | —                                                         | —                                                       |
-| Ctrl+E                              | bascule de mode                                        | —                                                           | code en ligne (remplacé)                                  | —                                                       |
-| Ctrl+B, Ctrl+I, Ctrl+K              | gras, italique, lien (même chemin que la barre)        | Ctrl+I : sélection du nœud parent (remplacé)                | Ctrl+B, Ctrl+I (remplacés)                                | —                                                       |
-| Ctrl+W                              | fermer l'onglet (mêmes questions que la croix)         | —                                                           | —                                                         | désactivé                                               |
-| Ctrl+Tab, Ctrl+Maj+Tab              | onglet suivant / précédent, en boucle                  | — (`indentWithTab` non installé)                            | Tab / Maj+Tab dans les listes : non concernés (sans Ctrl) | —                                                       |
-| Ctrl+F, Ctrl+H                      | panneau Rechercher / Remplacer                         | — (`searchKeymap` non installé : pas de panneau CodeMirror) | —                                                         | recherche, historique : désactivés                      |
-| Ctrl+plus / moins / 0, Ctrl+molette | zoom de l'éditeur                                      | —                                                           | —                                                         | zoom de la page désactivé (`zoomHotkeysEnabled: false`) |
-| F5, Ctrl+F5, Ctrl+R, Ctrl+Maj+R     | RIEN (R1)                                              | —                                                           | —                                                         | rechargement : désactivé, et intercepté                 |
-| Ctrl+Z, Ctrl+Y, Ctrl+Maj+Z          | annuler / rétablir (éditeurs)                          | historique                                                  | historique                                                | —                                                       |
-| Maj+Entrée                          | saut de ligne ; rien dans un titre ou une cellule (F2) | —                                                           | saut de ligne                                             | —                                                       |
+Échap (4.13) est à part : écouteur sur la fenêtre en phase de PROPAGATION
+(`installEscapeHandler`, `ui/focus-mode.ts`), donc après les dialogues, menus et le
+champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà traité
+(`defaultPrevented`) est ignoré.
+
+| Touche                              | MarkLite                                                                         | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                     | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
+| ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
+| Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S  | fichier                                                                          | —                                                                                                 | —                                                         | —                                                               |
+| Ctrl+E                              | bascule de mode                                                                  | —                                                                                                 | code en ligne (remplacé)                                  | —                                                               |
+| Ctrl+B, Ctrl+I, Ctrl+K              | gras, italique, lien (même chemin que la barre)                                  | Ctrl+I : sélection du nœud parent (remplacé)                                                      | Ctrl+B, Ctrl+I (remplacés)                                | —                                                               |
+| Ctrl+W                              | fermer l'onglet (mêmes questions que la croix)                                   | —                                                                                                 | —                                                         | désactivé                                                       |
+| Ctrl+Tab, Ctrl+Maj+Tab              | onglet suivant / précédent, en boucle                                            | — (`indentWithTab` non installé)                                                                  | Tab / Maj+Tab dans les listes : non concernés (sans Ctrl) | —                                                               |
+| Ctrl+F, Ctrl+H                      | panneau Rechercher / Remplacer                                                   | — (`searchKeymap` non installé : pas de panneau CodeMirror)                                       | —                                                         | recherche, historique : désactivés                              |
+| Ctrl+plus / moins / 0, Ctrl+molette | zoom de l'éditeur                                                                | —                                                                                                 | —                                                         | zoom de la page désactivé (`zoomHotkeysEnabled: false`)         |
+| F5, Ctrl+F5, Ctrl+R, Ctrl+Maj+R     | RIEN (R1)                                                                        | —                                                                                                 | —                                                         | rechargement : désactivé, et intercepté                         |
+| Ctrl+Z, Ctrl+Y, Ctrl+Maj+Z          | annuler / rétablir (éditeurs)                                                    | historique                                                                                        | historique                                                | —                                                               |
+| Maj+Entrée                          | saut de ligne ; rien dans un titre ou une cellule (F2)                           | —                                                                                                 | saut de ligne                                             | —                                                               |
+| Ctrl+Maj+F                          | mode concentration (entrée / sortie, 4.13)                                       | —                                                                                                 | —                                                         | — (pas un raccourci du navigateur ; touche transmise à la page) |
+| Échap                               | fermer, dans l'ordre : dialogue, panneau de recherche, mode concentration (4.13) | réduit une sélection multiple (`simplifySelection`) : traité d'abord, Échap suivant pour la suite | —                                                         | —                                                               |
 
 Autres raccourcis des éditeurs, laissés tels quels (non utilisés par MarkLite) : en
 mode brut, Alt+↑ / ↓ (déplacer la ligne), Ctrl+[ / ] (indentation), Ctrl+Maj+K

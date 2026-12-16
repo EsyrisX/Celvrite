@@ -15,7 +15,8 @@ export type CommandId =
   | "tab.next"
   | "tab.previous"
   | "find.open"
-  | "find.replace";
+  | "find.replace"
+  | "view.focus";
 
 /** Sous-ensemble de `KeyboardEvent` utilisé : facilite les tests. */
 export interface KeyLike {
@@ -60,7 +61,9 @@ export function matchShortcut(e: KeyLike): CommandId | null {
     case "tab":
       return e.shiftKey ? "tab.previous" : "tab.next";
     case "f":
-      return e.shiftKey ? null : "find.open";
+      // 4.13 : Ctrl+Maj+F, libre dans CodeMirror, Milkdown et WebView2 (voir
+      // le tableau des raccourcis d'ARCHITECTURE.md).
+      return e.shiftKey ? "view.focus" : "find.open";
     case "h":
       return e.shiftKey ? null : "find.replace";
     default:

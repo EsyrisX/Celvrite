@@ -35,6 +35,7 @@ import { createRecentMenu } from "./ui/recent-menu";
 import { createStatusBar } from "./ui/status-bar";
 import { createFindPanel } from "./ui/find-panel";
 import { revealWindow, syncNativeTheme, type NativeWindow } from "./ui/native-window";
+import { createFocusMode, installEscapeHandler } from "./ui/focus-mode";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -186,6 +187,21 @@ function main(): void {
   root.insertBefore(findPanel.element, editorHost);
   root.append(createStatusBar(workspace).element);
 
+  // 4.13 : mode concentration. Les barres sont masquées par CSS (classe sur #app) :
+  // rien n'est détruit, les raccourcis restent actifs.
+  const focusMode = createFocusMode(root, (on) => {
+    focusButton.setAttribute("aria-pressed", String(on));
+    if (on) notify(t.focus.entered, "info");
+  });
+  installEscapeHandler(window, {
+    dialogOpen: isDialogOpen,
+    find: findPanel,
+    focus: focusMode,
+    focusEditor: () => {
+      target.focus();
+    },
+  });
+
   // Barre de mise en forme : ne connaît que l'onglet actif (aucun import de
   // Milkdown). Le choix d'une image se fait pour le document de l'onglet actif
   // (chemin relatif à son dossier, calculé par Rust).
@@ -277,7 +293,15 @@ function main(): void {
     "find.replace": () => {
       findPanel.open(true);
     },
+    "view.focus": () => {
+      focusMode.toggle();
+      target.focus();
+    },
   };
+
+  const focusButton = button(t.focus.button, t.focus.title, run["view.focus"]);
+  focusButton.setAttribute("aria-pressed", "false");
+  focusButton.classList.add("ml-btn--toggle");
 
   const separator = document.createElement("span");
   separator.className = "ml-toolbar__spacer";
@@ -295,6 +319,7 @@ function main(): void {
     separator,
     zoomStatus,
     status,
+    focusButton,
     modeButton,
   );
 
