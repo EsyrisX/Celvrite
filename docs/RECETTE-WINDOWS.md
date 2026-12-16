@@ -221,6 +221,25 @@ Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
 | 4.47 | En mode concentration : Ctrl+S, Ctrl+E, Ctrl+Tab, Ctrl+W, F5 | Tout fonctionne normalement ; F5 ne fait toujours rien |
 | 4.48 | Sortir du mode concentration | Onglets, curseur et texte inchangés |
 
+## Phase 4 : nouvel essai de 4.42 (étape G)
+
+Version à installer : artefact Windows du run CI de la révision `a53c08f`.
+Avant de commencer : **Paramètres**, « Mode des nouveaux documents » sur « Formaté »,
+Enregistrer, puis **fermer MarkLite**. Chaque cas part d'un MarkLite fraîchement lancé,
+où ni `front-matter.md` ni `gros.md` ne sont déjà ouverts.
+
+| # | Cas | Attendu |
+|---|---|---|
+| G.1 | Lancer MarkLite, **Ouvrir** `front-matter.md`, puis **Ouvrir** `gros.md` | Les deux en mode **brut**, avec le message d'information, sans attente |
+| G.2 | Relancer ; **dès que la fenêtre apparaît**, ouvrir `front-matter.md` par le menu **Récents** | Mode **brut**, avec le message |
+| G.3 | Relancer ; ouvrir `simple.md` (ou tout fichier ordinaire, sans front matter et de moins de 100 Ko) | Mode **formaté**, sans message |
+| G.4 | Après G.1 : ouvrir un autre fichier, puis revenir sur l'onglet de `gros.md` | Le message d'information disparaît dès qu'on change de document ; un seul message à la fois |
+| G.5 | Ouvrir `front-matter.md` (brut), passer en formaté avec **Ctrl+E** en acceptant l'avertissement, puis **Ouvrir** à nouveau `front-matter.md` | L'onglet existant est réactivé **tel quel**, en formaté, sans message. C'est le comportement voulu (le fichier est déjà ouvert), pas le défaut 4.42 |
+| G.6 | Ouvrir l'Explorateur à l'adresse `%LOCALAPPDATA%\io.github.marklite\logs` | Le fichier `marklite.log` existe ; il contient des lignes `ouvrir`, `mode.prepareForContent.décision`… et **aucun texte** de vos documents (seulement des chemins, tailles, modes) |
+
+Si G.1 ou G.2 échoue : fermer MarkLite, puis envoyer `marklite.log` (dossier de G.6)
+avec le numéro du cas.
+
 ## Fin de la phase 4 : passage de non-régression rapide
 
 À faire sur la même version, en dernier : 1.6 et 1.13 (enregistrement CRLF, fermeture),
