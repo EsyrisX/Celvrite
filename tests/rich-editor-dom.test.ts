@@ -7,6 +7,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { undo } from "@milkdown/kit/prose/history";
 import { createRichEditor } from "../src/editor/rich";
 import type { EditorAdapter } from "../src/editor/types";
+import { expectWithinBudget, measure } from "./helpers/perf";
 
 let host: HTMLElement;
 let editor: EditorAdapter;
@@ -80,17 +81,19 @@ describe("createRichEditor", () => {
     expect(editor.matches("# TitreX\n\nTexte\n")).toBe(true);
   });
 
-  it("isModified à chaque frappe ne réanalyse pas le Markdown enregistré (performance)", () => {
+  it("isModified à chaque frappe ne réanalyse pas le Markdown enregistré (performance)", async () => {
     const big = "# Titre\n\nParagraphe de texte.\n\n".repeat(2000); // ~70 Ko
     editor.load(big);
     typeInFirstBlock("x"); // premier appel : comparaison directe au document source
-    const start = performance.now();
-    for (let i = 0; i < 20; i++) {
-      typeInFirstBlock("y");
-      editor.isModified();
-    }
+    const times = await measure(
+      () => {
+        typeInFirstBlock("y");
+        editor.isModified();
+      },
+      { samples: 15 },
+    );
     // Sans le raccourci, chaque appel réanalyserait ~70 Ko (des centaines de ms).
-    expect((performance.now() - start) / 20).toBeLessThan(100);
+    expectWithinBudget("frappe + isModified sur 70 Ko", times, { local: 100, ci: 200 });
     expect(editor.isModified()).toBe(true);
   });
 

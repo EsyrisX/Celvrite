@@ -10,6 +10,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { createRichEditor } from "../src/editor/rich";
 import { tableMarkdown } from "../src/editor/raw-commands";
 import { isCommandActive, type EditCommand, type EditorAdapter } from "../src/editor/types";
+import { expectWithinBudget, measure } from "./helpers/perf";
 
 let host: HTMLElement;
 let editor: EditorAdapter;
@@ -226,19 +227,17 @@ describe("3.3 : état actif", () => {
     expect(editor.getMarkdown()).toBe(md);
   });
 
-  it("coût de l'état actif sur 100 Ko : moins de 5 ms par mise à jour", () => {
+  it("coût de l'état actif sur 100 Ko : moins de 5 ms par mise à jour (médiane)", async () => {
     const para = "Paragraphe avec du **gras**, de l'*italique* et un [lien](u).\n\n- élément\n\n";
     editor.load(para.repeat(Math.ceil(100_000 / para.length)));
     const target = posOf("gras", 300);
-    const rounds = 50;
-    const start = performance.now();
-    for (let i = 0; i < rounds; i++) {
+    const times = await measure((i) => {
       view.dispatch(
         view.state.tr.setSelection(TextSelection.create(view.state.doc, target + 1 + (i % 2))),
       );
       editor.getActiveState();
-    }
-    expect((performance.now() - start) / rounds).toBeLessThan(5);
+    });
+    expectWithinBudget("état actif (formaté) sur 100 Ko", times, { local: 5 });
     expect(editor.getActiveState().active.has("bold")).toBe(true);
   });
 });

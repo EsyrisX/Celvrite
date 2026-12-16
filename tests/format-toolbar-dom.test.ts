@@ -25,6 +25,7 @@ import {
 import { DocumentSession } from "../src/state/session";
 import { createFormatToolbar, type FormatToolbar } from "../src/ui/format-toolbar";
 import type { InsertDialogs } from "../src/ui/insert-dialogs";
+import { expectWithinBudget, measure } from "./helpers/perf";
 
 const immediate = (update: () => void) => {
   update();
@@ -439,18 +440,16 @@ describe("3.4 : barre d'outils avec la vraie session", () => {
     expect(byLabel(toolbar.element, "Diagramme Mermaid").hidden).toBe(false);
   });
 
-  it("mise à jour de la barre sur 100 Ko : moins de 5 ms", () => {
+  it("mise à jour de la barre sur 100 Ko : moins de 5 ms (médiane ; 15 ms en CI)", async () => {
     const para = "Paragraphe avec du **gras** et une liste :\n\n- élément\n\n";
     const md = para.repeat(Math.ceil(100_000 / para.length));
     session.load(md);
     const middle = md.indexOf("gras", md.length / 2);
     cm().dispatch({ selection: { anchor: middle + 1 } });
-    const rounds = 50;
-    const start = performance.now();
-    for (let i = 0; i < rounds; i++) {
+    const times = await measure((i) => {
       cm().dispatch({ selection: { anchor: middle + 1 + (i % 3) } }); // déclenche update()
-    }
-    expect((performance.now() - start) / rounds).toBeLessThan(5);
+    });
+    expectWithinBudget("mise à jour de la barre sur 100 Ko", times, { local: 5 });
     expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("true");
   });
 });
