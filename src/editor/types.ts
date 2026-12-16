@@ -182,6 +182,38 @@ export interface CommandTarget {
   focus(): void;
 }
 
+/** Requête de recherche (voir `editor/find.ts`). */
+export type { SearchQuery } from "./find";
+import type { SearchQuery } from "./find";
+
+/** État d'une recherche, pour le panneau. */
+export interface SearchStatus {
+  /** Nombre de correspondances (au plus la limite : voir `capped`). */
+  readonly total: number;
+  /** Rang (à partir de 1) de la correspondance sélectionnée, ou `null`. */
+  readonly current: number | null;
+  readonly capped: boolean;
+  /** Message d'une expression régulière invalide, sinon `null`. */
+  readonly error: string | null;
+}
+
+/**
+ * Rechercher / remplacer dans un éditeur (4.9, 4.10). Le surlignage ne modifie
+ * jamais le document (décorations) ; remplacer est une édition ordinaire.
+ */
+export interface EditorSearch {
+  /** Le mode formaté ne cherche pas par expression régulière. */
+  readonly regexSupported: boolean;
+  /** Surligne les correspondances ; `null` efface. Ne change ni texte ni sélection. */
+  highlight(query: SearchQuery | null): SearchStatus;
+  /** Sélectionne la correspondance suivante (1) ou précédente (-1), en boucle. */
+  find(query: SearchQuery, direction: 1 | -1): SearchStatus;
+  /** Remplace la correspondance sélectionnée, puis passe à la suivante. */
+  replace(query: SearchQuery, replacement: string): SearchStatus;
+  /** Remplace tout en une seule étape d'annulation ; renvoie le nombre de remplacements. */
+  replaceAll(query: SearchQuery, replacement: string): number;
+}
+
 /** Position du curseur pour la barre d'état. */
 export interface CursorPosition {
   readonly line: number;
@@ -211,6 +243,8 @@ export interface EditorAdapter extends DocumentContent {
   statsText(): string;
   /** Ligne et colonne du curseur (à partir de 1), ou `null` si l'éditeur n'a pas de lignes. */
   cursorPosition(): CursorPosition | null;
+  /** Rechercher / remplacer (absent : pas de recherche dans cet éditeur). */
+  readonly search?: EditorSearch;
   /** Commandes réellement implémentées par cet éditeur. */
   readonly commands: ReadonlySet<CommandId>;
   /**

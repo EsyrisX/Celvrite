@@ -19,6 +19,40 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  find: {
+    label: "Rechercher et remplacer",
+    open: "Rechercher",
+    openTitle: "Rechercher (Ctrl+F) ; remplacer : Ctrl+H",
+    find: "Rechercher",
+    findPlaceholder: "Rechercher",
+    replace: "Remplacer par",
+    replacePlaceholder: "Remplacer par",
+    caseSensitive: "Respecter la casse",
+    wholeWord: "Mot entier",
+    wholeWordGlyph: "Mot",
+    regex: "Expression régulière (recherche sur Entrée)",
+    regexUnavailable: "Expressions régulières : mode brut seulement",
+    previous: "Précédent (Maj+Entrée)",
+    next: "Suivant (Entrée)",
+    close: "Fermer la recherche (Échap)",
+    replaceOne: "Remplacer",
+    replaceAll: "Tout remplacer",
+    replaceAllTitle: "Tout remplacer (une seule annulation)",
+    noResult: "Aucun résultat",
+    pressEnter: "Entrée pour chercher",
+    unavailable: "Recherche indisponible",
+    invalidRegex: (detail: string) => `Expression régulière invalide : ${detail}`,
+    count: (current: number | null, total: number, capped: boolean) => {
+      const n = capped ? `${total.toLocaleString("fr-FR")}+` : total.toLocaleString("fr-FR");
+      if (current !== null) return `${current.toLocaleString("fr-FR")} sur ${n}`;
+      return `${n} ${total > 1 || capped ? "résultats" : "résultat"}`;
+    },
+    replaced: (count: number) =>
+      count === 0
+        ? "Aucun remplacement"
+        : `${count.toLocaleString("fr-FR")} ${count > 1 ? "remplacements" : "remplacement"}`,
+  },
+
   status: {
     label: "Barre d'état",
     counts: (words: number, characters: number) =>

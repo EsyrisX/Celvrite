@@ -479,3 +479,63 @@ body {
 .ml-statusbar__item[hidden] {
   display: none;
 }
+
+/* --- Rechercher / remplacer (4.9, 4.10) ------------------------------------- */
+
+.ml-find {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--ml-border);
+  font-size: 13px;
+}
+
+.ml-find[hidden],
+.ml-find__row[hidden] {
+  display: none;
+}
+
+.ml-find__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ml-find__input {
+  flex: 0 1 260px;
+  min-width: 120px;
+  padding: 4px 6px;
+  border: 1px solid var(--ml-border);
+  border-radius: 6px;
+  background: var(--ml-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.ml-find__input[aria-invalid="true"] {
+  border-color: var(--ml-danger-fg);
+}
+
+.ml-find__toggle[aria-pressed="true"] {
+  background: var(--ml-btn-active-bg, rgba(0, 0, 0, 0.12));
+}
+
+.ml-find__status {
+  margin: 0 6px;
+  opacity: 0.8;
+}
+
+.ml-find__status.is-error {
+  color: var(--ml-danger-fg);
+  opacity: 1;
+}
+
+.ml-search-match {
+  background-color: rgba(255, 200, 0, 0.35);
+}
+
+.ml-search-match--current {
+  background-color: rgba(255, 140, 0, 0.6);
+}

@@ -33,6 +33,7 @@ import {
   type EditCommand,
   type EditorAdapter,
   type EditorMode,
+  type EditorSearch,
   type EditorSnapshot,
 } from "../editor/types";
 
@@ -297,6 +298,11 @@ export class DocumentSession implements DocumentContent, CommandTarget {
 
   focus(): void {
     this.#active.focus();
+  }
+
+  /** Rechercher / remplacer de l'éditeur actif (4.9, 4.10). */
+  get search(): EditorSearch | null {
+    return this.#active.search ?? null;
   }
 
   /** Texte compté par la barre d'état (éditeur actif, sans sérialisation). */

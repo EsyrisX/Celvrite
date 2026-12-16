@@ -30,6 +30,7 @@ import { createZoom } from "./ui/zoom";
 import { createTabBar } from "./ui/tab-bar";
 import { createRecentMenu } from "./ui/recent-menu";
 import { createStatusBar } from "./ui/status-bar";
+import { createFindPanel } from "./ui/find-panel";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -160,6 +161,19 @@ function main(): void {
     },
   });
   root.insertBefore(tabBar.element, editorHost);
+
+  const findPanel = createFindPanel({
+    target: () => active().session.search,
+    onTargetChange: (listener) => {
+      workspace.onChange(listener);
+      // Changement de mode (même onglet) : signalé comme un changement de sélection.
+      target.onSelectionChange(listener);
+    },
+    focusEditor: () => {
+      target.focus();
+    },
+  });
+  root.insertBefore(findPanel.element, editorHost);
   root.append(createStatusBar(workspace).element);
 
   // Barre de mise en forme : ne connaît que l'onglet actif (aucun import de
@@ -238,6 +252,9 @@ function main(): void {
     button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
     button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
     recentMenu.element,
+    button(t.find.open, t.find.openTitle, () => {
+      findPanel.open(false);
+    }),
     button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
     button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
     formatToolbar.element,
