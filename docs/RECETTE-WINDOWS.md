@@ -190,7 +190,7 @@ Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
 | 4.21 | Taper, déplacer le curseur, sélectionner du texte, puis Ctrl+E | Mots, caractères, « Ligne x, colonne y » et le mode (« Brut » / « Formaté ») suivent |
 | 4.22 | Mode brut : Ctrl+F, taper `chat` (dans un texte qui le contient plusieurs fois) | Le panneau s'ouvre avec le curseur dans le champ ; « n résultats » ; les résultats sont surlignés ; Entrée / Maj+Entrée passent au suivant / précédent (« 2 sur n »…) |
 | 4.23 | Respecter la casse, puis Mot entier | Le nombre de résultats change en conséquence (ex. `Chat` et `chats` exclus) |
-| 4.24 | Expression régulière cochée, taper `ch(a|i)t` | Pas de recherche à la frappe (« Entrée pour chercher ») ; Entrée lance la recherche |
+| 4.24 | Expression régulière cochée, taper `ch(a\|i)t` | Pas de recherche à la frappe (« Entrée pour chercher ») ; Entrée lance la recherche |
 | 4.25 | Expression régulière : taper `ch(at` puis Entrée | Message « Expression régulière invalide » ; rien ne plante |
 | 4.26 | Ctrl+H, remplacer `chat` par `chien`, **Tout remplacer**, puis **un seul** Ctrl+Z dans le texte | « n remplacements » ; un seul Ctrl+Z rend le texte d'origine |
 | 4.27 | Expression régulière `(\w+)@(\w+)` remplacée par `$2 chez $1` sur `jean@sermes` | Devient `sermes chez jean` |
