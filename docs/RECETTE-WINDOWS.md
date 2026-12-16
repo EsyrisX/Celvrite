@@ -29,22 +29,18 @@ puis le renommer en `.md`.
   `C3 A9` (é en UTF-8) : sinon le fichier n'est pas en ANSI et le cas 1.8 ne teste rien.
 - `lecture-seule.md` : un fichier quelconque, puis clic droit, Propriétés, cocher
   **Lecture seule**.
-- `front-matter.md` : le contenu du bloc ci-dessous, **sans aucun espace en début de
-  ligne et sans ligne vide au-dessus** : la toute première ligne du fichier doit être
-  exactement `---`. Contrôle : `Format-Hex .\front-matter.md | Select-Object -First 1`
-  doit commencer par `2D 2D 2D 0D 0A` ; un `5C` (barre oblique inverse) au début
-  signifie que le Bloc-notes a échappé le texte.
-
-```
----
-titre: Essai
----
-
-# Document
-```
-
-- `gros.md` : un fichier Markdown de plus de 100 Ko (copier-coller un long texte
-  plusieurs fois).
+- `front-matter.md` : **le créer avec PowerShell**, pas avec le Bloc-notes (le Bloc-notes
+  de Windows 11 en mode « Formaté » ajoute des `\` et des lignes vides). Dans
+  `C:\recette-marklite` :
+  `[IO.File]::WriteAllText("$PWD\front-matter.md", "---`r`ntitre: Essai`r`n---`r`n`r`n# Document`r`n")`
+  Contrôle : `Format-Hex .\front-matter.md` doit commencer par `2D 2D 2D 0D 0A 74`
+  (un `5C` au début signifie que le fichier a été échappé).
+  **Ne jamais enregistrer ce fichier depuis le Bloc-notes** ; en cas de doute, le recréer
+  avec la commande.
+- `gros.md` : **le créer avec PowerShell** (environ 150 000 caractères, nettement
+  au-dessus du seuil de 100 Ko) :
+  `[IO.File]::WriteAllText("$PWD\gros.md", "# Gros`n`n" + ("Ligne de texte pour le test de taille.`n" * 4000))`
+  Contrôle : `[IO.File]::ReadAllText("$PWD\gros.md").Length` affiche plus de 150 000.
 
 Pour vérifier les octets d'un fichier, ouvrir PowerShell dans le dossier :
 
@@ -226,7 +222,8 @@ Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
 Version à installer : artefact Windows du run CI de la révision `a53c08f`.
 Avant de commencer : **Paramètres**, « Mode des nouveaux documents » sur « Formaté »,
 Enregistrer, puis **fermer MarkLite**. Chaque cas part d'un MarkLite fraîchement lancé,
-où ni `front-matter.md` ni `gros.md` ne sont déjà ouverts.
+où ni `front-matter.md` ni `gros.md` ne sont déjà ouverts. Recréer d'abord ces deux
+fichiers avec les commandes PowerShell de la préparation (voir plus haut).
 
 | # | Cas | Attendu |
 |---|---|---|
