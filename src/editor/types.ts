@@ -182,6 +182,12 @@ export interface CommandTarget {
   focus(): void;
 }
 
+/** Position du curseur pour la barre d'état. */
+export interface CursorPosition {
+  readonly line: number;
+  readonly column: number;
+}
+
 export interface EditorAdapter extends DocumentContent {
   readonly mode: EditorMode;
   /** Compteur incrémenté à chaque modification réelle du contenu (pas les sélections). */
@@ -198,6 +204,13 @@ export interface EditorAdapter extends DocumentContent {
   matches(markdown: string): boolean;
   getCursorHint(): CursorHint;
   setCursorHint(hint: CursorHint): void;
+  /**
+   * Texte compté par la barre d'état (4.8), sans sérialiser : source Markdown en
+   * mode brut, texte affiché en mode formaté (la syntaxe n'y est plus).
+   */
+  statsText(): string;
+  /** Ligne et colonne du curseur (à partir de 1), ou `null` si l'éditeur n'a pas de lignes. */
+  cursorPosition(): CursorPosition | null;
   /** Commandes réellement implémentées par cet éditeur. */
   readonly commands: ReadonlySet<CommandId>;
   /**

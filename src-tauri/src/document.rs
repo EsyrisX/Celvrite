@@ -35,6 +35,37 @@ pub struct DecodedText {
     pub content: String,
     pub line_ending: LineEnding,
     pub has_bom: bool,
+    /// Le fichier mélangeait LF et CRLF (4.8) : il sera uniformisé au style
+    /// majoritaire au prochain enregistrement.
+    pub mixed_line_endings: bool,
+    /// Le fichier contenait des `\r` isolés (ancien format Mac) : convertis en LF
+    /// au prochain enregistrement (4.8, signalé dans la barre d'état).
+    pub lone_cr: bool,
+}
+
+/// Fins de ligne présentes dans le texte (un seul parcours).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct LineEndingStats {
+    pub crlf: usize,
+    pub bare_lf: usize,
+    pub lone_cr: usize,
+}
+
+pub fn line_ending_stats(text: &str) -> LineEndingStats {
+    let mut stats = LineEndingStats::default();
+    let mut bytes = text.as_bytes().iter().peekable();
+    while let Some(&b) = bytes.next() {
+        match b {
+            b'\r' if bytes.peek() == Some(&&b'\n') => {
+                bytes.next();
+                stats.crlf += 1;
+            }
+            b'\r' => stats.lone_cr += 1,
+            b'\n' => stats.bare_lf += 1,
+            _ => {}
+        }
+    }
+    stats
 }
 
 /// Erreur de décodage : le fichier n'est pas de l'UTF-8 valide.
@@ -78,10 +109,13 @@ pub fn decode(bytes: &[u8]) -> Result<DecodedText, NotUtf8> {
         None => (false, bytes),
     };
     let text = std::str::from_utf8(body).map_err(|_| NotUtf8)?;
+    let stats = line_ending_stats(text);
     Ok(DecodedText {
         line_ending: detect_line_ending(text),
         content: normalize_newlines(text),
         has_bom,
+        mixed_line_endings: stats.crlf > 0 && stats.bare_lf > 0,
+        lone_cr: stats.lone_cr > 0,
     })
 }
 
@@ -117,6 +151,31 @@ mod tests {
     #[test]
     fn normalizes_all_newline_styles() {
         assert_eq!(normalize_newlines("a\r\nb\rc\nd"), "a\nb\nc\nd");
+    }
+
+    #[test]
+    fn mixed_line_endings_and_lone_cr_are_reported() {
+        let d = decode(b"a\r\nb\nc\r\n").unwrap();
+        assert!(d.mixed_line_endings);
+        assert!(!d.lone_cr);
+        assert_eq!(d.line_ending, LineEnding::Crlf);
+
+        let d = decode(b"a\rb\rc\n").unwrap();
+        assert!(d.lone_cr);
+        assert!(!d.mixed_line_endings);
+
+        for clean in [&b"a\nb\n"[..], b"a\r\nb\r\n", b"", b"sans fin"] {
+            let d = decode(clean).unwrap();
+            assert!(!d.mixed_line_endings && !d.lone_cr, "{clean:?}");
+        }
+        assert_eq!(
+            line_ending_stats("x\r\n\r\r\n\n"),
+            LineEndingStats {
+                crlf: 2,
+                bare_lf: 1,
+                lone_cr: 1
+            }
+        );
     }
 
     #[test]

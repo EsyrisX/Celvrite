@@ -82,6 +82,12 @@ export class FakeAdapter implements EditorAdapter {
   getCursorHint(): CursorHint {
     return this.hint;
   }
+  statsText(): string {
+    return this.getMarkdown();
+  }
+  cursorPosition(): { line: number; column: number } | null {
+    return { line: 1, column: 1 };
+  }
   setCursorHint(hint: CursorHint): void {
     this.hint = hint;
   }

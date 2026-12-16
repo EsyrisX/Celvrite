@@ -7,6 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../src-tauri/ipc-contract.json";
+import type { OpenOutcome } from "../src/ipc";
 
 const calls: { cmd: string; args: unknown }[] = [];
 
@@ -79,5 +80,24 @@ describe("contrat IPC (TS -> Rust)", () => {
   it("« Choisir une image » d'un document jamais enregistré envoie docId: null", async () => {
     const call = await lastCallOf(() => tauriImageApi.chooseImage(null));
     expect(call.args).toMatchObject({ docId: null });
+  });
+});
+
+describe("contrat IPC : résultats (côté TypeScript)", () => {
+  it("OpenedFile : les champs attendus par le front sont exactement ceux du contrat", () => {
+    // Le type impose tous les champs (Required) et refuse les champs en trop :
+    // un champ ajouté côté Rust sans le type TS (ou l'inverse) casse ce test.
+    const example: Required<Extract<OpenOutcome, { kind: "opened" }>> = {
+      kind: "opened",
+      docId: 1,
+      path: "/a.md",
+      content: "# a\n",
+      lineEnding: "lf",
+      hasBom: false,
+      mixedLineEndings: false,
+      loneCr: false,
+    };
+    expect(shape(example)).toEqual(shape(contract.results.OpenedFile));
+    expect(example).toEqual(contract.results.OpenedFile);
   });
 });

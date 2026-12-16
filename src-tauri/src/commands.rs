@@ -40,6 +40,10 @@ pub struct OpenedFile {
     pub content: String,
     pub line_ending: LineEnding,
     pub has_bom: bool,
+    /// Fichier à fins de ligne mélangées (affiché « mixte » dans la barre d'état).
+    pub mixed_line_endings: bool,
+    /// `\r` isolés convertis en LF au prochain enregistrement (signalé).
+    pub lone_cr: bool,
 }
 
 /// Résultat de « Ouvrir » (4.4) : le fichier lu, ou l'onglet qui l'affiche déjà.
@@ -72,6 +76,8 @@ pub(crate) fn open_path(registry: &DocumentRegistry, path: PathBuf) -> AppResult
         content: doc.content,
         line_ending: doc.line_ending,
         has_bom: doc.has_bom,
+        mixed_line_endings: doc.mixed_line_endings,
+        lone_cr: doc.lone_cr,
     }))
 }
 
@@ -431,6 +437,8 @@ mod open_tests {
         assert_eq!(opened["docId"], 1);
         assert_eq!(opened["content"], "# a\n");
         assert_eq!(opened["lineEnding"], "crlf");
+        assert_eq!(opened["mixedLineEndings"], false);
+        assert_eq!(opened["loneCr"], false);
         // Deuxième ouverture : déjà ouvert, sans relecture.
         let again = serde_json::to_value(open_path(&registry, path).unwrap()).unwrap();
         assert_eq!(
@@ -605,6 +613,26 @@ mod ipc_contract {
         if let Err(e) = ok {
             panic!("{command}.{arg} : l'exemple du contrat ne correspond pas à `{ty}` : {e}");
         }
+    }
+
+    #[test]
+    fn contract_results_match_rust_serialization() {
+        let contract: serde_json::Value = serde_json::from_str(CONTRACT).unwrap();
+        let expected = &contract["results"]["OpenedFile"];
+        let opened = serde_json::to_value(OpenOutcome::Opened(OpenedFile {
+            doc_id: crate::registry::DocumentRegistry::new().register("/a.md".into()),
+            path: "/a.md".into(),
+            content: "# a\n".into(),
+            line_ending: LineEnding::Lf,
+            has_bom: false,
+            mixed_line_endings: false,
+            lone_cr: false,
+        }))
+        .unwrap();
+        assert_eq!(
+            &opened, expected,
+            "résultat d'ouverture différent du contrat"
+        );
     }
 
     #[test]

@@ -65,6 +65,8 @@ export class FileController {
         path: file.path,
         lineEnding: file.lineEnding,
         hasBom: file.hasBom,
+        mixedLineEndings: file.mixedLineEndings,
+        loneCr: file.loneCr,
         modified: false,
       });
       if (previous !== file.docId) this.#release(previous);
@@ -155,6 +157,7 @@ export class FileController {
     const { req, marker } = this.#request();
     await this.#deps.api.save(docId, req);
     this.#deps.editor.markSaved(marker);
+    this.#writtenUniform();
     return true;
   }
 
@@ -166,7 +169,17 @@ export class FileController {
     if (saved === null) return false;
     this.#deps.store.update({ docId: saved.docId, path: saved.path });
     this.#deps.editor.markSaved(marker);
+    this.#writtenUniform();
     return true;
+  }
+
+  /**
+   * Après une écriture réussie, le fichier n'a plus qu'un style de fin de ligne
+   * (le majoritaire) et plus de `\r` isolé : les signalements de la barre d'état
+   * disparaissent.
+   */
+  #writtenUniform(): void {
+    this.#deps.store.update({ mixedLineEndings: false, loneCr: false });
   }
 
   /** `true` = on peut continuer (rien à perdre, enregistré, ou abandon accepté). */

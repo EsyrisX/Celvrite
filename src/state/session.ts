@@ -28,6 +28,7 @@ import {
   type CommandId,
   type CommandTarget,
   type CursorHint,
+  type CursorPosition,
   type DocumentContent,
   type EditCommand,
   type EditorAdapter,
@@ -296,6 +297,15 @@ export class DocumentSession implements DocumentContent, CommandTarget {
 
   focus(): void {
     this.#active.focus();
+  }
+
+  /** Texte compté par la barre d'état (éditeur actif, sans sérialisation). */
+  statsText(): string {
+    return this.#active.statsText();
+  }
+
+  cursorPosition(): CursorPosition | null {
+    return this.#active.cursorPosition();
   }
 
   #isOwnMarker(value: unknown): value is SessionMarker {

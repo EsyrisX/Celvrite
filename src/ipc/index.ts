@@ -29,6 +29,10 @@ export interface OpenedFile {
   content: string;
   lineEnding: LineEnding;
   hasBom: boolean;
+  /** Le fichier mélangeait LF et CRLF (uniformisé au prochain enregistrement). */
+  mixedLineEndings: boolean;
+  /** `\r` isolés convertis en LF au prochain enregistrement (signalé, 4.8). */
+  loneCr: boolean;
 }
 
 /** Format exact de `AppError` sérialisé par Rust (voir `src-tauri/src/error.rs`). */

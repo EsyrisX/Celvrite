@@ -19,6 +19,23 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  status: {
+    label: "Barre d'état",
+    counts: (words: number, characters: number) =>
+      `${words.toLocaleString("fr-FR")} ${words > 1 ? "mots" : "mot"}, ${characters.toLocaleString("fr-FR")} ${characters > 1 ? "caractères" : "caractère"}`,
+    position: (line: number, column: number) => `Ligne ${String(line)}, colonne ${String(column)}`,
+    utf8: "UTF-8",
+    utf8Bom: "UTF-8 avec BOM",
+    eolLf: "LF",
+    eolCrlf: "CRLF",
+    eolMixed: "mixte",
+    eolMixedTitle:
+      "Le fichier mélange LF et CRLF : il sera uniformisé (style majoritaire) au prochain enregistrement.",
+    modeRaw: "Brut",
+    modeRich: "Formaté",
+    loneCr: "CR isolés : convertis en LF au prochain enregistrement",
+  },
+
   recent: {
     button: "Récents",
     title: "Fichiers récents",

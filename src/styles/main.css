@@ -454,3 +454,28 @@ body {
   cursor: default;
   opacity: 0.6;
 }
+
+/* --- Barre d'état (4.8) ------------------------------------------------------ */
+
+.ml-statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 3px 12px;
+  border-top: 1px solid var(--ml-border);
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.ml-statusbar__counts {
+  margin-right: auto;
+}
+
+.ml-statusbar__warning {
+  color: var(--ml-danger-fg);
+}
+
+.ml-statusbar__item[hidden] {
+  display: none;
+}

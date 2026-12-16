@@ -106,6 +106,8 @@ describe("A2 : décider du mode avant de charger le contenu dans l'éditeur form
       content,
       lineEnding: "lf",
       hasBom: false,
+      mixedLineEndings: false,
+      loneCr: false,
     };
     const api: FileApi = {
       openDialog: vi.fn(),
