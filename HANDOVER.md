@@ -1,40 +1,32 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : correction R1 (phase 4, étape 2), le
-15/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : R1 validé, reprise de l'étape 2 de la
+phase 4, le 16/12/2026.
 
 ## État actuel
 
-- ## État actuel
-
-- Base : `origin/main` = `9b38203` (étape 1b relue, plus deux commits de recette de la
-  supervision). Dernière étiquette : `phase-3-validated` (`f0ef7fb`).
-- Phase en cours : **phase 4, étape 2**. **R1 (P0) livré seul** : F5 / Ctrl+R
-  rechargeaient la page et perdaient les documents non enregistrés. Bundle
-  `marklite-phase4-etape-2-R1-<hash>.bundle` (`origin/main..main`), à vérifier par
-  Jonathan sur l'installateur de la CI (F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5, clic droit sur
-  la barre d'outils).
-- Suite : 4.8 à 4.11 sur la même branche locale ; le bundle final de l'étape 2 partira
-  de `origin/revue`.
-- Le développeur ne pousse jamais sur GitHub.
+- Base : `origin/main` = `389f69d` (R1 et cas de recette R.1 à R.6). Dernière
+  étiquette : `phase-3-validated` (`f0ef7fb`).
+- **R1 validé** : revue de la supervision, CI verte (run 49563575332), recette Windows
+  du 15/12/2026 (R.1 à R.6 OK).
+- Phase en cours : **phase 4, étape 2** (4.8 à 4.11 et P3, tests de performance
+  robustes), en cours.
+- Livraison prévue : `marklite-phase4-etape-2-<hash>.bundle` (`origin/main..main`). Le
+  développeur ne pousse jamais sur GitHub.
+- Correction de forme : la version précédente de ce fichier (commit R1) avait un titre
+  « État actuel » en double et un titre de section tronqué ; réécrite ici.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                        |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi après R1 : 565 tests TS + 1 mesure ignorée, 56 tests Rust, clippy, fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 1b : voir run 49552957816 (supervision) ; R1 : non exécuté (en attente d'envoi)         |
-| Compilation (CI, 3 systèmes)                 | R1 : non exécuté (en attente d'envoi) ; compilation Linux locale réussie                      |
-| Recette manuelle Windows                     | étape 1 de la phase 4 : en cours (F5 constaté par Jonathan) ; R1 : non faite                  |
+| Niveau                                       | Statut                                                                                             |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi sur `389f69d` : 565 tests TS + 1 mesure ignorée, 56 tests Rust, clippy, fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à R1 (run 49563575332)                                                                |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à R1 (run 49563575332)                                                                |
+| Recette manuelle Windows                     | R1 : faite par Jonathan le 15/12/2026 (R.1 à R.6 OK) ; reste de la phase 4 : non faite             |
 
-Vérification locale de R1 (pas une recette) : application compilée sous Xvfb (Linux,
-WebKitGTK) : texte tapé, puis F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5 : rien ne se recharge, le
-texte reste ; clic droit sur la barre d'outils : plus de menu « Reload » ; clic droit
-dans l'éditeur : menu d'édition présent. Le réglage WebView2 ne s'applique que sous
-Windows : non vérifiable ici.
-
-1b a ajouté
+## Étape 1 de la phase 4 (rappel)
 
 - 4.1 `validateUrl` : schéma lu après décodage (entités, échappements).
 - 4.2 `paths.rs` : lecteurs et partages comparés par genre (`Prefix`).
@@ -47,6 +39,7 @@ Windows : non vérifiable ici.
 - 4.6 `ui/tab-bar.ts`, `state/active-tab.ts`.
 - 4.7 `recent.rs`, `list_recent`, `open_recent(id)`, erreur `recentMissing`,
   `ui/recent-menu.ts`.
+- R1 `commands/reload-guard.ts`, `browserAcceleratorKeys: false`.
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 

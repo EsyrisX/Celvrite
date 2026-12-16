@@ -16,15 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 validée ; phase 4 : conception validée, étape 1b (4.1 à 4.7) livrée,
-en attente de revue) :
+État actuel (phase 3 validée ; phase 4 : étape 1 livrée, R1 validé ; étape 2, 4.8 à 4.11,
+en cours) :
 
-| Niveau                                       | Statut                                                                                                                                    |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (542 TS + 1 mesure ignorée, 56 Rust, clippy, fmt) ; tests `#[cfg(windows)]` compilés et passés à clippy pour Windows, non exécutés |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à `f0ef7fb` (`phase-3-validated`) ; étape 1b : non exécuté (en attente d'envoi)                                              |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à `f0ef7fb` ; étape 1b : non exécuté (en attente d'envoi)                                                                    |
-| Recette manuelle Windows                     | phase 3 : faite par Jonathan les 14 et 15/12/2026, cas 3.1 à 3.31 OK ; phase 4 : non faite                                                |
+| Niveau                                       | Statut                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi sur `389f69d` (565 TS + 1 mesure ignorée, 56 Rust, clippy, fmt)                                      |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à R1 (run 49563575332)                                                                         |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à R1 (run 49563575332)                                                                         |
+| Recette manuelle Windows                     | phase 3 : 14 et 15/12/2026, 3.1 à 3.31 OK ; R1 : 15/12/2026, R.1 à R.6 OK ; reste de la phase 4 : non faite |
 
 ## Recette manuelle
 
@@ -483,8 +483,10 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       contextuel « Actualiser » supprimé hors des zones de saisie. `beforeunload` étudié
       et écarté (raison dans `ARCHITECTURE.md`). Vérifié dans l'application compilée sous
       Linux (Xvfb) : F5, Ctrl+R, Ctrl+Maj+R, Ctrl+F5 sans effet, texte conservé ; menu
-      « Reload » absent de la barre, menu d'édition présent dans l'éditeur. Vérification
-      sous Windows : recette de Jonathan sur l'installateur de la CI.
+      « Reload » absent de la barre, menu d'édition présent dans l'éditeur. **Validé** :
+      revue de la supervision (réglage vérifié dans tauri-utils 2.11.1 et wry 0.58.2,
+      refus de `beforeunload` approuvé), CI verte (run 49563575332), recette Windows de
+      Jonathan le 15/12/2026, cas R.1 à R.6 OK.
 
 - [ ] **4.8 Barre d'état** : mots, caractères, ligne / colonne, encodage (UTF-8, BOM),
       fin de ligne, mode, et avertissement « CR isolés convertis au prochain
