@@ -172,7 +172,33 @@ au Bloc-notes, en Markdown brut) dans `C:\recette-marklite\`.
 | 4.15 | Fermer MarkLite, le relancer, menu Récents | La liste est conservée |
 | 4.16 | Supprimer `autre.md` dans l'Explorateur, puis le choisir dans Récents | Message « Le fichier n'existe plus », et il disparaît de la liste |
 | 4.17 | Ctrl+K, saisir `javascript&colon;alert(1)`, puis `&#106;avascript:alert(1)` | Les deux sont refusés avec un message clair |
-| 4.18 | Ouvrir 10 onglets, dont 5 passés en mode formaté ; Gestionnaire des tâches, groupe MarkLite déplié | Mémoire totale du groupe : ______ Mo (à comparer aux 15,4 Mo du processus principal en phase 2) |
+| 4.18 | Ouvrir 10 onglets, dont 5 passés en mode formaté ; Gestionnaire des tâches, onglet Processus, groupe MarkLite **déplié** | Additionner **toutes** les lignes du groupe, y compris « Microsoft Edge WebView2 » : ______ Mo (si les lignes WebView2 n'y sont pas, onglet Détails : `MarkLite.exe` + les `msedgewebview2.exe` apparus au lancement de MarkLite) |
+
+## Phase 4 : barre d'état, rechercher / remplacer, raccourcis (étape 2)
+
+Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
+
+```powershell
+[IO.File]::WriteAllText("C:\recette-marklite\cr.md", "ligne 1`rligne 2`rligne 3")
+[IO.File]::WriteAllText("C:\recette-marklite\mixte.md", "ligne 1`r`nligne 2`nligne 3`r`n")
+```
+
+| # | Cas | Attendu |
+|---|---|---|
+| 4.19 | Ouvrir `simple.md`, `bom.md`, `mixte.md`, `cr.md`, en passant d'un onglet à l'autre | Barre d'état propre à chaque onglet : « UTF-8 » ou « UTF-8 avec BOM » ; « CRLF » ; « mixte » pour `mixte.md` ; pour `cr.md`, le message « CR isolés : convertis en LF au prochain enregistrement » |
+| 4.20 | `cr.md` : modifier, Ctrl+S | Le message des CR isolés disparaît |
+| 4.21 | Taper, déplacer le curseur, sélectionner du texte, puis Ctrl+E | Mots, caractères, « Ligne x, colonne y » et le mode (« Brut » / « Formaté ») suivent |
+| 4.22 | Mode brut : Ctrl+F, taper `chat` (dans un texte qui le contient plusieurs fois) | Le panneau s'ouvre avec le curseur dans le champ ; « n résultats » ; les résultats sont surlignés ; Entrée / Maj+Entrée passent au suivant / précédent (« 2 sur n »…) |
+| 4.23 | Respecter la casse, puis Mot entier | Le nombre de résultats change en conséquence (ex. `Chat` et `chats` exclus) |
+| 4.24 | Expression régulière cochée, taper `ch(a|i)t` | Pas de recherche à la frappe (« Entrée pour chercher ») ; Entrée lance la recherche |
+| 4.25 | Expression régulière : taper `ch(at` puis Entrée | Message « Expression régulière invalide » ; rien ne plante |
+| 4.26 | Ctrl+H, remplacer `chat` par `chien`, **Tout remplacer**, puis **un seul** Ctrl+Z dans le texte | « n remplacements » ; un seul Ctrl+Z rend le texte d'origine |
+| 4.27 | Expression régulière `(\w+)@(\w+)` remplacée par `$2 chez $1` sur `jean@sermes` | Devient `sermes chez jean` |
+| 4.28 | Recherche ouverte, Ctrl+E | En mode formaté, les résultats restent surlignés ; la case Expression régulière est grisée (mode brut seulement) |
+| 4.29 | Noter `Get-FileHash barre.md` ; rechercher un mot dans les deux modes **sans remplacer**, Échap, Ctrl+S | Empreinte identique (le surlignage ne modifie rien) |
+| 4.30 | Ctrl+Tab, Ctrl+Tab, Ctrl+Maj+Tab avec 3 onglets | Onglet suivant, suivant (retour au premier après le dernier), puis précédent |
+| 4.31 | Ctrl+W sur un onglet non modifié, puis sur un onglet modifié | Le premier se ferme ; le second pose la même question que la croix de l'onglet |
+| 4.32 | Dans le champ de recherche : Ctrl+B, Ctrl+I, Ctrl+K | Rien ne se passe dans le document |
 
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
