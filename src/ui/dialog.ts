@@ -1,6 +1,7 @@
 /**
  * Petit dialogue modal HTML de l'application (3.5), utilisé pour insérer un
- * lien, une image, un bloc de code ou un tableau. Pas de `window.prompt` : il ne
+ * lien, une image, un bloc de code ou un tableau, et pour les paramètres (4.14 :
+ * listes de choix, application en direct par `onChange`). Pas de `window.prompt` : il ne
  * permet ni plusieurs champs, ni message d'erreur, ni texte d'aide.
  *
  * Accessibilité (modèle « dialog » de l'ARIA APG) :
@@ -21,9 +22,12 @@ export interface DialogField {
   readonly label: string;
   readonly value?: string;
   readonly hint?: string;
-  readonly type?: "text" | "number";
+  readonly type?: "text" | "number" | "select";
   readonly min?: number;
   readonly max?: number;
+  readonly step?: number;
+  /** Choix d'une liste (`type: "select"`) : valeur enregistrée et libellé affiché. */
+  readonly options?: readonly { readonly value: string; readonly label: string }[];
   /** Suggestions proposées sous le champ (saisie libre toujours possible). */
   readonly suggestions?: readonly string[];
 }
@@ -36,6 +40,8 @@ export interface DialogForm {
   setMessage(text: string, kind?: "error" | "info"): void;
 }
 
+type FieldElement = HTMLInputElement | HTMLSelectElement;
+
 export type DialogResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly message: string; readonly field?: string };
@@ -46,6 +52,14 @@ export interface DialogSpec<T> {
   /** Texte d'information affiché dès l'ouverture. */
   readonly note?: string;
   readonly extra?: { readonly label: string; run(form: DialogForm): Promise<void> };
+  /** Libellés des boutons (par défaut « Insérer » et « Annuler »). */
+  readonly okLabel?: string;
+  readonly cancelLabel?: string;
+  /**
+   * Appelé à chaque modification d'un champ (saisie, choix, ou `setValue`) :
+   * application en direct des paramètres (4.14).
+   */
+  onChange?(values: Readonly<Record<string, string>>): void;
   validate(values: Readonly<Record<string, string>>): DialogResult<T>;
 }
 
@@ -85,19 +99,23 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
   title.textContent = spec.title;
   form.append(title);
 
-  const inputs = new Map<string, HTMLInputElement>();
+  const inputs = new Map<string, FieldElement>();
+  const values = (): Record<string, string> => {
+    const result: Record<string, string> = {};
+    for (const [name, input] of inputs) result[name] = input.value;
+    return result;
+  };
+  const changed = (): void => {
+    spec.onChange?.(values());
+  };
   for (const field of spec.fields) {
     const row = document.createElement("div");
     row.className = "ml-dialog__field";
-    const input = document.createElement("input");
+    const input = field.type === "select" ? createSelect(field) : createInput(field);
     input.id = `${id}-${field.name}`;
     input.name = field.name;
-    input.type = field.type ?? "text";
-    input.autocomplete = "off";
-    input.spellcheck = false;
-    if (field.min !== undefined) input.min = String(field.min);
-    if (field.max !== undefined) input.max = String(field.max);
     input.value = field.value ?? "";
+    input.addEventListener(field.type === "select" ? "change" : "input", changed);
     const label = document.createElement("label");
     label.htmlFor = input.id;
     label.textContent = field.label;
@@ -110,7 +128,7 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
       input.setAttribute("aria-describedby", hint.id);
       row.append(hint);
     }
-    if (field.suggestions) {
+    if (field.suggestions && input instanceof HTMLInputElement) {
       const list = document.createElement("datalist");
       list.id = `${input.id}-list`;
       for (const suggestion of field.suggestions) {
@@ -134,7 +152,9 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
     value: (name) => inputs.get(name)?.value ?? "",
     setValue: (name, value) => {
       const input = inputs.get(name);
-      if (input) input.value = value;
+      if (!input || input.value === value) return;
+      input.value = value;
+      changed();
     },
     setMessage: (text, kind = "error") => {
       message.textContent = text;
@@ -162,11 +182,11 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "ml-btn";
-  cancel.textContent = t.insert.cancel;
+  cancel.textContent = spec.cancelLabel ?? t.insert.cancel;
   const ok = document.createElement("button");
   ok.type = "submit";
   ok.className = "ml-btn ml-btn--primary";
-  ok.textContent = t.insert.ok;
+  ok.textContent = spec.okLabel ?? t.insert.ok;
   actions.append(cancel, ok);
   form.append(actions);
 
@@ -182,9 +202,7 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
     };
 
     const submit = () => {
-      const values: Record<string, string> = {};
-      for (const [name, input] of inputs) values[name] = input.value;
-      const result = spec.validate(values);
+      const result = spec.validate(values());
       if (result.ok) {
         close(result.value);
         return;
@@ -195,7 +213,7 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
       if (target) {
         target.setAttribute("aria-invalid", "true");
         target.focus();
-        target.select();
+        if (target instanceof HTMLInputElement) target.select();
       }
     };
 
@@ -230,7 +248,7 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
     const first = inputs.values().next().value;
     if (first) {
       first.focus();
-      first.select();
+      if (first instanceof HTMLInputElement) first.select();
     }
   });
 }
@@ -238,7 +256,7 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
 /** Garde le focus dans le dialogue : Tab sur le dernier élément revient au premier. */
 function trapFocus(form: HTMLElement, event: KeyboardEvent): void {
   const focusable = Array.from(
-    form.querySelectorAll<HTMLElement>("input, button:not([disabled])"),
+    form.querySelectorAll<HTMLElement>("input, select, button:not([disabled])"),
   ).filter((el) => !el.hidden);
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
@@ -250,4 +268,26 @@ function trapFocus(form: HTMLElement, event: KeyboardEvent): void {
     event.preventDefault();
     first.focus();
   }
+}
+
+function createInput(field: DialogField): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = field.type === "number" ? "number" : "text";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  if (field.min !== undefined) input.min = String(field.min);
+  if (field.max !== undefined) input.max = String(field.max);
+  if (field.step !== undefined) input.step = String(field.step);
+  return input;
+}
+
+function createSelect(field: DialogField): HTMLSelectElement {
+  const select = document.createElement("select");
+  for (const choice of field.options ?? []) {
+    const option = document.createElement("option");
+    option.value = choice.value;
+    option.textContent = choice.label;
+    select.append(option);
+  }
+  return select;
 }

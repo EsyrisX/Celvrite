@@ -30,6 +30,9 @@ import { createFormatToolbar } from "./ui/format-toolbar";
 import { createInsertDialogs } from "./ui/insert-dialogs";
 import { isDialogOpen } from "./ui/dialog";
 import { createZoom } from "./ui/zoom";
+import { browserStorage, saveSettings, type Settings } from "./settings";
+import { applyEditorAppearance } from "./ui/appearance";
+import { openSettingsPanel } from "./ui/settings-panel";
 import { createTabBar } from "./ui/tab-bar";
 import { createRecentMenu } from "./ui/recent-menu";
 import { createStatusBar } from "./ui/status-bar";
@@ -77,7 +80,8 @@ function main(): void {
   root.append(toolbar, editorHost, notices);
 
   const notify = createNotifier(notices);
-  const settings = bootSettings;
+  // Modifiés par le panneau de paramètres (4.14) ; lus à chaque nouvel onglet.
+  let settings: Settings = bootSettings;
 
   // Chargement différé : Vite place `editor/rich` (Milkdown + ProseMirror + son
   // CSS) dans des fichiers séparés, téléchargés seulement à cet appel.
@@ -218,16 +222,44 @@ function main(): void {
   zoomStatus.className = "ml-zoom";
   zoomStatus.setAttribute("aria-live", "polite");
   let zoomTimer: ReturnType<typeof setTimeout> | undefined;
-  const zoom = createZoom((level) => {
-    editorHost.style.setProperty("--ml-zoom", String(level / 100));
-    // CodeMirror remesure ses lignes au redimensionnement de la fenêtre.
+  const zoom = createZoom(
+    (level) => {
+      editorHost.style.setProperty("--ml-zoom", String(level / 100));
+      // CodeMirror remesure ses lignes au redimensionnement de la fenêtre.
+      window.dispatchEvent(new Event("resize"));
+      zoomStatus.textContent = t.zoom.level(level);
+      clearTimeout(zoomTimer);
+      zoomTimer = setTimeout(() => {
+        zoomStatus.textContent = "";
+      }, 1500);
+    },
+    settings.zoom,
+    () => settings.zoom,
+  );
+  editorHost.style.setProperty("--ml-zoom", String(zoom.level / 100));
+
+  // 4.14 : réglages appliqués en direct à tous les onglets (variables CSS de la
+  // racine et de la zone d'édition, thème) ; le mode par défaut vaut pour les
+  // prochains onglets.
+  const applySettings = (next: Settings): void => {
+    theme.set(next.theme);
+    applyEditorAppearance(document.documentElement, next);
+    if (next.zoom !== settings.zoom) zoom.set(next.zoom);
+    settings = next;
+    // CodeMirror remesure ses lignes (police ou taille changée).
     window.dispatchEvent(new Event("resize"));
-    zoomStatus.textContent = t.zoom.level(level);
-    clearTimeout(zoomTimer);
-    zoomTimer = setTimeout(() => {
-      zoomStatus.textContent = "";
-    }, 1500);
-  });
+  };
+  const openSettings = (): void => {
+    void openSettingsPanel({
+      current: () => settings,
+      apply: applySettings,
+      save: (next) => saveSettings(browserStorage(), next),
+      notifyError,
+      restoreFocus: () => {
+        target.focus();
+      },
+    });
+  };
   // `passive: false` : sans cela, `preventDefault` est ignoré et la page entière zoomerait.
   window.addEventListener(
     "wheel",
@@ -299,6 +331,11 @@ function main(): void {
     },
   };
 
+  // Icône seule (barre déjà pleine à la largeur par défaut), nom accessible complet.
+  const settingsButton = button(t.settings.icon, t.settings.buttonTitle, openSettings);
+  settingsButton.setAttribute("aria-label", t.settings.button);
+  settingsButton.classList.add("ml-btn--icon");
+
   const focusButton = button(t.focus.button, t.focus.title, run["view.focus"]);
   focusButton.setAttribute("aria-pressed", "false");
   focusButton.classList.add("ml-btn--toggle");
@@ -319,6 +356,7 @@ function main(): void {
     separator,
     zoomStatus,
     status,
+    settingsButton,
     focusButton,
     modeButton,
   );

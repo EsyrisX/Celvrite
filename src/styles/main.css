@@ -355,7 +355,8 @@ body {
   margin-bottom: 10px;
 }
 
-.ml-dialog__field input {
+.ml-dialog__field input,
+.ml-dialog__field select {
   padding: 6px 8px;
   border: 1px solid var(--ml-border);
   border-radius: 6px;
@@ -364,7 +365,8 @@ body {
   font: inherit;
 }
 
-.ml-dialog__field input[aria-invalid="true"] {
+.ml-dialog__field input[aria-invalid="true"],
+.ml-dialog__field select[aria-invalid="true"] {
   border-color: var(--ml-danger-fg);
 }
 

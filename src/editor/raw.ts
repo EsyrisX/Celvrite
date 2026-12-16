@@ -178,7 +178,7 @@ const markdownHighlight = HighlightStyle.define([
 
 const baseTheme = EditorView.theme({
   "&": { height: "100%", fontSize: "var(--ml-font-size)" },
-  ".cm-scroller": { fontFamily: "var(--ml-font-text)", lineHeight: "1.6" },
+  ".cm-scroller": { fontFamily: "var(--ml-font-editor)", lineHeight: "1.6" },
   ".cm-content": { padding: "24px 0", maxWidth: "860px", margin: "0 auto" },
   ".cm-line": { padding: "0 32px" },
   "&.cm-focused": { outline: "none" },

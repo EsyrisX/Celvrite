@@ -1,46 +1,97 @@
 /**
  * Réglages de l'application, persistés dans le stockage local de la WebView.
  *
- * Mode d'édition par défaut (phase 2), thème (4.12). Le panneau de paramètres
- * (4.14) permet de les modifier.
+ * Mode d'édition par défaut (phase 2), thème (4.12), police, taille du texte et
+ * zoom par défaut (4.14). Le panneau de paramètres (`ui/settings-panel.ts`) les
+ * modifie. Ce sont des réglages d'interface sans chemin de fichier : le stockage
+ * local suffit (décision confirmée à la revue du 15/12/2026).
  *
- * Le stockage local peut être indisponible ou contenir n'importe quoi (édité à
- * la main, ancienne version) : on valide chaque valeur et on retombe sur les
- * valeurs par défaut sans jamais planter.
+ * Le stockage local peut être indisponible, lever une exception ou contenir
+ * n'importe quoi (édité à la main, ancienne version) : chaque valeur est validée
+ * séparément et remplacée par sa valeur par défaut si besoin, sans jamais planter.
  */
 import type { EditorMode } from "../editor/types";
 import { isThemeChoice, type ThemeChoice } from "../ui/theme";
+import { ZOOM_DEFAULT, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "../ui/zoom";
+
+/** Polices proposées : uniquement des polices système (aucune police distante, la CSP les bloque). */
+export type EditorFont = "system" | "serif" | "mono";
+
+export const EDITOR_FONTS: readonly EditorFont[] = ["system", "serif", "mono"];
+
+/** Taille du texte des éditeurs, en pixels, avant zoom. */
+export const FONT_SIZE_MIN = 12;
+export const FONT_SIZE_MAX = 24;
+export const FONT_SIZE_DEFAULT = 16;
 
 export interface Settings {
   readonly defaultMode: EditorMode;
   /** 4.12 : « system » suit le thème du système. */
   readonly theme: ThemeChoice;
+  readonly font: EditorFont;
+  readonly fontSize: number;
+  /** Zoom (en %) appliqué au démarrage ; mêmes bornes et même pas que Ctrl+plus / moins. */
+  readonly zoom: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { defaultMode: "raw", theme: "system" };
+export const DEFAULT_SETTINGS: Settings = {
+  defaultMode: "raw",
+  theme: "system",
+  font: "system",
+  fontSize: FONT_SIZE_DEFAULT,
+  zoom: ZOOM_DEFAULT,
+};
 
 export const SETTINGS_KEY = "marklite.settings";
 
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "setItem">;
 
-function isMode(value: unknown): value is EditorMode {
+export function isMode(value: unknown): value is EditorMode {
   return value === "raw" || value === "rich";
+}
+
+export function isEditorFont(value: unknown): value is EditorFont {
+  return value === "system" || value === "serif" || value === "mono";
+}
+
+export function isFontSize(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= FONT_SIZE_MIN &&
+    value <= FONT_SIZE_MAX
+  );
+}
+
+export function isZoom(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= ZOOM_MIN &&
+    value <= ZOOM_MAX &&
+    value % ZOOM_STEP === 0
+  );
+}
+
+/** Valide chaque valeur séparément : une valeur invalide ne fait pas perdre les autres. */
+export function normalizeSettings(raw: unknown): Settings {
+  if (typeof raw !== "object" || raw === null) return DEFAULT_SETTINGS;
+  const value = raw as Record<string, unknown>;
+  return {
+    defaultMode: isMode(value.defaultMode) ? value.defaultMode : DEFAULT_SETTINGS.defaultMode,
+    theme: isThemeChoice(value.theme) ? value.theme : DEFAULT_SETTINGS.theme,
+    font: isEditorFont(value.font) ? value.font : DEFAULT_SETTINGS.font,
+    fontSize: isFontSize(value.fontSize) ? value.fontSize : DEFAULT_SETTINGS.fontSize,
+    zoom: isZoom(value.zoom) ? value.zoom : DEFAULT_SETTINGS.zoom,
+  };
 }
 
 export function loadSettings(storage: ReadableStorage | null): Settings {
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return DEFAULT_SETTINGS;
-    // Chaque valeur est validée séparément : une valeur invalide ne fait pas
-    // perdre les autres.
-    const { defaultMode, theme } = parsed as Record<string, unknown>;
-    return {
-      defaultMode: isMode(defaultMode) ? defaultMode : DEFAULT_SETTINGS.defaultMode,
-      theme: isThemeChoice(theme) ? theme : DEFAULT_SETTINGS.theme,
-    };
+    return normalizeSettings(JSON.parse(raw));
   } catch {
     return DEFAULT_SETTINGS;
   }

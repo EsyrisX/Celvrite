@@ -1,6 +1,6 @@
 /**
  * Zoom du texte de l'éditeur (3.8) : Ctrl+molette, Ctrl+plus, Ctrl+moins,
- * Ctrl+0 (retour à 100 %). Seul le texte de l'éditeur change de taille (variable
+ * Ctrl+0 (retour au zoom par défaut des paramètres, 100 % au départ). Seul le texte de l'éditeur change de taille (variable
  * CSS `--ml-zoom`), pas la barre d'outils.
  *
  * Le zoom natif de WebView2 (Ctrl+molette, Ctrl+plus/moins) est désactivé par
@@ -32,6 +32,8 @@ export interface Zoom {
   zoomIn(): void;
   zoomOut(): void;
   reset(): void;
+  /** Niveau imposé (zoom par défaut changé dans les paramètres), borné. */
+  set(level: number): void;
   /** Gestionnaire de `wheel` (à poser avec `passive: false`). */
   onWheel(event: WheelEvent): void;
 }
@@ -40,7 +42,12 @@ export interface Zoom {
  * `apply` reçoit le nouveau niveau (en %) ; `main.ts` l'écrit dans la variable
  * CSS et l'annonce dans la barre d'état.
  */
-export function createZoom(apply: (level: number) => void, initial = ZOOM_DEFAULT): Zoom {
+export function createZoom(
+  apply: (level: number) => void,
+  initial = ZOOM_DEFAULT,
+  /** Niveau de Ctrl+0 : le zoom par défaut des paramètres (4.14), 100 % sinon. */
+  resetLevel: () => number = () => ZOOM_DEFAULT,
+): Zoom {
   let level = clampZoom(initial);
   let pending = 0; // pixels de molette accumulés
   const set = (value: number) => {
@@ -60,8 +67,9 @@ export function createZoom(apply: (level: number) => void, initial = ZOOM_DEFAUL
       set(nextZoom(level, -1));
     },
     reset: () => {
-      set(ZOOM_DEFAULT);
+      set(resetLevel());
     },
+    set,
     onWheel(event) {
       if (!event.ctrlKey && !event.metaKey) return;
       // Sans cela, le navigateur (ou WebView2) zoomerait toute la page.
