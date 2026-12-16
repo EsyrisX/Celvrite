@@ -22,6 +22,13 @@ attendant, les changements sont regroupés par phase de développement, sous
   (Tout enregistrer / Ne rien enregistrer / Annuler).
 - Menu « Récents » : les 10 derniers fichiers ouverts ou enregistrés, gardés d'une
   session à l'autre ; un fichier disparu est signalé et retiré de la liste.
+- Barre d'état : mots, caractères, ligne et colonne, encodage, fin de ligne (y compris
+  « mixte »), mode ; signale les fins de ligne « CR isolés » qui seront converties au
+  prochain enregistrement.
+- Rechercher et remplacer (bouton « Rechercher », Ctrl+F, Ctrl+H) : casse, mot entier,
+  expression régulière en mode brut (avec `$1`...), suivant / précédent, remplacer,
+  tout remplacer (annulable d'un seul Ctrl+Z).
+- Raccourcis Ctrl+W (fermer l'onglet), Ctrl+Tab et Ctrl+Maj+Tab (changer d'onglet).
 
 #### Corrigé
 
