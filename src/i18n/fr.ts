@@ -19,6 +19,12 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  focus: {
+    button: "Concentration",
+    title: "Mode concentration : seul le texte reste visible (Ctrl+Maj+F ; Échap pour quitter)",
+    entered: "Mode concentration. Pour quitter : Échap ou Ctrl+Maj+F.",
+  },
+
   find: {
     label: "Rechercher et remplacer",
     open: "Rechercher",

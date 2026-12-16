@@ -584,3 +584,13 @@ body {
 .ml-search-match--current {
   background-color: var(--ml-search-current);
 }
+
+/* --- Mode concentration (4.13) ---------------------------------------------- */
+
+/* Seul le texte reste : les barres sont masquées, pas détruites. Le panneau de
+   recherche, s'il est ouvert (Ctrl+F), et les messages restent visibles. */
+#app.is-focus .ml-toolbar,
+#app.is-focus .ml-tabs,
+#app.is-focus .ml-statusbar {
+  display: none;
+}

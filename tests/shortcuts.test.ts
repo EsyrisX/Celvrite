@@ -60,9 +60,16 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("Tab", { ctrlKey: true, shiftKey: true }))).toBe("tab.previous");
     expect(matchShortcut(key("f", { ctrlKey: true }))).toBe("find.open");
     expect(matchShortcut(key("h", { ctrlKey: true }))).toBe("find.replace");
-    expect(matchShortcut(key("F", { ctrlKey: true, shiftKey: true }))).toBe(null);
     expect(matchShortcut(key("Tab"))).toBe(null);
     expect(matchShortcut(key("w", { metaKey: true }))).toBe("tab.close");
+  });
+
+  it("4.13 : Ctrl+Maj+F bascule le mode concentration (Ctrl+F reste la recherche)", () => {
+    expect(matchShortcut(key("F", { ctrlKey: true, shiftKey: true }))).toBe("view.focus");
+    expect(matchShortcut(key("f", { metaKey: true, shiftKey: true }))).toBe("view.focus");
+    expect(matchShortcut(key("f", { ctrlKey: true }))).toBe("find.open");
+    expect(matchShortcut(key("F", { ctrlKey: true, shiftKey: true, altKey: true }))).toBe(null);
+    expect(matchShortcut(key("Escape"))).toBe(null);
   });
 
   it("4.11 : F5 et Ctrl+R ne sont pas des commandes (la protection R1 les arrête avant)", () => {
