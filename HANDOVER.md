@@ -6,25 +6,21 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2
 
 ## État actuel
 
-- Base : `origin/main` = `389f69d` (R1 et cas de recette R.1 à R.6). Dernière
-  étiquette : `phase-3-validated` (`f0ef7fb`).
-- **R1 validé** (revue, CI run 49563575332, recette R.1 à R.6 du 15/12/2026).
-- Phase en cours : **phase 4, étape 2 livrée** (4.8 à 4.11 et P3), en attente de revue,
-  de CI et de recette. **Ne pas commencer l'étape 3** (thème, mode concentration,
-  paramètres) avant validation.
-- Commits de l'étape : `docs: R1 validé`, `test(P3)`, `feat(4.8)` à `feat(4.11)`,
-  `docs(phase 4, étape 2)`.
-- Livraison : `marklite-phase4-etape-2-<hash>.bundle` (`origin/main..main`). Le
-  développeur ne pousse jamais sur GitHub.
+- Base : `origin/main` = `eef9b30` (étape 2 et ses cas de recette 4.19 à 4.32).
+  Dernière étiquette : `phase-3-validated` (`f0ef7fb`).
+- **Étape 2 de la phase 4 validée** le 16/12/2026 (revue, CI run 49746888733, recette
+  Windows 4.19 à 4.32 et R.1 à R.6 OK).
+- En cours : **étape 3** (4.12 thème, 4.13 mode concentration, 4.14 paramètres),
+  dernière étape de la phase 4. Ne pas commencer la phase 5.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                        |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi : 622 tests TS + 1 mesure ignorée, 58 tests Rust (dont lecture seule, exécutés hors root), clippy, fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (en attente d'envoi)                                                                                              |
-| Compilation (CI, 3 systèmes)                 | non exécuté (en attente d'envoi) ; compilation Linux locale réussie                                                           |
-| Recette manuelle Windows                     | R1 : faite le 15/12/2026 (R.1 à R.6 OK) ; étape 2 : non faite                                                                 |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi (run 49746888733)                                                                                                      |
+| Compilation (CI, 3 systèmes)                 | réussi (run 49746888733)                                                                                                      |
+| Recette manuelle Windows                     | étape 2 : faite le 16/12/2026 (4.19 à 4.32 et R.1 à R.6 OK)                                                                   |
 
 Vérifications locales en plus des tests (pas une recette) : application compilée sous
 Xvfb (Linux) : Ctrl+Tab en boucle sur 3 onglets, Ctrl+W pose la question, Ctrl+H ouvre le

@@ -16,15 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 validée ; phase 4 : étape 1 livrée, R1 validé ; étape 2 (4.8 à 4.11,
-P3) livrée, en attente de revue) :
+État actuel (phase 3 validée ; phase 4 : étapes 1 et 2 validées, étape 3 (4.12 à 4.14)
+en cours) :
 
-| Niveau                                       | Statut                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (622 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                         |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à R1 (run 49563575332) ; étape 2 : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à R1 ; étape 2 : non exécuté (en attente d'envoi)                   |
-| Recette manuelle Windows                     | phase 3 : 3.1 à 3.31 OK ; R1 : R.1 à R.6 OK (15/12/2026) ; étape 2 : non faite   |
+| Niveau                                       | Statut                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi sur `eef9b30` (622 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                                        |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 (run 49746888733)                                                                    |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 (run 49746888733)                                                                    |
+| Recette manuelle Windows                     | phase 3 : 3.1 à 3.31 OK ; R1 : R.1 à R.6 OK (15/12/2026) ; étape 2 : 4.19 à 4.32 et R.1 à R.6 OK (16/12/2026) |
 
 ## Recette manuelle
 
@@ -38,6 +38,8 @@ supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 | Phase 3, étape 1 | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
 | Phase 3, étape 2 | 15/12/2026 | cas 3.14 à 3.28 OK (insertions, raccourcis, zoom) ; défauts relevés pendant la recette : lignes vides écrites en `<br />` (F1) et Maj+Entrée dans un titre ou une cellule (F2), corrigés à l'étape F                                       |
 | Phase 3, étape F | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `f0ef7fb`                                                                                                                                     |
+| Phase 4, R1      | 15/12/2026 | cas R.1 à R.6 OK (F5, Ctrl+R et variantes sans effet)                                                                                                                                                                                      |
+| Phase 4, étape 2 | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -357,7 +359,7 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [ ] en cours (étape 2 livrée le 16/12/2026, en attente de revue)
+## Phase 4 : interface [ ] en cours (étape 2 validée le 16/12/2026 ; étape 3 en cours)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
 Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
@@ -474,6 +476,11 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       pas dans l'application compilée.
 
 ### Étape 2 : barre d'état, rechercher et remplacer, raccourcis
+
+Validée le 16/12/2026 : revue de la supervision (seuils de performance, surlignage sans
+modification, garde regex, recherche et raccourcis rejoués), CI verte (run
+49746888733), recette Windows de Jonathan : cas 4.19 à 4.32 et R.1 à R.6 OK.
+`main` = `eef9b30`.
 
 - [x] **R1 (P0, prioritaire, livré seul)** : F5 rechargeait la page et perdait les
       documents non enregistrés, sans question (recette Windows, run 49552957816 ;
