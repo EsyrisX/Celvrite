@@ -43,6 +43,7 @@ src/
   state/session.ts     DocumentSession (un onglet) : bascule, référence enregistrée ;
                        SharedRich : le Milkdown unique prêté à l'onglet actif
   state/workspace.ts   Workspace : onglets, onglet actif, Nouveau / Ouvrir / Récents, fermetures
+  state/tab-factory.ts fabrication d'un onglet : UN câblage pour main.ts et les tests (G3)
   state/active-tab.ts  CommandTarget et état du document « de l'onglet actif » (barre, titre)
   commands/file.ts     FileController (un onglet) : charger, enregistrer, confirmation
   commands/mode.ts     ModeController : bascule, avertissements, seuil de taille
@@ -52,6 +53,7 @@ src/
   markdown/validate.ts validation des saisies : URL, langage de code, taille de tableau (pur)
   settings/index.ts    réglages persistés (mode, thème, police, taille, zoom), lecture tolérante
   ipc/index.ts         types et appels des commandes Rust (FileApi, RecentApi...)
+  ipc/log.ts           journal de diagnostic (G1) : Logger injectable, jamais de texte de document
   ipc/queue.ts         dialogues natifs un à la fois (DialogQueue)
   ui/                  titre de fenêtre, messages d'erreur, bandeau de notification
   ui/format-toolbar.ts barre de mise en forme (ne connaît que CommandTarget)
@@ -298,6 +300,15 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
     valide aussitôt (variables CSS de la racine, thème, zoom) ; « Enregistrer »
     persiste, « Annuler » rétablit les valeurs de l'ouverture. Le mode par défaut ne
     vaut que pour les prochains onglets (un onglet ouvert ne change pas de mode).
+11. **Mode d'un document ouvert (G2).** Décidé sur son contenu seul, avant le
+    chargement, et jamais en fonction d'une bascule en cours ou de l'état d'affichage
+    de la fenêtre : charger un document invalide toute bascule vers le formaté
+    commencée avant (jeton `#documentToken`, vérifié par `DocumentSession.setMode`
+    juste avant de basculer) ; si le formaté était voulu et que le document le
+    permet, on y passe après le chargement.
+12. **Journal de diagnostic (G1).** `tauri-plugin-log`, dossier des journaux de
+    l'application, info, 1 Mo × 3 fichiers. Décisions seulement : jamais de texte de
+    document (test). Permission `log:default`.
 
 ## Phase 2 : décisions (réalisé)
 
@@ -560,3 +571,18 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`src/ui/settings-panel.ts`, `src/main.ts`)
 - Dialogue commun (`ui/dialog.ts`) : `setValue` déclenche `onChange` (application en
   direct de « Réinitialiser ») ; les listes (`select`) sont dans le piège à focus.
+- Mode d'un document ouvert (G2) : ne JAMAIS attendre une bascule vers le formaté
+  avant de décider (elle peut durer : chargement de Milkdown, vue masquée) ; la
+  décision se prend sur le contenu, et la bascule commencée avant est annulée par
+  le jeton. Toute nouvelle façon d'entrer en mode formaté doit passer par
+  `ModeController` (garde `stillWanted` de `setMode`). (`src/commands/mode.ts`,
+  `src/state/session.ts`, `tests/startup-open-dom.test.ts`)
+- Onglets : ne pas recâbler `ModeController` / `FileController` à la main, ni dans
+  `main.ts` ni dans les tests : `createTabFactory` (G3 : la fixture oubliait
+  `beforeDocumentLoad`, le cas de l'onglet réutilisé n'était pas testé).
+  (`src/state/tab-factory.ts`)
+- Journal : n'y écrire que des valeurs simples (modes, tailles, risques, booléens,
+  chemins) ; jamais `getMarkdown()` ni un extrait. (`src/ipc/log.ts`)
+- Messages d'information : liés au document affiché, retirés au chargement d'un autre
+  document et au changement d'onglet (`Notifier.clearInfo`) ; les erreurs restent.
+  (`src/ui/notify.ts`, `src/state/tab-factory.ts`)
