@@ -5,7 +5,7 @@
  *
  * Avant l'évaluation de ce module, seule la requête média du CSS s'applique
  * (thème du système) ; la fenêtre native reste masquée jusqu'au premier rendu
- * (voir `ui/reveal.ts`), donc un thème manuel différent du système ne clignote pas.
+ * (voir `ui/native-window.ts`), donc un thème manuel différent du système ne clignote pas.
  */
 import { browserStorage, loadSettings } from "./settings";
 import { createThemeController, systemDarkQuery } from "./ui/theme";

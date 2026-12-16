@@ -13,15 +13,13 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { createRawEditor } from "./editor/raw";
 import type { EditorAdapter } from "./editor/types";
-import { FileController } from "./commands/file";
-import { ModeController } from "./commands/mode";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
 import { tauriDialogApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { tauriLogger } from "./ipc/log";
-import { DocumentStore, initialDocumentState } from "./state/document";
-import { DocumentSession, SharedRich } from "./state/session";
+import { SharedRich } from "./state/session";
+import { clearInfoOnTabChange, createTabFactory } from "./state/tab-factory";
 import { Workspace, type Tab } from "./state/workspace";
 import { ActiveTabTarget, followActiveDocument } from "./state/active-tab";
 import { t } from "./i18n";
@@ -117,32 +115,20 @@ function main(): void {
   // Un seul Milkdown pour tous les onglets, prêté à l'onglet actif (phase 4).
   const sharedRich = new SharedRich(loadRichEditor);
 
-  const createTab = (id: number): Tab => {
-    const raw = createRawEditor(editorHost);
-    const session = new DocumentSession(raw, sharedRich);
-    const store = new DocumentStore(initialDocumentState("raw"));
-    const modes = new ModeController({ session, store, dialogs: dialogApi, notify, onLoading });
-    const files = new FileController({
-      api: fileApi,
-      editor: session,
-      store,
-      notifyError,
-      beforeDocumentLoad: (content) => modes.prepareForContent(content),
-      onDocumentLoaded: () => {
-        void modes.documentLoaded();
-      },
-    });
-    return {
-      id,
-      session,
-      store,
-      files,
-      modes,
-      destroy: () => {
-        raw.destroy();
-      },
-    };
-  };
+  // Un seul câblage des onglets, partagé avec les tests (G3, state/tab-factory.ts).
+  const createTab = createTabFactory({
+    shared: sharedRich,
+    files: fileApi,
+    dialogs: dialogApi,
+    createRaw: () => createRawEditor(editorHost),
+    notify,
+    notifyError,
+    clearInfo: () => {
+      notify.clearInfo();
+    },
+    onLoading,
+    log: tauriLogger,
+  });
 
   const workspace = new Workspace({
     createTab,
@@ -154,6 +140,9 @@ function main(): void {
     notifyError,
     defaultMode: () => settings.defaultMode,
     log: tauriLogger,
+  });
+  clearInfoOnTabChange(workspace, () => {
+    notify.clearInfo();
   });
   tauriLogger("démarrage.réglages", {
     defaultMode: settings.defaultMode,
@@ -427,7 +416,10 @@ function main(): void {
   });
 
   target.focus();
-  if (settings.defaultMode === "rich") void active().modes.switchTo("rich");
+  // Onglet de départ : même règle que les nouveaux onglets. Si un fichier est
+  // ouvert avant la fin de cette bascule (Milkdown en chargement), la décision
+  // pour ce fichier ne dépend pas d'elle (G2, commands/mode.ts).
+  void active().modes.applyDefaultMode(settings.defaultMode);
   // Fenêtre créée masquée : affichée une fois l'interface construite et les fonds
   // natifs aux couleurs du thème (voir ui/native-window.ts).
   tauriLogger("fenêtre.affichage-demandé");

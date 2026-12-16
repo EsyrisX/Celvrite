@@ -14,6 +14,7 @@ import type { DialogApi } from "../ipc";
 import { t } from "../i18n";
 import { detectRichModeRisks, type RichModeRisk } from "../markdown/risks";
 import type { DocumentStore } from "../state/document";
+import { noLog, type LogFields, type Logger } from "../ipc/log";
 
 /**
  * Au-delà de cette taille (en caractères, environ des octets), le mode formaté
@@ -29,7 +30,8 @@ export interface ModeSession {
   readonly mode: EditorMode;
   readonly richLoaded: boolean;
   getMarkdown(): string;
-  setMode(mode: EditorMode): Promise<void>;
+  /** `stillWanted` : voir `DocumentSession.setMode` (bascule abandonnée si `false`). */
+  setMode(mode: EditorMode, stillWanted?: () => boolean): Promise<void>;
   focus(): void;
 }
 
@@ -40,6 +42,10 @@ export interface ModeControllerDeps {
   notify: (message: string, kind: "error" | "info") => void;
   /** Indicateur de chargement (premier passage en mode formaté). */
   onLoading: (loading: boolean) => void;
+  /** Journal de diagnostic (G1) : décisions seulement, jamais le texte. */
+  log?: Logger;
+  /** Nom de l'onglet dans le journal. */
+  label?: string;
 }
 
 /** Raisons de déconseiller le mode formaté pour ce contenu. */
@@ -57,8 +63,27 @@ function concernLines(markdown: string): string[] {
   return lines;
 }
 
+/** Champs de journal décrivant un contenu, SANS le contenu (G1). */
+function describe(markdown: string): LogFields {
+  const { risks, tooLarge } = richModeConcerns(markdown);
+  return { size: markdown.length, risks, tooLarge };
+}
+
+/**
+ * Modes d'un onglet. Règle de G2 : le mode d'un document qu'on ouvre se décide
+ * à partir de son contenu et du mode voulu pour l'onglet, AVANT le chargement,
+ * et ne dépend jamais d'une bascule encore en cours (bascule de démarrage,
+ * chargement de Milkdown) ni de l'état d'affichage de la fenêtre :
+ * - charger un document invalide toute bascule vers le formaté commencée avant
+ *   (`#documentToken`, vérifié par `setMode` juste avant de basculer) : elle ne
+ *   peut plus faire entrer ce document dans Milkdown après coup ;
+ * - si le formaté était voulu (mode actif ou bascule en cours) et que le
+ *   document le permet, on y passe une fois le document chargé (`#richAfterLoad`) ;
+ * - sinon le document reste en brut, avec le message d'information.
+ */
 export class ModeController {
   readonly #deps: ModeControllerDeps;
+  readonly #log: Logger;
   #busy = false;
   /** L'utilisateur a déjà accepté l'avertissement pour le document actuel. */
   #acknowledged = false;
@@ -68,17 +93,37 @@ export class ModeController {
    * temps, la vérification faite au départ ne vaut plus et doit être refaite.
    */
   #generation = 0;
+  /**
+   * Incrémenté dès qu'un document VA être chargé (G2). Une bascule vers le
+   * formaté commencée avant ne s'applique plus (garde passé à `setMode`).
+   */
+  #documentToken = 0;
   /** Bascule en cours (pour pouvoir l'attendre), ou `null`. */
   #running: Promise<boolean> | null = null;
+  /** Mode visé par la bascule en cours. */
+  #runningTarget: EditorMode | null = null;
   /** Raisons à afficher une fois le prochain document chargé (A2). */
   #pendingNotice: string[] | null = null;
+  /** Le formaté était voulu et le document le permet : y passer après le chargement (G2). */
+  #richAfterLoad = false;
 
   constructor(deps: ModeControllerDeps) {
     this.#deps = deps;
+    this.#log = deps.log ?? noLog;
   }
 
   get mode(): EditorMode {
     return this.#deps.session.mode;
+  }
+
+  #trace(event: string, fields: LogFields = {}): void {
+    this.#log(`mode.${event}`, {
+      tab: this.#deps.label ?? "?",
+      mode: this.#deps.session.mode,
+      busy: this.#busy,
+      running: this.#runningTarget,
+      ...fields,
+    });
   }
 
   toggle(): Promise<boolean> {
@@ -88,93 +133,154 @@ export class ModeController {
   /** Renvoie `true` si le mode demandé est actif à la fin. */
   async switchTo(target: EditorMode): Promise<boolean> {
     const generation = this.#generation;
+    this.#trace("switchTo", { target });
     const done = await this.#switch(target);
     // Document remplacé pendant la bascule (A1) : on revérifie le nouveau.
     if (done && target === "rich" && this.#generation !== generation) {
       return !(await this.#leaveRichIfDiscouraged());
     }
+    this.#trace("switchTo.fin", { target, done });
     return done;
   }
 
   async #switch(target: EditorMode): Promise<boolean> {
     if (target === this.#deps.session.mode) return true;
-    if (this.#busy) return false;
+    if (this.#busy) {
+      this.#trace("switch.refusée", { target });
+      return false;
+    }
     this.#busy = true;
-    const running = this.#doSwitch(target);
+    this.#runningTarget = target;
+    const token = this.#documentToken;
+    const running = this.#doSwitch(target, () => token === this.#documentToken);
     this.#running = running;
     try {
       return await running;
     } finally {
       this.#running = null;
+      this.#runningTarget = null;
       this.#busy = false;
     }
   }
 
-  async #doSwitch(target: EditorMode): Promise<boolean> {
+  async #doSwitch(target: EditorMode, stillWanted: () => boolean): Promise<boolean> {
     const { session, store } = this.#deps;
     try {
       if (target === "rich" && !(await this.#confirmRich())) return false;
       const loading = !session.richLoaded;
       if (loading) this.#deps.onLoading(true);
       try {
-        await session.setMode(target);
+        // Le garde ne sert qu'à l'entrée en mode formaté : revenir en brut est
+        // toujours sûr.
+        await session.setMode(target, target === "rich" ? stillWanted : undefined);
       } finally {
         if (loading) this.#deps.onLoading(false);
       }
+      if (session.mode !== target) this.#trace("switch.abandonnée", { target });
       store.update({ mode: session.mode });
       session.focus();
       return session.mode === target;
     } catch {
       this.#deps.notify(t.mode.loadFailed, "error");
       store.update({ mode: session.mode });
+      this.#trace("switch.échec", { target });
       return false;
     }
   }
 
-  /**
-   * À appeler avec le contenu d'un document AVANT de le charger dans l'éditeur
-   * (A2). En mode formaté, si ce contenu le déconseille (taille, risques), on
-   * repasse d'abord en brut : seul l'éditeur brut recevra alors le contenu, et
-   * Milkdown n'aura jamais à analyser un fichier de plusieurs Mo. Le message
-   * d'information est affiché par `documentLoaded`, une fois le document chargé.
-   */
-  async prepareForContent(markdown: string): Promise<void> {
-    // Une bascule en cours (ex. premier chargement de Milkdown) décide du mode
-    // de départ : on l'attend avant de décider.
+  /** Attend la fin de la bascule en cours, quelle qu'elle soit. */
+  async #settle(): Promise<void> {
     while (this.#running !== null) await this.#running;
-    if (this.#deps.session.mode !== "rich") return;
-    const lines = concernLines(markdown);
-    if (lines.length === 0) return;
-    if (await this.#switch("raw")) this.#pendingNotice = lines;
   }
 
   /**
-   * À appeler après l'ouverture d'un document ou un nouveau document. Si l'on est
-   * en mode formaté et que ce document le déconseille, on repasse en mode brut
-   * (sans rien modifier) et on l'explique, plutôt que d'ouvrir une boîte de dialogue.
+   * À appeler avec le contenu d'un document AVANT de le charger dans l'éditeur
+   * (A2, G2). Décide du mode à partir du contenu seul :
+   * - le formaté était voulu (mode actif, bascule en cours, ou déjà prévu) ;
+   * - le contenu le déconseille (taille, risques) : on est (ou on reste) en brut
+   *   AVANT le chargement, et le message sera affiché par `documentLoaded` ;
+   * - sinon, le formaté sera rétabli après le chargement si besoin.
+   * Milkdown n'analyse donc jamais un contenu déconseillé, même si une bascule de
+   * démarrage n'est pas terminée. Si le retour en brut échoue, le chargement est
+   * refusé (règle n° 5) plutôt que de risquer l'analyse par Milkdown.
+   */
+  async prepareForContent(markdown: string): Promise<void> {
+    const { session } = this.#deps;
+    const wantsRich =
+      session.mode === "rich" || this.#runningTarget === "rich" || this.#richAfterLoad;
+    // Toute bascule vers le formaté commencée avant ne s'appliquera plus.
+    this.#documentToken++;
+    this.#richAfterLoad = false;
+    this.#pendingNotice = null;
+    this.#trace("prepareForContent", { wantsRich, ...describe(markdown) });
+
+    // Une bascule vers le brut en cours est attendue (elle change le mode de
+    // départ) ; une bascule vers le formaté, désormais annulée, ne changera plus
+    // rien : inutile de l'attendre (pas d'attente liée à Milkdown ou à l'affichage).
+    while (this.#running !== null && this.#runningTarget !== "rich") await this.#running;
+
+    const lines = concernLines(markdown);
+    if (lines.length === 0) {
+      this.#richAfterLoad = wantsRich && session.mode !== "rich";
+      this.#trace("prepareForContent.décision", {
+        decision:
+          session.mode === "rich" ? "formaté" : this.#richAfterLoad ? "formaté-après" : "brut",
+      });
+      return;
+    }
+    if (session.mode === "rich") {
+      await this.#settle();
+      if (!(await this.#switch("raw"))) {
+        this.#trace("prepareForContent.retour-brut-impossible");
+        throw new Error(t.mode.loadFailed);
+      }
+    }
+    if (wantsRich) this.#pendingNotice = lines;
+    this.#trace("prepareForContent.décision", { decision: "brut", notice: wantsRich });
+  }
+
+  /**
+   * À appeler après l'ouverture d'un document. Affiche le message préparé par
+   * `prepareForContent`, ou rétablit le mode formaté voulu (document sans
+   * risque), ou, filet de sécurité, repasse en brut si l'on est en mode formaté
+   * avec un document qui le déconseille.
    */
   async documentLoaded(): Promise<void> {
     this.#acknowledged = false;
     this.#generation++;
     const pending = this.#pendingNotice;
     this.#pendingNotice = null;
+    this.#trace("documentLoaded", { notice: pending !== null, richAfterLoad: this.#richAfterLoad });
     if (pending) {
       this.#notifyOpenedInRaw(pending);
+      return;
+    }
+    if (this.#richAfterLoad) {
+      this.#richAfterLoad = false;
+      // La bascule annulée a pu ne pas être terminée (Milkdown en chargement).
+      await this.#settle();
+      await this.switchTo("rich");
       return;
     }
     await this.#leaveRichIfDiscouraged();
   }
 
   /**
-   * Nouvel onglet (« Nouveau », « Ouvrir ») : il commence en mode brut ; si le
-   * mode par défaut est le formaté, on y passe, sauf si le contenu le déconseille
-   * (on reste en brut et on l'explique, sans dialogue : A2). Milkdown n'analyse
-   * donc jamais un contenu déconseillé.
+   * Nouvel onglet (« Nouveau », « Ouvrir »), et onglet de départ si le mode par
+   * défaut est le formaté : il commence en mode brut ; si le mode par défaut est
+   * le formaté, on y passe, sauf si le contenu le déconseille (on reste en brut
+   * et on l'explique, sans dialogue : A2). Milkdown n'analyse donc jamais un
+   * contenu déconseillé.
    */
   async applyDefaultMode(mode: EditorMode): Promise<void> {
+    this.#trace("applyDefaultMode", { requested: mode });
     if (mode !== "rich" || this.#deps.session.mode === "rich") return;
     const lines = concernLines(this.#deps.session.getMarkdown());
     if (lines.length > 0) {
+      this.#trace("applyDefaultMode.décision", {
+        decision: "brut",
+        ...describe(this.#deps.session.getMarkdown()),
+      });
       this.#notifyOpenedInRaw(lines);
       return;
     }
@@ -182,6 +288,7 @@ export class ModeController {
   }
 
   #notifyOpenedInRaw(lines: string[]): void {
+    this.#trace("message.ouvert-en-brut");
     this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
   }
 
@@ -198,7 +305,6 @@ export class ModeController {
     this.#notifyOpenedInRaw(lines);
     return true;
   }
-
   async #confirmRich(): Promise<boolean> {
     if (this.#acknowledged) return true;
     const lines = concernLines(this.#deps.session.getMarkdown());

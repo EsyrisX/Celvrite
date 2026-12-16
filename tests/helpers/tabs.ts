@@ -7,8 +7,6 @@ import { EditorView } from "@codemirror/view";
 import { isolateHistory } from "@codemirror/commands";
 import { closeHistory } from "@milkdown/kit/prose/history";
 import type { EditorView as PmView } from "@milkdown/kit/prose/view";
-import { FileController } from "../../src/commands/file";
-import { ModeController } from "../../src/commands/mode";
 import { createRawEditor } from "../../src/editor/raw";
 import { createRichEditor } from "../../src/editor/rich";
 import type {
@@ -20,9 +18,11 @@ import type {
   UnsavedChoice,
 } from "../../src/ipc";
 import type { EditorAdapter, EditorMode } from "../../src/editor/types";
-import { DocumentStore } from "../../src/state/document";
-import { DocumentSession, SharedRich } from "../../src/state/session";
+import { SharedRich } from "../../src/state/session";
 import { Workspace, type Tab } from "../../src/state/workspace";
+import { clearInfoOnTabChange, createTabFactory } from "../../src/state/tab-factory";
+import { createNotifier, type Notifier } from "../../src/ui/notify";
+import { formatLog, type Logger } from "../../src/ipc/log";
 
 /** Disque simulé : contenu écrit par document, pannes programmables. */
 export class FakeDisk {
@@ -104,6 +104,13 @@ export interface TabsFixture {
   host: HTMLElement;
   /** Vue ProseMirror de l'éditeur formaté partagé (après son premier chargement). */
   richView(): PmView;
+  /** Messages affichés (vrai notificateur, comme dans main.ts). */
+  notices: HTMLElement;
+  notify: Notifier;
+  /** Messages d'information visibles en ce moment. */
+  infoMessages(): string[];
+  /** Lignes du journal de diagnostic (G1). */
+  logs: string[];
   destroy(): void;
 }
 
@@ -123,6 +130,8 @@ export interface TabsFixtureOptions {
   defaultMode?: EditorMode | (() => EditorMode);
   /** Espion : chaque contenu confié à Milkdown (`load` ou `setMarkdown`). */
   onRichContent?: (markdown: string) => void;
+  /** Retarde le chargement de Milkdown (bascule de démarrage lente, G2). */
+  holdRich?: () => Promise<void>;
 }
 
 /** Enveloppe l'éditeur formaté pour observer ce qu'on lui donne à analyser. */
@@ -156,6 +165,7 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
   const errors: string[] = [];
   let pm: PmView | null = null;
   const shared = new SharedRich(async () => {
+    if (options.holdRich) await options.holdRich();
     const editor = await createRichEditor(host, {
       onView: (v) => {
         pm = v;
@@ -163,37 +173,31 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
     });
     return options.onRichContent ? spyRich(editor, options.onRichContent) : editor;
   });
+  const notices = document.createElement("div");
+  document.body.append(notices);
+  const notify = createNotifier(notices);
+  const logs: string[] = [];
+  const log: Logger = (event, fields) => logs.push(formatLog(event, fields));
+  // Le MÊME câblage que main.ts (G3) : seuls l'éditeur et les API changent.
+  const factory = createTabFactory({
+    shared,
+    files: api,
+    dialogs: yes,
+    createRaw: () => createRawEditor(host),
+    notify,
+    notifyError: (m) => errors.push(m),
+    clearInfo: () => {
+      notify.clearInfo();
+    },
+    onLoading: () => undefined,
+    log,
+  });
   const workspace = new Workspace({
     createTab: (id): Tab => {
-      const raw = createRawEditor(host);
+      const tab = factory(id);
       const pane = host.lastElementChild?.querySelector<HTMLElement>(".cm-editor");
       const view = pane ? EditorView.findFromDOM(pane) : null;
       if (!view) throw new Error("vue CodeMirror introuvable");
-      const session = new DocumentSession(raw, shared);
-      const store = new DocumentStore();
-      const files = new FileController({
-        api,
-        editor: session,
-        store,
-        notifyError: (m) => errors.push(m),
-      });
-      const modes = new ModeController({
-        session,
-        store,
-        dialogs: yes,
-        notify: () => undefined,
-        onLoading: () => undefined,
-      });
-      const tab: Tab = {
-        id,
-        session,
-        store,
-        files,
-        modes,
-        destroy: () => {
-          raw.destroy();
-        },
-      };
       rawViews.set(tab, view);
       return tab;
     },
@@ -214,6 +218,10 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
       const mode = options.defaultMode ?? "raw";
       return typeof mode === "function" ? mode() : mode;
     },
+    log,
+  });
+  clearInfoOnTabChange(workspace, () => {
+    notify.clearInfo();
   });
   return {
     workspace,
@@ -224,9 +232,17 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
       if (!pm) throw new Error("Milkdown pas encore chargé");
       return pm;
     },
+    notices,
+    notify,
+    infoMessages: () =>
+      [...notices.querySelectorAll(".ml-notice--info")].map(
+        (n) => n.querySelector("span")?.textContent ?? "",
+      ),
+    logs,
     destroy: () => {
       for (const tab of workspace.tabs) tab.destroy();
       host.remove();
+      notices.remove();
     },
   };
 }
