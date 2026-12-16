@@ -53,4 +53,20 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("0", { ctrlKey: true, code: "Numpad0" }))).toBe("view.zoomReset");
     expect(matchShortcut(key("+"))).toBeNull();
   });
+
+  it("4.11 : Ctrl+W, Ctrl+Tab, Ctrl+Maj+Tab, Ctrl+F, Ctrl+H", () => {
+    expect(matchShortcut(key("w", { ctrlKey: true }))).toBe("tab.close");
+    expect(matchShortcut(key("Tab", { ctrlKey: true }))).toBe("tab.next");
+    expect(matchShortcut(key("Tab", { ctrlKey: true, shiftKey: true }))).toBe("tab.previous");
+    expect(matchShortcut(key("f", { ctrlKey: true }))).toBe("find.open");
+    expect(matchShortcut(key("h", { ctrlKey: true }))).toBe("find.replace");
+    expect(matchShortcut(key("F", { ctrlKey: true, shiftKey: true }))).toBe(null);
+    expect(matchShortcut(key("Tab"))).toBe(null);
+    expect(matchShortcut(key("w", { metaKey: true }))).toBe("tab.close");
+  });
+
+  it("4.11 : F5 et Ctrl+R ne sont pas des commandes (la protection R1 les arrête avant)", () => {
+    expect(matchShortcut(key("r", { ctrlKey: true }))).toBe(null);
+    expect(matchShortcut(key("F5"))).toBe(null);
+  });
 });

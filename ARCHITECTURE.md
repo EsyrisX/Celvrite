@@ -45,7 +45,8 @@ src/
   state/active-tab.ts  CommandTarget et état du document « de l'onglet actif » (barre, titre)
   commands/file.ts     FileController (un onglet) : charger, enregistrer, confirmation
   commands/mode.ts     ModeController : bascule, avertissements, seuil de taille
-  commands/shortcuts.ts  correspondance touches -> commandes
+  commands/shortcuts.ts  correspondance touches -> commandes (tableau : « Raccourcis clavier »)
+  commands/reload-guard.ts  R1 : F5 / Ctrl+R ne rechargent jamais la page
   markdown/risks.ts    éléments mal restitués par le mode formaté (analyse pure)
   markdown/validate.ts validation des saisies : URL, langage de code, taille de tableau (pur)
   settings/index.ts    réglages persistés (mode par défaut), lecture tolérante
@@ -58,6 +59,11 @@ src/
   ui/zoom.ts           zoom du texte de l'éditeur (bornes, molette)
   ui/tab-bar.ts        barre d'onglets (tablist accessible, défilement)
   ui/recent-menu.ts    menu « Récents »
+  ui/status-bar.ts     barre d'état de l'onglet actif (4.8)
+  ui/find-panel.ts     panneau Rechercher / remplacer (4.9, 4.10)
+  editor/find.ts       recherche pure, commune aux deux modes
+  editor/raw-search.ts, editor/rich-search.ts  recherche dans chaque éditeur
+  markdown/stats.ts    compteurs de mots et caractères
   editor/empty-lines.ts  lignes vides du mode formaté (F1)
   i18n/fr.ts           tous les textes de l'interface
   styles/main.css      variables de thème et mise en page
@@ -296,6 +302,34 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
   fichier produit, `scripts/check-bundle.mjs` échoue si Milkdown, ProseMirror ou
   remark apparaissent dans le paquet initial (inclus dans `pnpm check`).
 
+## Raccourcis clavier (4.11)
+
+Un seul écouteur global, dans `main.ts`, en phase de capture, inscrit APRÈS la protection
+R1 (`installReloadGuard`, première instruction de `main()`). Il appelle les mêmes
+commandes que l'interface et arrête l'événement (`stopPropagation`) : les éditeurs ne
+voient jamais ces touches. Pendant un dialogue d'insertion, il ne fait rien ; dans un
+champ de saisie (panneau de recherche), Ctrl+B / I / K sont ignorés.
+
+| Touche                              | MarkLite                                               | CodeMirror (`defaultKeymap`, `historyKeymap`)               | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)              |
+| ----------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S  | fichier                                                | —                                                           | —                                                         | —                                                       |
+| Ctrl+E                              | bascule de mode                                        | —                                                           | code en ligne (remplacé)                                  | —                                                       |
+| Ctrl+B, Ctrl+I, Ctrl+K              | gras, italique, lien (même chemin que la barre)        | Ctrl+I : sélection du nœud parent (remplacé)                | Ctrl+B, Ctrl+I (remplacés)                                | —                                                       |
+| Ctrl+W                              | fermer l'onglet (mêmes questions que la croix)         | —                                                           | —                                                         | désactivé                                               |
+| Ctrl+Tab, Ctrl+Maj+Tab              | onglet suivant / précédent, en boucle                  | — (`indentWithTab` non installé)                            | Tab / Maj+Tab dans les listes : non concernés (sans Ctrl) | —                                                       |
+| Ctrl+F, Ctrl+H                      | panneau Rechercher / Remplacer                         | — (`searchKeymap` non installé : pas de panneau CodeMirror) | —                                                         | recherche, historique : désactivés                      |
+| Ctrl+plus / moins / 0, Ctrl+molette | zoom de l'éditeur                                      | —                                                           | —                                                         | zoom de la page désactivé (`zoomHotkeysEnabled: false`) |
+| F5, Ctrl+F5, Ctrl+R, Ctrl+Maj+R     | RIEN (R1)                                              | —                                                           | —                                                         | rechargement : désactivé, et intercepté                 |
+| Ctrl+Z, Ctrl+Y, Ctrl+Maj+Z          | annuler / rétablir (éditeurs)                          | historique                                                  | historique                                                | —                                                       |
+| Maj+Entrée                          | saut de ligne ; rien dans un titre ou une cellule (F2) | —                                                           | saut de ligne                                             | —                                                       |
+
+Autres raccourcis des éditeurs, laissés tels quels (non utilisés par MarkLite) : en
+mode brut, Alt+↑ / ↓ (déplacer la ligne), Ctrl+[ / ] (indentation), Ctrl+Maj+K
+(supprimer la ligne), Ctrl+Entrée (ligne vide), Ctrl+M (mode Tab) ; en mode formaté,
+Ctrl+Alt+0 à 6 (paragraphe, titres), Ctrl+Alt+7 / 8 (listes), Ctrl+Alt+C (bloc de
+code), Ctrl+Maj+B (citation), Ctrl+Alt+X (barré). Vérifiés dans
+`@codemirror/commands` et `@milkdown/preset-commonmark` / `preset-gfm` installés.
+
 ## Pièges connus
 
 Une ligne par piège, avec le fichier à lire avant d'y toucher.
@@ -442,3 +476,24 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   la fermeture l'emporte, d'autant que les trois protections ci-dessus ferment déjà
   tous les chemins de rechargement connus. À réexaminer seulement avec un essai réel
   sous les trois systèmes.
+- Recherche par expression régulière (4.9) : JavaScript ne permet pas d'interrompre
+  une regex en cours ; une regex « catastrophique » (`(a+)+$`, `(.*)*x`) sur un gros
+  document peut figer l'interface plusieurs secondes, voire plus. Atténuations : en mode
+  regex, recherche seulement sur Entrée ou « Suivant » (jamais à la frappe), au plus
+  10 000 correspondances comptées et 1 000 surlignées. Risque restant accepté ; un
+  calcul dans un Web Worker interruptible serait la vraie solution (non fait).
+  (`src/editor/find.ts`, `src/ui/find-panel.ts`)
+- Recherche en mode formaté (4.10) : le surlignage passe par un greffon ProseMirror
+  (métadonnée de transaction, aucune étape) ; ne jamais l'écrire comme une marque, ce
+  serait une édition et le document serait sérialisé. `insertText` de ProseMirror perd
+  un lien quand le texte remplacé touche sa fin (marque non « inclusive ») : on remplace
+  avec les marques du premier caractère (`replaceRange`). (`src/editor/rich-search.ts`)
+- Milkdown partagé et recherche : deux onglets en mode formaté ont la même
+  `EditorSearch` ; le panneau compare aussi l'onglet (`scope`) pour relancer la
+  recherche. (`src/ui/find-panel.ts`, `src/main.ts`)
+- Barre d'état (4.8) : ne jamais compter à chaque frappe ; `contentChanged` ne fait que
+  programmer un recalcul (au plus un par 300 ms) sur `statsText()`, qui ne sérialise pas
+  le mode formaté. (`src/ui/status-bar.ts`)
+- Tests de performance (P3) : toujours `measure` + `expectWithinBudget`
+  (`tests/helpers/perf.ts`) : médiane après échauffement, marge en CI ; jamais un seuil
+  sur une seule mesure.

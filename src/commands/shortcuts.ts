@@ -10,7 +10,12 @@ export type CommandId =
   | "format.link"
   | "view.zoomIn"
   | "view.zoomOut"
-  | "view.zoomReset";
+  | "view.zoomReset"
+  | "tab.close"
+  | "tab.next"
+  | "tab.previous"
+  | "find.open"
+  | "find.replace";
 
 /** Sous-ensemble de `KeyboardEvent` utilisé : facilite les tests. */
 export interface KeyLike {
@@ -49,6 +54,15 @@ export function matchShortcut(e: KeyLike): CommandId | null {
       return e.shiftKey ? null : "format.italic";
     case "k":
       return e.shiftKey ? null : "format.link";
+    // Onglets et recherche (4.11).
+    case "w":
+      return e.shiftKey ? null : "tab.close";
+    case "tab":
+      return e.shiftKey ? "tab.previous" : "tab.next";
+    case "f":
+      return e.shiftKey ? null : "find.open";
+    case "h":
+      return e.shiftKey ? null : "find.replace";
     default:
       return null;
   }
