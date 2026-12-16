@@ -17,14 +17,14 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
 État actuel (phase 3 validée ; phase 4 : étapes 1 et 2 validées, étape 3 (4.12 à 4.14)
-en cours) :
+livrée : phase 4 complète, en attente de revue et de recette) :
 
-| Niveau                                       | Statut                                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi sur `eef9b30` (622 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                                        |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 (run 49746888733)                                                                    |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 (run 49746888733)                                                                    |
-| Recette manuelle Windows                     | phase 3 : 3.1 à 3.31 OK ; R1 : R.1 à R.6 OK (15/12/2026) ; étape 2 : 4.19 à 4.32 et R.1 à R.6 OK (16/12/2026) |
+| Niveau                                       | Statut                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (723 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                                |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 (run 49746888733) ; étape 3 : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 ; étape 3 : non exécuté (en attente d'envoi)                   |
+| Recette manuelle Windows                     | étape 2 : 4.19 à 4.32 et R.1 à R.6 OK (16/12/2026) ; étape 3 : non faite                |
 
 ## Recette manuelle
 
@@ -110,9 +110,9 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       (`import()` dynamique). Vérifié à chaque `pnpm check` par
       `scripts/check-bundle.mjs` : paquet initial 538 Ko inchangé, Milkdown dans un
       fichier séparé (473 Ko JS + son CSS).
-- [~] Bascule brut / formaté (bouton + Ctrl+E) [x], indicateur de chargement [x] ;
-  mode par défaut configurable : réglage `defaultMode` persisté et appliqué au
-  démarrage [x], interface pour le modifier dans le panneau de paramètres (phase 4) [ ]
+- [x] Bascule brut / formaté (bouton + Ctrl+E) [x], indicateur de chargement [x] ;
+      mode par défaut configurable : réglage `defaultMode` persisté et appliqué au
+      démarrage [x], interface pour le modifier dans le panneau de paramètres (4.14) [x]
 - [x] Bascule sans édition : Markdown restitué à l'octet près (session : l'éditeur
       quitté n'est jamais resynchronisé s'il n'a pas changé ; Milkdown renvoie sa source
       tant que le document est identique). Testé sur tout le corpus.
@@ -324,7 +324,7 @@ remplacés par l'interception en phase de capture :
 - [ ] Tableau en mode brut : pas de commandes de lignes / colonnes (édition au clavier) ;
       en mode formaté, la ligne d'en-tête, la dernière ligne de données et la dernière
       colonne ne se suppriment pas (le Markdown ne serait plus un tableau GFM).
-- [ ] Zoom : non persisté (panneau de paramètres de la phase 4).
+- [x] ~~Zoom : non persisté~~ : zoom par défaut dans les paramètres (4.14).
 - [ ] Mode formaté : des lignes vides en trop ne sont pas conservées (comportement
       Markdown standard, F1). Entrée deux fois sans rien taper marque le document comme
       modifié, même si le Markdown enregistré est identique.
@@ -359,7 +359,7 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [ ] en cours (étape 2 validée le 16/12/2026 ; étape 3 en cours)
+## Phase 4 : interface [~] terminée le 16/12/2026, en attente de revue et de recette (étapes 1 et 2 validées ; étape 3 livrée)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
 Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
@@ -377,10 +377,10 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       4.3 à 4.6
 - [x] Fichiers récents (persistés dans le dossier de configuration) : 4.7
 - [x] Barre d'état : mots, caractères, ligne / colonne, encodage, fin de ligne, mode : 4.8
-- [~] Thèmes : suivi du système fait ; choix manuel clair / sombre à faire : 4.12
+- [x] Thèmes : système, clair, sombre : 4.12
 - [x] Rechercher / remplacer (casse, regex en mode brut) : 4.9, 4.10
-- [ ] Mode concentration : 4.13
-- [ ] Panneau de paramètres persisté (thème, police, taille, mode par défaut, sauvegarde
+- [x] Mode concentration : 4.13
+- [x] Panneau de paramètres persisté (thème, police, taille, mode par défaut, sauvegarde
       auto) : 4.14 ; sauvegarde automatique : phase 6, signalée « à venir » dans le panneau
       (aucun réglage factice)
 - [~] Textes centralisés pour traduction future (fait pour l'existant, à maintenir) :
@@ -553,14 +553,31 @@ modification, garde regex, recherche et raccourcis rejoués), CI verte (run
 
 ### Étape 3 : thème, mode concentration, paramètres
 
-- [ ] **4.12 Thème manuel** : système / clair / sombre, y compris le mode formaté et
+Livrée le 16/12/2026 (dernière étape de la phase 4), en attente de revue et de recette.
+
+- [x] **4.12 Thème manuel** : système / clair / sombre, y compris le mode formaté et
       les dialogues.
       Critère : tests du choix appliqué et persisté ; contraste vérifié (WCAG AA) sur
       les deux thèmes. Dépend de : 4.14 pour la persistance, sinon rien.
-- [ ] **4.13 Mode concentration** : interface masquée sauf le texte, sortie par Échap
+      Précisions du 16/12/2026 : appliqué partout (éditeurs, barres, dialogues, panneau
+      de recherche, surlignages) ; pas de flash au démarrage ni à l'ouverture ; fond
+      natif de la fenêtre ; contraste vérifié par un test.
+      Fait : `ui/theme.ts`, `theme-boot.ts` (premier import de `main.ts`),
+      `ui/native-window.ts` ; fenêtre créée masquée et affichée par le front une fois
+      les fonds natifs (fenêtre et WebView) alignés sur le thème, filet Rust après 3 s ;
+      `tests/theme-contrast.test.ts` calcule les rapports depuis `main.css` (texte
+      4,5:1, désactivé et focus 3:1). Couleurs ajustées pour passer AA (texte
+      secondaire et syntaxe en clair, accent et surlignages en sombre). Flash :
+      constats et hypothèses dans « Pièges connus » d'`ARCHITECTURE.md`.
+- [x] **4.13 Mode concentration** : interface masquée sauf le texte, sortie par Échap
       ou raccourci, rien de perdu (onglets, curseur).
       Critère : tests DOM d'entrée / sortie et du focus. Dépend de : 4.6, 4.8.
-- [ ] **4.14 Panneau de paramètres** : thème, police, taille (et zoom par défaut), mode
+      Précisions du 16/12/2026 : raccourci sans conflit, priorité d'Échap testée
+      (dialogue, puis recherche, puis mode concentration), raccourcis actifs, « modifié »
+      visible dans le titre.
+      Fait : Ctrl+Maj+F (tableau des raccourcis d'`ARCHITECTURE.md`), bouton
+      « Concentration », `ui/focus-mode.ts`.
+- [x] **4.14 Panneau de paramètres** : thème, police, taille (et zoom par défaut), mode
       par défaut ; sauvegarde automatique absente ou signalée « à venir (phase 6) ».
       Stockage : réglages d'interface sans chemin, donc `localStorage` comme aujourd'hui
       (`settings/index.ts`, lecture tolérante) ; confirmé à la revue du 15/12/2026.
@@ -568,6 +585,32 @@ modification, garde regex, recherche et raccourcis rejoués), CI verte (run
       bout : mode par défaut « formaté » puis ouverture d'un gros fichier ou d'un fichier
       à risque → reste en brut sans que Milkdown l'analyse (A2) ; accessibilité clavier
       du panneau. Dépend de : 4.12.
+      Fait : `ui/settings-panel.ts` (même composant que les dialogues d'insertion),
+      changements appliqués en direct, « Réinitialiser », « Annuler » rétablit ;
+      polices système seulement ; taille 12 à 24 px ; zoom par défaut 50 à 300 %
+      (Ctrl+0 y revient) ; sauvegarde automatique : mention « à venir (phase 6) ».
+      Test A2 de bout en bout avec un espion sur Milkdown.
+
+### Limites connues de l'étape 3 (phase 4)
+
+- [ ] Dialogues natifs (questions d'enregistrement, « Ouvrir », « Enregistrer sous ») :
+      ils suivent le thème du système, pas celui choisi dans MarkLite (dialogues du
+      système d'exploitation). La barre de titre, elle, suit le choix (`setTheme`).
+- [ ] Le flash constaté en recette de la phase 2 n'a pas pu être reproduit ici (Linux,
+      Xvfb) ; les causes probables sont traitées (fond blanc par défaut de WebView2,
+      fenêtre affichée avant le premier rendu). À confirmer en recette Windows.
+- [ ] Ctrl+Maj+F : touche transmise à la page par WebView2 (pas un raccourci du
+      navigateur) ; certains éditeurs de méthode de saisie (IME chinois de Microsoft)
+      utilisent aussi Ctrl+Maj+F. À vérifier en recette.
+- [ ] Échap avec une sélection non vide en mode brut (par exemple le résultat courant
+      d'une recherche) : CodeMirror réduit d'abord la sélection ; il faut un second Échap
+      pour fermer le panneau de recherche (vu dans l'application compilée, documenté).
+- [ ] Mode concentration : pas de plein écran (la fenêtre garde sa taille et sa barre
+      de titre, qui porte l'indicateur ●).
+- [ ] Police : trois familles proposées (sans empattement, avec empattement, chasse
+      fixe), pas de choix libre d'une police installée.
+- [ ] Le paquet initial passe de 565 Ko (fin de la phase 3) à 600 Ko (onglets, barre
+      d'état, recherche, thème, paramètres) ; Milkdown reste chargé à la demande.
 
 ## Phase 5 : contenu riche [ ]
 

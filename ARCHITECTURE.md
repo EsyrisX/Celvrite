@@ -29,6 +29,7 @@ encore dans le code : ils décrivent la cible validée pour les phases suivantes
 
 ```
 src/
+  theme-boot.ts        PREMIER import de main.ts : thème, police, taille avant l'interface (4.12)
   main.ts              assemblage : interface, raccourcis, titre, fermeture
   editor/types.ts      contrats DocumentContent, EditorAdapter, EditCommand, ActiveState
   editor/raw-commands.ts   commandes d'édition du mode brut (fonctions pures)
@@ -49,7 +50,7 @@ src/
   commands/reload-guard.ts  R1 : F5 / Ctrl+R ne rechargent jamais la page
   markdown/risks.ts    éléments mal restitués par le mode formaté (analyse pure)
   markdown/validate.ts validation des saisies : URL, langage de code, taille de tableau (pur)
-  settings/index.ts    réglages persistés (mode par défaut), lecture tolérante
+  settings/index.ts    réglages persistés (mode, thème, police, taille, zoom), lecture tolérante
   ipc/index.ts         types et appels des commandes Rust (FileApi, RecentApi...)
   ipc/queue.ts         dialogues natifs un à la fois (DialogQueue)
   ui/                  titre de fenêtre, messages d'erreur, bandeau de notification
@@ -60,6 +61,11 @@ src/
   ui/tab-bar.ts        barre d'onglets (tablist accessible, défilement)
   ui/recent-menu.ts    menu « Récents »
   ui/status-bar.ts     barre d'état de l'onglet actif (4.8)
+  ui/theme.ts          thème choisi / résolu, suivi du système (4.12)
+  ui/native-window.ts  fonds natifs, barre de titre, affichage de la fenêtre masquée (4.12)
+  ui/focus-mode.ts     mode concentration et priorité d'Échap (4.13)
+  ui/appearance.ts     police et taille des éditeurs (variables CSS de la racine, 4.14)
+  ui/settings-panel.ts panneau de paramètres (4.14)
   ui/find-panel.ts     panneau Rechercher / remplacer (4.9, 4.10)
   editor/find.ts       recherche pure, commune aux deux modes
   editor/raw-search.ts, editor/rich-search.ts  recherche dans chaque éditeur
@@ -281,6 +287,17 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
    Ctrl+Maj+R en phase de capture avant toute autre logique (`reload-guard.ts`), et
    menu contextuel de la page (« Actualiser ») supprimé hors des zones de saisie.
    **Pas de filet `beforeunload`**, volontairement : voir « Pièges connus ».
+9. **Thème sans flash (4.12).** Le thème est posé par le premier module évalué
+   (`theme-boot.ts`), jamais par un script en ligne (CSP). La fenêtre est créée masquée
+   (`visible: false`) et le front l'affiche quand les fonds natifs de la fenêtre et de
+   la WebView ont la couleur du thème ; Rust l'affiche lui-même après 3 s sinon.
+   Permissions ajoutées pour cela : `core:window:allow-show`,
+   `core:window:allow-set-background-color`,
+   `core:webview:allow-set-webview-background-color`, `core:window:allow-set-theme`.
+10. **Paramètres appliqués en direct (4.14).** Le panneau applique chaque valeur
+    valide aussitôt (variables CSS de la racine, thème, zoom) ; « Enregistrer »
+    persiste, « Annuler » rétablit les valeurs de l'ouverture. Le mode par défaut ne
+    vaut que pour les prochains onglets (un onglet ouvert ne change pas de mode).
 
 ## Phase 2 : décisions (réalisé)
 
@@ -505,3 +522,41 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Tests de performance (P3) : toujours `measure` + `expectWithinBudget`
   (`tests/helpers/perf.ts`) : médiane après échauffement, marge en CI ; jamais un seuil
   sur une seule mesure.
+- Flash au démarrage ou à l'ouverture (4.12, constaté en recette de la phase 2, non
+  reproduit ici) : constats à la lecture du code des versions installées.
+  - WebView2 peint un fond par défaut BLANC tant que la page n'est pas dessinée
+    (wry 0.58.2 n'appelle `SetDefaultBackgroundColor` que si `backgroundColor` est
+    fourni) : éclair blanc en thème sombre au démarrage, au redimensionnement ou au
+    retour d'un dialogue natif. Corrigé : fond de la WebView et de la fenêtre aligné
+    sur `--ml-bg` à chaque changement de thème (`ui/native-window.ts`).
+  - La fenêtre native a son propre fond (souvent noir sous Windows avant le premier
+    rendu) : même correction, et fenêtre affichée seulement une fois ce fond posé.
+  - Une couleur fixe dans `tauri.conf.json` (`backgroundColor`) ne convient pas : elle
+    serait fausse pour l'un des deux thèmes ; Rust ne connaît pas le choix
+    (`localStorage`).
+    (`src/ui/native-window.ts`, `src/main.ts`, `src-tauri/src/lib.rs`)
+- Fenêtre masquée : PAS de `requestAnimationFrame` pour attendre le premier rendu ; une
+  vue masquée ne produit aucune image (constaté sous WebKitGTK : la fenêtre n'apparaissait
+  qu'avec le filet Rust de 3 s). (`src/ui/native-window.ts`)
+- Thème : les variables sombres existent en deux blocs identiques (choix manuel
+  `:root[data-theme="dark"]`, et requête média pour l'instant qui précède
+  `theme-boot`) ; toute nouvelle couleur va dans le bloc clair et dans les deux blocs
+  sombres. `light-dark()` éviterait la copie mais n'existe pas dans le WebKit des macOS
+  plus anciens. Les tests vérifient l'égalité des blocs et le contraste.
+  (`src/styles/main.css`, `tests/theme-contrast.test.ts`)
+- Pas d'`opacity` sur du texte (secondaire, désactivé) : utiliser `--ml-muted` ou
+  `--ml-disabled`, sinon le contraste n'est plus vérifiable (un test l'interdit).
+  (`src/styles/main.css`)
+- `WINDOW_BACKGROUND` (`ui/theme.ts`) doit rester égal à `--ml-bg` de chaque thème
+  (test). (`src/ui/theme.ts`)
+- Échap n'est PAS dans l'écouteur global en capture : en capture, il passerait avant
+  les dialogues et les menus. Il est sur la fenêtre en propagation et ignore un
+  événement déjà traité. (`src/ui/focus-mode.ts`)
+- Mode concentration : les barres sont masquées par CSS (`#app.is-focus`), jamais
+  retirées du DOM ; les écouteurs et l'état restent en place. (`src/styles/main.css`)
+- Paramètres : un champ numérique en cours de saisie (« 1 » avant « 18 ») n'est pas
+  appliqué (valeur invalide ignorée en direct, refusée à l'enregistrement). Après un
+  changement de police ou de taille, un événement `resize` fait remesurer CodeMirror.
+  (`src/ui/settings-panel.ts`, `src/main.ts`)
+- Dialogue commun (`ui/dialog.ts`) : `setValue` déclenche `onChange` (application en
+  direct de « Réinitialiser ») ; les listes (`select`) sont dans le piège à focus.

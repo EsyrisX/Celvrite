@@ -9,7 +9,7 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
-### Phase 4 (en cours)
+### Phase 4 (terminée, en attente de recette)
 
 #### Ajouté
 
@@ -29,6 +29,14 @@ attendant, les changements sont regroupés par phase de développement, sous
   expression régulière en mode brut (avec `$1`...), suivant / précédent, remplacer,
   tout remplacer (annulable d'un seul Ctrl+Z).
 - Raccourcis Ctrl+W (fermer l'onglet), Ctrl+Tab et Ctrl+Maj+Tab (changer d'onglet).
+- Thème clair, sombre ou « comme le système », appliqué partout (éditeurs, barres,
+  dialogues, recherche) ; couleurs vérifiées pour la lisibilité (contraste WCAG AA).
+- Démarrage sans éclair blanc : la fenêtre s'affiche directement aux couleurs du thème.
+- Mode concentration (bouton « Concentration » ou Ctrl+Maj+F, Échap pour quitter) : seul
+  le texte reste visible.
+- Paramètres (bouton ⚙) : thème, police des éditeurs, taille du texte, zoom par défaut
+  (Ctrl+0 y revient), mode des nouveaux documents ; appliqués aussitôt, « Annuler »
+  rétablit, « Réinitialiser » revient aux valeurs par défaut.
 
 #### Corrigé
 
