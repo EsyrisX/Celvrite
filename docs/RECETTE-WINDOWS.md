@@ -200,6 +200,33 @@ Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
 | 4.31 | Ctrl+W sur un onglet non modifié, puis sur un onglet modifié | Le premier se ferme ; le second pose la même question que la croix de l'onglet |
 | 4.32 | Dans le champ de recherche : Ctrl+B, Ctrl+I, Ctrl+K | Rien ne se passe dans le document |
 
+## Phase 4 : thème, mode concentration, paramètres (étape 3)
+
+| # | Cas | Attendu |
+|---|---|---|
+| 4.33 | Windows en thème sombre (Paramètres, Personnalisation, Couleurs) ; lancer MarkLite plusieurs fois | Aucun éclair blanc au démarrage ; barre de titre sombre |
+| 4.34 | Avec plusieurs onglets, ouvrir des fichiers, redimensionner la fenêtre, ouvrir et fermer les dialogues natifs (Ouvrir, Enregistrer sous) | Plus d'écran blanc ou noir (observation de la phase 2) |
+| 4.35 | Bouton **⚙ Paramètres** : Thème « Clair », puis « Sombre », puis « Comme le système » | Le changement s'applique **aussitôt** à tout : texte, mode formaté, barres, dialogues, panneau de recherche, surlignages, barre de titre |
+| 4.36 | Dans le panneau : changer le thème et la taille, puis **Annuler** | Tout revient comme avant |
+| 4.37 | Police « Avec empattement », taille 20, **Enregistrer** ; fermer puis relancer MarkLite | Réglages conservés ; un bloc de code reste en chasse fixe |
+| 4.38 | Taille `5`, puis `abc` | Message d'erreur clair, valeur refusée |
+| 4.39 | Zoom par défaut 150 %, Enregistrer ; zoomer avec Ctrl+molette puis Ctrl+0 ; relancer | Ctrl+0 revient à 150 % ; au lancement, 150 % |
+| 4.40 | **Réinitialiser**, puis Enregistrer | Valeurs d'origine rétablies et gardées |
+| 4.41 | Mode des nouveaux documents : « Formaté », Enregistrer ; Ctrl+N | Le nouveau document est en mode formaté |
+| 4.42 | Même réglage, ouvrir `front-matter.md` puis `gros.md` | Les deux s'ouvrent en mode **brut**, avec le message d'information, sans attente |
+| 4.43 | Tout le panneau au clavier : Tab, flèches, Entrée, Échap | Tout est atteignable ; Échap ferme comme Annuler ; le focus revient au texte |
+| 4.44 | Le panneau mentionne la sauvegarde automatique | « à venir (phase 6) », sans case à cocher |
+| 4.45 | **Ctrl+Maj+F** (ou bouton Concentration) | Seul le texte reste ; le titre de la fenêtre garde le « ● » si le document est modifié |
+| 4.46 | En mode concentration : Ctrl+F (panneau ouvert), puis Échap, puis Échap | Premier Échap : ferme la recherche ; second : quitte le mode concentration |
+| 4.47 | En mode concentration : Ctrl+S, Ctrl+E, Ctrl+Tab, Ctrl+W, F5 | Tout fonctionne normalement ; F5 ne fait toujours rien |
+| 4.48 | Sortir du mode concentration | Onglets, curseur et texte inchangés |
+
+## Fin de la phase 4 : passage de non-régression rapide
+
+À faire sur la même version, en dernier : 1.6 et 1.13 (enregistrement CRLF, fermeture),
+2.2 et 2.8 (zéro octet, avertissement), 3.3 et 3.24 (une seule annulation, Ctrl+B),
+4.3 et 4.10 (même fichier après enregistrement, fermeture de la fenêtre), R.1 et R.4.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
