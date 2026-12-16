@@ -361,12 +361,20 @@ export class DocumentSession implements DocumentContent, CommandTarget {
     return this.#shared.load();
   }
 
-  /** Passe dans le mode demandé. Ne fait rien si on y est déjà. */
-  async setMode(target: EditorMode): Promise<void> {
+  /**
+   * Passe dans le mode demandé. Ne fait rien si on y est déjà.
+   *
+   * `stillWanted` (G2) est consulté juste après le chargement de Milkdown, qui
+   * peut être long, et AVANT toute modification : s'il renvoie `false` (un autre
+   * document a été chargé entre-temps), la bascule est abandonnée sans rien
+   * toucher. Le test et la bascule sont synchrones l'un de l'autre.
+   */
+  async setMode(target: EditorMode, stillWanted?: () => boolean): Promise<void> {
     if (target === this.mode) return;
     const rich = await this.ensureRich();
     // Une autre bascule a pu avoir lieu pendant le chargement.
     if (target === this.mode) return;
+    if (stillWanted && !stillWanted()) return;
 
     this.#muted = true;
     try {
