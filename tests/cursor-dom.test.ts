@@ -12,6 +12,7 @@ import { createRichEditor } from "../src/editor/rich";
 import { resolveAnchor } from "../src/editor/cursor";
 import type { EditorAdapter } from "../src/editor/types";
 import { DocumentSession } from "../src/state/session";
+import { expectWithinBudget, measure } from "./helpers/perf";
 
 let host: HTMLElement;
 let session: DocumentSession;
@@ -250,14 +251,15 @@ describe("D1 : curseur à l'intérieur des blocs", () => {
     putRawCursorBefore("dernier");
     await session.setMode("rich"); // premier chargement (analyse Milkdown), non mesuré
     await session.setMode("raw");
-    const rounds = 10;
-    const start = performance.now();
-    for (let i = 0; i < rounds; i++) {
-      await session.setMode("rich");
-      await session.setMode("raw");
-    }
-    const perSwitch = (performance.now() - start) / (rounds * 2);
-    expect(perSwitch).toBeLessThan(10);
+    // Une mesure = un aller-retour (deux bascules) ; budget : 10 ms par bascule.
+    const times = await measure(
+      async () => {
+        await session.setMode("rich");
+        await session.setMode("raw");
+      },
+      { warmup: 2, samples: 11 },
+    );
+    expectWithinBudget("aller-retour de bascule sur 100 Ko", times, { local: 20 });
     expect(rawWord()).toBe("dernier");
   });
 });

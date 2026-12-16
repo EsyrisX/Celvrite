@@ -9,6 +9,7 @@ import { undo } from "@codemirror/commands";
 import { createRawEditor } from "../src/editor/raw";
 import type { EditCommand, EditorAdapter } from "../src/editor/types";
 import { isCommandActive } from "../src/editor/types";
+import { expectWithinBudget, measure } from "./helpers/perf";
 
 let host: HTMLElement;
 let editor: EditorAdapter;
@@ -195,20 +196,18 @@ describe("3.2 : état actif", () => {
     expect(editor.isModified()).toBe(false);
   });
 
-  it("coût de l'état actif sur 100 Ko : moins de 5 ms par mise à jour", () => {
+  it("coût de l'état actif sur 100 Ko : moins de 5 ms par mise à jour (médiane)", async () => {
     const para = "Paragraphe avec du **gras**, de l'*italique* et un [lien](u).\n\n- élément\n\n";
     const md = para.repeat(Math.ceil(100_000 / para.length));
     editor.load(md);
     const middle = md.indexOf("gras", md.length / 2);
     view().dispatch({ selection: { anchor: middle + 2 } });
     editor.getActiveState(); // première analyse jusqu'au curseur, non mesurée
-    const rounds = 50;
-    const start = performance.now();
-    for (let i = 0; i < rounds; i++) {
+    const times = await measure((i) => {
       view().dispatch({ selection: { anchor: middle + 1 + (i % 3) } });
       editor.getActiveState();
-    }
-    expect((performance.now() - start) / rounds).toBeLessThan(5);
+    });
+    expectWithinBudget("état actif (brut) sur 100 Ko", times, { local: 5 });
     expect(editor.getActiveState().active.has("bold")).toBe(true);
   });
 });
