@@ -17,6 +17,12 @@ import type { EditorSearch, SearchQuery, SearchStatus } from "../editor/types";
 export interface FindPanelDeps {
   /** Recherche de l'éditeur actif (change avec l'onglet ou le mode). */
   target(): EditorSearch | null;
+  /**
+   * Document courant (l'onglet actif) : l'éditeur formaté étant partagé, deux
+   * onglets en mode formaté ont la même `EditorSearch` ; changer d'onglet doit
+   * quand même relancer la recherche.
+   */
+  scope?(): unknown;
   /** Prévient quand l'éditeur actif a pu changer ; le panneau compare lui-même. */
   onTargetChange(listener: () => void): void;
   /** Rend le focus à l'éditeur. */
@@ -106,6 +112,7 @@ export function createFindPanel(deps: FindPanelDeps): FindPanel {
   replaceRow.append(replaceInput, replaceOne, replaceAll);
 
   let current: EditorSearch | null = null;
+  let currentScope: unknown = undefined;
   let open = false;
 
   const pressed = (el: HTMLButtonElement) => el.getAttribute("aria-pressed") === "true";
@@ -185,9 +192,11 @@ export function createFindPanel(deps: FindPanelDeps): FindPanel {
 
   const syncTarget = (): void => {
     const target = deps.target();
-    if (target === current) return;
+    const scope = deps.scope?.();
+    if (target === current && scope === currentScope) return;
     current?.highlight(null);
     current = target;
+    currentScope = scope;
     regexToggle.disabled = !(current?.regexSupported ?? false);
     regexToggle.title = regexToggle.disabled ? f.regexUnavailable : f.regex;
     if (open) live();

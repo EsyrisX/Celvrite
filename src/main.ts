@@ -164,6 +164,7 @@ function main(): void {
 
   const findPanel = createFindPanel({
     target: () => active().session.search,
+    scope: () => active(),
     onTargetChange: (listener) => {
       workspace.onChange(listener);
       // Changement de mode (même onglet) : signalé comme un changement de sélection.

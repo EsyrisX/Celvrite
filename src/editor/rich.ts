@@ -41,6 +41,7 @@ import {
   type RevisionMarker,
 } from "./types";
 import { dropEmptyLines, dropEmptyParagraphs } from "./empty-lines";
+import { createRichSearch, searchPlugin } from "./rich-search";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
@@ -211,6 +212,7 @@ export async function createRichEditor(
     // schéma ProseMirror : seuls les éléments connus sont gardés.
     .use(clipboard)
     .use(history)
+    .use($prose(() => searchPlugin))
     .use(
       editCounter(
         () => {
@@ -285,6 +287,7 @@ export async function createRichEditor(
 
   const adapter: EditorAdapter = {
     mode: "rich",
+    search: createRichSearch(view),
     get revision() {
       return revision;
     },
