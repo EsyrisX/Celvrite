@@ -158,6 +158,15 @@ export class Workspace {
     return path === null && docId === null && !modified && tab.session.getMarkdown() === "";
   }
 
+  /** Ctrl+Tab / Ctrl+Maj+Tab : onglet suivant (1) ou précédent (-1), en boucle. */
+  async cycle(direction: 1 | -1): Promise<Tab> {
+    const tabs = this.#tabs;
+    const index = tabs.indexOf(this.#active);
+    const next = tabs[(index + direction + tabs.length) % tabs.length] ?? this.#active;
+    await this.activate(next);
+    return next;
+  }
+
   /** Onglet affichant ce document, s'il est ouvert. */
   findByDocId(docId: DocId): Tab | undefined {
     return this.#tabs.find((tab) => tab.store.state.docId === docId);

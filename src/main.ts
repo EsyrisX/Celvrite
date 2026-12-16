@@ -45,6 +45,11 @@ function button(label: string, title: string, onClick: () => void): HTMLButtonEl
   return el;
 }
 
+/** Champ de formulaire (hors éditeurs, qui sont des zones `contenteditable`). */
+function isFormField(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+}
+
 function main(): void {
   // R1 : avant tout le reste (voir reload-guard.ts) : F5 / Ctrl+R ne doivent
   // jamais recharger la page et perdre les documents non enregistrés.
@@ -212,6 +217,12 @@ function main(): void {
     { passive: false, capture: true },
   );
 
+  const cycleTab = (direction: 1 | -1): void => {
+    void workspace.cycle(direction).then(() => {
+      target.focus();
+    });
+  };
+
   const run: Record<CommandId, () => void> = {
     "file.new": () => {
       void workspace.newDocument().then(() => {
@@ -243,6 +254,24 @@ function main(): void {
     },
     "view.zoomReset": () => {
       zoom.reset();
+    },
+    // 4.11 : mêmes chemins que l'interface (croix de l'onglet, barre d'onglets, panneau).
+    "tab.close": () => {
+      void workspace.closeTab(active()).then(() => {
+        target.focus();
+      });
+    },
+    "tab.next": () => {
+      cycleTab(1);
+    },
+    "tab.previous": () => {
+      cycleTab(-1);
+    },
+    "find.open": () => {
+      findPanel.open(false);
+    },
+    "find.replace": () => {
+      findPanel.open(true);
     },
   };
 
@@ -277,6 +306,9 @@ function main(): void {
       if (isDialogOpen()) return;
       const command = matchShortcut(e);
       if (command === null) return;
+      // Dans un champ de saisie (panneau de recherche), Ctrl+B / I / K ne doivent
+      // pas mettre en forme le document en arrière-plan.
+      if (command.startsWith("format.") && isFormField(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       run[command]();

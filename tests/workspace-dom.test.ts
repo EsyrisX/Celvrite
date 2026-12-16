@@ -319,3 +319,21 @@ describe("4.5 : fermetures", () => {
     expect(fx.disk.asked.length).toBe(1);
   });
 });
+
+describe("4.11 : Ctrl+Tab / Ctrl+Maj+Tab", () => {
+  it("onglet suivant / précédent, en boucle", async () => {
+    const c = ws().addTab();
+    loadFile(c, 3, "Trois\n");
+    // Ordre : A, C, B (C ajouté après l'onglet actif A).
+    expect(await ws().cycle(1)).toBe(c);
+    expect(await ws().cycle(1)).toBe(b);
+    expect(await ws().cycle(1)).toBe(a);
+    expect(await ws().cycle(-1)).toBe(b);
+    expect(ws().active).toBe(b);
+  });
+
+  it("un seul onglet : reste sur place", async () => {
+    await ws().closeTab(b);
+    expect(await ws().cycle(1)).toBe(a);
+  });
+});
