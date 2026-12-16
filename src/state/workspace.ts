@@ -10,6 +10,7 @@
  * Aucun accès au DOM ici : les onglets sont fabriqués par `createTab`, injecté
  * (en pratique `main.ts`), ce qui permet de tester avec de faux éditeurs.
  */
+import { noLog, type LogFields, type Logger } from "../ipc/log";
 import type { FileController } from "../commands/file";
 import type { ModeController } from "../commands/mode";
 import { Listeners } from "../editor/types";
@@ -42,6 +43,8 @@ export interface WorkspaceDeps {
   notifyError(message: string): void;
   /** Mode des nouveaux onglets (réglage « mode par défaut »). */
   defaultMode(): EditorMode;
+  /** Journal de diagnostic (G1) : décisions seulement. */
+  readonly log?: Logger;
 }
 
 export class Workspace {
@@ -54,6 +57,10 @@ export class Workspace {
   readonly #closing = new Map<Tab, Promise<boolean>>();
   /** Fermeture de la fenêtre en cours (une seule question pour plusieurs demandes). */
   #closingWindow: Promise<boolean> | null = null;
+
+  #log(event: string, fields: LogFields): void {
+    (this.#deps.log ?? noLog)(`onglets.${event}`, fields);
+  }
 
   constructor(deps: WorkspaceDeps) {
     this.#deps = deps;
@@ -132,11 +139,25 @@ export class Workspace {
       if (outcome === null) return null;
       if (outcome.kind === "alreadyOpen") {
         const tab = this.findByDocId(outcome.docId);
+        // Un onglet déjà ouvert garde son mode (pas de nouvelle décision).
+        this.#log("ouvrir.déjà-ouvert", {
+          docId: outcome.docId,
+          tab: tab?.id ?? null,
+          mode: tab?.session.mode ?? null,
+        });
         if (tab) await this.activate(tab);
         return tab ?? null;
       }
       const reuse = this.#isPristine(this.#active);
       const tab = reuse ? this.#active : this.addTab();
+      this.#log("ouvrir", {
+        path: outcome.path,
+        docId: outcome.docId,
+        tab: tab.id,
+        reuse,
+        tabMode: tab.session.mode,
+        defaultMode: this.#deps.defaultMode(),
+      });
       if (!(await tab.files.adopt(outcome))) {
         // Opération concurrente dans cet onglet : le fichier n'y est pas chargé.
         if (!reuse) this.#remove(tab);
@@ -145,6 +166,7 @@ export class Workspace {
       }
       await this.activate(tab);
       if (!reuse) await tab.modes.applyDefaultMode(this.#deps.defaultMode());
+      this.#log("ouvrir.fin", { tab: tab.id, mode: tab.session.mode });
       return tab;
     } catch (err) {
       this.#deps.notifyError(errorMessage(err));

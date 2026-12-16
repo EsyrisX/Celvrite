@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions de la fenêtre principale. Le front n'a aucun accès direct au disque : tout passe par nos commandes Rust. Ajouts 4.12 (thème) : fond de la fenêtre et de la WebView, thème de la barre de titre, affichage de la fenêtre créée masquée (pas de flash au démarrage).",
+  "description": "Permissions de la fenêtre principale. Le front n'a aucun accès direct au disque : tout passe par nos commandes Rust. Ajouts 4.12 (thème) : fond de la fenêtre et de la WebView, thème de la barre de titre, affichage de la fenêtre créée masquée (pas de flash au démarrage). Ajout G1 : log:default (commande log seule) pour écrire le journal de diagnostic local, sans contenu de document.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -10,6 +10,7 @@
     "core:window:allow-set-background-color",
     "core:webview:allow-set-webview-background-color",
     "core:window:allow-set-theme",
-    "core:window:allow-show"
+    "core:window:allow-show",
+    "log:default"
   ]
 }

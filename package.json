@@ -30,7 +30,8 @@
     "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",
     "@milkdown/kit": "^7.25.0",
-    "@tauri-apps/api": "^2.13.0"
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-log": "2.10.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

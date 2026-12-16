@@ -24,6 +24,8 @@ thiserror = "2"
 # Fichiers temporaires au nom unique, créés de façon exclusive (écriture atomique).
 same-file = "1.0.6"
 tempfile = "3.27"
+tauri-plugin-log = "2.10.2"
+log = "0.4"
 
 [profile.release]
 lto = true
