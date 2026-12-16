@@ -1,5 +1,5 @@
 {
-  "description": "Contrat des commandes Tauri : nom de commande -> exemple d'arguments tels qu'envoyés par src/ipc (clés en camelCase). Vérifié par tests/ipc-contract.test.ts (côté TS) et par le test Rust ipc_contract (côté commandes). Toute modification de signature doit passer par ce fichier.",
+  "description": "Contrat des commandes Tauri : nom de commande -> exemple d'arguments tels qu'envoyés par src/ipc (clés en camelCase). Vérifié par tests/ipc-contract.test.ts (côté TS) et par le test Rust ipc_contract (côté commandes). Toute modification de signature doit passer par ce fichier. « results » : exemples de résultats (clés en camelCase), vérifiés par les mêmes deux tests (sérialisation Rust, types TS).",
   "commands": {
     "open_file_dialog": {
       "text": {
@@ -54,6 +54,18 @@
     "list_recent": {},
     "open_recent": {
       "id": 1
+    }
+  },
+  "results": {
+    "OpenedFile": {
+      "kind": "opened",
+      "docId": 1,
+      "path": "/a.md",
+      "content": "# a\n",
+      "lineEnding": "lf",
+      "hasBom": false,
+      "mixedLineEndings": false,
+      "loneCr": false
     }
   }
 }

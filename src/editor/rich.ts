@@ -333,6 +333,13 @@ export async function createRichEditor(
     onSelectionChange(listener) {
       return selectionListeners.add(listener);
     },
+    statsText(): string {
+      const { doc } = view.state;
+      return doc.textBetween(0, doc.content.size, "\n", "\n");
+    },
+    // Pas de lignes au sens du fichier en mode formaté : la barre d'état n'affiche
+    // pas de position (une position de paragraphe ne correspondrait pas au fichier).
+    cursorPosition: () => null,
     getCursorHint(): CursorHint {
       const { selection, doc } = view.state;
       const size = Math.max(doc.content.size, 1);

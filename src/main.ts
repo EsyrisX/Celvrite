@@ -29,6 +29,7 @@ import { isDialogOpen } from "./ui/dialog";
 import { createZoom } from "./ui/zoom";
 import { createTabBar } from "./ui/tab-bar";
 import { createRecentMenu } from "./ui/recent-menu";
+import { createStatusBar } from "./ui/status-bar";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -159,6 +160,7 @@ function main(): void {
     },
   });
   root.insertBefore(tabBar.element, editorHost);
+  root.append(createStatusBar(workspace).element);
 
   // Barre de mise en forme : ne connaît que l'onglet actif (aucun import de
   // Milkdown). Le choix d'une image se fait pour le document de l'onglet actif

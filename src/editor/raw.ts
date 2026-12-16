@@ -336,6 +336,15 @@ export function createRawEditor(
     onSelectionChange(listener) {
       return selectionListeners.add(listener);
     },
+    statsText(): string {
+      return view.state.doc.toString();
+    },
+    cursorPosition() {
+      const { doc, selection } = view.state;
+      const head = selection.main.head;
+      const line = doc.lineAt(head);
+      return { line: line.number, column: head - line.from + 1 };
+    },
     getCursorHint(): CursorHint {
       const { state } = view;
       const head = state.selection.main.head;

@@ -63,6 +63,8 @@ const crlfFile: OpenOutcome & OpenedFile = {
   content: "# Notes\n",
   lineEnding: "crlf",
   hasBom: true,
+  mixedLineEndings: false,
+  loneCr: false,
 };
 
 /** « Ouvrir » vu de l'onglet : dialogue (faux) puis chargement dans l'onglet. */

@@ -92,6 +92,8 @@ export function opened(docId: DocId, content: string): OpenOutcome {
     content,
     lineEnding: "lf",
     hasBom: false,
+    mixedLineEndings: false,
+    loneCr: false,
   };
 }
 

@@ -19,6 +19,10 @@ export interface DocumentState {
   readonly path: string | null;
   readonly lineEnding: LineEnding;
   readonly hasBom: boolean;
+  /** Fins de ligne mélangées à l'ouverture, jusqu'au premier enregistrement (4.8). */
+  readonly mixedLineEndings: boolean;
+  /** `\r` isolés à l'ouverture, convertis au premier enregistrement (4.8). */
+  readonly loneCr: boolean;
   /** Vrai si le contenu diffère de la dernière version enregistrée/ouverte. */
   readonly modified: boolean;
   readonly mode: EditorMode;
@@ -27,7 +31,16 @@ export interface DocumentState {
 export type Listener = (state: DocumentState, previous: DocumentState) => void;
 
 export function initialDocumentState(mode: EditorMode = "raw"): DocumentState {
-  return { docId: null, path: null, lineEnding: "lf", hasBom: false, modified: false, mode };
+  return {
+    docId: null,
+    path: null,
+    lineEnding: "lf",
+    hasBom: false,
+    mixedLineEndings: false,
+    loneCr: false,
+    modified: false,
+    mode,
+  };
 }
 
 /** Petit store observable : un état immuable, remplacé à chaque mise à jour. */
