@@ -37,8 +37,17 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Paramètres (bouton ⚙) : thème, police des éditeurs, taille du texte, zoom par défaut
   (Ctrl+0 y revient), mode des nouveaux documents ; appliqués aussitôt, « Annuler »
   rétablit, « Réinitialiser » revient aux valeurs par défaut.
+- Journal de diagnostic local, sans le texte des documents (Windows :
+  `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`), pour enquêter sur un
+  comportement inattendu.
 
 #### Corrigé
+
+- Mode des nouveaux documents « Formaté » : un fichier volumineux ou à risque
+  (front matter...) ouvert juste après le démarrage s'ouvre en mode brut avec le
+  message, sans attendre le chargement du mode formaté.
+- Le message « Document ouvert en mode brut » disparaît quand on ouvre un autre
+  document ou qu'on change d'onglet.
 
 - F5, Ctrl+R, Ctrl+Maj+R et Ctrl+F5 rechargeaient l'application et perdaient les
   documents non enregistrés, sans question ; ces touches sont désormais sans effet, et

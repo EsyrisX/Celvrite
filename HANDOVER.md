@@ -1,60 +1,65 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 3 de la phase 4 (4.12 à
-4.14), le 16/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape G de la phase 4 (défaut
+4.42), le 16/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `eef9b30` (étape 2 validée). Dernière étiquette :
-  `phase-3-validated` (`f0ef7fb`).
-- **Phase 4 terminée** : étapes 1 et 2 validées ; **étape 3 livrée** (4.12 thème, 4.13
-  mode concentration, 4.14 paramètres), en attente de revue, de CI et de recette.
-  **Ne pas commencer la phase 5.**
-- Commits de l'étape : `docs: étape 2 de la phase 4 validée`, `feat(4.12)`,
-  `feat(4.13)`, `feat(4.14)`, `docs(phase 4, étape 3)`.
-- Livraison : `marklite-phase4-etape-3-<hash>.bundle` (`origin/main..main`). Le
+- Base : `origin/revue` = `06ee84d` (étape 3 et ses cas de recette 4.33 à 4.48).
+  `origin/main` = `eef9b30`. Dernière étiquette : `phase-3-validated` (`f0ef7fb`).
+- Étape 3 de la phase 4 : revue correcte (CI run 49790008770) ; recette Windows du
+  16/12/2026 : 4.33 à 4.48 OK **sauf 4.42**.
+- **Étape G livrée** (G1 journal, G2 correction de 4.42, G3 fixture et message
+  périmé), en attente de revue, de CI et de recette. **Ne pas commencer la phase 5.**
+- Commits : `feat(G1)`, `fix(G2, G3)` (G2 et G3 ensemble : le test de régression de
+  G2 a besoin de la fixture alignée de G3), `docs(étape G)`.
+- Livraison : `marklite-phase4-etape-G-<hash>.bundle` (`origin/revue..main`). Le
   développeur ne pousse jamais sur GitHub.
+
+## Journal de diagnostic : où le trouver
+
+- **Windows** : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log` (coller ce
+  chemin dans la barre d'adresse de l'Explorateur). Jusqu'à 3 fichiers de 1 Mo
+  (les plus anciens portent la date dans leur nom).
+- Linux : `~/.local/share/io.github.marklite/logs/` ; macOS :
+  `~/Library/Logs/io.github.marklite/`.
+- Contenu : décisions seulement (modes, tailles, risques détectés, chemins), jamais
+  le texte des documents. Pour 4.42, les lignes utiles sont `onglets.ouvrir`
+  (`reuse`, `tabMode`), `onglets.ouvrir.déjà-ouvert`, `mode.prepareForContent`
+  (`wantsRich`, `risks`, `tooLarge`, `decision`) et `mode.message.ouvert-en-brut`.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                 |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tests automatisés (local, Linux)             | réussi : 723 tests TS + 1 mesure ignorée, 58 tests Rust (dont lecture seule, exécutés hors root), clippy (Linux et cible Windows), fmt, `check-bundle` |
+| Tests automatisés (local, Linux)             | réussi : 733 tests TS + 1 mesure ignorée, 58 tests Rust (dont lecture seule, exécutés hors root), clippy (Linux et cible Windows), fmt, `check-bundle` |
 | Tests automatisés (CI Linux, Windows, macOS) | non exécuté (en attente d'envoi)                                                                                                                       |
 | Compilation (CI, 3 systèmes)                 | non exécuté (en attente d'envoi) ; compilation Linux locale réussie                                                                                    |
-| Recette manuelle Windows                     | étape 3 : non faite                                                                                                                                    |
+| Recette manuelle Windows                     | étape G : non faite ; **cause de 4.42 non reproduite** hors de Windows                                                                                 |
 
-Vérifications locales en plus des tests (pas une recette) : application compilée sous
-Xvfb (Linux) : fenêtre affichée par le front en 0,5 s environ (et non par le filet de
-3 s) ; panneau de paramètres ; thème sombre appliqué en direct, puis au redémarrage dès
-la première image visible (fond sombre, pas d'éclair blanc) ; recherche en sombre ;
-Ctrl+Maj+F avec le panneau de recherche ouvert ; Échap ; Ctrl+E en mode concentration.
+## Enquête 4.42 (G2) : ce qui a été fait
 
-## Ce que l'étape 3 a ajouté
-
-- 4.12 `ui/theme.ts`, `theme-boot.ts`, `ui/native-window.ts` ; `visible: false` et
-  filet Rust (`lib.rs`) ; 4 permissions (fond, thème, affichage) ;
-  `tests/theme-contrast.test.ts`.
-- 4.13 `ui/focus-mode.ts` (classe `is-focus`, `installEscapeHandler`), Ctrl+Maj+F.
-- 4.14 `ui/settings-panel.ts`, `ui/appearance.ts`, `settings/index.ts` (police,
-  taille, zoom ; `normalizeSettings`), `ui/dialog.ts` étendu (listes, `onChange`),
-  `Zoom.set` et Ctrl+0 vers le zoom par défaut ; fixture d'onglets avec espion sur
-  Milkdown (`onRichContent`).
+- Lecture du chemin : aucune attente liée à l'affichage (`requestAnimationFrame`,
+  mesure, focus) ne conditionne la décision ; mais l'ouverture attendait la fin de la
+  bascule de démarrage (chargement de Milkdown) avant de décider.
+- Application compilée de la version recettée (`06ee84d`) sous Linux (Xvfb) :
+  « Récents » à la souris 3 s après le démarrage et dès l'affichage ; WebDriver
+  (`tauri-driver` 2.2.0, `WebKitWebDriver` 2.52.6), clic sur le fichier 210 à 306 ms
+  après le chargement de la page, fenêtre encore masquée. Toujours brut et message.
+  Même chose avec la version corrigée, et un fichier ordinaire s'ouvre en formaté.
+- Piste à vérifier par le journal : fichier **déjà ouvert** dans un onglet en mode
+  formaté (avertissement accepté plus tôt) : il est seulement réactivé, sans message.
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- Démarrage en thème sombre choisi alors que Windows est en clair (et l'inverse) :
-  aucun éclair blanc ou noir ; ouverture de fichiers (dialogue natif) en thème sombre.
-- Barre de titre Windows : suit le choix (sombre / clair / système).
-- Contraste à l'œil : texte secondaire, boutons désactivés, surlignages de recherche
-  (courant et autres) dans les deux thèmes.
-- Ctrl+Maj+F : entre et sort ; Échap avec un dialogue ouvert, puis avec la recherche
-  ouverte, puis seul ; Ctrl+S, Ctrl+W, Ctrl+Tab, F5 en mode concentration ; ● dans le
-  titre.
-- Paramètres : chaque réglage appliqué à tous les onglets ; « Annuler » rétablit ;
-  « Réinitialiser » ; redémarrage ; mode par défaut « formaté » puis gros fichier
-  (> 100 Ko) et fichier avec front matter : restent en brut.
+- 4.42 rejoué : relancer, ouvrir `front-matter.md` puis `gros.md` ; puis joindre le
+  journal si le résultat est faux.
+- Même chose en ouvrant le fichier le plus tôt possible après le lancement.
+- Un fichier ordinaire ouvert juste après le lancement : mode formaté.
+- Le message « Document ouvert en mode brut » disparaît en ouvrant un autre document
+  et en changeant d'onglet ; un message d'erreur, lui, reste.
+- Le fichier journal existe et ne contient aucun texte des documents.
 
 ## Décisions en attente de Jonathan
 

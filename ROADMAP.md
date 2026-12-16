@@ -16,15 +16,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 validée ; phase 4 : étapes 1 et 2 validées, étape 3 (4.12 à 4.14)
-livrée : phase 4 complète, en attente de revue et de recette) :
+État actuel (phase 3 validée ; phase 4 : étapes 1 et 2 validées, étape 3 relue et
+recettée sauf 4.42 ; étape G (correction de 4.42) livrée, en attente de revue et de
+recette) :
 
 | Niveau                                       | Statut                                                                                  |
 | -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (723 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                                |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 (run 49746888733) ; étape 3 : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 ; étape 3 : non exécuté (en attente d'envoi)                   |
-| Recette manuelle Windows                     | étape 2 : 4.19 à 4.32 et R.1 à R.6 OK (16/12/2026) ; étape 3 : non faite                |
+| Tests automatisés (local, Linux)             | réussi (733 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                                |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 3 (run 49790008770) ; étape G : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 3 ; étape G : non exécuté (en attente d'envoi)                   |
+| Recette manuelle Windows                     | étape 3 : 4.33 à 4.48 OK sauf 4.42 (16/12/2026) ; étape G : non faite                   |
 
 ## Recette manuelle
 
@@ -40,6 +41,7 @@ supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 | Phase 3, étape F | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `f0ef7fb`                                                                                                                                     |
 | Phase 4, R1      | 15/12/2026 | cas R.1 à R.6 OK (F5, Ctrl+R et variantes sans effet)                                                                                                                                                                                      |
 | Phase 4, étape 2 | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
+| Phase 4, étape 3 | 16/12/2026 | cas 4.33 à 4.48 OK **sauf 4.42** (mode par défaut « formaté » : `front-matter.md` et `gros.md` ouverts en formaté, sans message ; Windows seulement), corrigé à l'étape G                                                                  |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -359,7 +361,7 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [~] terminée le 16/12/2026, en attente de revue et de recette (étapes 1 et 2 validées ; étape 3 livrée)
+## Phase 4 : interface [~] terminée, en attente de recette (étapes 1 et 2 validées ; étape 3 recettée sauf 4.42 ; étape G livrée)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
 Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
@@ -553,7 +555,7 @@ modification, garde regex, recherche et raccourcis rejoués), CI verte (run
 
 ### Étape 3 : thème, mode concentration, paramètres
 
-Livrée le 16/12/2026 (dernière étape de la phase 4), en attente de revue et de recette.
+Livrée le 16/12/2026 (dernière étape de la phase 4). Revue correcte (CI verte, run 49790008770) ; recette Windows du 16/12/2026 : cas 4.33 à 4.48 OK, sauf 4.42 (étape G).
 
 - [x] **4.12 Thème manuel** : système / clair / sombre, y compris le mode formaté et
       les dialogues.
@@ -611,6 +613,50 @@ Livrée le 16/12/2026 (dernière étape de la phase 4), en attente de revue et d
       fixe), pas de choix libre d'une police installée.
 - [ ] Le paquet initial passe de 565 Ko (fin de la phase 3) à 600 Ko (onglets, barre
       d'état, recherche, thème, paramètres) ; Milkdown reste chargé à la demande.
+
+### Étape G : défaut 4.42 (P1, Windows), journal de diagnostic
+
+Recette 4.42 : mode des nouveaux documents « Formaté », MarkLite relancé, puis
+« Ouvrir » `front-matter.md` et `gros.md` : ouverts en mode formaté, sans message
+(attendu : brut et message, critère A2). Non reproduit par la supervision (jsdom,
+application complète dans Chrome avec les commandes simulées).
+
+- [x] **G1 Journal de diagnostic** : `tauri-plugin-log` 2.10.2, dossier des journaux
+      de l'application (Windows : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`),
+      info, 1 Mo par fichier, 3 fichiers gardés. Démarrage (version, réglages), chaque
+      décision de mode, ouvertures (onglet réutilisé ou nouveau, déjà ouvert),
+      affichage de la fenêtre et filet Rust. Jamais de texte de document (testé).
+      Permission `log:default`.
+- [x] **G2 Enquête et correction.**
+      Enquête : dans le chemin de démarrage et la création de Milkdown, aucune attente
+      liée à l'affichage (`requestAnimationFrame`, mesure, focus) ne conditionne la
+      décision ; en revanche l'ouverture d'un fichier ATTENDAIT la fin de la bascule
+      de démarrage (`while (#running) await`) avant de décider. Essais dans
+      l'application compilée sous Linux (Xvfb) avec la version recettée (`06ee84d`) :
+      ouverture par « Récents » au clavier et à la souris (xdotool) 3 s après le
+      démarrage et dès l'affichage ; puis par WebDriver (`tauri-driver` 2.2.0 et
+      `WebKitWebDriver` 2.52.6), clic 210 à 306 ms après le chargement, fenêtre encore
+      masquée. **Résultat correct à chaque fois (brut et message) : défaut non
+      reproduit sous Linux.**
+      Correction : la décision se prend sur le contenu seul, avant le chargement ;
+      charger un document invalide toute bascule vers le formaté commencée avant
+      (jeton vérifié par `setMode` juste avant de basculer) ; elle n'est plus attendue.
+      Test de régression : Milkdown retenu, fichier ouvert dans l'onglet de départ
+      réutilisé (l'ancien code reste bloqué jusqu'au chargement de Milkdown).
+- [x] **G3** Fixture des tests alignée sur `main.ts` (fabrique commune
+      `state/tab-factory.ts`) ; message d'information retiré quand un autre document
+      est chargé ou qu'on change d'onglet ; commentaire de `theme-boot.ts`.
+
+### Limites connues de l'étape G
+
+- [ ] Cause du défaut 4.42 non établie (non reproduite hors de Windows). La correction
+      supprime la dépendance à la bascule de démarrage ; le journal dira, en recette,
+      quelle décision a été prise. Autre piste, sans lien avec le démarrage : un
+      fichier **déjà ouvert** dans un onglet (en mode formaté, avertissement accepté
+      plus tôt) est seulement réactivé, avec son mode et sans message ; le journal le
+      montre (`onglets.ouvrir.déjà-ouvert`).
+- [ ] Journal : chaque ligne du front porte l'emplacement dans le JavaScript compilé
+      (ajouté par le plugin, non désactivable).
 
 ## Phase 5 : contenu riche [ ]
 
