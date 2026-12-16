@@ -33,6 +33,7 @@ import type { Tree } from "@lezer/common";
 import { BlockSignature, isWordStart } from "./cursor";
 import { rawActiveState, rawCommand } from "./raw-commands";
 import { t } from "../i18n";
+import { createRawSearch, rawSearchExtension } from "./raw-search";
 import {
   Listeners,
   isModifiedAgainst,
@@ -251,6 +252,7 @@ export function createRawEditor(
         // `markdownLanguage` = CommonMark + extensions GFM (tableaux, barré, tâches...).
         markdown({ base: markdownLanguage }),
         syntaxHighlighting(markdownHighlight),
+        rawSearchExtension,
         baseTheme,
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.contentAttributes.of({ "aria-label": t.editor.rawLabel, spellcheck: "true" }),
@@ -266,6 +268,7 @@ export function createRawEditor(
 
   const adapter: EditorAdapter = {
     mode: "raw",
+    search: createRawSearch(view),
     get revision() {
       return revision;
     },
