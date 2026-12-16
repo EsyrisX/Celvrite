@@ -19,6 +19,7 @@ import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
 import { tauriDialogApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
+import { tauriLogger } from "./ipc/log";
 import { DocumentStore, initialDocumentState } from "./state/document";
 import { DocumentSession, SharedRich } from "./state/session";
 import { Workspace, type Tab } from "./state/workspace";
@@ -152,6 +153,15 @@ function main(): void {
     recent: tauriRecentApi,
     notifyError,
     defaultMode: () => settings.defaultMode,
+    log: tauriLogger,
+  });
+  tauriLogger("démarrage.réglages", {
+    defaultMode: settings.defaultMode,
+    theme: settings.theme,
+    font: settings.font,
+    fontSize: settings.fontSize,
+    zoom: settings.zoom,
+    storage: browserStorage() !== null,
   });
 
   const recentMenu = createRecentMenu({
@@ -420,7 +430,9 @@ function main(): void {
   if (settings.defaultMode === "rich") void active().modes.switchTo("rich");
   // Fenêtre créée masquée : affichée une fois l'interface construite et les fonds
   // natifs aux couleurs du thème (voir ui/native-window.ts).
+  tauriLogger("fenêtre.affichage-demandé");
   void revealWindow(nativeWindow, nativeReady).then(() => {
+    tauriLogger("fenêtre.affichée");
     target.focus();
   });
 }

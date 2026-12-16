@@ -20,9 +20,33 @@ mod registry;
 /// Délai au-delà duquel Rust affiche lui-même la fenêtre (voir `setup`).
 const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_secs(3);
 
+/// Taille maximale d'un fichier journal ; on garde les 3 plus récents (G1).
+const LOG_MAX_BYTES: u128 = 1024 * 1024;
+const LOG_KEEP: usize = 3;
+
+/// Journal de diagnostic (G1) : dossier des journaux de l'application
+/// (Windows : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`), niveau info,
+/// taille bornée avec rotation. Jamais de contenu de document : seulement des
+/// décisions (modes, tailles, risques détectés) et des chemins.
+fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+    tauri_plugin_log::Builder::new()
+        .clear_targets()
+        .target(Target::new(TargetKind::LogDir {
+            file_name: Some("marklite".into()),
+        }))
+        .target(Target::new(TargetKind::Stdout))
+        .level(log::LevelFilter::Info)
+        .max_file_size(LOG_MAX_BYTES)
+        .rotation_strategy(RotationStrategy::KeepSome(LOG_KEEP))
+        .build()
+}
+
 /// Construit et lance l'application Tauri.
 pub fn run() {
     tauri::Builder::default()
+        // En premier : tout ce qui suit peut journaliser.
+        .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
         // État partagé entre toutes les commandes (accessible via `State<DocumentRegistry>`).
         .manage(registry::DocumentRegistry::new())
@@ -30,6 +54,11 @@ pub fn run() {
         // (absent ou illisible : liste vide).
         .setup(|app| {
             use tauri::Manager;
+            log::info!(
+                "démarrage : MarkLite {} ({})",
+                env!("CARGO_PKG_VERSION"),
+                std::env::consts::OS
+            );
             let file = app
                 .path()
                 .app_config_dir()
@@ -42,7 +71,12 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 std::thread::spawn(move || {
                     std::thread::sleep(REVEAL_FALLBACK);
-                    if !window.is_visible().unwrap_or(true) {
+                    if window.is_visible().unwrap_or(true) {
+                        log::info!("fenêtre : affichée par le front avant le filet de 3 s");
+                    } else {
+                        log::warn!(
+                            "fenêtre : toujours masquée après 3 s, affichée par Rust (filet)"
+                        );
                         let _ = window.show();
                     }
                 });
