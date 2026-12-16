@@ -1,21 +1,23 @@
 /**
  * Réglages de l'application, persistés dans le stockage local de la WebView.
  *
- * Phase 2 : seul le mode d'édition par défaut existe. Le panneau de paramètres
- * (phase 4) ajoutera thème, police, taille, sauvegarde automatique et
- * l'interface pour modifier ces valeurs.
+ * Mode d'édition par défaut (phase 2), thème (4.12). Le panneau de paramètres
+ * (4.14) permet de les modifier.
  *
  * Le stockage local peut être indisponible ou contenir n'importe quoi (édité à
  * la main, ancienne version) : on valide chaque valeur et on retombe sur les
  * valeurs par défaut sans jamais planter.
  */
 import type { EditorMode } from "../editor/types";
+import { isThemeChoice, type ThemeChoice } from "../ui/theme";
 
 export interface Settings {
   readonly defaultMode: EditorMode;
+  /** 4.12 : « system » suit le thème du système. */
+  readonly theme: ThemeChoice;
 }
 
-export const DEFAULT_SETTINGS: Settings = { defaultMode: "raw" };
+export const DEFAULT_SETTINGS: Settings = { defaultMode: "raw", theme: "system" };
 
 export const SETTINGS_KEY = "marklite.settings";
 
@@ -32,8 +34,13 @@ export function loadSettings(storage: ReadableStorage | null): Settings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return DEFAULT_SETTINGS;
-    const { defaultMode } = parsed as Record<string, unknown>;
-    return { defaultMode: isMode(defaultMode) ? defaultMode : DEFAULT_SETTINGS.defaultMode };
+    // Chaque valeur est validée séparément : une valeur invalide ne fait pas
+    // perdre les autres.
+    const { defaultMode, theme } = parsed as Record<string, unknown>;
+    return {
+      defaultMode: isMode(defaultMode) ? defaultMode : DEFAULT_SETTINGS.defaultMode,
+      theme: isThemeChoice(theme) ? theme : DEFAULT_SETTINGS.theme,
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }
