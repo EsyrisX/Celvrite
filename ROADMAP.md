@@ -16,15 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 validée ; phase 4 : étape 1 livrée, R1 validé ; étape 2, 4.8 à 4.11,
-en cours) :
+État actuel (phase 3 validée ; phase 4 : étape 1 livrée, R1 validé ; étape 2 (4.8 à 4.11,
+P3) livrée, en attente de revue) :
 
-| Niveau                                       | Statut                                                                                                      |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi sur `389f69d` (565 TS + 1 mesure ignorée, 56 Rust, clippy, fmt)                                      |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à R1 (run 49563575332)                                                                         |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à R1 (run 49563575332)                                                                         |
-| Recette manuelle Windows                     | phase 3 : 14 et 15/12/2026, 3.1 à 3.31 OK ; R1 : 15/12/2026, R.1 à R.6 OK ; reste de la phase 4 : non faite |
+| Niveau                                       | Statut                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (622 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                         |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à R1 (run 49563575332) ; étape 2 : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à R1 ; étape 2 : non exécuté (en attente d'envoi)                   |
+| Recette manuelle Windows                     | phase 3 : 3.1 à 3.31 OK ; R1 : R.1 à R.6 OK (15/12/2026) ; étape 2 : non faite   |
 
 ## Recette manuelle
 
@@ -357,7 +357,7 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [ ] en cours (étape 1b livrée le 15/12/2026, en attente de revue)
+## Phase 4 : interface [ ] en cours (étape 2 livrée le 16/12/2026, en attente de revue)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
 Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
@@ -374,17 +374,17 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 - [x] Onglets multiples, ● par onglet, confirmation à la fermeture d'un onglet modifié :
       4.3 à 4.6
 - [x] Fichiers récents (persistés dans le dossier de configuration) : 4.7
-- [ ] Barre d'état : mots, caractères, ligne / colonne, encodage, fin de ligne, mode : 4.8
+- [x] Barre d'état : mots, caractères, ligne / colonne, encodage, fin de ligne, mode : 4.8
 - [~] Thèmes : suivi du système fait ; choix manuel clair / sombre à faire : 4.12
-- [ ] Rechercher / remplacer (casse, regex en mode brut) : 4.9, 4.10
+- [x] Rechercher / remplacer (casse, regex en mode brut) : 4.9, 4.10
 - [ ] Mode concentration : 4.13
 - [ ] Panneau de paramètres persisté (thème, police, taille, mode par défaut, sauvegarde
       auto) : 4.14 ; sauvegarde automatique : phase 6, signalée « à venir » dans le panneau
       (aucun réglage factice)
 - [~] Textes centralisés pour traduction future (fait pour l'existant, à maintenir) :
   vérifié à chaque tâche
-- [ ] Raccourcis Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H (reportés de la phase 3) : 4.11
-- [ ] Signaler dans la barre d'état la conversion des CR isolés (limite de la phase 1) : 4.8
+- [x] Raccourcis Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H (reportés de la phase 3) : 4.11
+- [x] Signaler dans la barre d'état la conversion des CR isolés (limite de la phase 1) : 4.8
 
 ### Étape 1 : onglets, fichiers récents, deux corrections de sécurité
 
@@ -488,30 +488,61 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       refus de `beforeunload` approuvé), CI verte (run 49563575332), recette Windows de
       Jonathan le 15/12/2026, cas R.1 à R.6 OK.
 
-- [ ] **4.8 Barre d'état** : mots, caractères, ligne / colonne, encodage (UTF-8, BOM),
+- [x] **4.8 Barre d'état** : mots, caractères, ligne / colonne, encodage (UTF-8, BOM),
       fin de ligne, mode, et avertissement « CR isolés convertis au prochain
       enregistrement » (détecté par Rust à l'ouverture).
       Critère : aucun parcours complet du document à chaque frappe (compteurs différés
       et/ou incrémentaux) ; mesuré sur 1 Mo : frappe sans coût mesurable (< 1 ms), mise à
       jour des compteurs < 30 ms, au plus une par 300 ms ; ligne / colonne immédiates.
-      Dépend de : 4.3.
-- [ ] **4.9 Rechercher / remplacer, mode brut** : casse, expression régulière, mot
+      Précisions du 16/12/2026 : encodage « UTF-8 » / « UTF-8 avec BOM » ; fin de ligne
+      « LF », « CRLF » ou « mixte » (si le fichier l'était à l'ouverture) ; CR isolés
+      détectés par Rust (nouveau champ du résultat d'ouverture, contrat IPC).
+      Fait : mesures (jsdom, médianes) sur 1 Mo : frappe 0,0003 ms (programmation
+      seule), recalcul 11 ms en brut, 14 ms en formaté, comptage seul 9 ms ; au plus
+      un recalcul par 300 ms (testé). « mixte » et l'avertissement des CR isolés
+      disparaissent au premier enregistrement réussi. Le contrat IPC couvre désormais
+      aussi les résultats (section « results »). Dépend de : 4.3.
+- [x] **4.9 Rechercher / remplacer, mode brut** : casse, expression régulière, mot
       entier, suivant / précédent, remplacer, tout remplacer (un seul Ctrl+Z) ; regex
       invalide signalée sans exception. Panneau de l'application, textes dans `fr.ts`.
       Critère : tests jsdom (dont regex invalide, remplacement par groupe `$1`, tout
-      remplacer annulable d'un coup). Dépend de : 4.3.
-- [ ] **4.10 Rechercher / remplacer, mode formaté** : casse (sans regex, comme prévu au
+      remplacer annulable d'un coup). Précision du 16/12/2026 : en mode regex, recherche
+      seulement sur Entrée ou « Suivant », avec une limite de résultats surlignés ;
+      risque restant documenté. Fait : au plus 10 000 comptés, 1 000 surlignés ; test
+      qu'une regex catastrophique n'est jamais lancée à la frappe. Dépend de : 4.3.
+- [x] **4.10 Rechercher / remplacer, mode formaté** : casse (sans regex, comme prévu au
       cahier des charges). Un remplacement est une édition : sérialisation et
       normalisations habituelles ; l'avertissement « éléments mal restitués » s'applique
       comme pour toute édition.
       Critère : tests : rechercher seul ne modifie aucun octet ; remplacer produit le
-      Markdown attendu ; texte dans un lien, un titre, une cellule. Dépend de : 4.9.
-- [ ] **4.11 Raccourcis Ctrl+W, Ctrl+Tab / Ctrl+Maj+Tab, Ctrl+F, Ctrl+H**, par les mêmes
+      Markdown attendu ; texte dans un lien, un titre, une cellule. Précision du
+      16/12/2026 : surlignage par décorations seulement ; test « rechercher, puis
+      bascule et enregistrement sans remplacer = zéro octet ». Fait. Dépend de : 4.9.
+- [x] **4.11 Raccourcis Ctrl+W, Ctrl+Tab / Ctrl+Maj+Tab, Ctrl+F, Ctrl+H**, par les mêmes
       commandes que l'interface. Vérifier les raccourcis par défaut de CodeMirror
       (Ctrl+F : son propre panneau), de Milkdown et de WebView2 (Ctrl+F, Ctrl+W, Ctrl+Tab
       du navigateur) ; un seul effet par touche.
       Critère : `matchShortcut` testé ; tableau des raccourcis par défaut documenté ;
-      vérification dans l'application compilée. Dépend de : 4.5, 4.9.
+      vérification dans l'application compilée. Fait : tableau dans `ARCHITECTURE.md`
+      (« Raccourcis clavier ») ; vérifié sous Linux (Xvfb). Dépend de : 4.5, 4.9.
+
+- [x] **P3 (revue) Tests de performance robustes** : un seuil sur une seule mesure a
+      échoué une fois en CI Windows (5,10 ms pour 5 ms). Tous les tests de performance
+      utilisent `tests/helpers/perf.ts` : échauffement, médiane de plusieurs mesures,
+      seuil strict en local, marge en CI (`process.env.CI`, trois fois par défaut),
+      mesures dans le message d'échec.
+
+### Limites connues de l'étape 2 (phase 4)
+
+- [ ] Compteurs : en mode brut, sur la source Markdown (la syntaxe compte) ; en mode
+      formaté, sur le texte affiché. Les nombres diffèrent donc d'un mode à l'autre.
+- [ ] Pas de ligne / colonne en mode formaté (une position de paragraphe ne
+      correspondrait pas aux lignes du fichier).
+- [ ] Expression régulière catastrophique : ne peut pas être interrompue (voir les
+      pièges d'`ARCHITECTURE.md`) ; atténuée, pas supprimée.
+- [ ] Après une frappe dans le document, le nombre de résultats affiché n'est mis à jour
+      qu'à la recherche suivante (les surlignages, eux, suivent le texte).
+- [ ] Mode formaté : pas de correspondance à cheval sur deux blocs ; pas de regex.
 
 ### Étape 3 : thème, mode concentration, paramètres
 
