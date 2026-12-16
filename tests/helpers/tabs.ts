@@ -19,7 +19,7 @@ import type {
   SaveRequest,
   UnsavedChoice,
 } from "../../src/ipc";
-import type { EditorMode } from "../../src/editor/types";
+import type { EditorAdapter, EditorMode } from "../../src/editor/types";
 import { DocumentStore } from "../../src/state/document";
 import { DocumentSession, SharedRich } from "../../src/state/session";
 import { Workspace, type Tab } from "../../src/state/workspace";
@@ -118,20 +118,51 @@ export function rawView(tab: Tab): EditorView {
   return view;
 }
 
-export function createTabsFixture(options: { defaultMode?: EditorMode } = {}): TabsFixture {
+export interface TabsFixtureOptions {
+  /** Valeur fixe, ou lue à chaque nouvel onglet (réglage modifiable, 4.14). */
+  defaultMode?: EditorMode | (() => EditorMode);
+  /** Espion : chaque contenu confié à Milkdown (`load` ou `setMarkdown`). */
+  onRichContent?: (markdown: string) => void;
+}
+
+/** Enveloppe l'éditeur formaté pour observer ce qu'on lui donne à analyser. */
+function spyRich(editor: EditorAdapter, spy: (markdown: string) => void): EditorAdapter {
+  return new Proxy(editor, {
+    get(target, property) {
+      if (property === "load" || property === "setMarkdown") {
+        const method = property === "load" ? target.load : target.setMarkdown;
+        return (markdown: string, ...rest: unknown[]) => {
+          spy(markdown);
+          return (method as (md: string, ...a: unknown[]) => unknown).call(
+            target,
+            markdown,
+            ...rest,
+          );
+        };
+      }
+      const value: unknown = Reflect.get(target, property, target);
+      return typeof value === "function"
+        ? (value as (...a: unknown[]) => unknown).bind(target)
+        : value;
+    },
+  });
+}
+
+export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture {
   const host = document.createElement("div");
   document.body.append(host);
   const disk = new FakeDisk();
   const api = disk.api();
   const errors: string[] = [];
   let pm: PmView | null = null;
-  const shared = new SharedRich(() =>
-    createRichEditor(host, {
+  const shared = new SharedRich(async () => {
+    const editor = await createRichEditor(host, {
       onView: (v) => {
         pm = v;
       },
-    }),
-  );
+    });
+    return options.onRichContent ? spyRich(editor, options.onRichContent) : editor;
+  });
   const workspace = new Workspace({
     createTab: (id): Tab => {
       const raw = createRawEditor(host);
@@ -179,7 +210,10 @@ export function createTabsFixture(options: { defaultMode?: EditorMode } = {}): T
       },
     },
     notifyError: (m) => errors.push(m),
-    defaultMode: () => options.defaultMode ?? "raw",
+    defaultMode: () => {
+      const mode = options.defaultMode ?? "raw";
+      return typeof mode === "function" ? mode() : mode;
+    },
   });
   return {
     workspace,

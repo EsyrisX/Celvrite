@@ -19,6 +19,43 @@ export const fr = {
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
   },
 
+  settings: {
+    button: "Paramètres",
+    icon: "⚙",
+    buttonTitle: "Paramètres : thème, police, taille, zoom, mode par défaut",
+    title: "Paramètres",
+    theme: "Thème",
+    themes: { system: "Comme le système", light: "Clair", dark: "Sombre" },
+    font: "Police des éditeurs",
+    fontHint: "Polices installées sur l'ordinateur ; le code reste en chasse fixe.",
+    fonts: {
+      system: "Sans empattement (police du système)",
+      serif: "Avec empattement",
+      mono: "Chasse fixe",
+    },
+    fontSize: "Taille du texte (px)",
+    fontSizeHint: (min: number, max: number) => `De ${String(min)} à ${String(max)} px.`,
+    fontSizeInvalid: (min: number, max: number) =>
+      `La taille du texte doit être un nombre entier de ${String(min)} à ${String(max)}.`,
+    zoom: "Zoom par défaut (%)",
+    zoomHint: (min: number, max: number) =>
+      `De ${String(min)} à ${String(max)} %, appliqué au démarrage et par Ctrl+0.`,
+    zoomInvalid: (min: number, max: number, step: number) =>
+      `Le zoom doit être un multiple de ${String(step)} de ${String(min)} à ${String(max)}.`,
+    defaultMode: "Mode des nouveaux documents",
+    defaultModeHint:
+      "Un fichier volumineux ou mal restitué par le mode formaté s'ouvre quand même en mode brut.",
+    modes: { raw: "Brut (Markdown)", rich: "Formaté" },
+    autosaveLater: "Sauvegarde automatique : à venir (phase 6).",
+    invalid: "Valeur non reconnue.",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    reset: "Réinitialiser",
+    resetDone: "Valeurs par défaut rétablies ; « Enregistrer » pour les garder.",
+    saveFailed:
+      "Paramètres appliqués, mais impossible de les enregistrer : ils seront perdus à la fermeture.",
+  },
+
   focus: {
     button: "Concentration",
     title: "Mode concentration : seul le texte reste visible (Ctrl+Maj+F ; Échap pour quitter)",

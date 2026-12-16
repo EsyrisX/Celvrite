@@ -1,0 +1,170 @@
+/**
+ * Panneau de paramètres (4.14), construit avec le même composant que les
+ * dialogues d'insertion (`ui/dialog.ts`) : modal, accessible au clavier, Échap
+ * annule, Tab reste dans le dialogue.
+ *
+ * - Chaque modification valide est appliquée IMMÉDIATEMENT (`apply`) : thème,
+ *   police, taille et zoom de tous les onglets (variables CSS de la racine).
+ * - « Enregistrer » garde les valeurs et les écrit dans le stockage local ;
+ *   « Annuler » (ou Échap) rétablit les valeurs de l'ouverture.
+ * - « Réinitialiser » remet les valeurs par défaut dans le formulaire (appliquées
+ *   aussitôt, enregistrées seulement avec « Enregistrer »).
+ * - Sauvegarde automatique : pas de réglage factice, une simple mention « à venir
+ *   (phase 6) ».
+ */
+import { t } from "../i18n";
+import {
+  DEFAULT_SETTINGS,
+  EDITOR_FONTS,
+  FONT_SIZE_MAX,
+  FONT_SIZE_MIN,
+  isEditorFont,
+  isFontSize,
+  isMode,
+  isZoom,
+  type Settings,
+} from "../settings";
+import { THEME_CHOICES, isThemeChoice } from "./theme";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./zoom";
+import { openDialog, type DialogField, type DialogResult } from "./dialog";
+
+type Values = Readonly<Record<string, string>>;
+
+/** Lit le formulaire ; message et champ en cause si une valeur est refusée. */
+export function parseSettings(values: Values): DialogResult<Settings> {
+  const fontSize = Number(values.fontSize);
+  if (!isFontSize(fontSize)) {
+    return {
+      ok: false,
+      message: t.settings.fontSizeInvalid(FONT_SIZE_MIN, FONT_SIZE_MAX),
+      field: "fontSize",
+    };
+  }
+  const zoom = Number(values.zoom);
+  if (!isZoom(zoom)) {
+    return {
+      ok: false,
+      message: t.settings.zoomInvalid(ZOOM_MIN, ZOOM_MAX, ZOOM_STEP),
+      field: "zoom",
+    };
+  }
+  const { defaultMode, theme, font } = values;
+  if (!isMode(defaultMode) || !isThemeChoice(theme) || !isEditorFont(font)) {
+    return { ok: false, message: t.settings.invalid };
+  }
+  return { ok: true, value: { defaultMode, theme, font, fontSize, zoom } };
+}
+
+function fields(current: Settings): DialogField[] {
+  const s = t.settings;
+  return [
+    {
+      name: "theme",
+      label: s.theme,
+      type: "select",
+      value: current.theme,
+      options: THEME_CHOICES.map((value) => ({ value, label: s.themes[value] })),
+    },
+    {
+      name: "font",
+      label: s.font,
+      type: "select",
+      value: current.font,
+      hint: s.fontHint,
+      options: EDITOR_FONTS.map((value) => ({ value, label: s.fonts[value] })),
+    },
+    {
+      name: "fontSize",
+      label: s.fontSize,
+      type: "number",
+      min: FONT_SIZE_MIN,
+      max: FONT_SIZE_MAX,
+      step: 1,
+      value: String(current.fontSize),
+      hint: s.fontSizeHint(FONT_SIZE_MIN, FONT_SIZE_MAX),
+    },
+    {
+      name: "zoom",
+      label: s.zoom,
+      type: "number",
+      min: ZOOM_MIN,
+      max: ZOOM_MAX,
+      step: ZOOM_STEP,
+      value: String(current.zoom),
+      hint: s.zoomHint(ZOOM_MIN, ZOOM_MAX),
+    },
+    {
+      name: "defaultMode",
+      label: s.defaultMode,
+      type: "select",
+      value: current.defaultMode,
+      hint: s.defaultModeHint,
+      options: [
+        { value: "raw", label: s.modes.raw },
+        { value: "rich", label: s.modes.rich },
+      ],
+    },
+  ];
+}
+
+export interface SettingsPanelDeps {
+  current(): Settings;
+  /** Applique des réglages à toute l'interface (en direct, sans les enregistrer). */
+  apply(settings: Settings): void;
+  /** Enregistre ; `false` si le stockage est indisponible ou plein. */
+  save(settings: Settings): boolean;
+  notifyError(message: string): void;
+  restoreFocus(): void;
+  /** Parent du dialogue (tests). */
+  readonly parent?: HTMLElement;
+}
+
+/** Ouvre le panneau ; résout avec les réglages enregistrés, ou `null` si annulé. */
+export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settings | null> {
+  const initial = deps.current();
+  let applied = initial;
+  const applyIfValid = (values: Values): void => {
+    const parsed = parseSettings(values);
+    // Valeur en cours de saisie (« 1 » avant « 18 ») : rien n'est appliqué.
+    if (!parsed.ok) return;
+    applied = parsed.value;
+    deps.apply(applied);
+  };
+  const result = await openDialog<Settings>(
+    {
+      title: t.settings.title,
+      fields: fields(initial),
+      note: t.settings.autosaveLater,
+      okLabel: t.settings.save,
+      cancelLabel: t.settings.cancel,
+      extra: {
+        label: t.settings.reset,
+        run: (form) => {
+          form.setValue("theme", DEFAULT_SETTINGS.theme);
+          form.setValue("font", DEFAULT_SETTINGS.font);
+          form.setValue("fontSize", String(DEFAULT_SETTINGS.fontSize));
+          form.setValue("zoom", String(DEFAULT_SETTINGS.zoom));
+          form.setValue("defaultMode", DEFAULT_SETTINGS.defaultMode);
+          form.setMessage(t.settings.resetDone, "info");
+          return Promise.resolve();
+        },
+      },
+      onChange: applyIfValid,
+      validate: parseSettings,
+    },
+    {
+      restoreFocus: () => {
+        deps.restoreFocus();
+      },
+      ...(deps.parent ? { parent: deps.parent } : {}),
+    },
+  );
+  if (result === null) {
+    // Annulé : retour aux valeurs de l'ouverture, si quelque chose a été appliqué.
+    if (applied !== initial) deps.apply(initial);
+    return null;
+  }
+  deps.apply(result);
+  if (!deps.save(result)) deps.notifyError(t.settings.saveFailed);
+  return result;
+}

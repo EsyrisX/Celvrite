@@ -14,7 +14,7 @@
   padding: 24px 32px 40vh;
   min-height: 100%;
   outline: none;
-  font-family: var(--ml-font-text);
+  font-family: var(--ml-font-editor);
   font-size: var(--ml-font-size);
   line-height: 1.6;
   color: var(--ml-fg);

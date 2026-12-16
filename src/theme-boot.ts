@@ -1,5 +1,5 @@
 /**
- * Thème appliqué AVANT tout le reste (4.12) : premier import de `main.ts`, donc
+ * Thème (4.12), police et taille (4.14) appliqués AVANT tout le reste : premier import de `main.ts`, donc
  * premier module évalué, avant la construction de l'interface. Pas de script en
  * ligne dans `index.html` : la CSP (`default-src 'self'`) l'interdirait.
  *
@@ -9,6 +9,7 @@
  */
 import { browserStorage, loadSettings } from "./settings";
 import { createThemeController, systemDarkQuery } from "./ui/theme";
+import { applyEditorAppearance } from "./ui/appearance";
 
 export const bootSettings = loadSettings(browserStorage());
 
@@ -16,3 +17,6 @@ export const theme = createThemeController(
   { root: document.documentElement, media: systemDarkQuery(window) },
   bootSettings.theme,
 );
+
+// Police et taille (4.14) : posées aussi avant l'interface.
+applyEditorAppearance(document.documentElement, bootSettings);
