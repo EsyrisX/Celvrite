@@ -1,40 +1,86 @@
-/* Variables de thème : la phase 4 ajoutera le choix manuel clair / sombre. */
+/*
+ * Thèmes (4.12). Trois blocs :
+ * - `:root` : thème clair ;
+ * - `:root[data-theme="dark"]` : thème sombre choisi (posé par `ui/theme.ts`, qui
+ *   écrit toujours le thème RÉSOLU : « light » ou « dark », jamais « system ») ;
+ * - la requête média : thème sombre du système avant que le premier module n'ait
+ *   posé `data-theme` (aucun flash si le réglage est « système »).
+ * Les deux blocs sombres doivent rester identiques, et chaque paire de couleurs
+ * respecter le contraste WCAG AA : `tests/theme-contrast.test.ts` le vérifie.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --ml-bg: #ffffff;
   --ml-fg: #1f2328;
-  --ml-muted: #656d76;
+  --ml-muted: #5f6771;
   --ml-border: #d0d7de;
   --ml-toolbar-bg: #f6f8fa;
   --ml-hover: #eaeef2;
   --ml-accent: #2563eb;
   --ml-link: #0969da;
   --ml-code: #9a3412;
-  --ml-markup: #8c959f;
+  --ml-markup: #5f6771;
+  --ml-disabled: #7d8590;
   --ml-danger-bg: #ffebe9;
   --ml-danger-fg: #82071e;
   --ml-active-line: rgba(234, 238, 242, 0.5);
   --ml-selection: #b6d4fe;
+  --ml-btn-active-bg: rgba(0, 0, 0, 0.12);
+  --ml-search-match: rgba(255, 200, 0, 0.35);
+  --ml-search-current: rgba(255, 140, 0, 0.6);
+  --ml-backdrop: rgba(0, 0, 0, 0.25);
   --ml-font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --ml-font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
-  --ml-font-size: 16px;
+  /* Police et taille des éditeurs (4.14) : réécrites par le panneau de paramètres. */
+  --ml-font-editor: var(--ml-font-text);
+  --ml-editor-size: 16px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ml-bg: #0d1117;
+  --ml-fg: #e6edf3;
+  --ml-muted: #8d96a0;
+  --ml-border: #30363d;
+  --ml-toolbar-bg: #161b22;
+  --ml-hover: #21262d;
+  --ml-accent: #4493f8;
+  --ml-link: #4493f8;
+  --ml-code: #ffa657;
+  --ml-markup: #7d8590;
+  --ml-disabled: #6e7781;
+  --ml-danger-bg: #3d1214;
+  --ml-danger-fg: #ffa198;
+  --ml-active-line: rgba(110, 118, 129, 0.1);
+  --ml-selection: #264f78;
+  --ml-btn-active-bg: rgba(255, 255, 255, 0.15);
+  --ml-search-match: rgba(255, 200, 0, 0.2);
+  --ml-search-current: rgba(255, 140, 0, 0.5);
+  --ml-backdrop: rgba(0, 0, 0, 0.5);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
+    color-scheme: dark;
     --ml-bg: #0d1117;
     --ml-fg: #e6edf3;
     --ml-muted: #8d96a0;
     --ml-border: #30363d;
     --ml-toolbar-bg: #161b22;
     --ml-hover: #21262d;
+    --ml-accent: #4493f8;
     --ml-link: #4493f8;
     --ml-code: #ffa657;
-    --ml-markup: #6e7681;
+    --ml-markup: #7d8590;
+    --ml-disabled: #6e7781;
     --ml-danger-bg: #3d1214;
     --ml-danger-fg: #ffa198;
     --ml-active-line: rgba(110, 118, 129, 0.1);
     --ml-selection: #264f78;
+    --ml-btn-active-bg: rgba(255, 255, 255, 0.15);
+    --ml-search-match: rgba(255, 200, 0, 0.2);
+    --ml-search-current: rgba(255, 140, 0, 0.5);
+    --ml-backdrop: rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -117,7 +163,7 @@ body {
 }
 
 .ml-btn[aria-disabled="true"] {
-  opacity: 0.4;
+  color: var(--ml-disabled);
   cursor: default;
 }
 
@@ -193,13 +239,13 @@ body {
 }
 
 .ml-btn:disabled {
-  opacity: 0.6;
+  color: var(--ml-disabled);
   cursor: progress;
 }
 
 .ml-editor {
   /* Zoom (3.8) : seul le texte de l'éditeur grandit ; --ml-zoom est posé par main.ts. */
-  --ml-font-size: calc(16px * var(--ml-zoom, 1));
+  --ml-font-size: calc(var(--ml-editor-size) * var(--ml-zoom, 1));
   flex: 1;
   min-height: 0; /* indispensable pour que les éditeurs défilent au lieu d'agrandir la page */
 }
@@ -283,7 +329,7 @@ body {
   align-items: flex-start;
   justify-content: center;
   padding-top: 12vh;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--ml-backdrop);
 }
 
 .ml-dialog {
@@ -325,7 +371,7 @@ body {
 .ml-dialog__hint {
   margin: 0;
   font-size: 12px;
-  opacity: 0.75;
+  color: var(--ml-muted);
 }
 
 .ml-dialog__message {
@@ -417,12 +463,12 @@ body {
 
 .ml-tabs__close {
   padding: 2px 8px 2px 4px;
-  opacity: 0.6;
+  color: var(--ml-muted);
 }
 
 .ml-tabs__close:hover,
 .ml-tabs__item.is-active .ml-tabs__close {
-  opacity: 1;
+  color: var(--ml-fg);
 }
 
 .ml-tabs__new {
@@ -452,7 +498,7 @@ body {
 
 .ml-recent__menu .ml-menu__item[aria-disabled="true"] {
   cursor: default;
-  opacity: 0.6;
+  color: var(--ml-disabled);
 }
 
 /* --- Barre d'état (4.8) ------------------------------------------------------ */
@@ -465,7 +511,7 @@ body {
   padding: 3px 12px;
   border-top: 1px solid var(--ml-border);
   font-size: 12px;
-  opacity: 0.85;
+  color: var(--ml-muted);
 }
 
 .ml-statusbar__counts {
@@ -519,23 +565,22 @@ body {
 }
 
 .ml-find__toggle[aria-pressed="true"] {
-  background: var(--ml-btn-active-bg, rgba(0, 0, 0, 0.12));
+  background: var(--ml-btn-active-bg);
 }
 
 .ml-find__status {
   margin: 0 6px;
-  opacity: 0.8;
+  color: var(--ml-muted);
 }
 
 .ml-find__status.is-error {
   color: var(--ml-danger-fg);
-  opacity: 1;
 }
 
 .ml-search-match {
-  background-color: rgba(255, 200, 0, 0.35);
+  background-color: var(--ml-search-match);
 }
 
 .ml-search-match--current {
-  background-color: rgba(255, 140, 0, 0.6);
+  background-color: var(--ml-search-current);
 }

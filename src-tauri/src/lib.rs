@@ -17,6 +17,9 @@ mod paths;
 mod recent;
 mod registry;
 
+/// Délai au-delà duquel Rust affiche lui-même la fenêtre (voir `setup`).
+const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_secs(3);
+
 /// Construit et lance l'application Tauri.
 pub fn run() {
     tauri::Builder::default()
@@ -33,6 +36,17 @@ pub fn run() {
                 .ok()
                 .map(|dir| dir.join("recent.json"));
             app.manage(recent::RecentFiles::load(file));
+            // 4.12 : la fenêtre est créée masquée (`visible: false`) et affichée par
+            // le front après son premier rendu, dans le bon thème. Filet : si le front
+            // ne l'a pas fait (erreur JavaScript au démarrage), on l'affiche quand même.
+            if let Some(window) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(REVEAL_FALLBACK);
+                    if !window.is_visible().unwrap_or(true) {
+                        let _ = window.show();
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

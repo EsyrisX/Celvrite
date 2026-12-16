@@ -27,8 +27,10 @@ describe("réglages", () => {
 
   it("enregistre en JSON et signale un échec", () => {
     const saved: Record<string, string> = {};
-    expect(saveSettings({ setItem: (k, v) => (saved[k] = v) }, { defaultMode: "rich" })).toBe(true);
-    expect(saved[SETTINGS_KEY]).toBe('{"defaultMode":"rich"}');
+    expect(
+      saveSettings({ setItem: (k, v) => (saved[k] = v) }, { defaultMode: "rich", theme: "dark" }),
+    ).toBe(true);
+    expect(saved[SETTINGS_KEY]).toBe('{"defaultMode":"rich","theme":"dark"}');
     const full = {
       setItem: () => {
         throw new Error("plein");

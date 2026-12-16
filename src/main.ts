@@ -6,7 +6,11 @@
  * démarrage rapide. `scripts/check-bundle.mjs` vérifie que le paquet initial ne
  * le contient pas.
  */
+// 4.12 : PREMIER import, donc premier module évalué : le thème est posé avant
+// que la moindre partie de l'interface n'existe (voir theme-boot.ts).
+import { bootSettings, theme } from "./theme-boot";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { createRawEditor } from "./editor/raw";
 import type { EditorAdapter } from "./editor/types";
 import { FileController } from "./commands/file";
@@ -19,7 +23,6 @@ import { DocumentStore, initialDocumentState } from "./state/document";
 import { DocumentSession, SharedRich } from "./state/session";
 import { Workspace, type Tab } from "./state/workspace";
 import { ActiveTabTarget, followActiveDocument } from "./state/active-tab";
-import { browserStorage, loadSettings } from "./settings";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
 import { createNotifier } from "./ui/notify";
@@ -31,6 +34,7 @@ import { createTabBar } from "./ui/tab-bar";
 import { createRecentMenu } from "./ui/recent-menu";
 import { createStatusBar } from "./ui/status-bar";
 import { createFindPanel } from "./ui/find-panel";
+import { revealWindow, syncNativeTheme, type NativeWindow } from "./ui/native-window";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -72,7 +76,7 @@ function main(): void {
   root.append(toolbar, editorHost, notices);
 
   const notify = createNotifier(notices);
-  const settings = loadSettings(browserStorage());
+  const settings = bootSettings;
 
   // Chargement différé : Vite place `editor/rich` (Milkdown + ProseMirror + son
   // CSS) dans des fichiers séparés, téléchargés seulement à cet appel.
@@ -317,6 +321,17 @@ function main(): void {
   );
 
   const appWindow = getCurrentWindow();
+  const webview = getCurrentWebview();
+  const nativeWindow: NativeWindow = {
+    setWindowBackground: (color) => appWindow.setBackgroundColor(color),
+    setWebviewBackground: (color) => webview.setBackgroundColor(color),
+    setTheme: (value) => appWindow.setTheme(value),
+    show: () => appWindow.show(),
+  };
+  let nativeReady: Promise<void> = Promise.resolve();
+  theme.onChange((resolved, choice) => {
+    nativeReady = syncNativeTheme(nativeWindow, resolved, choice);
+  });
   let shownTitle = "";
   let shownMode = "";
   followActiveDocument(workspace, (state) => {
@@ -340,6 +355,11 @@ function main(): void {
 
   target.focus();
   if (settings.defaultMode === "rich") void active().modes.switchTo("rich");
+  // Fenêtre créée masquée : affichée une fois l'interface construite et les fonds
+  // natifs aux couleurs du thème (voir ui/native-window.ts).
+  void revealWindow(nativeWindow, nativeReady).then(() => {
+    target.focus();
+  });
 }
 
 main();
