@@ -44,7 +44,6 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
 | Italique ou gras sur une ponctuation collée à un mot (le « . » de « entier. ») | Lettre précédente écrite en entité : `entie&#x72;*.*`. Même rendu ; `entier*.*` ne serait pas de l'italique en CommonMark. Source moins lisible, non corrigé | 11 |
 | Ligne `<br />` seule (paragraphe vide écrit par Milkdown avant F1), lignes vides multiples | Supprimées : deux blocs restent séparés par une seule ligne vide. Un `<br />` au milieu d'un paragraphe est conservé | 12 |
-| `\$` qui ne formerait pas de formule (`\$5`) | `$5` : échappement inutile retiré (même règle que les autres). Un `\$x\$` qui formerait une formule reste échappé | 13 |
 | Formule MODIFIÉE (pas les autres) | Regénérée sous la forme `$…$` (ou `$$…$$` si un chiffre suit, ou si la formule contient un `$`) ; une formule non modifiée garde son écriture exacte | - |
 
 Paragraphes vides (Entrée plusieurs fois en mode formaté) : non enregistrés,
@@ -60,7 +59,13 @@ citation. Plus d'avertissement « formules » (retiré de `risks.ts`). Règle de
 la même que Pandoc : une formule en ligne ne commence ni ne finit par un espace, ne
 finit pas par `\`, et un `$` simple fermant n'est pas suivi d'un chiffre. Donc
 « 5 $ et 10 $ », « $5 and $10 », « 3$ ou 4$ », `$3$4` restent du texte, écrit tel quel
-(sans `\$`). Attention, comme dans Pandoc : deux montants dans la même phrase
+(sans `\$`). **`$` du texte (I1)** : un `\$` écrit par l'auteur est toujours
+conservé, et un `$` écrit sans `\` le reste (`\$5 et $x$`, `\$x \$y`, `$\$5$`,
+`\$a et b$` sont identiques après l'aller-retour). Un `$` tapé en mode formaté
+n'est écrit `\$` que s'il ouvrirait une formule, selon Pandoc (suivi d'un
+non-blanc, puis un `$` plus loin dans le paragraphe précédé d'un non-blanc et non
+suivi d'un chiffre) ou selon la relecture de MarkLite ; seul l'ouvrant est échappé
+(taper « $5 et » devant `$x$` donne `\$5 et $x$`). Attention, comme dans Pandoc : deux montants dans la même phrase
 peuvent former une formule (« $10, et 3$ » : `$` suivi d'un chiffre, puis `$` après
 un chiffre) ; écrire `\$` dans ce cas. Limites connues, rares : une fausse formule qui s'étend sur plusieurs
 lignes, ou dont le contenu croise de la mise en forme (`*a $ b* c$`), est relue comme

@@ -41,6 +41,7 @@ src/
   editor/rich.css      styles du mode formaté (chargés avec rich.ts)
   editor/math-markdown.ts  formules : analyse et écriture Markdown, règle commune (5.2)
   editor/rich-math.ts  formules : schéma, rendu KaTeX à la demande, édition, commande (5.2)
+  editor/dollar-text.ts  `$` du texte : échappements de l'auteur conservés, `$` tapés (I1)
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
   editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
   editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
@@ -326,8 +327,12 @@ main.ts ──import()──► rich.ts (Milkdown, syntaxe des formules, greffon
 
 - **Formules (5.2).** Syntaxe : `micromark-extension-math` + `mdast-util-math`, avec la
   règle de Pandoc appliquée après coup (`math-markdown.ts`), l'écriture d'origine de
-  chaque formule gardée tant qu'on ne la modifie pas, et un `$` du texte échappé
-  seulement s'il formerait une formule. Affichage : nœuds atomiques et vues
+  chaque formule gardée tant qu'on ne la modifie pas. `$` du texte (I1,
+  `dollar-text.ts`) : chaque `$` lu porte une marque invisible `marklite_dollar`
+  (`escaped`) qui retient s'il était écrit `\$` dans la source (alignement texte /
+  source par positions) ; à l'écriture, une passe par paragraphe (règle `root`
+  enveloppée) garde l'écriture de l'auteur et n'échappe un `$` tapé (sans marque)
+  que s'il ouvrirait une formule selon Pandoc ou selon la relecture de MarkLite. Affichage : nœuds atomiques et vues
   (`rich-math.ts`) ; KaTeX construit son DOM lui-même (`katex.render`, aucun HTML
   analysé), `trust: false`, `throwOnError: false`, `maxExpand` 1000, `maxSize` 20 ;
   rendu par lots de 8 ms après l'ouverture.
@@ -621,16 +626,26 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Messages d'information : liés au document affiché, retirés au chargement d'un autre
   document et au changement d'onglet (`Notifier.clearInfo`) ; les erreurs restent.
   (`src/ui/notify.ts`, `src/state/tab-factory.ts`)
-- Formules, écriture du texte : Milkdown remplace la règle d'écriture `text` de remark
-  par la sienne dans `remarkStringifyOptionsCtx`, qui passe APRÈS les extensions. Une
-  règle `text` ajoutée par une extension remark est donc ignorée : envelopper celle
-  de Milkdown (`withFormulaDollarEscapes`), comme le fait `rich.ts`.
+- Formules, écriture du texte : Milkdown passe ses règles d'écriture par
+  `remarkStringifyOptionsCtx`, APRÈS les extensions. Une règle ajoutée par une
+  extension remark pour un type que Milkdown définit (`text`, `root`) est donc
+  ignorée : envelopper la règle dans ce contexte (`withDollarEscapeRules` enveloppe
+  `root`, d'où la dépendance directe à `mdast-util-to-markdown`), comme le fait
+  `rich.ts`.
   (`src/editor/math-markdown.ts`, `src/editor/rich.ts`)
 - Formules : NE PAS utiliser `remark-math` tel quel : ses règles d'écriture réécrivent
   `$$x$$` en `$x$`, `$ x $` en `$x$`, et ses règles de lecture font de « 5 $ et 10 $ »
   une formule (`$et 10$`). La règle de lecture (Pandoc) est la même à trois endroits
   qui doivent rester d'accord : `isValidInlineFormula` (lecture et écriture) et
-  `escapeFormulaDollars`. (`src/editor/math-markdown.ts`)
+  `markliteRereadPass` (`dollar-text.ts`), qui simule l'appariement de micromark :
+  dans une formule, `\` n'échappe rien (`$\$5$` se ferme sur le deuxième `$`).
+  (`src/editor/math-markdown.ts`, `src/editor/dollar-text.ts`)
+- `$` de l'auteur : un `$` porte une marque, donc un texte comme « $5 » tient sur
+  deux nœuds texte voisins dans ProseMirror. Une recherche dans le document doit
+  parcourir les textes contigus, pas un nœud à la fois (cf. `posOf` des tests). La
+  marque n'est pas inclusive : le texte tapé juste après un `$` ne la prend pas.
+- `$` dans le texte d'un lien : micromark lit une formule avant le lien (comme le
+  code en ligne) ; constat non corrigé, figé par un test (`dollar-escapes-dom.test.ts`).
 - Formule relue comme du texte : la suite est relue comme un paragraphe ; les espaces
   de tête (qu'un paragraphe ignore) doivent être remis à la main, sinon « 5 $ et » perd
   un espace. (`phrasingOf`, `src/editor/math-markdown.ts`)

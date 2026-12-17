@@ -17,7 +17,7 @@
  *   (formule en ligne) ou Ctrl+Entrée (bloc) valide, Échap annule, quitter le
  *   champ valide. Une formule vidée est supprimée.
  */
-import { $nodeSchema, $prose, $remark, $view } from "@milkdown/kit/utils";
+import { $markSchema, $nodeSchema, $prose, $remark, $view } from "@milkdown/kit/utils";
 import type { Node } from "@milkdown/kit/prose/model";
 import { NodeSelection, Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
@@ -189,10 +189,49 @@ export const mathBlockSchema = $nodeSchema("math_block", () => ({
   },
 }));
 
+/**
+ * `$` du texte (I1, `dollar-text.ts`) : marque invisible qui retient comment
+ * l'auteur l'avait écrit (`\$` ou `$`). Un `$` tapé n'en a pas. Non inclusive :
+ * le texte tapé juste après ne la prend pas.
+ */
+export const dollarMarkSchema = $markSchema("marklite_dollar", () => ({
+  attrs: { escaped: { default: false } },
+  inclusive: false,
+  parseDOM: [
+    {
+      tag: "span[data-dollar]",
+      getAttrs: (dom: HTMLElement) => ({ escaped: dom.dataset.dollar === "escaped" }),
+    },
+  ],
+  toDOM: (mark) => ["span", { "data-dollar": mark.attrs.escaped ? "escaped" : "plain" }],
+  parseMarkdown: {
+    match: (node) => node.type === "markliteDollar",
+    runner: (state, node, markType) => {
+      state.openMark(markType, { escaped: (node as { escaped?: boolean }).escaped === true });
+      state.next(node.children);
+      state.closeMark(markType);
+    },
+  },
+  toMarkdown: {
+    match: (mark) => mark.type.name === "marklite_dollar",
+    runner: (state, mark) => {
+      state.withMark(mark, "markliteDollar", undefined, {
+        escaped: mark.attrs.escaped as boolean,
+        authored: true,
+      });
+    },
+  },
+}));
+
 const markliteMathRemark = $remark("marklite-math", () => remarkMarkliteMath);
 
 /** Syntaxe et schéma : nécessaires à toute analyse / écriture (éditeur et tests). */
-export const mathSyntax = [markliteMathRemark, mathInlineSchema, mathBlockSchema].flat();
+export const mathSyntax = [
+  markliteMathRemark,
+  mathInlineSchema,
+  mathBlockSchema,
+  dollarMarkSchema,
+].flat();
 
 // --- Affichage et édition -----------------------------------------------------------
 
