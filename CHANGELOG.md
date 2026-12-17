@@ -25,6 +25,13 @@ attendant, les changements sont regroupés par phase de développement, sous
 - L'info complète d'un bloc de code (` ```json title="config.json" `) est conservée
   après une édition en mode formaté (seul le langage l'était).
 
+#### Corrigé
+
+- Mode formaté : un `\$` écrit dans le fichier n'est plus jamais retiré à
+  l'enregistrement (`\$5 et $x$` restait auparavant `$5 et $x$`, qui change de sens
+  dans d'autres éditeurs). Un `$` tapé n'est écrit `\$` que s'il ouvrirait une
+  formule ; « 5 $ et 10 $ » reste écrit tel quel.
+
 ### Phase 4 (validée le 16/12/2026)
 
 #### Ajouté

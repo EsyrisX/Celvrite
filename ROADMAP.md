@@ -16,15 +16,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 3 et 4 validées ; phase 5 : étape H (clôture de la phase 4) et
-étape 1 (5.1, 5.2) livrées, en attente de revue et de recette) :
+État actuel (phases 3 et 4 validées ; phase 5 : étape H, étape 1 (5.1, 5.2) et
+étape 1 bis (I1, I2) livrées, en attente de revue et de recette ; CI verte sur
+l'étape 1 dans la branche `revue`) :
 
-| Niveau                                       | Statut                                                                                          |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (799 TS + 1 mesure ignorée, 59 Rust, clippy, fmt)                                        |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la phase 4 ; étape H et étape 1 de la phase 5 : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à la phase 4 ; phase 5 : non exécuté (en attente d'envoi)                          |
-| Recette manuelle Windows                     | phase 4 : faite (16/12/2026, `phase-4-validated` sur `029988d`) ; phase 5 : non faite           |
+| Niveau                                       | Statut                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (822 TS + 1 mesure ignorée, 59 Rust, clippy, fmt)                              |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 5 (branche `revue`) ; étape 1 bis : non exécuté  |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 5 (branche `revue`) ; étape 1 bis : non exécuté  |
+| Recette manuelle Windows                     | phase 4 : faite (16/12/2026, `phase-4-validated` sur `029988d`) ; phase 5 : non faite |
 
 ## Recette manuelle
 
@@ -677,7 +678,7 @@ application complète dans Chrome avec les commandes simulées).
 - [x] **H4** Journal : lignes écrites dans l'ordre (file d'écriture), lettres
       accentuées sans guillemets.
 
-## Phase 5 : contenu riche [ ] en cours (étape 1 livrée le 17/12/2026, en attente de revue)
+## Phase 5 : contenu riche [ ] en cours (étape 1 bis livrée le 17/12/2026, en attente de revue)
 
 Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1 seulement ; les
 étapes 2 et 3 attendent sa validation (proposition ci-dessous).
@@ -728,8 +729,8 @@ polices, aucune violation de CSP, coloration en clair et en sombre.
       (« $10, et 3$ ») : écrire `\$` dans ce cas.
 - [ ] Une fausse formule qui s'étend sur plusieurs lignes, ou dont le contenu croise de
       la mise en forme (`*a $ b* c$`), est relue comme du texte littéral.
-- [ ] `\$` inutile (qui ne formerait pas de formule) : retiré après une édition, comme
-      les autres échappements inutiles (`tests/fixtures/README.md`).
+- [x] ~~`\$` inutile (qui ne formerait pas de formule) : retiré après une édition~~ :
+      corrigé à l'étape 1 bis (I1), un `\$` de l'auteur est toujours conservé.
 - [ ] Une formule modifiée est regénérée sous la forme `$…$` (ou `$$…$$` si un chiffre
       suit) ; ses espaces intérieurs de début et de fin sont retirés.
 - [ ] Formule en ligne qui s'étend sur plusieurs lignes : écriture regénérée après une
@@ -741,9 +742,45 @@ polices, aucune violation de CSP, coloration en clair et en sombre.
 - [ ] La barre d'outils du mode formaté tient sur deux lignes à 1 000 px (déjà le cas
       avant, avec les boutons de tableau).
 
-### Étapes 2 et 3 : proposition (à valider par Jonathan, aucun code)
+### Étape 1 bis : `\$` de l'auteur conservés (revue de l'étape 1)
 
-Voir le bilan de l'étape 1 (17/12/2026) et `HANDOVER.md`.
+- [x] **I1 (P2) : ne jamais retirer un `\$` écrit par l'auteur.** Solution A complétée
+      par la règle de Pandoc pour les seuls `$` nouveaux. À la lecture, chaque `$` du
+      texte porte une marque invisible (`marklite_dollar`) qui retient s'il était
+      écrit `\$` (d'après sa position dans la source). À l'écriture, l'écriture de
+      l'auteur est gardée ; un `$` tapé n'est écrit `\$` que s'il ouvrirait une
+      formule selon Pandoc ou selon la relecture de MarkLite (ouvrant seulement).
+      Les trois constats de la revue, `\$a et b$` et `$\$5$` restent identiques ;
+      « 5 $ et 10 $ » et « $5 and $10 and $15 » restent sans `\` ; stable
+      (`tests/dollar-escapes-dom.test.ts`, qui échouait sur 12 cas avant). Fixture
+      13 : `\$5` conservé.
+- [x] **I2 (P3) : normalisations restantes documentées** (`tests/fixtures/README.md`,
+      testées) : bloc `$$` non fermé, qui reçoit sa clôture. `$\$5$` et `\$a et b$` ne
+      sont plus normalisés (réglés par I1).
+
+### Limites connues de l'étape 1 bis
+
+- [ ] Constat hors I1 (antérieur, même sortie qu'à l'étape 1) : un `$` dans le texte
+      d'un lien suivi d'un `$` après le lien (`[$](u) et $x$`) : micromark lit d'abord
+      une formule (priorité sur les liens, comme le code en ligne), le lien devient du
+      texte (`\[$]\(<u>) et $x$`). Aucun `\$` touché ; sortie figée par un test ; à
+      décider.
+- [ ] Un `$` dont l'auteur n'avait pas mis de `\` mais qu'une modification ailleurs
+      dans le paragraphe ferait lire comme une formule par MarkLite est alors écrit
+      `\$` (nécessaire pour ne pas créer de formule).
+
+### Étapes 2 et 3 : proposition, décisions de Jonathan (17/12/2026)
+
+Proposition : voir le bilan de l'étape 1 (17/12/2026) et `HANDOVER.md`. Décisions de
+Jonathan, à appliquer aux étapes 2 et 3 (l'étape 2 ne commence qu'après sa validation
+de l'étape 1 bis) :
+
+- **Images distantes** : restent bloquées par la CSP ; un réglage éventuel plus tard.
+- **`.md` déposé dans la fenêtre** : ouvert dans un onglet (même mécanisme que la
+  phase 6).
+- **Image locale** : 20 Mo maximum ; extension et signature vérifiées ; chemins UNC
+  refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
+- **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
 ## Phase 6 : intégration système et sécurité des données [ ]
 

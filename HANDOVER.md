@@ -1,45 +1,53 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape H et de
-l'étape 1 de la phase 5, le 17/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 bis de la
+phase 5, le 17/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `029988d` (étiquette `phase-4-validated`). **Phase 4 validée**
-  (recette Windows du 16/12/2026 ; 4.42 conforme avec des fichiers de test corrects).
-- **Étape H** (clôture de la phase 4) et **étape 1 de la phase 5** (5.1 coloration du
-  code, 5.2 formules) livrées, en attente de revue, de CI et de recette.
-- **Ne pas commencer les étapes 2 et 3 de la phase 5** sans la validation de Jonathan
-  (proposition ci-dessous).
-- Commits : `docs(H1)`, `test(H2)`, `fix(H3)`, `fix(H4)`, `feat(5.1)`, `feat(5.2)`,
-  `docs(phase 5, étape 1)`.
-- Livraison : `marklite-phase5-etape-1-<hash>.bundle` (`origin/main..main`). Le
-  développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
+- Base : `origin/main` = `029988d` (étiquette `phase-4-validated`). **Phase 4 validée.**
+- Phase 5 : étape H, étape 1 (5.1 coloration du code, 5.2 formules ; CI verte sur la
+  branche `revue`) et **étape 1 bis** (I1, I2 : `\$` de l'auteur conservés) livrées,
+  en attente de revue et de recette.
+- **Ne pas commencer l'étape 2** avant la validation de l'étape 1 bis par Jonathan.
+  Ses décisions pour les étapes 2 et 3 sont dans `ROADMAP.md` (phase 5).
+- Commits depuis `origin/main` : `docs(H1)`, `test(H2)`, `fix(H3)`, `fix(H4)`,
+  `feat(5.1)`, `feat(5.2)`, `docs(phase 5, étape 1)`, `fix(I1)`, `docs(I2)`,
+  `docs(phase 5, étape 1 bis)`.
+- Livraison : `marklite-phase5-etape-1bis-<hash>.bundle` (`origin/main..main`, donc
+  avec les commits de l'étape 1). Le développeur ne pousse jamais sur GitHub et ne
+  crée aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                 |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tests automatisés (local, Linux)             | réussi : 799 tests TS + 1 mesure ignorée, 59 tests Rust (dont lecture seule, exécutés hors root), clippy (Linux et cible Windows), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (en attente d'envoi)                                                                                                                       |
-| Compilation (CI, 3 systèmes)                 | non exécuté (en attente d'envoi) ; compilation Linux locale réussie                                                                                    |
-| Recette manuelle Windows                     | non faite (étape H et étape 1 de la phase 5)                                                                                                           |
+| Tests automatisés (local, Linux)             | réussi : 822 tests TS + 1 mesure ignorée, 59 tests Rust (dont lecture seule, exécutés hors root), clippy (Linux et cible Windows), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : réussi (branche `revue`) ; étape 1 bis : non exécuté                                                                                         |
+| Compilation (CI, 3 systèmes)                 | étape 1 : réussi (branche `revue`) ; étape 1 bis : non exécuté                                                                                         |
+| Recette manuelle Windows                     | non faite (phase 5)                                                                                                                                    |
 
-Vérifié dans l'application compilée sous Linux (WebDriver, pas une recette) : formules
-rendues avec les polices KaTeX, aucune violation de CSP (une police intégrée en
-`data:` était bloquée : corrigé dans `vite.config.ts`), coloration en clair et en
-sombre, formule invalide affichée en erreur.
+## Ce que l'étape 1 bis a changé (I1, I2)
+
+- `editor/dollar-text.ts` (nouveau) : lecture (`markAuthoredDollars`, alignement
+  texte / source par positions, `\$` et entités), écriture (`decideDollarEscapes`,
+  par paragraphe : balayage Pandoc pour les `$` tapés, relecture simulée de
+  micromark pour tous, ouvrant seulement, jusqu'à stabilité).
+- `rich-math.ts` : marque invisible `marklite_dollar` (`escaped`, non inclusive).
+- `math-markdown.ts` : `$` ouvrant d'une fausse formule = `$` de l'auteur ;
+  `withDollarEscapeRules` enveloppe la règle `root` (remplace l'ancienne enveloppe de
+  `text`) ; `mdast-util-to-markdown` passe en dépendance (même version, 2.2.6).
+- Tests : `tests/dollar-escapes-dom.test.ts` (12 échecs avant la correction) ; helper
+  `posOf` de `rich-commands-dom.test.ts` adapté (un `$` marqué coupe le nœud texte).
+- Fixture 13 : `\$5` conservé. `tests/fixtures/README.md` : normalisations mises à jour.
+- Constat hors I1, antérieur : `$` dans le texte d'un lien (voir limites, `ROADMAP.md`).
 
 ## Ce que l'étape 1 de la phase 5 a ajouté
 
-- 5.1 `editor/rich-code.ts` (décorations, `codeBlockWithMeta`), `code-languages.ts`,
-  `lowlight-core.ts` ; couleurs `--ml-hl-*` dans les trois blocs de thème.
-- 5.2 `editor/math-markdown.ts` (lecture, écriture, règle Pandoc),
-  `editor/rich-math.ts` (schéma, rendu KaTeX par lots, édition, commande) ; `math`
-  retiré de `risks.ts` ; fixtures 13 (formules) et 14 (code).
-- `scripts/check-bundle.mjs` étendu ; `tests/import-boundaries.test.ts` ;
-  `tests/perf-rich-content-dom.test.ts` (mesures dans `ROADMAP.md`).
+- 5.1 `editor/rich-code.ts`, `code-languages.ts`, `lowlight-core.ts`.
+- 5.2 `editor/math-markdown.ts`, `editor/rich-math.ts` ; `math` retiré de `risks.ts` ;
+  fixtures 13 et 14 ; `check-bundle.mjs` étendu ; tests d'imports et de performance.
 
 ## Journal de diagnostic : où le trouver
 
@@ -55,16 +63,15 @@ sombre, formule invalide affichée en erreur.
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- `tests/fixtures/13-math.md` et `14-code.md` : ouvrir, passer en formaté, revenir en
-  brut, enregistrer : fichier identique. Puis taper un mot en formaté, enregistrer :
-  formules et blocs inchangés (comparer à `13-math.rich.md`, `14-code.rich.md`).
-- Thème sombre : couleurs des formules et du code lisibles.
-- Clic sur une formule, modification, Entrée ; Échap ; bouton « Formule » en formaté.
-- Une formule invalide (`$\frac{a$`) s'affiche en rouge sans casser le document.
-- Premier passage en formaté avec des formules : la source s'affiche un instant, la
-  saisie n'est jamais bloquée.
-- H3 : mode par défaut « Formaté », relancer, ouvrir un fichier ordinaire : formaté.
-- H4 : journal sans guillemets autour de `formaté`, lignes dans l'ordre.
+- I1 : ouvrir un fichier contenant `\$5 et $x$`, `\$x \$y`, `Prix : 5 $ et 10 $.`,
+  passer en formaté, taper un mot ailleurs, enregistrer : les `\` sont tous là, aucun
+  n'est ajouté.
+- I1 : en formaté, taper « $5 et » devant une formule `$x$` : enregistré `\$5 et $x$`.
+- `tests/fixtures/13-math.md` et `14-code.md` : aller-retour sans édition identique ;
+  avec édition, comparer à `13-math.rich.md`, `14-code.rich.md`.
+- Thème sombre, édition d'une formule (clic, Entrée, Échap), formule invalide en
+  rouge, bouton « Formule ».
+- H3 et H4 (voir la recette de l'étape 1).
 
 ## Décisions en attente de Jonathan
 
@@ -73,7 +80,13 @@ sombre, formule invalide affichée en erreur.
 - Curseur placé avant un « . » final au retour en mode formaté (ancre D1 / E1) :
   correction ou limite documentée.
 
-## Étapes 2 et 3 de la phase 5 : proposition (à valider, aucun code)
+## Étapes 2 et 3 de la phase 5 : proposition et décisions
+
+Décisions de Jonathan du 17/12/2026 (aussi dans `ROADMAP.md`) : images distantes
+bloquées par la CSP (réglage éventuel plus tard) ; `.md` déposé ouvert dans un onglet
+(mécanisme de la phase 6) ; image locale 20 Mo maximum, extension et signature
+vérifiées, UNC refusés, absolus et `file:///` acceptés avec les mêmes contrôles ;
+`blob:` ajouté à `img-src` à l'étape 3 seulement. Proposition d'origine :
 
 Étape 2, Mermaid et tableaux avancés :
 
@@ -144,6 +157,7 @@ Les tests de lecture seule sont sautés en root : lancer le binaire de test
 
 - `CLAUDE.md` : conventions, règles de sécurité des données, Git et documents de suivi.
 - `ARCHITECTURE.md` : sections « Onglets (phase 4) », « Phase 5 : contenu riche,
-  chargement à la demande » et « Pièges connus » (règle des formules commune à trois
-  endroits, écriture du texte enveloppée, polices jamais en `data:`).
-- `ROADMAP.md` : phase 5 (étape 1, limites, proposition pour les étapes 2 et 3).
+  chargement à la demande » et « Pièges connus » (règle des formules commune à
+  `isValidInlineFormula` et `markliteRereadPass`, règles d'écriture enveloppées,
+  `$` marqués sur deux nœuds texte, polices jamais en `data:`).
+- `ROADMAP.md` : phase 5 (étapes 1 et 1 bis, limites, décisions pour les étapes 2 et 3).
