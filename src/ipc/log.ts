@@ -15,7 +15,11 @@ export type Logger = (event: string, fields?: LogFields) => void;
 
 function formatValue(value: LogValue | readonly string[]): string {
   if (Array.isArray(value)) return `[${value.join(",")}]`;
-  if (typeof value === "string") return /^[\w.:/\\-]*$/.test(value) ? value : JSON.stringify(value);
+  // Lettres (accentuées comprises), chiffres et quelques séparateurs : tel quel.
+  // Espaces, guillemets et autres caractères : entre guillemets (H4).
+  if (typeof value === "string") {
+    return /^[\p{L}\p{N}_.:/\\-]*$/u.test(value) ? value : JSON.stringify(value);
+  }
   return String(value);
 }
 
@@ -28,7 +32,22 @@ export function formatLog(event: string, fields: LogFields = {}): string {
 /** Journal désactivé (tests, environnement sans Tauri). */
 export const noLog: Logger = () => undefined;
 
-/** Journal réel ; un échec d'écriture ne doit jamais gêner l'application. */
-export const tauriLogger: Logger = (event, fields) => {
-  info(formatLog(event, fields)).catch(() => undefined);
-};
+/**
+ * Écritures en file (H4) : chaque ligne part par un appel IPC asynchrone, que
+ * Tauri peut traiter dans le désordre (une ligne `.décision` apparaissait avant
+ * la ligne qui l'annonce). La ligne suivante n'est envoyée qu'une fois la
+ * précédente écrite (ou en échec). Un échec ne doit jamais gêner l'application.
+ */
+export function createSerialLogger(write: (line: string) => Promise<void>): Logger {
+  let queue: Promise<void> = Promise.resolve();
+  return (event, fields) => {
+    const line = formatLog(event, fields);
+    queue = queue.then(
+      () => write(line).catch(() => undefined),
+      () => undefined,
+    );
+  };
+}
+
+/** Journal réel. */
+export const tauriLogger: Logger = createSerialLogger((line) => info(line));
