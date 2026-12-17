@@ -325,7 +325,8 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
   historique d'annulation, curseur).
 - **Avertissements fondés sur des mesures** : `tests/fixtures/README.md` liste ce qui
   est normalisé (sans perte) et ce qui est réellement perdu après une édition.
-- **Seuil de taille** : 100 Ko (mesures dans `ROADMAP.md`), simple avertissement.
+- **Seuil de taille** : 100 Ko de texte (102 400 caractères, fins de ligne comptées pour un caractère) ; la taille sur le disque peut être un peu plus grande (mesures dans `ROADMAP.md`), simple
+  avertissement. Mesuré sur le texte chargé (`markdown.length`, CRLF déjà convertis).
 - **Chargement différé vérifié** : un plugin Vite écrit la composition de chaque
   fichier produit, `scripts/check-bundle.mjs` échoue si Milkdown, ProseMirror ou
   remark apparaissent dans le paquet initial (inclus dans `pnpm check`).
@@ -388,8 +389,10 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Les tests du dossier et du fichier en lecture seule sont sautés quand on est root (les droits ne
   s'appliquent pas) ; la CI vérifie dans son journal qu'ils s'exécutent. (`src-tauri/src/fs_ops.rs`,
   `.github/workflows/ci.yml`)
-- Le seuil de 100 Ko du mode formaté a été mesuré sous WebKitGTK (Linux) ; il reste à
-  confirmer sous WebView2 (Windows, recette 2.9). (`src/commands/mode.ts`)
+- Le seuil de 100 Ko de texte du mode formaté (102 400 caractères après conversion des
+  fins de ligne, pas des octets sur le disque : un fichier CRLF de 102 672 octets peut
+  être en dessous, H2) a été mesuré sous WebKitGTK (Linux) ; sous WebView2,
+  (avertissement vérifié en recette 2.9). (`src/commands/mode.ts`)
 - Tout ajout ou changement de commande IPC passe par `src-tauri/ipc-contract.json`,
   vérifié côté TS et côté Rust. (`src/ipc/index.ts`, `src-tauri/src/commands.rs`)
 - Bascules pendant un chargement asynchrone : le premier passage en mode formaté attend

@@ -245,7 +245,7 @@ export const fr = {
     stayRaw: "Rester en mode brut",
     openedInRaw: "Document ouvert en mode brut, car le mode formaté le déconseille :",
     tooLarge: (sizeKb: number) =>
-      `le document est volumineux (${sizeKb} Ko) : le mode formaté peut être lent au-delà de 100 Ko`,
+      `le document est volumineux (${sizeKb} Ko de texte) : le mode formaté peut être lent au-delà de 100 Ko de texte (102 400 caractères ; la taille sur le disque peut être un peu plus grande)`,
     risks: {
       frontMatter: "l'en-tête de métadonnées (front matter) serait détruit",
       referenceLinks:
