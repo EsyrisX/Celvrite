@@ -158,8 +158,14 @@ export class Workspace {
         tabMode: tab.session.mode,
         defaultMode: this.#deps.defaultMode(),
       });
+      // H3 : l'onglet vide réutilisé prend le mode par défaut, comme un nouvel
+      // onglet ; la décision se prend sur le contenu avant le chargement
+      // (ModeController.prepareForContent). Un nouvel onglet, lui, est encore
+      // inactif : son mode par défaut est appliqué après l'activation.
+      if (reuse) tab.modes.intendMode(this.#deps.defaultMode());
       if (!(await tab.files.adopt(outcome))) {
         // Opération concurrente dans cet onglet : le fichier n'y est pas chargé.
+        tab.modes.intendMode(null);
         if (!reuse) this.#remove(tab);
         this.#deps.releaseDocument(outcome.docId);
         return null;

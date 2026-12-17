@@ -109,6 +109,8 @@ export class ModeController {
   #pendingNotice: string[] | null = null;
   /** Le formaté était voulu et le document le permet : y passer après le chargement (G2). */
   #richAfterLoad = false;
+  /** Mode voulu pour le prochain document, imposé par l'appelant (H3), ou `null`. */
+  #intended: EditorMode | null = null;
 
   constructor(deps: ModeControllerDeps) {
     this.#deps = deps;
@@ -197,6 +199,15 @@ export class ModeController {
   }
 
   /**
+   * Mode voulu pour le prochain document chargé dans cet onglet (H3 : onglet vide
+   * réutilisé = mode par défaut, comme un nouvel onglet). Remplace, pour ce seul
+   * document, la règle « garder le mode de l'onglet ». `null` l'annule.
+   */
+  intendMode(mode: EditorMode | null): void {
+    this.#intended = mode;
+  }
+
+  /**
    * À appeler avec le contenu d'un document AVANT de le charger dans l'éditeur
    * (A2, G2). Décide du mode à partir du contenu seul :
    * - le formaté était voulu (mode actif, bascule en cours, ou déjà prévu) ;
@@ -209,13 +220,17 @@ export class ModeController {
    */
   async prepareForContent(markdown: string): Promise<void> {
     const { session } = this.#deps;
+    const intended = this.#intended;
+    this.#intended = null;
     const wantsRich =
-      session.mode === "rich" || this.#runningTarget === "rich" || this.#richAfterLoad;
+      intended !== null
+        ? intended === "rich"
+        : session.mode === "rich" || this.#runningTarget === "rich" || this.#richAfterLoad;
     // Toute bascule vers le formaté commencée avant ne s'appliquera plus.
     this.#documentToken++;
     this.#richAfterLoad = false;
     this.#pendingNotice = null;
-    this.#trace("prepareForContent", { wantsRich, ...describe(markdown) });
+    this.#trace("prepareForContent", { wantsRich, intended, ...describe(markdown) });
 
     // Une bascule vers le brut en cours est attendue (elle change le mode de
     // départ) ; une bascule vers le formaté, désormais annulée, ne changera plus
@@ -223,6 +238,12 @@ export class ModeController {
     while (this.#running !== null && this.#runningTarget !== "rich") await this.#running;
 
     const lines = concernLines(markdown);
+    if (lines.length === 0 && !wantsRich && session.mode === "rich") {
+      // Brut voulu (H3 : mode par défaut « brut ») : on y passe AVANT le chargement,
+      // Milkdown n'analyse pas ce contenu. Pas de message : rien n'est déconseillé.
+      await this.#settle();
+      if (!(await this.#switch("raw"))) throw new Error(t.mode.loadFailed);
+    }
     if (lines.length === 0) {
       this.#richAfterLoad = wantsRich && session.mode !== "rich";
       this.#trace("prepareForContent.décision", {

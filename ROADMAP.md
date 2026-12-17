@@ -467,8 +467,9 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       (un seul Milkdown partagé, décision de Jonathan) ; celui du mode brut est gardé.
 - [ ] Ctrl+W, Ctrl+Tab : à l'étape 2 (4.11). D'ici là, fermeture par le bouton « × »,
       Suppr sur l'onglet ou clic du milieu ; changement d'onglet à la souris ou ← / →.
-- [ ] Le premier onglet garde le mode qu'il avait quand un fichier y est ouvert (onglet
-      vide réutilisé) ; les nouveaux onglets prennent le mode par défaut.
+- [x] ~~Le premier onglet garde le mode qu'il avait quand un fichier y est ouvert (onglet
+      vide réutilisé)~~ : corrigé en H3 (17/12/2026), l'onglet réutilisé prend le mode
+      par défaut comme un nouvel onglet (décision sur le contenu avant le chargement).
 - [ ] Les identifiants des fichiers récents ne valent que pendant la vie de
       l'application (attribués à la lecture de `recent.json`).
 - [ ] Cosmétique : l'infobulle native du bouton « Récents » peut chevaucher le menu
