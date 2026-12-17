@@ -25,7 +25,7 @@ En anglais : $5 and $10.
 
 Symbole après le nombre : 3$ ou 4$.
 
-Échappés : \$x\$ et $5.
+Échappés : \$x\$ et \$5.
 
 Collé à un chiffre : $3$4 n'est pas une formule.
 

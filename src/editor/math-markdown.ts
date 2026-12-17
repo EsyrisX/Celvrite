@@ -13,8 +13,9 @@
  * 2. **Source conservée** : chaque formule garde son écriture exacte (`$$x$$` en
  *    ligne, espaces, `\|` dans un tableau...) et la réécrit telle quelle tant
  *    qu'on ne la modifie pas.
- * 3. **`$` du texte échappé seulement s'il formerait une formule** (même règle) :
- *    « 5 $ et 10 $ » reste écrit tel quel ; un `\$x\$` reste échappé.
+ * 3. **`$` du texte** (`dollar-text.ts`, I1) : un `\$` de l'auteur n'est jamais
+ *    retiré ; un `$` nouveau n'est échappé que s'il ouvrirait une formule (selon
+ *    Pandoc ou selon la relecture de MarkLite). « 5 $ et 10 $ » reste tel quel.
  *
  * Limites (documentées dans `tests/fixtures/README.md`) : une fausse formule qui
  * s'étend sur plusieurs lignes, ou dont le contenu croise de la mise en forme
@@ -24,7 +25,15 @@ import { math } from "micromark-extension-math";
 import { mathFromMarkdown } from "mdast-util-math";
 import type { InlineMath, Math } from "mdast-util-math";
 import type { Nodes, Parents, PhrasingContent, Root, Text } from "mdast";
+import { defaultHandlers } from "mdast-util-to-markdown";
 import type { Handle, Options as ToMarkdownExtension, State } from "mdast-util-to-markdown";
+import {
+  authoredDollars,
+  decideDollarEscapes,
+  markAuthoredDollars,
+  writeDollarNode,
+  type DollarNode,
+} from "./dollar-text";
 import type { Processor } from "unified";
 
 /** Données ajoutées aux nœuds de formule par l'analyse. */
@@ -118,13 +127,17 @@ export function fixInlineMath(tree: Root, source: string, reparse: Reparse): voi
       const sameLine = parentEnd !== undefined && !toEnd.includes("\n");
       const rest = sameLine ? toEnd : raw.slice(size);
       const replaced = phrasingOf(rest, reparse) ?? [{ type: "text", value: rest } satisfies Text];
-      const opener: Text = { type: "text", value: "$".repeat(size) };
+      // Le `$` ouvrant est un `$` de l'auteur, non échappé (I1).
+      const opener = authoredDollars(size);
       const count = sameLine ? parent.children.length - i : 1;
-      (parent.children as PhrasingContent[]).splice(i, count, opener, ...replaced);
-      i += replaced.length; // ce qui a été relu est déjà corrigé
+      (parent.children as PhrasingContent[]).splice(i, count, ...opener, ...replaced);
+      i += opener.length + replaced.length - 1; // ce qui a été relu est déjà corrigé
     }
   };
   visit(tree);
+  // I1 : chaque `$` du texte retient s'il était échappé dans la source. Les
+  // parties relues ci-dessus l'ont déjà fait avec leur propre source.
+  markAuthoredDollars(tree, source);
 }
 
 // --- Écriture ------------------------------------------------------------------
@@ -173,77 +186,27 @@ const mathHandler: Handle = (node: Math, _parent, state) => {
   return `${fence}${meta}\n${value ? `${value}\n` : ""}${fence}`;
 };
 
-/** Position des suites de `$` d'un texte écrit, avec leur état « échappé ». */
-interface DollarRun {
-  readonly start: number;
-  readonly size: number;
-  /** Précédée d'un `\` qui l'échappe (le premier `$` est littéral). */
-  readonly escaped: boolean;
-}
-
-function dollarRuns(text: string): DollarRun[] {
-  const runs: DollarRun[] = [];
-  for (const match of text.matchAll(/\$+/gu)) {
-    let backslashes = 0;
-    for (let j = match.index - 1; j >= 0 && text[j] === "\\"; j--) backslashes++;
-    runs.push({ start: match.index, size: match[0].length, escaped: backslashes % 2 === 1 });
-  }
-  return runs;
-}
-
-/**
- * Correction 3 : dans un texte déjà échappé par remark, échappe les `$` qui
- * formeraient une formule à la relecture (même simulation que l'analyse :
- * ouvrant non échappé, fermant = prochaine suite de même longueur, règle Pandoc).
- * Les deux délimiteurs sont échappés : `\$x\$`.
- */
-export function escapeFormulaDollars(text: string): string {
-  const runs = dollarRuns(text);
-  const toEscape: DollarRun[] = [];
-  for (let k = 0; k < runs.length; k++) {
-    const run = runs[k];
-    if (!run) continue;
-    // `\$$` : le premier `$` est échappé, les suivants forment l'ouvrant.
-    const opener = run.escaped
-      ? run.size > 1
-        ? { start: run.start + 1, size: run.size - 1, escaped: false }
-        : null
-      : run;
-    if (!opener) continue;
-    const closerIndex = runs.findIndex((r, m) => m > k && r.size === opener.size);
-    const closer = runs[closerIndex];
-    if (!closer) continue;
-    const inner = text.slice(opener.start + opener.size, closer.start);
-    if (!isValidInlineFormula(inner, opener.size, text[closer.start + closer.size])) continue;
-    toEscape.push(opener, { start: closer.start, size: closer.size, escaped: false });
-    k = closerIndex;
-  }
-  let out = text;
-  for (const run of toEscape.sort((a, b) => b.start - a.start)) {
-    const escaped = "\\$".repeat(run.size);
-    out = out.slice(0, run.start) + escaped + out.slice(run.start + run.size);
-  }
-  return out;
-}
+const dollarHandler: Handle = (node: DollarNode) => writeDollarNode(node);
 
 const toMarkdownExtension: ToMarkdownExtension = {
-  handlers: { inlineMath: inlineMathHandler, math: mathHandler },
+  handlers: { inlineMath: inlineMathHandler, math: mathHandler, markliteDollar: dollarHandler },
 };
 
 /**
- * Correction 3, branchée sur la règle d'écriture du texte. Milkdown remplace
- * celle de remark par la sienne dans `remarkStringifyOptionsCtx` (qui passe
- * après les extensions) : on l'enveloppe là, sans la remplacer.
+ * Correction 3 (I1) : avant d'écrire, décider quels `$` du texte s'écrivent `\$`,
+ * paragraphe par paragraphe (`dollar-text.ts`). Branché sur la règle d'écriture
+ * de la racine, enveloppée : Milkdown passe ses règles par
+ * `remarkStringifyOptionsCtx`, qui l'emporte sur les extensions.
  */
-export function withFormulaDollarEscapes<O extends Pick<ToMarkdownExtension, "handlers">>(
+export function withDollarEscapeRules<O extends Pick<ToMarkdownExtension, "handlers">>(
   options: O,
 ): O {
-  const previous: Handle | undefined = options.handlers?.text;
-  const text: Handle = (node: Text, parent, state, info) =>
-    escapeFormulaDollars(
-      previous ? previous(node, parent, state, info) : state.safe(node.value, info),
-    );
-  return { ...options, handlers: { ...options.handlers, text } };
+  const previous: Handle = options.handlers?.root ?? defaultHandlers.root;
+  const root: Handle = (node: Root, parent, state, info) => {
+    decideDollarEscapes(node, isValidInlineFormula);
+    return previous(node, parent, state, info);
+  };
+  return { ...options, handlers: { ...options.handlers, root } };
 }
 
 /**

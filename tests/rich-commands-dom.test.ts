@@ -17,23 +17,27 @@ let editor: EditorAdapter;
 let view: EditorView;
 
 /** Position (ProseMirror) du texte `needle` (n-ième occurrence). */
+/**
+ * Position de `needle` dans le document. Cherche dans les suites de nœuds texte
+ * contigus : un `$` de l'auteur porte une marque (I1), donc « $5 » peut tenir
+ * sur deux nœuds texte voisins.
+ */
 function posOf(needle: string, nth = 0): number {
-  let found = -1;
-  let seen = 0;
+  const runs: { start: number; text: string }[] = [];
   view.state.doc.descendants((node, pos) => {
-    if (found !== -1) return false;
     if (!node.isText) return true;
-    const text = node.text ?? "";
-    for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + 1)) {
-      if (seen++ === nth) {
-        found = pos + at;
-        return false;
-      }
-    }
-    return true;
+    const last = runs.at(-1);
+    if (last && last.start + last.text.length === pos) last.text += node.text ?? "";
+    else runs.push({ start: pos, text: node.text ?? "" });
+    return false;
   });
-  if (found === -1) throw new Error(`« ${needle} » introuvable`);
-  return found;
+  let seen = 0;
+  for (const { start, text } of runs) {
+    for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + 1)) {
+      if (seen++ === nth) return start + at;
+    }
+  }
+  throw new Error(`« ${needle} » introuvable`);
 }
 
 function select(needle: string, toNeedle?: string): void {

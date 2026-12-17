@@ -47,7 +47,7 @@ import {
 import { dropEmptyLines, dropEmptyParagraphs } from "./empty-lines";
 import { createRichSearch, searchPlugin } from "./rich-search";
 import { mathEditing, mathSyntax } from "./rich-math";
-import { withFormulaDollarEscapes } from "./math-markdown";
+import { withDollarEscapeRules } from "./math-markdown";
 import { codeBlockWithMeta, codeHighlight } from "./rich-code";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
@@ -218,7 +218,7 @@ export async function createRichEditor(
       // liste lue dans le fichier garde son propre marqueur (Milkdown le retient).
       ctx.update(remarkStringifyOptionsCtx, (prev) => {
         const options = { ...prev, bullet: "-" as const };
-        return withFormulaDollarEscapes(options);
+        return withDollarEscapeRules(options);
       });
     })
     .use(markliteCommonmark)
@@ -425,7 +425,7 @@ export async function richRoundTrip(markdown: string): Promise<string> {
       ctx.set(rootCtx, host);
       ctx.update(remarkStringifyOptionsCtx, (prev) => {
         const options = { ...prev, bullet: "-" as const };
-        return withFormulaDollarEscapes(options);
+        return withDollarEscapeRules(options);
       });
     })
     .use(markliteCommonmark)
