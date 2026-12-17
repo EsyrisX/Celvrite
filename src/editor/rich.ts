@@ -42,6 +42,7 @@ import {
   type CursorHint,
   type EditorAdapter,
   type EditorSnapshot,
+  type ImageSource,
   type RevisionMarker,
 } from "./types";
 import { dropEmptyLines, dropEmptyParagraphs } from "./empty-lines";
@@ -49,6 +50,7 @@ import { createRichSearch, searchPlugin } from "./rich-search";
 import { mathEditing, mathSyntax } from "./rich-math";
 import { withDollarEscapeRules } from "./math-markdown";
 import { codeBlockWithMeta, codeHighlight } from "./rich-code";
+import { imageView } from "./rich-image";
 import { mermaidEditing } from "./rich-mermaid";
 import { tableKeys, tableRowWithPlaceholder, tableWithPlaceholder } from "./rich-table";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
@@ -138,6 +140,12 @@ export interface RichEditorOptions {
    * simuler des éditions ; la barre d'outils (phase 3) s'appuiera dessus.
    */
   onView?: (view: EditorView) => void;
+  /**
+   * 5.5 : source des images locales du document affiché (commande Rust
+   * `read_image` via le cache du document). Absente : les images locales sont
+   * remplacées par un cadre.
+   */
+  images?: ImageSource;
 }
 
 /** Curseur (ou sélection) dans un titre ou une cellule de tableau. */
@@ -244,6 +252,7 @@ export async function createRichEditor(
     .use(mathEditing)
     .use(codeHighlight)
     .use(mermaidEditing)
+    .use(imageView(options.images))
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
     // Collage : le texte brut collé est interprété comme du Markdown (sinon il

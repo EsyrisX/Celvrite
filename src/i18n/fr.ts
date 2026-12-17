@@ -64,6 +64,25 @@ export const fr = {
     empty: "Formule vide",
   },
 
+  /** Images affichées en mode formaté (5.5). */
+  image: {
+    loading: "Image en cours de chargement…",
+    /** Cadre d'une image non affichée : texte alternatif et raison. */
+    frame: (alt: string, reason: string) => (alt === "" ? reason : `${alt} : ${reason}`),
+    reasons: {
+      remote: "image distante non chargée (aucune connexion réseau)",
+      notSaved: "enregistrez le document pour afficher les images à chemin relatif",
+      notFound: "image introuvable",
+      tooLarge: "image trop lourde (plus de 20 Mo)",
+      notAnImage: "ce fichier n'est pas une image reconnue",
+      network: "chemin réseau refusé",
+      denied: "accès refusé",
+      notLocal: "adresse non prise en charge",
+      decode: "format d'image non affiché par ce système",
+      other: "image impossible à lire",
+    },
+  },
+
   diagram: {
     editHint: "Diagramme : clic ou Entrée pour modifier la source",
     source: "Source du diagramme (Ctrl+Entrée pour valider, Échap pour annuler)",
@@ -266,7 +285,7 @@ export const fr = {
     imageAbsolute:
       "L'image est sur un autre lecteur : son chemin absolu (file:///…) est utilisé. Le document ne pourra pas être déplacé sur un autre ordinateur sans casser ce lien.",
     imageLocalNote:
-      "Les images locales ne s'affichent pas encore en mode formaté (prévu en phase 5) ; le Markdown est correct.",
+      "En mode formaté, les images locales s'affichent si le document est enregistré (chemins relatifs) ; les images distantes ne sont jamais chargées.",
     codeTitle: "Insérer un bloc de code",
     codeLanguage: "Langage",
     codeLanguageHint:
@@ -356,6 +375,11 @@ export const fr = {
       `Ce fichier est déjà ouvert dans un autre onglet : ${path}\nFermez cet onglet, ou choisissez un autre nom.`,
     documentNotSaved:
       "Enregistrez d'abord le document : le chemin de l'image est écrit relativement à son dossier.",
+    imageTooLarge: (path: string) => `Image trop lourde (plus de 20 Mo) : ${path}`,
+    notAnImage: (path: string) => `Ce fichier n'est pas une image reconnue : ${path}`,
+    networkPathRefused: (path: string) =>
+      `Chemin réseau refusé (une image ne doit pas déclencher d'accès réseau) : ${path}`,
+    imageNotLocal: (path: string) => `Ce n'est pas une image locale : ${path}`,
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,
     dismiss: "Fermer le message",

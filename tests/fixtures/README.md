@@ -30,6 +30,7 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | ---------------------------------------- | ------------------------------------ | ------- |
 | Ligne horizontale `---` ou `___`         | `***`                                | 01, 04  |
 | Titre souligné (`===`, `---`)            | Titre `#` / `##`                     | 04      |
+| Titre de lien ou d'image entre apostrophes (`'titre'`) | Entre guillemets (`"titre"`) | 17 |
 | Code indenté de 4 espaces                | Bloc délimité par ` ``` `            | 04      |
 | Bloc délimité par `~~~`                  | ` ``` `                              | 04      |
 | Clôture de bloc plus longue que nécessaire (` ```` ` sans ` ``` ` dans le bloc) | ` ``` ` : la plus courte qui convient ; le contenu est inchangé | 15 |
@@ -73,6 +74,11 @@ peuvent former une formule (« $10, et 3$ » : `$` suivi d'un chiffre, puis `$` 
 un chiffre) ; écrire `\$` dans ce cas. Limites connues, rares : une fausse formule qui s'étend sur plusieurs
 lignes, ou dont le contenu croise de la mise en forme (`*a $ b* c$`), est relue comme
 du texte littéral (la mise en forme à l'intérieur n'est pas interprétée).
+
+Images (phase 5, 5.5, fixture 17) : l'affichage ne modifie jamais le Markdown ; la
+cible est écrite telle quelle (relative, absolue, `file:///`, encodage `%20` compris),
+ainsi que le texte alternatif, le titre (seules ses apostrophes deviennent des
+guillemets), l'image dans un lien et l'image distante.
 
 Tableaux (phase 5, 5.4, fixture 16) : seul le réalignement des colonnes change
 (espaces de remplissage, largeur du séparateur ; `:-`, `-:` dans une colonne d'un

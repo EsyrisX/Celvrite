@@ -353,3 +353,29 @@
   resize: vertical;
   tab-size: 4;
 }
+
+/* --- Images (5.5) -------------------------------------------------------------
+   Image locale affichée par une URL blob: ; sinon un cadre avec le texte
+   alternatif et la raison (image distante, introuvable, trop lourde...). */
+.ml-rich .ml-image img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: bottom;
+}
+.ml-rich .ml-image--loading {
+  color: var(--ml-muted);
+  font-style: italic;
+}
+.ml-rich .ml-image--frame {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.15em 0.5em;
+  border: 1px dashed var(--ml-muted);
+  border-radius: 3px;
+  color: var(--ml-muted);
+  font-size: 0.9em;
+}
+.ml-rich .ml-image.ProseMirror-selectednode {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 1px;
+}

@@ -58,6 +58,11 @@ describe("contrat IPC (TS -> Rust)", () => {
       () => tauriDialogApi.confirm({ title: "t", message: "m", confirm: "o", cancel: "n" }),
     ],
     ["choose_image", () => tauriImageApi.chooseImage(1)],
+    // La fausse réponse (null) n'est pas une image : seul l'appel compte ici.
+    [
+      "read_image",
+      () => tauriImageApi.readImage(1, "images/mon%20image.png").catch(() => undefined),
+    ],
     ["list_recent", () => tauriRecentApi.list()],
     ["open_recent", () => tauriRecentApi.open(1)],
   ];
@@ -75,6 +80,13 @@ describe("contrat IPC (TS -> Rust)", () => {
   it("« Enregistrer sous » d'un nouveau document envoie docId: null", async () => {
     const call = await lastCallOf(() => tauriFileApi.saveAs(null, "a.md", req));
     expect(call.args).toMatchObject({ docId: null });
+  });
+
+  it("5.5 : lire une image d'un document jamais enregistré envoie docId: null", async () => {
+    const call = await lastCallOf(() =>
+      tauriImageApi.readImage(null, "/a.png").catch(() => undefined),
+    );
+    expect(call).toEqual({ cmd: "read_image", args: { docId: null, target: "/a.png" } });
   });
 
   it("« Choisir une image » d'un document jamais enregistré envoie docId: null", async () => {

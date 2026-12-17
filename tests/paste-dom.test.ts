@@ -110,9 +110,12 @@ describe("D2 : contexte de sécurité et avertissement", () => {
       .find((d) => d.startsWith("img-src"));
     expect(imgSrc).toBeDefined();
     const sources = (imgSrc ?? "").split(/\s+/).slice(1);
-    // Seulement l'application elle-même, les données inline et le protocole asset local.
+    // Seulement l'application elle-même, les données inline, les URL blob: des
+    // images locales lues par Rust (5.5) et le protocole asset local.
     expect(
-      sources.every((s) => ["'self'", "data:", "asset:", "http://asset.localhost"].includes(s)),
+      sources.every((s) =>
+        ["'self'", "data:", "blob:", "asset:", "http://asset.localhost"].includes(s),
+      ),
     ).toBe(true);
   });
 

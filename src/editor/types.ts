@@ -312,3 +312,36 @@ export function isModifiedAgainst(
   if (editor.revision === saved.revision) return false;
   return !editor.matches(saved.markdown);
 }
+
+// --- 5.5 : images du mode formaté --------------------------------------------------------
+
+/** Raison pour laquelle une image locale n'est pas affichée (texte dans `fr.ts`). */
+export type ImageFailure =
+  "notSaved" | "notFound" | "tooLarge" | "notAnImage" | "network" | "denied" | "notLocal" | "other";
+
+export type ImageLoad =
+  | { readonly ok: true; readonly blob: Blob }
+  | { readonly ok: false; readonly reason: ImageFailure };
+
+/**
+ * Source des images locales du document affiché (5.5). Injectée dans l'éditeur
+ * formaté : il ne connaît ni Tauri ni le document. `load` est appelé avec la cible
+ * telle qu'écrite dans le Markdown ; le même résultat (un `Blob`) peut servir à
+ * plusieurs images, chaque vue crée et révoque sa propre URL `blob:`.
+ */
+export interface ImageSource {
+  load(target: string): Promise<ImageLoad>;
+  /**
+   * Identité du document servi en ce moment (change à chaque nouveau document,
+   * changement de chemin, ou onglet actif différent). L'éditeur formaté est partagé
+   * et ProseMirror réutilise une vue d'image dont la cible s'écrit pareil : sans
+   * cette identité, l'image d'un autre document resterait affichée.
+   */
+  scope?(): unknown;
+  /**
+   * Prévient quand l'identité peut avoir changé sans que le document de l'éditeur
+   * change (chemin du document modifié : une cible relative désigne un autre
+   * fichier). Renvoie la fonction de désabonnement.
+   */
+  onScopeChange?(listener: () => void): () => void;
+}

@@ -139,6 +139,56 @@ pub fn ensure_markdown_extension(path: PathBuf) -> PathBuf {
     }
 }
 
+/// Image lue pour l'affichage en mode formaté (5.5).
+#[derive(Debug, PartialEq, Eq)]
+pub struct ImageData {
+    pub bytes: Vec<u8>,
+    /// Type détecté d'après la signature du contenu (jamais d'après l'extension).
+    pub mime: &'static str,
+}
+
+/// Lit une image locale (5.5). Dans l'ordre, AVANT de lire le contenu :
+/// extension d'image, chemin résolu (liens symboliques compris) qui n'est pas un
+/// chemin réseau, fichier ordinaire, taille au plus 20 Mo. Puis lecture bornée (le
+/// fichier peut grandir entre-temps) et vérification de la signature.
+pub fn read_image(path: &Path) -> AppResult<ImageData> {
+    use crate::image::{has_image_extension, sniff, MAX_IMAGE_BYTES};
+    use std::io::Read;
+
+    let shown = || path.display().to_string();
+    if !has_image_extension(path) {
+        return Err(AppError::NotAnImage { path: shown() });
+    }
+    let real = fs::canonicalize(path).map_err(|e| AppError::from_io(path, &e))?;
+    if crate::paths::is_network_path(&real) {
+        return Err(AppError::NetworkPathRefused { path: shown() });
+    }
+    let meta = fs::metadata(&real).map_err(|e| AppError::from_io(path, &e))?;
+    if !meta.is_file() {
+        return Err(AppError::NotAnImage { path: shown() });
+    }
+    if meta.len() > MAX_IMAGE_BYTES {
+        return Err(AppError::ImageTooLarge {
+            path: shown(),
+            detail: meta.len().to_string(),
+        });
+    }
+    let file = fs::File::open(&real).map_err(|e| AppError::from_io(path, &e))?;
+    let capacity = usize::try_from(meta.len()).unwrap_or(0);
+    let mut bytes = Vec::with_capacity(capacity);
+    file.take(MAX_IMAGE_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| AppError::from_io(path, &e))?;
+    if bytes.len() as u64 > MAX_IMAGE_BYTES {
+        return Err(AppError::ImageTooLarge {
+            path: shown(),
+            detail: bytes.len().to_string(),
+        });
+    }
+    let mime = sniff(&bytes).ok_or_else(|| AppError::NotAnImage { path: shown() })?;
+    Ok(ImageData { bytes, mime })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,5 +413,115 @@ mod tests {
     fn relative_path_without_directory_is_supported() {
         assert_eq!(parent_dir(Path::new("note.md")), Path::new("."));
         assert_eq!(parent_dir(Path::new("/a/note.md")), Path::new("/a"));
+    }
+
+    // --- 5.5 : lecture d'une image ---------------------------------------------------
+
+    const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
+
+    #[test]
+    fn read_image_detects_type_from_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("photo.png");
+        fs::write(&path, PNG).unwrap();
+        let image = read_image(&path).unwrap();
+        assert_eq!(image.mime, "image/png");
+        assert_eq!(image.bytes, PNG);
+        // Extension trompeuse mais contenu d'image : le type vient du contenu.
+        let jpg = dir.path().join("vraiment-png.JPG");
+        fs::write(&jpg, PNG).unwrap();
+        assert_eq!(read_image(&jpg).unwrap().mime, "image/png");
+    }
+
+    #[test]
+    fn read_image_refuses_non_images() {
+        let dir = tempfile::tempdir().unwrap();
+        let fake = dir.path().join("faux.png");
+        fs::write(&fake, b"MZ\x90\0 pas une image").unwrap();
+        assert!(matches!(
+            read_image(&fake),
+            Err(AppError::NotAnImage { .. })
+        ));
+        let text = dir.path().join("notes.md");
+        fs::write(&text, PNG).unwrap();
+        assert!(matches!(
+            read_image(&text),
+            Err(AppError::NotAnImage { .. })
+        ));
+        let folder = dir.path().join("dossier.png");
+        fs::create_dir(&folder).unwrap();
+        assert!(matches!(
+            read_image(&folder),
+            Err(AppError::NotAnImage { .. })
+        ));
+        let html_svg = dir.path().join("page.svg");
+        fs::write(&html_svg, b"<html><svg></svg></html>").unwrap();
+        assert!(matches!(
+            read_image(&html_svg),
+            Err(AppError::NotAnImage { .. })
+        ));
+    }
+
+    #[test]
+    fn read_image_missing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(matches!(
+            read_image(&dir.path().join("absente.png")),
+            Err(AppError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn read_image_size_limit_checked_before_reading() {
+        use crate::image::MAX_IMAGE_BYTES;
+        let dir = tempfile::tempdir().unwrap();
+        // Fichier creux : 20 Mo + 1 octet sans les écrire.
+        let big = dir.path().join("grande.png");
+        let file = fs::File::create(&big).unwrap();
+        file.set_len(MAX_IMAGE_BYTES + 1).unwrap();
+        match read_image(&big) {
+            Err(AppError::ImageTooLarge { detail, .. }) => {
+                assert_eq!(detail, (MAX_IMAGE_BYTES + 1).to_string());
+            }
+            other => panic!("attendu ImageTooLarge, obtenu {other:?}"),
+        }
+        // Exactement 20 Mo : accepté (s'il s'agit d'une image).
+        let limit = dir.path().join("limite.png");
+        let mut bytes = PNG.to_vec();
+        bytes.resize(usize::try_from(MAX_IMAGE_BYTES).unwrap(), 0);
+        fs::write(&limit, &bytes).unwrap();
+        assert_eq!(
+            read_image(&limit).unwrap().bytes.len() as u64,
+            MAX_IMAGE_BYTES
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_image_follows_local_symlinks() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("vraie.png");
+        fs::write(&real, PNG).unwrap();
+        let link = dir.path().join("lien.png");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        assert_eq!(read_image(&link).unwrap().mime, "image/png");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_image_permission_denied() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("privee.png");
+        fs::write(&path, PNG).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::File::open(&path).is_ok() {
+            eprintln!("droits ignorés (root ?) : test de l'image illisible sauté");
+            return;
+        }
+        assert!(matches!(
+            read_image(&path),
+            Err(AppError::PermissionDenied { .. })
+        ));
     }
 }

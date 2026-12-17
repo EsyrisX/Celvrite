@@ -44,6 +44,24 @@ pub enum AppError {
     #[error("recent file missing: {path}")]
     RecentMissing { path: String },
 
+    /// 5.5 : image de plus de 20 Mo ; `detail` porte la taille en octets.
+    #[error("image too large: {path} ({detail} bytes)")]
+    ImageTooLarge { path: String, detail: String },
+
+    /// 5.5 : extension d'image inconnue, contenu qui n'est pas une image acceptée
+    /// (signature), ou dossier.
+    #[error("not an image: {path}")]
+    NotAnImage { path: String },
+
+    /// 5.5 : chemin réseau ou de périphérique (UNC, `\\?\UNC\`, `\\.\`,
+    /// `file://serveur/`), refusé sans aucun accès (fuite d'identité Windows).
+    #[error("network path refused: {path}")]
+    NetworkPathRefused { path: String },
+
+    /// 5.5 : cible qui n'est pas un fichier local (`http:`, `data:`, autre schéma).
+    #[error("not a local image: {path}")]
+    ImageNotLocal { path: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -132,5 +150,41 @@ mod tests {
         ));
         let other = io::Error::other("disque plein");
         assert!(matches!(AppError::from_io(p, &other), AppError::Io { .. }));
+    }
+
+    #[test]
+    fn image_errors_keep_common_shape() {
+        let cases = [
+            (
+                AppError::ImageTooLarge {
+                    path: "/a.png".into(),
+                    detail: "30000000".into(),
+                },
+                "imageTooLarge",
+            ),
+            (
+                AppError::NotAnImage {
+                    path: "/a.png".into(),
+                },
+                "notAnImage",
+            ),
+            (
+                AppError::NetworkPathRefused {
+                    path: r"\\srv\a.png".into(),
+                },
+                "networkPathRefused",
+            ),
+            (
+                AppError::ImageNotLocal {
+                    path: "https://x/a.png".into(),
+                },
+                "imageNotLocal",
+            ),
+        ];
+        for (err, kind) in cases {
+            let json = serde_json::to_value(&err).unwrap();
+            assert_eq!(json["kind"], kind);
+            assert!(json["path"].is_string());
+        }
     }
 }

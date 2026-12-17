@@ -10,6 +10,7 @@
  * Aucun accès au DOM ici : les onglets sont fabriqués par `createTab`, injecté
  * (en pratique `main.ts`), ce qui permet de tester avec de faux éditeurs.
  */
+import type { ImageCache } from "./images";
 import { noLog, type LogFields, type Logger } from "../ipc/log";
 import type { FileController } from "../commands/file";
 import type { ModeController } from "../commands/mode";
@@ -28,6 +29,11 @@ export interface Tab {
   readonly store: DocumentStore;
   readonly files: FileController;
   readonly modes: ModeController;
+  /**
+   * 5.5 : images du document de l'onglet (lues une fois chacune, vidées à chaque
+   * nouveau document, changement de chemin et à la fermeture).
+   */
+  readonly images: ImageCache;
   /** Détruit l'éditeur brut de l'onglet (appelé une fois l'onglet fermé). */
   destroy(): void;
 }
