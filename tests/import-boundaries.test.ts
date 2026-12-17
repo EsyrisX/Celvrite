@@ -60,7 +60,7 @@ describe("frontières des imports", () => {
         ).toEqual([]);
       }
       expect(
-        statics.filter((spec) => /mermaid-render$/.test(spec)),
+        statics.filter((spec) => spec.endsWith("mermaid-render")),
         name,
       ).toEqual([]);
     }
