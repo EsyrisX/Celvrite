@@ -15,7 +15,9 @@ import { createRawEditor } from "./editor/raw";
 import type { EditorAdapter } from "./editor/types";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
-import { tauriDialogApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
+import { tauriDialogApi, tauriDropApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
+import { handleDrop } from "./commands/drop";
+import { installDropGuard } from "./commands/drop-guard";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { tauriLogger } from "./ipc/log";
 import { ImageCache } from "./state/images";
@@ -62,6 +64,8 @@ function main(): void {
   // R1 : avant tout le reste (voir reload-guard.ts) : F5 / Ctrl+R ne doivent
   // jamais recharger la page et perdre les documents non enregistrés.
   installReloadGuard(window);
+  // 5.6 : un dépôt (fichier, lien, texte) ne remplace jamais la page.
+  installDropGuard(window);
 
   const root = document.getElementById("app");
   if (!root) throw new Error("#app introuvable");
@@ -159,6 +163,7 @@ function main(): void {
     },
     api: fileApi,
     recent: tauriRecentApi,
+    drops: { open: (dropId) => tauriDropApi.openDropped(dropId) },
     notifyError,
     defaultMode: () => settings.defaultMode,
     log: tauriLogger,
@@ -185,6 +190,21 @@ function main(): void {
   });
   const active = (): Tab => workspace.active;
   const target = new ActiveTabTarget(workspace);
+
+  // 5.6 : fichiers déposés sur la fenêtre (Rust n'envoie que des identifiants).
+  void tauriDropApi.onDrop((payload) => {
+    void handleDrop(payload, {
+      placeCursorAt: (x, y) => active().session.placeCursorAt(x, y),
+      execute: (command) => active().session.execute(command),
+      focus: () => {
+        target.focus();
+      },
+      docId: () => active().store.state.docId,
+      insertImage: (docId, dropId) => tauriDropApi.insertDroppedImage(docId, dropId),
+      openMarkdown: (dropId) => workspace.openDropped(dropId),
+      notify,
+    });
+  });
 
   const tabBar = createTabBar(workspace, {
     panel: editorHost,

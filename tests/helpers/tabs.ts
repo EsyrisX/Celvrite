@@ -136,6 +136,8 @@ export interface TabsFixtureOptions {
   holdRich?: () => Promise<void>;
   /** 5.5 : lecture d'image (double de `read_image`). */
   readImage?: (docId: DocId | null, target: string) => Promise<LoadedImage>;
+  /** 5.6 : ouverture d'un `.md` déposé (double de `open_dropped`). */
+  openDropped?: (dropId: number) => Promise<OpenOutcome>;
 }
 
 /** Enveloppe l'éditeur formaté pour observer ce qu'on lui donne à analyser. */
@@ -226,6 +228,7 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
     releaseDocument: (docId) => {
       void api.release(docId);
     },
+    ...(options.openDropped ? { drops: { open: options.openDropped } } : {}),
     api,
     recent: {
       open: (id: number) => {

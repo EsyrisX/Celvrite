@@ -20,6 +20,7 @@
         "minHeight": 320,
         "zoomHotkeysEnabled": false,
         "browserAcceleratorKeys": false,
+        "dragDropEnabled": true,
         "visible": false
       }
     ],

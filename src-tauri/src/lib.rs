@@ -11,6 +11,7 @@
 
 mod commands;
 mod document;
+mod drop;
 mod error;
 mod fs_ops;
 mod image;
@@ -43,14 +44,58 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+/// Garde de navigation (5.6) : refuse toute navigation qui quitterait l'application
+/// (voir `drop::navigation_allowed`). Un refus est journalisé (sans le contenu).
+fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("marklite-navigation")
+        .on_navigation(|webview, url| {
+            use tauri::Manager;
+            let dev_url = webview.app_handle().config().build.dev_url.clone();
+            let allowed = drop::navigation_allowed(url, dev_url.as_ref());
+            if !allowed {
+                log::warn!("navigation refusée : {}", url.scheme());
+            }
+            allowed
+        })
+        .build()
+}
+
+/// Dépôt de fichiers sur la fenêtre (5.6) : les chemins restent côté Rust, le front
+/// reçoit `marklite://drop` avec des identifiants, des noms et des types.
+fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
+    let WindowEvent::DragDrop(DragDropEvent::Drop { paths, position }) = event else {
+        return;
+    };
+    let registry = window.state::<drop::DropRegistry>();
+    let dropped = paths.iter().map(|p| (p.clone(), p.is_dir())).collect();
+    let items = registry.register(dropped);
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let logical = position.to_logical::<f64>(scale);
+    log::info!("dépôt : {} élément(s)", items.len());
+    let payload = drop::DropPayload {
+        items,
+        x: logical.x,
+        y: logical.y,
+    };
+    if let Err(err) = window.emit_to(window.label(), "marklite://drop", payload) {
+        log::warn!("dépôt : événement non transmis ({err})");
+    }
+}
+
 /// Construit et lance l'application Tauri.
 pub fn run() {
     tauri::Builder::default()
         // En premier : tout ce qui suit peut journaliser.
         .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
+        // 5.6 : la page n'est jamais remplacée (fichier ou lien déposé, file:, data:...).
+        .plugin(navigation_guard())
         // État partagé entre toutes les commandes (accessible via `State<DocumentRegistry>`).
         .manage(registry::DocumentRegistry::new())
+        // 5.6 : chemins déposés sur la fenêtre, gardés sous des identifiants.
+        .manage(drop::DropRegistry::new())
+        .on_window_event(on_window_event)
         // Fichiers récents : lus au démarrage dans le dossier de configuration
         // (absent ou illisible : liste vide).
         .setup(|app| {
@@ -93,6 +138,8 @@ pub fn run() {
             commands::ask_confirm,
             commands::choose_image,
             commands::read_image,
+            commands::insert_dropped_image,
+            commands::open_dropped,
             commands::list_recent,
             commands::open_recent,
         ])

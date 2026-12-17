@@ -55,6 +55,13 @@
       "docId": 1,
       "target": "images/mon%20image.png"
     },
+    "insert_dropped_image": {
+      "docId": 1,
+      "dropId": 3
+    },
+    "open_dropped": {
+      "dropId": 4
+    },
     "list_recent": {},
     "open_recent": {
       "id": 1

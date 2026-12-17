@@ -18,7 +18,8 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-const { tauriFileApi, tauriDialogApi, tauriImageApi, tauriRecentApi } = await import("../src/ipc");
+const { tauriFileApi, tauriDialogApi, tauriDropApi, tauriImageApi, tauriRecentApi } =
+  await import("../src/ipc");
 
 /** Forme d'une valeur : clés triées pour un objet, `typeof` pour une feuille. */
 function shape(value: unknown): unknown {
@@ -63,6 +64,8 @@ describe("contrat IPC (TS -> Rust)", () => {
       "read_image",
       () => tauriImageApi.readImage(1, "images/mon%20image.png").catch(() => undefined),
     ],
+    ["insert_dropped_image", () => tauriDropApi.insertDroppedImage(1, 3)],
+    ["open_dropped", () => tauriDropApi.openDropped(4)],
     ["list_recent", () => tauriRecentApi.list()],
     ["open_recent", () => tauriRecentApi.open(1)],
   ];

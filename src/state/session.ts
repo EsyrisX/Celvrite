@@ -300,6 +300,11 @@ export class DocumentSession implements DocumentContent, CommandTarget {
     this.#active.focus();
   }
 
+  /** 5.6 : curseur au point de dépôt, dans l'éditeur actif. */
+  placeCursorAt(x: number, y: number): boolean {
+    return this.#active.placeCursorAt(x, y);
+  }
+
   /** Rechercher / remplacer de l'éditeur actif (4.9, 4.10). */
   get search(): EditorSearch | null {
     return this.#active.search ?? null;

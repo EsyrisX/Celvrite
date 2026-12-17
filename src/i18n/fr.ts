@@ -64,6 +64,14 @@ export const fr = {
     empty: "Formule vide",
   },
 
+  /** Glisser-déposer (5.6). */
+  drop: {
+    ignored: (names: readonly string[]) =>
+      `Ignoré (seuls les images et les fichiers Markdown sont acceptés) : ${names.join(", ")}`,
+    absoluteUnsaved:
+      "Document jamais enregistré : l'image est insérée avec son chemin absolu (file:///…). Enregistrez le document d'abord pour un chemin relatif.",
+  },
+
   /** Images affichées en mode formaté (5.5). */
   image: {
     loading: "Image en cours de chargement…",
@@ -380,6 +388,7 @@ export const fr = {
     networkPathRefused: (path: string) =>
       `Chemin réseau refusé (une image ne doit pas déclencher d'accès réseau) : ${path}`,
     imageNotLocal: (path: string) => `Ce n'est pas une image locale : ${path}`,
+    unknownDrop: "Cet élément déposé n'est plus disponible. Déposez-le de nouveau.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,
     dismiss: "Fermer le message",

@@ -14,6 +14,7 @@
 //! ce qui permet d'utiliser les variantes `blocking_*` des dialogues sans figer l'interface.
 
 use crate::document::LineEnding;
+use crate::drop::{DropRegistry, DroppedKind};
 use crate::error::{AppError, AppResult};
 use crate::fs_ops;
 use crate::paths;
@@ -395,6 +396,62 @@ pub async fn read_image(
             detail: e.to_string(),
         })??;
     Ok(tauri::ipc::Response::new(image_response_body(&image)))
+}
+
+/// Image déposée sur la fenêtre (5.6) : chaîne à insérer, calculée comme pour
+/// `choose_image` (chemin relatif au dossier du document, URI `file:///` sur un autre
+/// lecteur). Document jamais enregistré : URI `file:///` absolue. Mêmes contrôles
+/// que `read_image` (chemin réseau refusé, extension, 20 Mo, signature). L'identifiant
+/// est à usage unique ; le front n'a jamais vu le chemin.
+#[tauri::command]
+pub async fn insert_dropped_image(
+    registry: State<'_, DocumentRegistry>,
+    drops: State<'_, DropRegistry>,
+    doc_id: Option<DocId>,
+    drop_id: u64,
+) -> AppResult<ChosenImage> {
+    let image = drops
+        .take(drop_id, DroppedKind::Image)
+        .ok_or(AppError::UnknownDrop {
+            path: String::new(),
+        })?;
+    let checked = image.clone();
+    tauri::async_runtime::spawn_blocking(move || fs_ops::check_image(&checked))
+        .await
+        .map_err(|e| AppError::Io {
+            path: String::new(),
+            detail: e.to_string(),
+        })??;
+    let doc_dir = doc_id
+        .and_then(|id| registry.path_of(id))
+        .and_then(|p| p.parent().map(std::path::Path::to_path_buf));
+    let (markdown_path, absolute) = match doc_dir {
+        Some(dir) => paths::image_link(&dir, &image).into_parts(),
+        None => (paths::image_uri(&image), true),
+    };
+    Ok(ChosenImage {
+        markdown_path,
+        absolute,
+    })
+}
+
+/// Fichier Markdown déposé (5.6) : ouvert par le même chemin que « Ouvrir »
+/// (registre, onglet déjà ouvert reconnu, fichiers récents).
+#[tauri::command]
+pub async fn open_dropped(
+    registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
+    drops: State<'_, DropRegistry>,
+    drop_id: u64,
+) -> AppResult<OpenOutcome> {
+    let path = drops
+        .take(drop_id, DroppedKind::Markdown)
+        .ok_or(AppError::UnknownDrop {
+            path: String::new(),
+        })?;
+    let outcome = open_path(&registry, path.clone())?;
+    recent.touch(&path);
+    Ok(outcome)
 }
 
 /// Dialogue de confirmation à deux boutons (ex. avertissement avant le mode
