@@ -26,6 +26,7 @@ import { DocumentSession } from "../src/state/session";
 import { createFormatToolbar, type FormatToolbar } from "../src/ui/format-toolbar";
 import type { InsertDialogs } from "../src/ui/insert-dialogs";
 import { expectWithinBudget, measure } from "./helpers/perf";
+import { t } from "../src/i18n";
 
 const immediate = (update: () => void) => {
   update();
@@ -124,8 +125,9 @@ describe("3.4 : barre d'outils (cible simulée)", () => {
   it("tous les boutons ont un aria-label et une infobulle ; raccourci affiché quand il existe", () => {
     const buttons = [...root.querySelectorAll("button")];
     // 13 boutons de l'étape 1 + 10 de l'étape 2 (lien, image, tableau, 4 pour les
-    // lignes / colonnes, 2 formules, Mermaid), affichés ou non selon le mode.
-    expect(buttons.length).toBe(23);
+    // lignes / colonnes, 2 formules, Mermaid) + 3 d'alignement (5.4), affichés ou
+    // non selon le mode.
+    expect(buttons.length).toBe(26);
     for (const b of buttons) {
       expect(b.getAttribute("aria-label")).toBeTruthy();
       expect(b.title).toBeTruthy();
@@ -135,6 +137,22 @@ describe("3.4 : barre d'outils (cible simulée)", () => {
     expect(byLabel(root, "Italique").title).toBe("Italique (Ctrl+I)");
     expect(byLabel(root, "Lien").title).toBe("Lien (Ctrl+K)");
     expect(byLabel(root, "Barré").title).toBe("Barré");
+    expect(byLabel(root, t.format.tableAddRow).title).toBe(
+      `${t.format.tableAddRow} (${t.format.shortcuts.tableAddRow})`,
+    );
+    expect(byLabel(root, t.format.tableDeleteColumn).title).toBe(
+      `${t.format.tableDeleteColumn} (${t.format.shortcuts.tableDeleteColumn})`,
+    );
+  });
+
+  it("5.4 : boutons d'alignement enfoncés selon la colonne, indisponibles hors tableau", () => {
+    target.move({ inTable: true, tableAlign: "center" });
+    expect(byLabel(root, t.format.tableAlignCenter).getAttribute("aria-pressed")).toBe("true");
+    expect(byLabel(root, t.format.tableAlignLeft).getAttribute("aria-pressed")).toBe("false");
+    expect(byLabel(root, t.format.tableAlignRight).getAttribute("aria-disabled")).toBe("false");
+    target.move({});
+    expect(byLabel(root, t.format.tableAlignCenter).getAttribute("aria-pressed")).toBe("false");
+    expect(byLabel(root, t.format.tableAlignRight).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("état enfoncé (aria-pressed) selon le curseur", () => {

@@ -104,6 +104,11 @@ export type EditCommand =
   | { readonly id: "tableAddColumn" }
   | { readonly id: "tableDeleteRow" }
   | { readonly id: "tableDeleteColumn" }
+  /**
+   * 5.4, mode formaté : aligne la colonne du curseur (`:--`, `:-:`, `--:`) ; la
+   * même valeur une seconde fois retire l'alignement.
+   */
+  | { readonly id: "tableAlign"; readonly align: "left" | "center" | "right" }
   /** Mode brut seulement jusqu'à la phase 5 (voir ROADMAP). */
   | { readonly id: "math"; readonly display: "inline" | "block" }
   | { readonly id: "mermaid" };
@@ -137,6 +142,8 @@ export interface ActiveState {
   readonly canRedo: boolean;
   /** Curseur dans un tableau (commandes d'ajout / suppression de lignes et colonnes). */
   readonly inTable: boolean;
+  /** Alignement de la colonne du curseur (5.4), `null` hors tableau ou sans alignement. */
+  readonly tableAlign: "left" | "center" | "right" | null;
 }
 
 export const EMPTY_ACTIVE_STATE: ActiveState = {
@@ -145,6 +152,7 @@ export const EMPTY_ACTIVE_STATE: ActiveState = {
   canUndo: false,
   canRedo: false,
   inTable: false,
+  tableAlign: null,
 };
 
 /** La commande est-elle « active » (bouton enfoncé) dans cet état ? */
@@ -165,6 +173,8 @@ export function isCommandActive(state: ActiveState, command: EditCommand): boole
     case "blockquote":
     case "codeBlock":
       return state.active.has(command.id);
+    case "tableAlign":
+      return state.tableAlign === command.align;
     default:
       return false;
   }

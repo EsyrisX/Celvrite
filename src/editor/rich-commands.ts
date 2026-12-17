@@ -22,19 +22,8 @@ import {
   turnIntoTextCommand,
   wrapInHeadingCommand,
 } from "@milkdown/kit/preset/commonmark";
-import {
-  addRowAfterCommand,
-  toggleStrikethroughCommand,
-  toggleTaskListCommand,
-} from "@milkdown/kit/preset/gfm";
-import {
-  TableMap,
-  addColumn,
-  deleteColumn,
-  deleteRow,
-  isInTable,
-  selectedRect,
-} from "@milkdown/kit/prose/tables";
+import { toggleStrikethroughCommand, toggleTaskListCommand } from "@milkdown/kit/preset/gfm";
+import { isInTable } from "@milkdown/kit/prose/tables";
 import { redoCommand, undoCommand } from "@milkdown/kit/plugin/history";
 import { callCommand } from "@milkdown/kit/utils";
 import { closeHistory, redoDepth, undoDepth } from "@milkdown/kit/prose/history";
@@ -45,6 +34,14 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import type { ActiveState, CommandId, EditCommand, HeadingLevel, ToggleId } from "./types";
 import { insertMath } from "./rich-math";
 import { isMermaidBlock, openDiagramEditor } from "./rich-mermaid";
+import {
+  addTableColumn,
+  addTableRow,
+  alignColumn,
+  columnAlignment,
+  deleteTableColumn,
+  deleteTableRow,
+} from "./rich-table";
 
 /**
  * Commandes implémentées en mode formaté. `math` y est depuis la phase 5 (5.2) :
@@ -73,6 +70,7 @@ export const RICH_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
   "tableAddColumn",
   "tableDeleteRow",
   "tableDeleteColumn",
+  "tableAlign",
   "mermaid",
   "math",
 ]);
@@ -144,6 +142,7 @@ export function richActiveState(state: EditorState): ActiveState {
     canUndo: undoDepth(state) > 0,
     canRedo: redoDepth(state) > 0,
     inTable: isInTable(state),
+    tableAlign: columnAlignment(state),
   };
 }
 
@@ -210,45 +209,6 @@ function insertImage(state: EditorState, src: string, alt: string): Transaction 
 }
 
 /**
- * Suppression d'une ligne de tableau. Refusée sur la ligne d'en-tête : un
- * tableau GFM sans en-tête n'existe pas (le Markdown deviendrait du texte).
- */
-function deleteTableRow(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
-  if (!isInTable(state)) return false;
-  const rect = selectedRect(state);
-  // Le schéma Milkdown exige au moins une ligne de données sous l'en-tête.
-  if (rect.top === 0 || rect.map.height <= 2) return false;
-  return deleteRow(state, dispatch);
-}
-
-/**
- * Ajout d'une colonne à droite de celle du curseur. Les cellules créées n'ont
- * aucun alignement (`---`) : la commande de base leur donnerait celui par défaut
- * du schéma (`:-`). Les colonnes existantes gardent le leur.
- */
-function addTableColumn(state: EditorState): Transaction | null {
-  if (!isInTable(state)) return null;
-  const rect = selectedRect(state);
-  const tr = addColumn(state.tr, rect, rect.right);
-  const table = tr.doc.nodeAt(rect.tableStart - 1);
-  if (!table) return null;
-  const map = TableMap.get(table);
-  for (let row = 0; row < map.height; row++) {
-    const pos = rect.tableStart + (map.map[row * map.width + rect.right] ?? -1);
-    const cell = tr.doc.nodeAt(pos);
-    if (cell) tr.setNodeMarkup(pos, undefined, { ...cell.attrs, alignment: null });
-  }
-  return tr;
-}
-
-/** Suppression d'une colonne. Refusée s'il n'en reste qu'une (tableau vide). */
-function deleteTableColumn(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
-  if (!isInTable(state)) return false;
-  if (selectedRect(state).map.width <= 1) return false;
-  return deleteColumn(state, dispatch);
-}
-
-/**
  * Nouveau tableau : en-tête + `rows` lignes de données, cellules vides, sans
  * alignement (`---`, comme en mode brut). Inséré APRÈS le bloc du curseur (ou à
  * la place d'un paragraphe vide), jamais au milieu d'un paragraphe, que la
@@ -310,6 +270,10 @@ function directTransaction(
       return insertTable(view.state, command.rows, command.columns);
     case "tableAddColumn":
       return addTableColumn(view.state);
+    case "tableAddRow":
+      return addTableRow(view.state);
+    case "tableAlign":
+      return alignColumn(view.state, command.align);
     case "mermaid":
       return current.active.has("codeBlock") ? setCodeLanguage(view.state, "mermaid") : undefined;
     default:
@@ -391,8 +355,6 @@ export function runRichCommand(
           : run(ctx, createCodeBlockCommand.key, command.language);
       case "horizontalRule":
         return run(ctx, insertHrCommand.key);
-      case "tableAddRow":
-        return run(ctx, addRowAfterCommand.key);
       case "tableDeleteRow":
         return deleteTableRow(view.state, (tr) => {
           view.dispatch(tr);

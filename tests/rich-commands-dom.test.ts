@@ -386,15 +386,21 @@ describe("3.5 à 3.7 : lien, image, tableau, Mermaid (mode formaté)", () => {
     );
   });
 
-  it("refus : supprimer l'en-tête, la dernière ligne de données ou la dernière colonne", () => {
+  it("refus : supprimer l'en-tête ou la dernière colonne", () => {
     editor.load(ALIGNED);
     caret("a");
     expect(editor.execute({ id: "tableDeleteRow" })).toBe(false);
     editor.load("| a |\n| - |\n| 1 |\n");
     caret("1");
-    expect(editor.execute({ id: "tableDeleteRow" })).toBe(false);
     expect(editor.execute({ id: "tableDeleteColumn" })).toBe(false);
     expect(editor.isModified()).toBe(false);
+  });
+
+  it("5.4 : la dernière ligne de données se supprime, le tableau reste valide (en-tête seul)", () => {
+    editor.load("| a |\n| - |\n| 1 |\n");
+    caret("1");
+    expect(editor.execute({ id: "tableDeleteRow" })).toBe(true);
+    expect(editor.getMarkdown()).toBe("| a |\n| - |\n");
   });
 
   it("hors d'un tableau, les commandes de lignes / colonnes ne font rien", () => {

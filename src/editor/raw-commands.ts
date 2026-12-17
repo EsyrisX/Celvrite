@@ -94,6 +94,7 @@ export function rawActiveState(state: EditorState): ActiveState {
     canUndo: undoDepth(state) > 0,
     canRedo: redoDepth(state) > 0,
     inTable: inTable(state, pos),
+    tableAlign: null,
   };
 }
 

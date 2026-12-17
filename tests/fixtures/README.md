@@ -74,6 +74,13 @@ un chiffre) ; écrire `\$` dans ce cas. Limites connues, rares : une fausse form
 lignes, ou dont le contenu croise de la mise en forme (`*a $ b* c$`), est relue comme
 du texte littéral (la mise en forme à l'intérieur n'est pas interprétée).
 
+Tableaux (phase 5, 5.4, fixture 16) : seul le réalignement des colonnes change
+(espaces de remplissage, largeur du séparateur ; `:-`, `-:` dans une colonne d'un
+caractère, `:--`, `:-:`, `--:` dans une plus large). Les alignements, les `\|` (aussi
+dans du code en ligne), les lignes et cellules vides écrites par l'auteur et les
+tableaux réduits à leur en-tête sont conservés. Un `|` tapé dans une cellule est
+écrit `\|`.
+
 Diagrammes Mermaid (phase 5, 5.3, fixture 15) : un bloc ` ```mermaid ` reste un bloc
 de code ; sa source est **conservée à l'identique** après une édition ailleurs
 (en-tête `---`, `%%` et `%%{init}%%`, lignes vides, indentation, tabulations, espaces

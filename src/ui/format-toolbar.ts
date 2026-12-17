@@ -69,6 +69,7 @@ const TABLE_EDITS: ReadonlySet<string> = new Set([
   "tableAddColumn",
   "tableDeleteRow",
   "tableDeleteColumn",
+  "tableAlign",
 ]);
 
 function defaultSchedule(update: () => void): () => void {
@@ -312,10 +313,33 @@ export function createFormatToolbar(
     withDialog((d) => d.table()),
   );
   // Lignes et colonnes : mode formaté seulement, actifs dans un tableau.
-  add({ id: "tableAddRow" }, f.tableAddRow, f.glyphs.tableAddRow, false);
-  add({ id: "tableAddColumn" }, f.tableAddColumn, f.glyphs.tableAddColumn, false);
-  add({ id: "tableDeleteRow" }, f.tableDeleteRow, f.glyphs.tableDeleteRow, false);
-  add({ id: "tableDeleteColumn" }, f.tableDeleteColumn, f.glyphs.tableDeleteColumn, false);
+  add({ id: "tableAddRow" }, f.tableAddRow, f.glyphs.tableAddRow, false, f.shortcuts.tableAddRow);
+  add(
+    { id: "tableAddColumn" },
+    f.tableAddColumn,
+    f.glyphs.tableAddColumn,
+    false,
+    f.shortcuts.tableAddColumn,
+  );
+  add(
+    { id: "tableDeleteRow" },
+    f.tableDeleteRow,
+    f.glyphs.tableDeleteRow,
+    false,
+    f.shortcuts.tableDeleteRow,
+  );
+  add(
+    { id: "tableDeleteColumn" },
+    f.tableDeleteColumn,
+    f.glyphs.tableDeleteColumn,
+    false,
+    f.shortcuts.tableDeleteColumn,
+  );
+  // 5.4 : alignement de la colonne (bouton enfoncé : alignement actuel ; un second
+  // clic le retire).
+  add({ id: "tableAlign", align: "left" }, f.tableAlignLeft, f.glyphs.tableAlignLeft, true);
+  add({ id: "tableAlign", align: "center" }, f.tableAlignCenter, f.glyphs.tableAlignCenter, true);
+  add({ id: "tableAlign", align: "right" }, f.tableAlignRight, f.glyphs.tableAlignRight, true);
   // Formules : mode brut seulement jusqu'à la phase 5 (bouton masqué en formaté).
   add({ id: "math", display: "inline" }, f.mathInline, f.glyphs.mathInline, false);
   add({ id: "math", display: "block" }, f.mathBlock, f.glyphs.mathBlock, false);
