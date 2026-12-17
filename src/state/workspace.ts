@@ -46,6 +46,8 @@ export interface WorkspaceDeps {
   api: Pick<FileApi, "openDialog" | "askUnsavedChangesMany">;
   /** Fichiers récents (4.7). */
   recent: Pick<RecentApi, "open">;
+  /** 5.6 : fichier Markdown déposé (absent : dépôt de `.md` refusé). */
+  drops?: { open(dropId: number): Promise<OpenOutcome> };
   notifyError(message: string): void;
   /** Mode des nouveaux onglets (réglage « mode par défaut »). */
   defaultMode(): EditorMode;
@@ -137,6 +139,13 @@ export class Workspace {
   /** Fichier récent `id` (4.7) : même suite que « Ouvrir ». */
   openRecent(id: number): Promise<Tab | null> {
     return this.#show(() => this.#deps.recent.open(id));
+  }
+
+  /** 5.6 : fichier Markdown déposé : même chemin que « Ouvrir » et « Récents ». */
+  openDropped(dropId: number): Promise<Tab | null> {
+    const drops = this.#deps.drops;
+    if (!drops) return Promise.resolve(null);
+    return this.#show(() => drops.open(dropId));
   }
 
   async #show(read: () => Promise<OpenOutcome | null>): Promise<Tab | null> {

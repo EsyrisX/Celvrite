@@ -132,6 +132,12 @@ fn file_uri(image: &Path) -> String {
     format!("{head}/{}", parts.join("/"))
 }
 
+/// URI `file:` absolue d'une image (5.6 : image déposée dans un document jamais
+/// enregistré, sans dossier de référence).
+pub fn image_uri(image: &Path) -> String {
+    file_uri(image)
+}
+
 /// Lien vers `image` depuis un document situé dans `doc_dir`.
 pub fn image_link(doc_dir: &Path, image: &Path) -> ImageLink {
     // Lecteurs différents (Windows) : pas de chemin relatif possible.

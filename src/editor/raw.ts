@@ -398,6 +398,17 @@ export function createRawEditor(
     focus() {
       view.focus();
     },
+    placeCursorAt(x, y) {
+      let pos: number | null;
+      try {
+        pos = view.posAtCoords({ x, y });
+      } catch {
+        pos = null; // point hors du texte, ou mise en page indisponible
+      }
+      if (pos === null) return false;
+      view.dispatch({ selection: { anchor: pos } });
+      return true;
+    },
     destroy() {
       view.destroy();
       pane.remove();

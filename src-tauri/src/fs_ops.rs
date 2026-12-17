@@ -147,6 +147,43 @@ pub struct ImageData {
     pub mime: &'static str,
 }
 
+/// Vérifie une image sans la lire en entier (5.6, image déposée) : mêmes
+/// contrôles que `read_image` (extension, chemin réseau après résolution des
+/// liens, fichier ordinaire, 20 Mo), signature lue sur les 4 premiers Kio.
+pub fn check_image(path: &Path) -> AppResult<()> {
+    use crate::image::{has_image_extension, sniff, MAX_IMAGE_BYTES};
+    use std::io::Read;
+
+    let shown = || path.display().to_string();
+    if crate::paths::is_network_path(path) {
+        return Err(AppError::NetworkPathRefused { path: shown() });
+    }
+    if !has_image_extension(path) {
+        return Err(AppError::NotAnImage { path: shown() });
+    }
+    let real = fs::canonicalize(path).map_err(|e| AppError::from_io(path, &e))?;
+    if crate::paths::is_network_path(&real) {
+        return Err(AppError::NetworkPathRefused { path: shown() });
+    }
+    let meta = fs::metadata(&real).map_err(|e| AppError::from_io(path, &e))?;
+    if !meta.is_file() {
+        return Err(AppError::NotAnImage { path: shown() });
+    }
+    if meta.len() > MAX_IMAGE_BYTES {
+        return Err(AppError::ImageTooLarge {
+            path: shown(),
+            detail: meta.len().to_string(),
+        });
+    }
+    let mut head = Vec::with_capacity(4096);
+    fs::File::open(&real)
+        .and_then(|file| file.take(4096).read_to_end(&mut head))
+        .map_err(|e| AppError::from_io(path, &e))?;
+    sniff(&head)
+        .map(|_| ())
+        .ok_or_else(|| AppError::NotAnImage { path: shown() })
+}
+
 /// Lit une image locale (5.5). Dans l'ordre, AVANT de lire le contenu :
 /// extension d'image, chemin résolu (liens symboliques compris) qui n'est pas un
 /// chemin réseau, fichier ordinaire, taille au plus 20 Mo. Puis lecture bornée (le
@@ -522,6 +559,34 @@ mod tests {
         assert!(matches!(
             read_image(&path),
             Err(AppError::PermissionDenied { .. })
+        ));
+    }
+
+    #[test]
+    fn check_image_without_reading_everything() {
+        use crate::image::MAX_IMAGE_BYTES;
+        let dir = tempfile::tempdir().unwrap();
+        let ok = dir.path().join("ok.png");
+        fs::write(&ok, PNG).unwrap();
+        assert_eq!(check_image(&ok), Ok(()));
+        let fake = dir.path().join("faux.png");
+        fs::write(&fake, b"pas une image").unwrap();
+        assert!(matches!(
+            check_image(&fake),
+            Err(AppError::NotAnImage { .. })
+        ));
+        let big = dir.path().join("grande.png");
+        fs::File::create(&big)
+            .unwrap()
+            .set_len(MAX_IMAGE_BYTES + 1)
+            .unwrap();
+        assert!(matches!(
+            check_image(&big),
+            Err(AppError::ImageTooLarge { .. })
+        ));
+        assert!(matches!(
+            check_image(&dir.path().join("absente.png")),
+            Err(AppError::NotFound { .. })
         ));
     }
 }

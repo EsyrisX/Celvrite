@@ -62,6 +62,11 @@ pub enum AppError {
     #[error("not a local image: {path}")]
     ImageNotLocal { path: String },
 
+    /// 5.6 : élément déposé inconnu, déjà utilisé ou d'un autre type (identifiant
+    /// à usage unique, seul le dernier dépôt compte). `path` est vide.
+    #[error("unknown dropped item")]
+    UnknownDrop { path: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -173,6 +178,12 @@ mod tests {
                     path: r"\\srv\a.png".into(),
                 },
                 "networkPathRefused",
+            ),
+            (
+                AppError::UnknownDrop {
+                    path: String::new(),
+                },
+                "unknownDrop",
             ),
             (
                 AppError::ImageNotLocal {

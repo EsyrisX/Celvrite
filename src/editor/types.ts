@@ -247,6 +247,12 @@ export interface EditorAdapter extends DocumentContent {
   getCursorHint(): CursorHint;
   setCursorHint(hint: CursorHint): void;
   /**
+   * 5.6 : place le curseur au point (x, y) de la fenêtre (pixels CSS), là où un
+   * fichier a été déposé. `false` si le point n'est pas dans le texte de l'éditeur
+   * (le curseur ne bouge pas).
+   */
+  placeCursorAt(x: number, y: number): boolean;
+  /**
    * Texte compté par la barre d'état (4.8), sans sérialiser : source Markdown en
    * mode brut, texte affiché en mode formaté (la syntaxe n'y est plus).
    */

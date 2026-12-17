@@ -29,7 +29,13 @@ import { gfm, tableRowSchema, tableSchema, taskCheckboxPlugin } from "@milkdown/
 import { history } from "@milkdown/kit/plugin/history";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
 import { $prose, $remark } from "@milkdown/kit/utils";
-import { EditorState, Plugin, PluginKey, Selection } from "@milkdown/kit/prose/state";
+import {
+  EditorState,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+} from "@milkdown/kit/prose/state";
 import type { Node } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { t } from "../i18n";
@@ -430,6 +436,19 @@ export async function createRichEditor(
     },
     focus() {
       view.focus();
+    },
+    placeCursorAt(x, y) {
+      let found: { pos: number } | null;
+      try {
+        found = view.posAtCoords({ left: x, top: y });
+      } catch {
+        found = null; // point hors du texte, ou mise en page indisponible
+      }
+      if (!found) return false;
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(found.pos))),
+      );
+      return true;
     },
     destroy() {
       void editor.destroy();

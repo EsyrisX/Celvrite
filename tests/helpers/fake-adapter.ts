@@ -91,6 +91,12 @@ export class FakeAdapter implements EditorAdapter {
   setCursorHint(hint: CursorHint): void {
     this.hint = hint;
   }
+  /** Points reçus par `placeCursorAt` (5.6). */
+  readonly placedAt: { x: number; y: number }[] = [];
+  placeCursorAt(x: number, y: number): boolean {
+    this.placedAt.push({ x, y });
+    return true;
+  }
   execute(command: EditCommand): boolean {
     if (!this.commands.has(command.id)) return false;
     this.executed.push(command);

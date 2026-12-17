@@ -9,6 +9,7 @@
  * une fausse implémentation dans les tests.
  */
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { t } from "../i18n";
 
 export type LineEnding = "lf" | "crlf";
@@ -53,6 +54,8 @@ export type AppError =
   | { kind: "networkPathRefused"; path: string }
   /** 5.5 : cible qui n'est pas un fichier local (`http:`, `data:`...). */
   | { kind: "imageNotLocal"; path: string }
+  /** 5.6 : élément déposé inconnu ou déjà utilisé (identifiant à usage unique). */
+  | { kind: "unknownDrop"; path: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -179,6 +182,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "notAnImage",
   "networkPathRefused",
   "imageNotLocal",
+  "unknownDrop",
   "io",
 ]);
 
@@ -245,4 +249,43 @@ export const tauriFileApi: FileApi = {
         cancel: t.dialogs.unsavedCancel,
       },
     }),
+};
+
+// --- 5.6 : glisser-déposer ------------------------------------------------------------
+
+/** Élément déposé sur la fenêtre : jamais de chemin, seulement un identifiant. */
+export interface DroppedItem {
+  /** Identifiant à usage unique (0 : élément ignoré, rien à demander). */
+  id: number;
+  /** Nom du fichier ou du dossier, pour les messages. */
+  name: string;
+  kind: "image" | "markdown" | "folder" | "other";
+}
+
+/** Événement `marklite://drop` envoyé par Rust. */
+export interface DropPayload {
+  items: DroppedItem[];
+  /** Point de dépôt, en pixels CSS de la fenêtre. */
+  x: number;
+  y: number;
+}
+
+export interface DropApi {
+  /** Écoute les dépôts ; renvoie la fonction qui arrête l'écoute. */
+  onDrop(listener: (payload: DropPayload) => void): Promise<() => void>;
+  /** Chaîne à insérer pour une image déposée (même calcul que `choose_image`). */
+  insertDroppedImage(docId: DocId | null, dropId: number): Promise<ChosenImage>;
+  /** Ouvre un fichier Markdown déposé (même chemin que « Ouvrir »). */
+  openDropped(dropId: number): Promise<OpenOutcome>;
+}
+
+/** Glisser-déposer (implémentation réelle). */
+export const tauriDropApi: DropApi = {
+  onDrop: (listener) =>
+    listen<DropPayload>("marklite://drop", (event) => {
+      listener(event.payload);
+    }),
+  insertDroppedImage: (docId, dropId) =>
+    invoke<ChosenImage>("insert_dropped_image", { docId, dropId }),
+  openDropped: (dropId) => invoke<OpenOutcome>("open_dropped", { dropId }),
 };

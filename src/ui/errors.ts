@@ -29,6 +29,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.networkPathRefused(err.path);
       case "imageNotLocal":
         return t.errors.imageNotLocal(err.path);
+      case "unknownDrop":
+        return t.errors.unknownDrop;
       case "io":
         return t.errors.io(err.path, err.detail);
     }
