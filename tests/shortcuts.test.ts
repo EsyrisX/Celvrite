@@ -18,6 +18,14 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("S", { ctrlKey: true, shiftKey: true }))).toBe("file.saveAs");
   });
 
+  it("5.4 : les raccourcis de tableau ne sont pas pris par l'écouteur global", () => {
+    // Ils sont traités par le mode formaté, dans un tableau seulement (rich-table.ts).
+    expect(matchShortcut(key("Enter", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchShortcut(key("Backspace", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchShortcut(key("Enter", { ctrlKey: true, altKey: true }))).toBeNull();
+    expect(matchShortcut(key("Backspace", { ctrlKey: true, altKey: true }))).toBeNull();
+  });
+
   it("Ctrl+E bascule entre les modes", () => {
     expect(matchShortcut(key("e", { ctrlKey: true }))).toBe("view.toggleMode");
     expect(matchShortcut(key("E", { ctrlKey: true, shiftKey: true }))).toBeNull();

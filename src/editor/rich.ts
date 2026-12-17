@@ -25,7 +25,7 @@ import {
   commonmark,
   remarkPreserveEmptyLinePlugin,
 } from "@milkdown/kit/preset/commonmark";
-import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
+import { gfm, tableRowSchema, tableSchema, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
 import { history } from "@milkdown/kit/plugin/history";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
 import { $prose, $remark } from "@milkdown/kit/utils";
@@ -50,6 +50,7 @@ import { mathEditing, mathSyntax } from "./rich-math";
 import { withDollarEscapeRules } from "./math-markdown";
 import { codeBlockWithMeta, codeHighlight } from "./rich-code";
 import { mermaidEditing } from "./rich-mermaid";
+import { tableKeys, tableRowWithPlaceholder, tableWithPlaceholder } from "./rich-table";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
@@ -182,6 +183,18 @@ const markliteCommonmark = commonmark
   );
 
 /**
+ * Phase 5 (5.4) : tableau d'en-tête seul gardé tel quel (ligne d'attente, voir
+ * `rich-table.ts`), schémas remplacés à la même place dans le preset GFM.
+ */
+const markliteGfm = gfm.map((plugin) => {
+  if (plugin === tableSchema.ctx) return tableWithPlaceholder.ctx;
+  if (plugin === tableSchema.node) return tableWithPlaceholder.node;
+  if (plugin === tableRowSchema.ctx) return tableRowWithPlaceholder.ctx;
+  if (plugin === tableRowSchema.node) return tableRowWithPlaceholder.node;
+  return plugin;
+});
+
+/**
  * Transformation remark appliquée à l'analyse : supprime les lignes `<br />`
  * seules. Les paragraphes vides sont retirés avant la sérialisation par
  * `dropEmptyParagraphs` (voir `empty-lines.ts`).
@@ -224,7 +237,9 @@ export async function createRichEditor(
     })
     .use(markliteCommonmark)
     .use(markliteDropEmptyLines)
-    .use(gfm)
+    // 5.4 : avant le clavier de Milkdown (Tab dans la dernière cellule).
+    .use(tableKeys)
+    .use(markliteGfm)
     // Phase 5 : formules (KaTeX à la demande) et coloration du code (à la demande).
     .use(mathEditing)
     .use(codeHighlight)
@@ -432,7 +447,7 @@ export async function richRoundTrip(markdown: string): Promise<string> {
     })
     .use(markliteCommonmark)
     .use(markliteDropEmptyLines)
-    .use(gfm)
+    .use(markliteGfm)
     .use(mathSyntax)
     .create();
   try {

@@ -150,6 +150,11 @@
 .ml-rich th > p {
   margin: 0;
 }
+/* 5.4 : ligne d'attente d'un tableau d'en-tête seul (non écrite tant qu'elle est
+   vide) : bordure en pointillés pour la distinguer d'une vraie ligne. */
+.ml-rich tr[data-placeholder] > td {
+  border-style: dashed;
+}
 
 .ml-rich img {
   max-width: 100%;
