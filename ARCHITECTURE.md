@@ -39,6 +39,11 @@ src/
   editor/raw.ts        mode brut (CodeMirror 6)
   editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
   editor/rich.css      styles du mode formaté (chargés avec rich.ts)
+  editor/math-markdown.ts  formules : analyse et écriture Markdown, règle commune (5.2)
+  editor/rich-math.ts  formules : schéma, rendu KaTeX à la demande, édition, commande (5.2)
+  editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
+  editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
+  editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
   state/document.ts    DocumentStore : docId, chemin affiché, fin de ligne, BOM, modifié, mode
   state/session.ts     DocumentSession (un onglet) : bascule, référence enregistrée ;
                        SharedRich : le Milkdown unique prêté à l'onglet actif
@@ -169,8 +174,8 @@ modifie jamais le document.
   l'exécute. Les valeurs sont validées avant (`markdown/validate.ts`) : un éditeur ne
   reçoit jamais une adresse `javascript:`.
 - Raccourcis Ctrl+B, Ctrl+I, Ctrl+K : `FormatToolbar.trigger`, même chemin qu'un clic.
-- Commandes propres à un mode : `math` en brut seulement (jusqu'à la phase 5), lignes et
-  colonnes de tableau (`tableAdd*`, `tableDelete*`) en formaté seulement.
+- Commandes propres à un mode : lignes et colonnes de tableau (`tableAdd*`,
+  `tableDelete*`) en formaté seulement. `math` existe dans les deux modes depuis 5.2.
 - Image depuis un fichier : `choose_image(docId)` côté Rust ouvre le dialogue natif et
   renvoie `{ markdownPath, absolute }`, calculé par `paths.rs` à partir du chemin du
   document lu dans `DocumentRegistry` (jamais envoyé par le front). Rust ne lit pas
@@ -310,6 +315,34 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
     l'application, info, 1 Mo × 3 fichiers. Décisions seulement : jamais de texte de
     document (test). Permission `log:default`.
 
+## Phase 5 : contenu riche, chargement à la demande (étape 1)
+
+```
+main.ts ──import()──► rich.ts (Milkdown, syntaxe des formules, greffon de coloration)
+                         ├──import()──► katex (JS + CSS + polices)  à la 1re formule affichée
+                         ├──import()──► lowlight-core (noyau)        au 1er bloc d'un langage connu
+                         └──import()──► highlight.js/lib/languages/<langage>   un par langage présent
+```
+
+- **Formules (5.2).** Syntaxe : `micromark-extension-math` + `mdast-util-math`, avec la
+  règle de Pandoc appliquée après coup (`math-markdown.ts`), l'écriture d'origine de
+  chaque formule gardée tant qu'on ne la modifie pas, et un `$` du texte échappé
+  seulement s'il formerait une formule. Affichage : nœuds atomiques et vues
+  (`rich-math.ts`) ; KaTeX construit son DOM lui-même (`katex.render`, aucun HTML
+  analysé), `trust: false`, `throwOnError: false`, `maxExpand` 1000, `maxSize` 20 ;
+  rendu par lots de 8 ms après l'ouverture.
+- **Coloration (5.1).** lowlight renvoie un arbre de jetons ; `rich-code.ts` en fait des
+  décorations ProseMirror (classes `hljs-*`). Aucun HTML, aucune modification du
+  document. Jetons en cache par nœud.
+- **Vérifications** (`scripts/check-bundle.mjs`, à chaque `pnpm check`) : ni KaTeX ni
+  le surligneur dans le paquet initial ni dans le fichier du mode formaté ; une
+  grammaire par fichier ; aucune police en `data:`. `tests/import-boundaries.test.ts` :
+  rien hors de `src/editor/` n'importe CodeMirror, Milkdown, KaTeX ou le surligneur.
+- **CSP inchangée.** Les polices KaTeX sont des fichiers de l'application (`'self'`) ;
+  Vite les aurait intégrées en `data:` sous 4 Ko (`font-src data:` bloqué) :
+  `assetsInlineLimit` l'empêche pour les polices (`vite.config.ts`). Pas de
+  `unsafe-eval` (ni KaTeX ni highlight.js n'en ont besoin).
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -442,9 +475,8 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   construit le tableau lui-même, l'insère après le bloc et met `alignment: null`. Même
   chose pour l'ajout de colonne (`addColumn` puis alignement retiré). Le schéma exige
   une ligne de données : la dernière ne se supprime pas. (`src/editor/rich-commands.ts`)
-- Mode formaté, formules : sans plugin de formules, Milkdown échappe `$` en `\$` ; la
-  commande `math` est donc absente de `RICH_COMMANDS` jusqu'à la phase 5 (test qui
-  vérifie qu'aucune commande du mode formaté ne produit `\$`). (`src/editor/rich-commands.ts`)
+- Mode formaté, formules : depuis 5.2, nœuds dédiés (`rich-math.ts`) ; le test « aucune
+  commande du mode formaté ne produit `\$` » reste en place. (`src/editor/rich-commands.ts`)
 - Marqueur des nouvelles listes : réglé par `remarkStringifyOptionsCtx` (`bullet: "-"`) ;
   les listes lues gardent leur marqueur grâce au greffon de Milkdown qui le mémorise.
   (`src/editor/rich.ts`)
@@ -589,3 +621,36 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Messages d'information : liés au document affiché, retirés au chargement d'un autre
   document et au changement d'onglet (`Notifier.clearInfo`) ; les erreurs restent.
   (`src/ui/notify.ts`, `src/state/tab-factory.ts`)
+- Formules, écriture du texte : Milkdown remplace la règle d'écriture `text` de remark
+  par la sienne dans `remarkStringifyOptionsCtx`, qui passe APRÈS les extensions. Une
+  règle `text` ajoutée par une extension remark est donc ignorée : envelopper celle
+  de Milkdown (`withFormulaDollarEscapes`), comme le fait `rich.ts`.
+  (`src/editor/math-markdown.ts`, `src/editor/rich.ts`)
+- Formules : NE PAS utiliser `remark-math` tel quel : ses règles d'écriture réécrivent
+  `$$x$$` en `$x$`, `$ x $` en `$x$`, et ses règles de lecture font de « 5 $ et 10 $ »
+  une formule (`$et 10$`). La règle de lecture (Pandoc) est la même à trois endroits
+  qui doivent rester d'accord : `isValidInlineFormula` (lecture et écriture) et
+  `escapeFormulaDollars`. (`src/editor/math-markdown.ts`)
+- Formule relue comme du texte : la suite est relue comme un paragraphe ; les espaces
+  de tête (qu'un paragraphe ignore) doivent être remis à la main, sinon « 5 $ et » perd
+  un espace. (`phrasingOf`, `src/editor/math-markdown.ts`)
+- Formule dans un tableau : la source garde `\|` (échappement GFM) ; KaTeX doit voir
+  `|`. (`displaySource`, `src/editor/rich-math.ts`)
+- KaTeX : `import("katex")` et sa CSS seulement depuis `rich-math.ts`. Un import
+  statique le mettrait dans le fichier du mode formaté (check-bundle échouerait).
+  `micromark-extension-math` importe aussi KaTeX (pour sa sortie HTML) ; on n'en
+  utilise que la syntaxe, Vite l'écarte (vérifié).
+- Polices : ne jamais retirer `assetsInlineLimit` de `vite.config.ts` sans revoir la CSP
+  (police intégrée en `data:` bloquée : vu dans l'application). (`vite.config.ts`)
+- Coloration : importer lowlight par `lowlight-core.ts` (import nommé) ; importer
+  `lowlight` directement dans un `import()` pourrait embarquer `all` ou `common` (190
+  ou 37 grammaires). Ajouter un langage : `LANGUAGE_LOADERS` (un `import()` par
+  langage) et, si besoin, `ALIASES`. (`src/editor/code-languages.ts`)
+- Coloration : la transaction « grammaire chargée » ne porte qu'une méta-donnée ; si
+  elle modifiait le document, elle compterait comme une édition (et le Markdown
+  serait sérialisé). (`src/editor/rich-code.ts`)
+- Bloc de code : `codeBlockSchema` est remplacé à la même place dans le preset par
+  `codeBlockWithMeta` (info complète). Ne pas ajouter les deux. (`src/editor/rich.ts`)
+- Rendu des formules par lots : une vue détruite est retirée de la file ; une vue hors
+  du DOM n'est pas rendue. Les tests doivent attendre la file (`pendingFormulas()`).
+  (`src/editor/rich-math.ts`)

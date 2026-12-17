@@ -9,7 +9,23 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
-### Phase 4 (terminée, en attente de recette)
+### Phase 5 (en cours)
+
+#### Ajouté
+
+- Mode formaté : coloration des blocs de code (30 langages courants), chargée seulement
+  pour les langages présents dans le document.
+- Mode formaté : formules mathématiques affichées (`$...$` en ligne, `$$...$$` en bloc),
+  modifiables par un clic ou Entrée ; bouton « Formule » disponible dans ce mode.
+
+#### Modifié
+
+- Plus d'avertissement « formules » avant le mode formaté : elles sont enregistrées à
+  l'identique.
+- L'info complète d'un bloc de code (` ```json title="config.json" `) est conservée
+  après une édition en mode formaté (seul le langage l'était).
+
+### Phase 4 (validée le 16/12/2026)
 
 #### Ajouté
 
@@ -48,6 +64,10 @@ attendant, les changements sont regroupés par phase de développement, sous
   message, sans attendre le chargement du mode formaté.
 - Le message « Document ouvert en mode brut » disparaît quand on ouvre un autre
   document ou qu'on change d'onglet.
+- Un fichier ouvert dans l'onglet vide de départ prend le mode des nouveaux documents
+  (« Formaté » s'il est choisi), comme dans un nouvel onglet.
+- Message « document volumineux » précisé : le seuil est de 100 Ko de texte (102 400
+  caractères) ; la taille sur le disque peut être un peu plus grande.
 
 - F5, Ctrl+R, Ctrl+Maj+R et Ctrl+F5 rechargeaient l'application et perdaient les
   documents non enregistrés, sans question ; ces touches sont désormais sans effet, et

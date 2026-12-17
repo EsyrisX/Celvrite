@@ -16,16 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phase 3 validée ; phase 4 : étapes 1 et 2 validées, étape 3 relue et
-recettée sauf 4.42 ; étape G (correction de 4.42) livrée, en attente de revue et de
-recette) :
+État actuel (phases 3 et 4 validées ; phase 5 : étape H (clôture de la phase 4) et
+étape 1 (5.1, 5.2) livrées, en attente de revue et de recette) :
 
-| Niveau                                       | Statut                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (733 TS + 1 mesure ignorée, 58 Rust, clippy, fmt)                                |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 3 (run 49790008770) ; étape G : non exécuté (en attente d'envoi) |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 3 ; étape G : non exécuté (en attente d'envoi)                   |
-| Recette manuelle Windows                     | étape 3 : 4.33 à 4.48 OK sauf 4.42 (16/12/2026) ; étape G : non faite                   |
+| Niveau                                       | Statut                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (799 TS + 1 mesure ignorée, 59 Rust, clippy, fmt)                                        |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la phase 4 ; étape H et étape 1 de la phase 5 : non exécuté (en attente d'envoi) |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à la phase 4 ; phase 5 : non exécuté (en attente d'envoi)                          |
+| Recette manuelle Windows                     | phase 4 : faite (16/12/2026, `phase-4-validated` sur `029988d`) ; phase 5 : non faite           |
 
 ## Recette manuelle
 
@@ -42,6 +41,7 @@ supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 | Phase 4, R1      | 15/12/2026 | cas R.1 à R.6 OK (F5, Ctrl+R et variantes sans effet)                                                                                                                                                                                      |
 | Phase 4, étape 2 | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
 | Phase 4, étape 3 | 16/12/2026 | cas 4.33 à 4.48 OK **sauf 4.42** (mode par défaut « formaté » : `front-matter.md` et `gros.md` ouverts en formaté, sans message ; Windows seulement), corrigé à l'étape G                                                                  |
+| Phase 4, étape G | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `029988d`                                                                                        |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -308,8 +308,9 @@ remplacés par l'interception en phase de capture :
 - [x] ~~Bloc de code inséré sans langage~~ : choix du langage fait en 3.5.
 - [x] ~~Mode formaté : une nouvelle liste à puces s'écrit avec `*`~~ : marqueur `-`
       depuis l'étape 2 ; les marqueurs existants sont conservés.
-- [ ] Formules : mode brut seulement jusqu'à la phase 5 (bouton masqué en mode formaté,
-      où Milkdown écrirait `\$`). Une formule en ligne insérée sans sélection s'écrit
+- [x] ~~Formules : mode brut seulement jusqu'à la phase 5~~ : commande en mode formaté
+      depuis 5.2.
+- [ ] Mode brut : une formule en ligne insérée sans sélection s'écrit
       `$$` (curseur entre les deux) : c'est aussi l'ouverture d'une formule en bloc tant
       que rien n'est tapé.
 - [ ] Gras (et autres marques) sans sélection en mode brut : la paire vide `****` reste
@@ -353,15 +354,15 @@ Couverture de la liste d'origine :
 - [~] Lien, image (fichier, URL) : 3.5 [x] ; glisser-déposer : phase 5 (décision du
   14/12/2026) [ ]
 - [x] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
-- [~] Formule (KaTeX en ligne et bloc) : insertion en mode brut [x], en mode formaté
-  phase 5 [ ] ; diagramme Mermaid (insertion, deux modes) [x] : 3.7
+- [x] Formule (KaTeX en ligne et bloc) : insertion en mode brut [x], en mode formaté
+      (5.2) [x] ; diagramme Mermaid (insertion, deux modes) [x] : 3.7
 - [x] État actif des boutons selon la position du curseur : 3.4
 - [~] Raccourcis : Ctrl+B, Ctrl+I, Ctrl+K, zoom Ctrl+molette / Ctrl+plus / Ctrl+moins /
   Ctrl+0 : 3.8 [x] ; Ctrl+E : fait en phase 2 [x] ; Ctrl+W, Ctrl+Tab, Ctrl+F, Ctrl+H :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [~] terminée, en attente de recette (étapes 1 et 2 validées ; étape 3 recettée sauf 4.42 ; étape G livrée)
+## Phase 4 : interface [x] validée le 16/12/2026 (`phase-4-validated`, `029988d`)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
 Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
@@ -662,14 +663,87 @@ application complète dans Chrome avec les commandes simulées).
 - [ ] Journal : chaque ligne du front porte l'emplacement dans le JavaScript compilé
       (ajouté par le plugin, non désactivable).
 
-## Phase 5 : contenu riche [ ]
+### Étape H : clôture de la phase 4 (17/12/2026)
 
-- [ ] Tableaux avancés
-- [ ] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande ; commande de
-      formule en mode formaté (levée de la limite de la phase 3)
+- [x] **H1** Défaut 4.42 : cause établie par le journal (fichiers de test abîmés), voir
+      « Limites connues de l'étape G ». Docs seulement.
+- [x] **H2** Seuil du mode formaté précisé (décision de Jonathan, option 1) : 100 Ko
+      de texte (102 400 caractères, fins de ligne comptées pour un caractère) ; la
+      taille sur le disque peut être un peu plus grande. Code inchangé, message
+      précisé, tests TS et Rust (fichier CRLF de 102 661 octets sous le seuil).
+- [x] **H3** L'onglet vide réutilisé prend le mode par défaut (même règle que les
+      nouveaux onglets : décision sur le contenu avant le chargement). Test de
+      régression qui échouait avant. Fichier déjà ouvert : inchangé (voulu).
+- [x] **H4** Journal : lignes écrites dans l'ordre (file d'écriture), lettres
+      accentuées sans guillemets.
+
+## Phase 5 : contenu riche [ ] en cours (étape 1 livrée le 17/12/2026, en attente de revue)
+
+Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1 seulement ; les
+étapes 2 et 3 attendent sa validation (proposition ci-dessous).
+
+Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
+
+- [ ] Tableaux avancés : étape 2 (proposée)
+- [~] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande ; commande de
+  formule en mode formaté (levée de la limite de la phase 3) : KaTeX, coloration et
+  commande faits (étape 1) [x] ; Mermaid : étape 2 (proposée) [ ]
 - [ ] Images par glisser-déposer (cité aussi dans la barre d'outils du cahier des
       charges ; rattaché à la phase 5 par décision du 14/12/2026), avec l'affichage des
-      images locales en mode formaté
+      images locales en mode formaté : étape 3 (proposée)
+
+### Étape 1 : coloration du code et formules
+
+- [x] **5.1 Coloration des blocs de code en mode formaté**, chargée à la demande
+      (lowlight 3.3.0, MIT ; grammaires highlight.js 11.11.2, BSD-3-Clause). Décorations
+      ProseMirror (aucun HTML, document jamais modifié) ; une grammaire par fichier,
+      chargée seulement pour les langages présents (30 grammaires, alias courants) ;
+      info complète du bloc conservée (` ```json title="a.json" `, perdue auparavant) ;
+      contraste AA des 9 couleurs dans les deux thèmes ; mode brut inchangé.
+- [x] **5.2 Formules KaTeX en mode formaté** (`$...$`, `$$...$$`), chargées à la
+      demande (katex 0.19.1, MIT), édition de la source (clic ou Entrée ; Entrée ou
+      Ctrl+Entrée valide, Échap annule), commande « Formule » en mode formaté (limite
+      de la phase 3 levée), avertissement « formules » retiré de `risks.ts` (prouvé par
+      les fixtures 09 et 13). Sécurité : `trust: false`, `throwOnError: false`,
+      `maxExpand` 1000, `maxSize` 20 ; CSP inchangée (polices KaTeX servies depuis
+      l'application, jamais en `data:`).
+
+Mesures (jsdom, médianes ; KaTeX et grammaires déjà chargés, cas le plus lourd) :
+
+| Mesure                                                             | Résultat                                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Ouverture en formaté, 100 Ko de texte (référence)                  | 126 ms                                                                                           |
+| Ouverture en formaté, 100 Ko avec 200 formules et 50 blocs de code | 114 ms (budget 400 ms, au plus 1,5 fois la référence)                                            |
+| Rendu des 200 formules, ensuite, par lots de 8 ms                  | 385 ms au total, 34 lots                                                                         |
+| Frappe + `isModified` dans ce document                             | sous 100 ms (budget de la phase 2, inchangé)                                                     |
+| Paquet initial                                                     | 603 Ko avant, 604 Ko après (textes)                                                              |
+| Fichier du mode formaté                                            | 481 Ko avant, 503 Ko après ; KaTeX 250 Ko à part ; lowlight 22 Ko ; grammaires 0 à 13 Ko chacune |
+
+Vérifié dans l'application compilée (Linux, WebDriver) : formules rendues avec leurs
+polices, aucune violation de CSP, coloration en clair et en sombre.
+
+### Limites connues de l'étape 1 (phase 5)
+
+- [ ] Comme Pandoc, deux montants dans la même phrase peuvent former une formule
+      (« $10, et 3$ ») : écrire `\$` dans ce cas.
+- [ ] Une fausse formule qui s'étend sur plusieurs lignes, ou dont le contenu croise de
+      la mise en forme (`*a $ b* c$`), est relue comme du texte littéral.
+- [ ] `\$` inutile (qui ne formerait pas de formule) : retiré après une édition, comme
+      les autres échappements inutiles (`tests/fixtures/README.md`).
+- [ ] Une formule modifiée est regénérée sous la forme `$…$` (ou `$$…$$` si un chiffre
+      suit) ; ses espaces intérieurs de début et de fin sont retirés.
+- [ ] Formule en ligne qui s'étend sur plusieurs lignes : écriture regénérée après une
+      édition (les préfixes de citation empêchent de reprendre la source).
+- [ ] Coloration : 30 langages ; les autres restent sans couleurs. Les jetons d'un
+      grand bloc sont recalculés à chaque frappe dans ce bloc.
+- [ ] Formule dans un tableau : l'édition de la source se fait dans un champ d'une
+      ligne ; une barre `|` tapée y est écrite `\|` dans le fichier (obligatoire en GFM).
+- [ ] La barre d'outils du mode formaté tient sur deux lignes à 1 000 px (déjà le cas
+      avant, avec les boutons de tableau).
+
+### Étapes 2 et 3 : proposition (à valider par Jonathan, aucun code)
+
+Voir le bilan de l'étape 1 (17/12/2026) et `HANDOVER.md`.
 
 ## Phase 6 : intégration système et sécurité des données [ ]
 
