@@ -44,12 +44,27 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
 | Italique ou gras sur une ponctuation collée à un mot (le « . » de « entier. ») | Lettre précédente écrite en entité : `entie&#x72;*.*`. Même rendu ; `entier*.*` ne serait pas de l'italique en CommonMark. Source moins lisible, non corrigé | 11 |
 | Ligne `<br />` seule (paragraphe vide écrit par Milkdown avant F1), lignes vides multiples | Supprimées : deux blocs restent séparés par une seule ligne vide. Un `<br />` au milieu d'un paragraphe est conservé | 12 |
+| `\$` qui ne formerait pas de formule (`\$5`) | `$5` : échappement inutile retiré (même règle que les autres). Un `\$x\$` qui formerait une formule reste échappé | 13 |
+| Formule MODIFIÉE (pas les autres) | Regénérée sous la forme `$…$` (ou `$$…$$` si un chiffre suit, ou si la formule contient un `$`) ; une formule non modifiée garde son écriture exacte | - |
 
 Paragraphes vides (Entrée plusieurs fois en mode formaté) : non enregistrés,
 comportement Markdown standard (F1). Milkdown les écrivait en `<br />` par défaut.
 
 Nouvelles listes à puces créées en mode formaté : marqueur `-` (réglage
 `bullet: "-"` de la sortie Milkdown ; le défaut de remark serait `*`).
+
+Formules (phase 5, 5.2, fixtures 09 et 13) : **conservées à l'identique** après une
+édition ailleurs dans le document, en ligne (`$x$`, `$$x$$`, espaces compris) et en
+bloc (clôture `$$` ou plus longue), dans un tableau (`$a \| b$`), une liste, une
+citation. Plus d'avertissement « formules » (retiré de `risks.ts`). Règle de lecture,
+la même que Pandoc : une formule en ligne ne commence ni ne finit par un espace, ne
+finit pas par `\`, et un `$` simple fermant n'est pas suivi d'un chiffre. Donc
+« 5 $ et 10 $ », « $5 and $10 », « 3$ ou 4$ », `$3$4` restent du texte, écrit tel quel
+(sans `\$`). Attention, comme dans Pandoc : deux montants dans la même phrase
+peuvent former une formule (« $10, et 3$ » : `$` suivi d'un chiffre, puis `$` après
+un chiffre) ; écrire `\$` dans ce cas. Limites connues, rares : une fausse formule qui s'étend sur plusieurs
+lignes, ou dont le contenu croise de la mise en forme (`*a $ b* c$`), est relue comme
+du texte littéral (la mise en forme à l'intérieur n'est pas interprétée).
 
 Blocs de code (phase 5, 5.1, fixture 14) : **conservés à l'identique**, langage et
 info complète compris (` ```json title="config.json" `, que Milkdown perdait
@@ -71,7 +86,6 @@ avertit avant d'entrer dans ce mode (`src/markdown/risks.ts`) :
 | Front matter YAML (`---`)    | Détruit : devient une ligne horizontale et un titre         | 06      |
 | Liens de référence `[a][b]`  | Convertis en liens en ligne ; les définitions disparaissent | 08      |
 | Liens wiki `[[Page]]`        | Échappés en `\[\[Page]]` : le lien ne fonctionne plus       | 10      |
-| Formules `$...$` / `$$...$$` | Non reconnues avant la phase 5 : `\,` devient `,`, etc.     | 09      |
 | HTML brut                    | Conservé, mais affiché comme du code, sans mise en forme    | 05      |
 
 Le HTML est restitué fidèlement sur le corpus ; il figure dans l'avertissement parce

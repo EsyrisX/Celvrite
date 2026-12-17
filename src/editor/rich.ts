@@ -46,6 +46,8 @@ import {
 } from "./types";
 import { dropEmptyLines, dropEmptyParagraphs } from "./empty-lines";
 import { createRichSearch, searchPlugin } from "./rich-search";
+import { mathEditing, mathSyntax } from "./rich-math";
+import { withFormulaDollarEscapes } from "./math-markdown";
 import { codeBlockWithMeta, codeHighlight } from "./rich-code";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
@@ -214,12 +216,16 @@ export async function createRichEditor(
       }));
       // Nouvelles listes à puces écrites avec `-` (défaut de remark : `*`). Une
       // liste lue dans le fichier garde son propre marqueur (Milkdown le retient).
-      ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: "-" as const }));
+      ctx.update(remarkStringifyOptionsCtx, (prev) => {
+        const options = { ...prev, bullet: "-" as const };
+        return withFormulaDollarEscapes(options);
+      });
     })
     .use(markliteCommonmark)
     .use(markliteDropEmptyLines)
     .use(gfm)
-    // Phase 5 : coloration du code (à la demande).
+    // Phase 5 : formules (KaTeX à la demande) et coloration du code (à la demande).
+    .use(mathEditing)
     .use(codeHighlight)
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
@@ -417,11 +423,15 @@ export async function richRoundTrip(markdown: string): Promise<string> {
   const editor = await Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, host);
-      ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: "-" as const }));
+      ctx.update(remarkStringifyOptionsCtx, (prev) => {
+        const options = { ...prev, bullet: "-" as const };
+        return withFormulaDollarEscapes(options);
+      });
     })
     .use(markliteCommonmark)
     .use(markliteDropEmptyLines)
     .use(gfm)
+    .use(mathSyntax)
     .create();
   try {
     return editor.action((ctx) =>

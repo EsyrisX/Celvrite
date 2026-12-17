@@ -52,5 +52,9 @@ export default defineConfig({
     target: "es2022",
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    // Phase 5 : les polices (KaTeX) ne sont JAMAIS intégrées en `data:` (Vite le
+    // fait sous 4 Ko) : la CSP (`default-src 'self'`) bloque `font-src data:`, et on
+    // ne l'assouplit pas. Les autres petites ressources restent intégrées.
+    assetsInlineLimit: (file) => (/\.(?:woff2?|ttf|otf|eot)$/i.test(file) ? false : undefined),
   },
 });

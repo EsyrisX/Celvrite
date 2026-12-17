@@ -16,8 +16,10 @@ describe("detectRichModeRisks sur le corpus", () => {
     ["06-front-matter.md", ["frontMatter"]],
     ["07-footnotes.md", []],
     ["08-reference-links.md", ["referenceLinks"]],
-    ["09-edge-cases.md", ["math"]],
+    ["09-edge-cases.md", []],
     ["10-wiki-links-and-tags.md", ["wikiLinks"]],
+    // 5.2 : les formules ne sont plus un risque (restituées à l'identique).
+    ["13-math.md", []],
     ["14-code.md", []],
   ])("%s -> %j", (name, expected) => {
     expect(detectRichModeRisks(fixture(name))).toEqual(expected);
@@ -30,11 +32,11 @@ describe("detectRichModeRisks : cas particuliers", () => {
     ["--- seul en haut n'est pas un front matter", "---\n\ntexte\n", []],
     ["définition dans une citation", "> [a]: https://x.y\n", ["referenceLinks"]],
     ["note de bas de page n'est pas un lien de référence", "[^1]: note\n", []],
-    ["formule en ligne", "on a $x^2$ ici\n", ["math"]],
-    ["formule d'une lettre", "soit $x$\n", ["math"]],
+    ["formule en ligne : plus un risque (5.2)", "on a $x^2$ ici\n", []],
+    ["formule d'une lettre : plus un risque (5.2)", "soit $x$\n", []],
     ["prix en dollars", "Prix : 5 $ et 10 $\n", []],
     ["dollar échappé", "\\$x$\n", []],
-    ["bloc $$", "$$\na\n$$\n", ["math"]],
+    ["bloc $$ : plus un risque (5.2)", "$$\na\n$$\n", []],
     ["balise HTML", "a <kbd>b</kbd>\n", ["rawHtml"]],
     ["commentaire HTML", "<!-- c -->\n", ["rawHtml"]],
     ["lien automatique", "<https://tauri.app> <moi@ex.com>\n", []],
@@ -73,7 +75,6 @@ describe("detectRichModeRisks : cas particuliers", () => {
       "frontMatter",
       "referenceLinks",
       "wikiLinks",
-      "math",
       "rawHtml",
     ]);
   });

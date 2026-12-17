@@ -426,9 +426,16 @@ describe("3.5 à 3.7 : lien, image, tableau, Mermaid (mode formaté)", () => {
     );
   });
 
-  it("3.7 : les formules ne sont pas proposées en mode formaté", () => {
-    expect(editor.commands.has("math")).toBe(false);
-    expect(editor.execute({ id: "math", display: "inline" })).toBe(false);
+  it("5.2 : les formules sont proposées en mode formaté (limite de la phase 3 levée)", () => {
+    expect(editor.commands.has("math")).toBe(true);
+    editor.load("Aire x^2 ici\n");
+    select("x^2");
+    expect(editor.execute({ id: "math", display: "inline" })).toBe(true);
+    expect(editor.getMarkdown()).toBe("Aire $x^2$ ici\n");
+    editor.load("Texte\n\nSuite\n");
+    select("Texte");
+    expect(editor.execute({ id: "math", display: "block" })).toBe(true);
+    expect(editor.getMarkdown()).toBe("$$\nTexte\n$$\n\nSuite\n");
   });
 
   it("3.7 : aucune commande du mode formaté ne produit de « \\$ »", () => {
