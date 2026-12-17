@@ -44,6 +44,8 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Pas de saut de ligne en fin de fichier   | Un saut de ligne final ajouté        | 09      |
 | Italique ou gras sur une ponctuation collée à un mot (le « . » de « entier. ») | Lettre précédente écrite en entité : `entie&#x72;*.*`. Même rendu ; `entier*.*` ne serait pas de l'italique en CommonMark. Source moins lisible, non corrigé | 11 |
 | Ligne `<br />` seule (paragraphe vide écrit par Milkdown avant F1), lignes vides multiples | Supprimées : deux blocs restent séparés par une seule ligne vide. Un `<br />` au milieu d'un paragraphe est conservé | 12 |
+| Bloc `$$` non fermé (fin du document ou de son conteneur, citation par exemple) | Reçoit sa clôture `$$` (même lecture que pour un bloc de code non fermé) ; résultat stable | test I2 |
+| `$` dans le texte d'un lien suivi d'un `$` après le lien (`[$](u) et $x$`) | Constat, non corrigé : micromark lit d'abord une formule (priorité sur les liens, comme le code en ligne) ; le lien devient du texte (`\[$]\(<u>) et $x$`). Aucun `\$` ajouté ni retiré ; résultat stable | test « constat » |
 | Formule MODIFIÉE (pas les autres) | Regénérée sous la forme `$…$` (ou `$$…$$` si un chiffre suit, ou si la formule contient un `$`) ; une formule non modifiée garde son écriture exacte | - |
 
 Paragraphes vides (Entrée plusieurs fois en mode formaté) : non enregistrés,
