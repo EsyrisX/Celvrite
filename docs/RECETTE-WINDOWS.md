@@ -243,6 +243,69 @@ avec le numéro du cas.
 2.2 et 2.8 (zéro octet, avertissement), 3.3 et 3.24 (une seule annulation, Ctrl+B),
 4.3 et 4.10 (même fichier après enregistrement, fermeture de la fenêtre), R.1 et R.4.
 
+## Phase 5 : coloration du code et formules (étapes H, 1 et 1 bis)
+
+Version à installer : artefact Windows du run CI de la révision `f6dc3f9`.
+
+Préparation : dans `C:\recette-marklite`, ouvrir PowerShell et coller ce bloc **en
+entier** (les guillemets simples de `@'` et `'@` évitent que PowerShell interprète
+les `$`), puis faire une copie de contrôle :
+
+````powershell
+$t = @'
+# Formules et code
+
+Formule en ligne $E = mc^2$ et prix 5 $ et 10 $.
+
+Échappé par l'auteur : \$5 et $x$.
+
+$$
+\int_0^1 x\,dx = \frac{1}{2}
+$$
+
+Invalide : $\frac{1}{$ et boucle $\def\a{\a}\a$.
+
+| Grandeur | Formule    |
+| -------- | ---------- |
+| Énergie  | $E = mc^2$ |
+
+```rust
+fn main() {
+    let x = 42; // commentaire
+    println!("{}", x);
+}
+```
+
+```python
+def carre(n):
+    return n * n  # commentaire
+```
+
+```inconnu
+texte sans couleur
+```
+'@
+[IO.File]::WriteAllText("$PWD\formules.md", $t)
+Copy-Item .\formules.md .\formules-avant.md
+````
+
+| # | Cas | Attendu |
+|---|---|---|
+| 5.1 | Paramètres : mode des nouveaux documents « Brut », Enregistrer ; fermer et relancer MarkLite. Paramètres : passer à « Formaté », Enregistrer. Sans ouvrir d'autre onglet, ouvrir `simple.md` | Il s'ouvre en mode **formaté** dans l'onglet de départ (correction H3) |
+| 5.2 | Mode par défaut « Formaté » ; ouvrir `formules.md` | S'ouvre en **formaté**, **sans** avertissement ni message (les formules ne sont plus un risque) |
+| 5.3 | Regarder le document | Formules rendues (exposant de `mc²`, intégrale centrée, formule dans le tableau) ; « 5 $ et 10 $ » et « $5 » restent du texte ; les deux formules invalides apparaissent en rouge, sans blocage |
+| 5.4 | Regarder les blocs de code, puis Paramètres, thème « Sombre », puis « Clair » | Rust et Python colorés (mots-clés, commentaires, nombres) ; le bloc `inconnu` en texte simple ; lisible dans les deux thèmes, formules comprises |
+| 5.5 | `Get-FileHash .\formules.md` ; dans MarkLite, Ctrl+E deux fois, puis Ctrl+S ; `Get-FileHash .\formules.md` | Empreinte **identique** (aucun octet modifié sans édition) |
+| 5.6 | En formaté, ajouter « modifié » à la fin du titre ; Ctrl+S ; puis `Compare-Object (Get-Content .\formules.md) (Get-Content .\formules-avant.md)` | **Seule la ligne du titre** diffère : formules, `\$5`, « 5 $ et 10 $ », tableau et code identiques |
+| 5.7 | En formaté, cliquer sur la formule `E = mc^2` de la première ligne : la source apparaît ; la changer en `E = mc^3`, Entrée | La formule est rendue avec l'exposant 3 ; Ctrl+E : la ligne contient `$E = mc^3$` |
+| 5.8 | Même chose, mais Échap au lieu d'Entrée | Modification annulée, formule inchangée |
+| 5.9 | Cliquer sur l'intégrale, modifier la source, **Ctrl+Entrée** | Bloc mis à jour ; en brut, toujours entre deux lignes `$$` |
+| 5.10 | En formaté, à la fin d'un paragraphe : bouton **∑** (formule en ligne), taper `x^2`, Entrée ; puis bouton **∑¶** (formule en bloc), taper `y^2`, Ctrl+Entrée | Deux formules rendues ; en brut : `$x^2$` et un bloc `$$` / `y^2` / `$$` |
+| 5.11 | Ctrl+Z après 5.10 | Les insertions sont annulées, sans toucher au reste du document |
+| 5.12 | En formaté, taper au clavier : `Prix 5 $ et 10 $` puis, sur une autre ligne, `$a$` ; Ctrl+E | En brut : `Prix 5 $ et 10 $` **sans** `\` ; `\$a$` (seul le premier `$` est échappé : ce que vous avez tapé reste du texte, ce n'est pas une formule) |
+| 5.13 | Ouvrir `gros.md` (156 008 caractères) avec le mode par défaut « Formaté » | Toujours brut avec le message (non-régression de 4.42) |
+| 5.14 | Fermer sans enregistrer après une modification | La question d'enregistrement apparaît toujours (non-régression) |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
