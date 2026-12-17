@@ -241,3 +241,48 @@
 .ml-rich pre .hljs-strong {
   font-weight: 600;
 }
+
+/* --- Formules (5.2) -------------------------------------------------------------
+   Rendu KaTeX (sa feuille de style est chargée avec lui) dans la couleur du
+   texte : KaTeX n'utilise que currentColor. Source affichée le temps du chargement. */
+.ml-rich .ml-math {
+  color: var(--ml-fg);
+  cursor: pointer;
+  border-radius: 3px;
+}
+.ml-rich .ml-math--block {
+  display: block;
+  margin: 0.75em 0;
+  padding: 0.25em 0;
+  text-align: center;
+  overflow-x: auto;
+}
+.ml-rich .ml-math--pending {
+  font-family: var(--ml-font-mono);
+  font-size: 0.9em;
+  color: var(--ml-muted);
+}
+.ml-rich .ml-math--error {
+  color: var(--ml-danger-fg);
+}
+.ml-rich .ml-math.ProseMirror-selectednode {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 1px;
+}
+.ml-rich .ml-math__source {
+  font: inherit;
+  font-family: var(--ml-font-mono);
+  font-size: 0.9em;
+  color: var(--ml-fg);
+  background: var(--ml-bg);
+  border: 1px solid var(--ml-accent);
+  border-radius: 3px;
+  padding: 1px 4px;
+}
+.ml-rich .ml-math--block .ml-math__source {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  resize: vertical;
+}

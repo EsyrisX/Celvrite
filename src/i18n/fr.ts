@@ -56,6 +56,14 @@ export const fr = {
       "Paramètres appliqués, mais impossible de les enregistrer : ils seront perdus à la fermeture.",
   },
 
+  math: {
+    editHintInline: "Formule : clic ou Entrée pour modifier la source",
+    editHintBlock: "Formule en bloc : clic ou Entrée pour modifier la source",
+    sourceInline: "Source de la formule (Entrée pour valider, Échap pour annuler)",
+    sourceBlock: "Source de la formule en bloc (Ctrl+Entrée pour valider, Échap pour annuler)",
+    empty: "Formule vide",
+  },
+
   focus: {
     button: "Concentration",
     title: "Mode concentration : seul le texte reste visible (Ctrl+Maj+F ; Échap pour quitter)",
@@ -252,7 +260,6 @@ export const fr = {
         "les liens de référence seraient convertis en liens classiques et leurs définitions supprimées",
       wikiLinks:
         "les liens wiki [[...]] (Obsidian, etc.) seraient échappés en \\[\\[...]] et ne fonctionneraient plus",
-      math: "les formules mathématiques ne sont pas encore prises en charge et pourraient être altérées",
       rawHtml: "le HTML brut est conservé mais affiché comme du code, sans mise en forme",
     },
   },

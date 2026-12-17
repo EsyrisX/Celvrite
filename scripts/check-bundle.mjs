@@ -2,12 +2,13 @@
 // pas le mode formaté (Milkdown, ProseMirror, remark/micromark), qui doit
 // n'être chargé que par `import()` au premier passage en mode formaté.
 //
-// Phase 5 (5.1) : le surligneur (lowlight, grammaires highlight.js) n'est
-// jamais dans le paquet initial, ni dans le fichier du mode formaté : chaque
-// grammaire est à part, chargée seulement si un bloc l'utilise.
+// Phase 5 (5.1, 5.2) : KaTeX et le surligneur (lowlight, grammaires
+// highlight.js) ne sont jamais dans le paquet initial, ni dans le fichier du
+// mode formaté : KaTeX est chargé à la première formule, chaque grammaire à
+// part, seulement si un bloc l'utilise.
 //
 // Usage : pnpm build && node scripts/check-bundle.mjs
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const FORBIDDEN =
@@ -52,7 +53,7 @@ if (!lazyHasMilkdown) {
 }
 console.log("OK : Milkdown n'est chargé qu'à la demande.");
 
-// Phase 5 : le fichier du mode formaté ne contient pas le surligneur.
+// Phase 5 : le fichier du mode formaté ne contient ni KaTeX ni le surligneur.
 const rich = lazy.filter((c) => c.modules.some((id) => id.includes("@milkdown")));
 const inRich = rich.flatMap((c) =>
   c.modules
@@ -64,6 +65,11 @@ if (inRich.length > 0) {
   for (const line of inRich.slice(0, 20)) console.error(`  ${line}`);
   process.exit(1);
 }
+const katexChunks = lazy.filter((c) => c.modules.some((id) => KATEX.test(id)));
+if (katexChunks.length === 0) {
+  console.error("ERREUR : KaTeX introuvable dans les fichiers chargés à la demande.");
+  process.exit(1);
+}
 // Une grammaire par fichier : seules les grammaires des langages présents sont chargées.
 const grouped = lazy.filter((c) => c.modules.filter((id) => GRAMMAR.test(id)).length > 1);
 if (grouped.length > 0) {
@@ -73,4 +79,18 @@ if (grouped.length > 0) {
 }
 const grammarCount = lazy.filter((c) => c.modules.some((id) => GRAMMAR.test(id))).length;
 const size = (chunks) => kb(chunks.reduce((sum, c) => sum + c.size, 0));
-console.log(`OK : mode formaté ${size(rich)} ; ${grammarCount} grammaires, une par fichier.`);
+console.log(
+  `OK : mode formaté ${size(rich)} ; KaTeX ${size(katexChunks)} à part ; ${grammarCount} grammaires, une par fichier.`,
+);
+
+// Aucune police intégrée en `data:` : la CSP (`default-src 'self'`) la bloquerait
+// (constaté dans l'application avec une police KaTeX ; voir `vite.config.ts`).
+const assets = join("dist", "assets");
+const inlinedFonts = readdirSync(assets)
+  .filter((name) => name.endsWith(".css"))
+  .filter((name) => readFileSync(join(assets, name), "utf8").includes("data:font"));
+if (inlinedFonts.length > 0) {
+  console.error(`ERREUR : police intégrée en data: dans ${inlinedFonts.join(", ")}.`);
+  process.exit(1);
+}
+console.log("OK : aucune police intégrée en data: (CSP inchangée).");

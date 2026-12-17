@@ -202,12 +202,23 @@ describe("4.12 : cohérence des thèmes", () => {
   });
 });
 
-describe("5.1 : couleurs de la coloration", () => {
+describe("5.1 / 5.2 : couleurs de la coloration et des formules", () => {
   const rich = readFileSync(join(import.meta.dirname, "..", "src", "editor", "rich.css"), "utf8");
+  const katexCss = readFileSync(
+    join(import.meta.dirname, "..", "node_modules", "katex", "dist", "katex.min.css"),
+    "utf8",
+  );
+
   it("les classes de coloration n'utilisent que des variables du thème", () => {
     const section = rich.slice(rich.indexOf("Coloration des blocs de code (5.1)"));
     const colors = [...section.matchAll(/color:\s*([^;]+);/g)].map((m) => m[1]);
     expect(colors.length).toBeGreaterThan(0);
     for (const value of colors) expect(value).toMatch(/^var\(--ml-/);
+  });
+
+  it("KaTeX dessine dans la couleur du texte (currentColor seulement)", () => {
+    const fixed = [...katexCss.matchAll(/(?<![-\w])color:\s*([^;}]+)/g)].map((m) => m[1]);
+    for (const value of fixed) expect(value).toBe("currentColor");
+    expect(rich).toMatch(/\.ml-rich \.ml-math \{\s*color: var\(--ml-fg\);/);
   });
 });

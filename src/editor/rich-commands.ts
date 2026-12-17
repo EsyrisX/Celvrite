@@ -43,11 +43,12 @@ import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { ActiveState, CommandId, EditCommand, HeadingLevel, ToggleId } from "./types";
+import { insertMath } from "./rich-math";
 
 /**
- * Commandes implémentées en mode formaté. `math` en est absente exprès : sans
- * plugin de formules (phase 5), Milkdown écrirait `\$` (dollar échappé) au lieu
- * d'une formule. Le bouton est donc masqué dans ce mode.
+ * Commandes implémentées en mode formaté. `math` y est depuis la phase 5 (5.2) :
+ * les formules ont leurs propres nœuds (`rich-math.ts`) et ne sont plus écrites
+ * `\$` (dollar échappé).
  */
 export const RICH_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
   "undo",
@@ -72,6 +73,7 @@ export const RICH_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>([
   "tableDeleteRow",
   "tableDeleteColumn",
   "mermaid",
+  "math",
 ]);
 
 /** Marques du schéma Milkdown -> mises en forme de la barre. */
@@ -343,6 +345,12 @@ export function runRichCommand(
     view.dispatch(removal);
     view.dispatch(closeHistory(view.state.tr));
     return true;
+  }
+  if (command.id === "math") {
+    // Insertion puis, si la formule est vide, ouverture de sa source.
+    const done = insertMath(view, command.display);
+    view.dispatch(closeHistory(view.state.tr));
+    return done;
   }
   const direct = directTransaction(view, command, current);
   if (direct !== undefined) {

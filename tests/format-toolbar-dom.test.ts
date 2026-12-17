@@ -429,14 +429,14 @@ describe("3.4 : barre d'outils avec la vraie session", () => {
     expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("3.7 : bouton des formules affiché en mode brut, masqué en mode formaté", async () => {
+  it("5.2 : boutons des formules affichés dans les deux modes (limite de la phase 3 levée)", async () => {
     session.load("Texte\n");
     expect(byLabel(toolbar.element, "Formule en ligne").hidden).toBe(false);
     byLabel(toolbar.element, "Formule en ligne").click();
     expect(session.getMarkdown()).toBe("$$Texte\n");
     await session.setMode("rich");
-    expect(byLabel(toolbar.element, "Formule en ligne").hidden).toBe(true);
-    expect(byLabel(toolbar.element, "Formule en bloc").hidden).toBe(true);
+    expect(byLabel(toolbar.element, "Formule en ligne").hidden).toBe(false);
+    expect(byLabel(toolbar.element, "Formule en bloc").hidden).toBe(false);
     expect(byLabel(toolbar.element, "Diagramme Mermaid").hidden).toBe(false);
   });
 

@@ -10,14 +10,18 @@
  * avertissement), alors qu'un oubli ferait perdre des données.
  */
 
-export type RichModeRisk = "frontMatter" | "referenceLinks" | "wikiLinks" | "math" | "rawHtml";
+/**
+ * Les formules (`$...$`, `$$...$$`) n'en font plus partie depuis la phase 5
+ * (5.2) : le mode formaté les écrit à l'identique, prouvé par le corpus
+ * (`tests/fixtures/13-math.md`, `09-edge-cases.md`).
+ */
+export type RichModeRisk = "frontMatter" | "referenceLinks" | "wikiLinks" | "rawHtml";
 
 /** Ordre d'affichage dans l'avertissement. */
 export const RISK_ORDER: readonly RichModeRisk[] = [
   "frontMatter",
   "referenceLinks",
   "wikiLinks",
-  "math",
   "rawHtml",
 ];
 
@@ -37,13 +41,6 @@ const REFERENCE_DEFINITION = /^(?:[ \t]*>)*[ \t]{0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:
 const WIKI_LINK = /(?<!\\)\[\[[^[\]\n]+\]\](?!\()/;
 /** Balise HTML ouvrante ou fermante, ou commentaire. Exclut `<https://...>` et `\<b>`. */
 const HTML_TAG = /(?<!\\)<(?:\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])|!--)/;
-/** Bloc de formule `$$`. */
-const MATH_BLOCK = /^[ \t]*\$\$/;
-/**
- * Formule en ligne `$...$` : pas d'espace juste après le `$` ouvrant ni juste
- * avant le `$` fermant, pas de chiffre juste après (« 5 $ et 10 $ » n'en est pas une).
- */
-const MATH_INLINE = /(?<![\\$])\$(?:[^\s$]|[^\s$][^$\n]*?[^\s\\$])\$(?![\d$])/;
 /** Code en ligne, retiré avant l'analyse d'une ligne. */
 const INLINE_CODE = /(`+)[^`]*?\1/g;
 
@@ -72,7 +69,6 @@ export function detectRichModeRisks(markdown: string): RichModeRisk[] {
     const text = line.replace(INLINE_CODE, "");
     if (REFERENCE_DEFINITION.test(text)) found.add("referenceLinks");
     if (WIKI_LINK.test(text)) found.add("wikiLinks");
-    if (MATH_BLOCK.test(text) || MATH_INLINE.test(text)) found.add("math");
     if (HTML_TAG.test(text)) found.add("rawHtml");
   }
 
