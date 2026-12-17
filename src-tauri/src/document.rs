@@ -188,6 +188,18 @@ mod tests {
     }
 
     #[test]
+    fn crlf_file_over_limit_on_disk_is_shorter_once_decoded() {
+        // H2 : le seuil du mode formaté (TS) porte sur le texte décodé. Un fichier
+        // CRLF de plus de 102 400 octets peut donner moins de 102 400 caractères.
+        let line = "Une ligne de texte pour remplir le fichier de test.\r\n";
+        let bytes = line.repeat(1937).into_bytes();
+        assert!(bytes.len() > 102_400);
+        let decoded = decode(&bytes).expect("UTF-8");
+        assert!(decoded.content.chars().count() <= 102_400);
+        assert!(!decoded.content.contains('\r'));
+    }
+
+    #[test]
     fn decodes_bom_and_crlf() {
         let bytes = b"\xEF\xBB\xBF# Titre\r\n\r\nTexte\r\n";
         let decoded = decode(bytes).unwrap();

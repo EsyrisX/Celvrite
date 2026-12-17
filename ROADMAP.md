@@ -132,7 +132,7 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       contenant le curseur, puis position dans le bloc par une ancre de texte visible,
       D1 ; sinon position relative ; retour sans édition : état CodeMirror intact,
       curseur et historique compris)
-- [x] Seuil de taille : 100 Ko. Mesures dans l'application (WebKitGTK, rendu logiciel,
+- [x] Seuil de taille : 100 Ko de texte (102 400 caractères, fins de ligne comptées pour un caractère) ; la taille sur le disque peut être un peu plus grande (précisé en H2). Mesures dans l'application (WebKitGTK, rendu logiciel,
       2 cœurs), premier passage compris : 25 Ko 0,9 s ; 50 Ko 1,3 s ; 100 Ko 1,7 s ;
       200 Ko 3,5 s. Mesure reproductible côté Node :
       `BENCH=1 pnpm vitest run tests/perf-rich.test.ts --reporter=verbose`.

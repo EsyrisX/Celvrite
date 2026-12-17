@@ -17,8 +17,11 @@ import type { DocumentStore } from "../state/document";
 import { noLog, type LogFields, type Logger } from "../ipc/log";
 
 /**
- * Au-delà de cette taille (en caractères, environ des octets), le mode formaté
- * est déconseillé. Mesures de la phase 2 dans l'application réelle
+ * Au-delà de cette taille, le mode formaté est déconseillé : 100 Ko de texte
+ * (102 400 caractères, fins de ligne comptées pour un caractère), mesurés sur le
+ * texte CHARGÉ (`markdown.length`, après conversion des CRLF par Rust). La taille
+ * sur le disque peut être un peu plus grande (CRLF, BOM, caractères accentués en
+ * UTF-8) : décision de Jonathan du 17/12/2026 (H2), testée. Mesures de la phase 2 dans l'application réelle
  * (WebKitGTK, rendu logiciel, 2 cœurs), premier passage compris (chargement de
  * Milkdown, ~0,5 s une seule fois) : 25 Ko 0,9 s ; 50 Ko 1,3 s ; 100 Ko 1,7 s ;
  * 200 Ko 3,5 s. La croissance est plus que linéaire (analyse du Markdown).
