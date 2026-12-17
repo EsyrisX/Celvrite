@@ -25,6 +25,17 @@ attendant, les changements sont regroupés par phase de développement, sous
   Ctrl+Alt+Retour arrière (colonne) ; Tab dans la dernière cellule crée une ligne.
 - Mode formaté : la dernière ligne de données d'un tableau peut être supprimée (il
   reste l'en-tête).
+- Mode formaté : les images locales s'affichent (chemin relatif au document
+  enregistré, chemin absolu, `file:///`). Les images distantes ne sont jamais chargées :
+  un cadre les remplace. Une image introuvable, trop lourde (plus de 20 Mo), qui n'est
+  pas une image ou sur un chemin réseau est signalée par un cadre, sans casser le
+  document.
+- Glisser-déposer : une image déposée dans la fenêtre est insérée à l'endroit du dépôt
+  (en brut comme en formaté) ; un fichier Markdown déposé s'ouvre dans un onglet ; les
+  autres fichiers et les dossiers sont ignorés, avec un message.
+- Protection : déposer un fichier, un dossier, un lien ou du texte, ou toute autre
+  navigation, ne remplace jamais la page de l'application (le travail non enregistré
+  serait perdu).
 
 #### Modifié
 

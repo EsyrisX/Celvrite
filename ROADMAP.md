@@ -16,16 +16,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 3 et 4 validées ; phase 5 : étapes H, 1 et 1 bis validées le
-17/12/2026, `main` = `443c299` ; étape 2 (5.3, 5.4) livrée, en attente de revue et de
-recette) :
+État actuel (phases 3 et 4 validées ; phase 5 : étapes H, 1, 1 bis et 2 validées le
+17/12/2026, `main` = `eff12e6` ; étape 3 (J1, 5.5, 5.6), dernière de la phase, livrée,
+en attente de revue et de recette) :
 
-| Niveau                                       | Statut                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (873 TS + 1 mesure ignorée, 59 Rust, clippy, fmt)                |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 bis de la phase 5 ; étape 2 : non exécuté      |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 bis de la phase 5 ; étape 2 : non exécuté      |
-| Recette manuelle Windows                     | phase 5, étapes H, 1, 1 bis : faite le 17/12/2026 ; étape 2 : non faite |
+| Niveau                                       | Statut                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (918 TS + 1 mesure ignorée, 81 Rust, clippy, fmt)          |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 de la phase 5 ; étape 3 : non exécuté    |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 de la phase 5 ; étape 3 : non exécuté    |
+| Recette manuelle Windows                     | phase 5, étapes H à 2 : faite le 17/12/2026 ; étape 3 : non faite |
 
 ## Recette manuelle
 
@@ -43,6 +43,7 @@ supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 | Phase 4, étape 2     | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
 | Phase 4, étape 3     | 16/12/2026 | cas 4.33 à 4.48 OK **sauf 4.42** (mode par défaut « formaté » : `front-matter.md` et `gros.md` ouverts en formaté, sans message ; Windows seulement), corrigé à l'étape G                                                                  |
 | Phase 5, H, 1, 1 bis | 17/12/2026 | cas 5.1 à 5.14 (coloration, formules, `\$` de l'auteur, onglet réutilisé) ; étapes validées, `main` = `443c299`                                                                                                                            |
+| Phase 5, étape 2     | 17/12/2026 | cas 5.15 à 5.28 (Mermaid, tableaux) ; étape validée, `main` = `eff12e6`                                                                                                                                                                    |
 | Phase 4, étape G     | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `029988d`                                                                                        |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
@@ -182,8 +183,8 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Après une édition en mode brut, repasser en mode formaté vide l'historique
       d'annulation du mode formaté (les deux modèles diffèrent).
 - [ ] Mode brut : le front matter est coloré comme un titre souligné (cosmétique).
-- [ ] Mode formaté : les images à chemin relatif ne s'affichent pas encore (phase 5,
-      accès aux fichiers locaux) ; les images distantes sont bloquées par la CSP.
+- [x] ~~Mode formaté : les images à chemin relatif ne s'affichent pas encore~~ : faites
+      en 5.5 ; les images distantes restent bloquées (cadre à leur place).
 - [ ] Mode formaté : les raccourcis de mise en forme de Milkdown (Ctrl+B, Ctrl+I...)
       fonctionnent déjà, mais seront formalisés et alignés avec le mode brut en phase 3.
 - [ ] Curseur (D1) : quand le texte visible diffère entre les deux modes (entités comme
@@ -323,8 +324,8 @@ remplacés par l'interception en phase de capture :
       lisible ; documenté (fixture 11, tableau des normalisations), non corrigé.
 - [ ] Lien : le bouton insère un nouveau lien ; modifier l'adresse d'un lien existant
       se fait à la main (pas de dialogue d'édition de lien).
-- [ ] Image locale : non affichée en mode formaté avant la phase 5 (le dialogue le
-      signale) ; seul le Markdown inséré est vérifié. Sur un autre lecteur Windows,
+- [x] ~~Image locale : non affichée en mode formaté avant la phase 5~~ : affichée
+      depuis 5.5 (document enregistré pour un chemin relatif). Sur un autre lecteur Windows,
       l'URI `file:///` absolue rend le document non portable (message d'information).
 - [ ] Tableau en mode brut : pas de commandes de lignes / colonnes (édition au clavier) ;
       en mode formaté, la ligne d'en-tête, la dernière ligne de données et la dernière
@@ -353,8 +354,7 @@ Couverture de la liste d'origine :
 - [x] Gras, italique, barré, code en ligne : 3.2, 3.3, 3.4
 - [x] Listes à puces, numérotées, de tâches ; citation ; bloc de code (choix du langage) ;
       ligne horizontale : 3.2, 3.3, 3.4, 3.5
-- [~] Lien, image (fichier, URL) : 3.5 [x] ; glisser-déposer : phase 5 (décision du
-  14/12/2026) [ ]
+- [x] Lien, image (fichier, URL) : 3.5 ; glisser-déposer : phase 5 (5.6)
 - [x] Tableau (insertion lignes / colonnes, ajout / suppression en mode formaté) : 3.6
 - [x] Formule (KaTeX en ligne et bloc) : insertion en mode brut [x], en mode formaté
       (5.2) [x] ; diagramme Mermaid (insertion, deux modes) [x] : 3.7
@@ -679,7 +679,7 @@ application complète dans Chrome avec les commandes simulées).
 - [x] **H4** Journal : lignes écrites dans l'ordre (file d'écriture), lettres
       accentuées sans guillemets.
 
-## Phase 5 : contenu riche [ ] en cours (étape 2 livrée le 17/12/2026, en attente de revue)
+## Phase 5 : contenu riche [~] terminée côté développement (étape 3 livrée le 17/12/2026, en attente de revue et de recette)
 
 Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
 1 bis validées) pour l'étape 2 seulement. L'étape 3 attend sa validation.
@@ -690,9 +690,9 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 - [x] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande ; commande de
       formule en mode formaté (levée de la limite de la phase 3) : KaTeX, coloration et
       commande (étape 1) ; Mermaid (étape 2, 5.3)
-- [ ] Images par glisser-déposer (cité aussi dans la barre d'outils du cahier des
+- [x] Images par glisser-déposer (cité aussi dans la barre d'outils du cahier des
       charges ; rattaché à la phase 5 par décision du 14/12/2026), avec l'affichage des
-      images locales en mode formaté : étape 3 (proposée)
+      images locales en mode formaté : étape 3 (5.5, 5.6)
 
 ### Étape 1 : coloration du code et formules
 
@@ -850,10 +850,80 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
 - [ ] Raccourcis de tableau et Tab vérifiés par des événements clavier simulés
       (jsdom), pas dans l'application compilée.
 
-### Étape 3 : décisions de Jonathan (17/12/2026)
+### Étape 3 : images locales et glisser-déposer
 
-Proposition : voir le bilan de l'étape 1 (17/12/2026) et `HANDOVER.md`. Décisions de
-Jonathan :
+- [x] **J1 (P3)** Test de performance des formules : le rapport « formules / texte »
+      (1,5) est mesuré par paires entrelacées (`measurePair`,
+      `expectRatioWithinBudget` : médiane des rapports par tour, 11 tours, marge en
+      CI). Seuil local inchangé. Passe aussi avec les deux cœurs occupés.
+- [x] **5.5 Images locales en mode formaté.**
+  - Commande Rust `read_image(docId, cible)` : cible relative résolue depuis le
+    dossier du document (registre), absolue ou `file:///` (`%20` décodé, `?` et `#`
+    ignorés) ; chemins réseau et de périphérique refusés **sans aucun accès** (`\\serveur`,
+    `\\?\UNC\`, `\\.\`, `\\?\C:\` écrit dans le document, `//serveur`,
+    `file://serveur`, et un document lui-même sur un partage), revérifiés après
+    résolution des liens symboliques ; extensions PNG, JPEG, GIF, WebP, BMP, SVG, ICO,
+    AVIF ; signature du contenu vérifiée (le type renvoyé est celui du contenu) ;
+    20 Mo (20 × 1 024 × 1 024 octets) vérifiés avant la lecture, lecture bornée ;
+    réponse binaire (pas de tableau JSON). Erreurs : `imageTooLarge`, `notAnImage`,
+    `networkPathRefused`, `imageNotLocal` (plus `notFound`, `permissionDenied`,
+    `documentNotSaved`).
+  - Front : vue d'image (`rich-image.ts`), URL `blob:` par vue, révoquée quand
+    l'image disparaît, que sa cible change, que le document est remplacé ou l'éditeur
+    détruit (testé). Cache par document (`state/images.ts`) : une lecture par cible,
+    vidé avant chaque nouveau document, au changement de chemin et à la fermeture
+    de l'onglet. Images distantes : aucune balise `<img>`, cadre « image distante non
+    chargée » (aucune requête, vérifié dans l'application). Cadres d'erreur avec le
+    texte alternatif et la raison. SVG seulement dans `<img>` (test et application :
+    `<script>` et `onload` sans effet).
+  - **CSP** : `blob:` ajouté à `img-src`, rien d'autre (test de chaque directive).
+  - **Défauts trouvés par les tests et corrigés avant le commit** : l'éditeur formaté
+    est partagé et ProseMirror réutilise une vue d'image dont la cible s'écrit
+    pareil ; l'image d'un autre document (même texte dans deux onglets, nouveau
+    document, chemin changé) restait affichée. Et à l'ouverture, les images étaient
+    demandées avant que l'onglet ne connaisse le `docId` du fichier. Chaque vue
+    retient maintenant de quel document vient son image.
+- [x] **5.6 Glisser-déposer.**
+  - Rust reçoit les chemins (`WindowEvent::DragDrop`), les garde sous des
+    identifiants à usage unique (dernier dépôt seulement), n'envoie que des
+    identifiants, des noms et des types (`marklite://drop`).
+  - Images : insérées au point de dépôt, dans l'ordre, en brut comme en formaté ;
+    chaîne calculée comme `choose_image` (relative ; `file:///` sur un autre lecteur
+    ou si le document n'a jamais été enregistré, avec un message) après les contrôles
+    de `read_image`. `.md` : même chemin que « Ouvrir » (onglet réactivé s'il est
+    déjà ouvert). Dossiers et autres fichiers : message d'information.
+  - **Garde-fou** (la page n'est jamais remplacée) : `dragDropEnabled: true` (les
+    fichiers vont à Rust, pas à la page) ; garde de navigation Rust (seule la page de
+    l'application : même une navigation interne `tauri://localhost/autre` est
+    refusée, trou trouvé dans l'application compilée et corrigé) ; dépôts non traités
+    annulés côté front, installé juste après R1. Vérifié dans l'application
+    compilée : navigations forcées vers `file:`, `https:`, `data:`, une page interne
+    et un lien relatif refusées, page et état intacts.
+
+### Limites connues de l'étape 3 (phase 5)
+
+- [ ] Glisser-déposer natif non testé dans l'application compilée (impossible sous
+      Xvfb) : Rust (registre, classement, garde de navigation) et front (traitement
+      d'un dépôt, insertion, ouverture) sont testés séparément ; l'événement a été
+      vérifié dans l'application en l'émettant depuis la page. À vérifier en recette.
+- [ ] Plusieurs images déposées sont insérées côte à côte, sans espace.
+- [ ] Un fichier image d'un dossier réseau monté comme lecteur (`Z:`) n'est pas
+      reconnu comme réseau avant d'être ouvert (seul le chemin résolu l'est) ;
+      un lien symbolique local vers un partage est résolu par le système avant le
+      contrôle. Les cibles écrites dans un document (`\\serveur`, `file://serveur`)
+      sont, elles, refusées sans aucun accès.
+- [ ] AVIF : affiché seulement si la WebView le lit (macOS 13 et plus, WebKitGTK
+      compilé avec libavif, WebView2) ; sinon cadre « format non affiché ».
+- [ ] Une même image écrite de deux façons (`a.png`, `./a.png`) est lue deux fois.
+- [ ] Le cache garde les images d'un document tant qu'il est ouvert (jusqu'à 20 Mo
+      par image) ; les URL `blob:` sont révoquées, les données libérées à la
+      fermeture ou au rechargement du document.
+- [ ] `//serveur/...` est affiché comme une image distante (c'est ce qu'en ferait un
+      navigateur) ; côté Rust, la même cible serait un chemin réseau, refusé.
+- [ ] Paquet initial : 604 Ko mesuré à l'étape 1, 610 Ko maintenant (dépôt, cache
+      d'images) ; fichier du mode formaté 519 Ko.
+
+### Décisions de Jonathan pour l'étape 3 (17/12/2026), appliquées
 
 - **Images distantes** : restent bloquées par la CSP ; un réglage éventuel plus tard.
 - **`.md` déposé dans la fenêtre** : ouvert dans un onglet (même mécanisme que la

@@ -45,6 +45,10 @@ src/
   editor/rich-mermaid.ts  diagrammes : vue des blocs `mermaid`, file de rendu, édition (5.3)
   editor/mermaid-render.ts  rendu Mermaid (SVG → image data:), import() seulement (5.3)
   editor/rich-table.ts  tableaux : alignement, lignes / colonnes, Tab, ligne d'attente (5.4)
+  editor/rich-image.ts  images : URL blob: par vue, cadres (distante, erreur), jamais de SVG inséré (5.5)
+  state/images.ts      cache d'images d'un document (une lecture par cible), raisons d'erreur (5.5)
+  commands/drop.ts     dépôt : images insérées, .md ouverts, autres ignorés (5.6)
+  commands/drop-guard.ts  5.6 : un dépôt non traité est annulé (la page n'est jamais remplacée)
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
   editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
   editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
@@ -88,7 +92,9 @@ src-tauri/src/
   lib.rs               construction de l'application, enregistrement des commandes
   commands.rs          commandes exposées au front (+ test du contrat IPC)
   registry.rs          DocumentRegistry : identifiant de document -> chemin
-  paths.rs             chemin d'une image relatif au document, ou URI file:/// (sans E/S)
+  paths.rs             chemin d'une image relatif au document, ou URI file:/// ; cible d'image (sans E/S)
+  image.rs             images : extensions, signatures, 20 Mo (sans E/S, 5.5)
+  drop.rs              dépôts (identifiants à usage unique), garde de navigation (5.6)
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
@@ -384,6 +390,56 @@ rich.ts ──► rich-mermaid.ts (vue des blocs `mermaid`, dans le fichier du m
   remplacés à la même place dans le preset GFM (`markliteGfm`). Ligne d'attente
   (`placeholder`) pour un tableau d'en-tête seul. Raccourcis dans un greffon de clavier
   placé avant celui de Milkdown (`tableKeys`), actifs dans un tableau seulement.
+
+## Phase 5, étape 3 : images locales et glisser-déposer
+
+```
+vue d'image (rich-image.ts) ──► ImageSource (main.ts : cache de l'onglet actif)
+                                   └──► ImageCache (state/images.ts, une lecture par cible)
+                                          └──► read_image(docId, cible)  [Rust]
+                                                 paths::resolve_image_target (pur)
+                                                 fs_ops::read_image (contrôles, lecture)
+                                          ◄── [type][octets] ──► Blob ──► URL blob: (une par vue)
+
+dépôt (OS) ──► WindowEvent::DragDrop [Rust] ──► DropRegistry (identifiants à usage unique)
+           └──► marklite://drop {id, nom, type, x, y} ──► commands/drop.ts
+                    images : insert_dropped_image(docId, id) ──► commande « image »
+                    .md    : open_dropped(id) ──► Workspace (chemin de « Ouvrir »)
+```
+
+- **Lecture des images (5.5).** Le front n'envoie que la cible écrite dans le Markdown
+  et le `docId` ; Rust résout une cible relative depuis le dossier du document qu'il
+  tient du registre, jamais d'un chemin du front. Ordre des contrôles, avant de lire
+  le contenu : forme de la cible (réseau ou de périphérique : refus **sans aucun
+  accès**, une lecture sous Windows pourrait envoyer l'identité de l'utilisateur au
+  serveur), extension, chemin résolu (liens symboliques) de nouveau vérifié, fichier
+  ordinaire, 20 Mo ; puis lecture bornée et signature. Le type MIME renvoyé est celui
+  du contenu. Réponse binaire (`tauri::ipc::Response`) : un tableau JSON de nombres
+  serait plusieurs fois plus lourd.
+- **CSP : `blob:` ajouté à `img-src`, et rien d'autre (décision de Jonathan).**
+  Pourquoi `blob:` : l'image lue par Rust doit être affichée sans ouvrir le disque à
+  la page. Alternatives écartées : le protocole `asset:` (il donnerait à la page un
+  accès en lecture à des dossiers entiers, hors de nos contrôles) ; `data:` (déjà
+  permis, mais une image de 20 Mo deviendrait une chaîne de 27 Mo en base64, copiée
+  dans le DOM). Ce que `blob:` permet : afficher des données que la page a déjà en
+  mémoire, rien de plus (aucune requête, aucun accès disque). Ni `connect-src`, ni
+  `script-src`, ni `unsafe-*` ne changent (`tests/csp.test.ts`).
+- **URL `blob:` (5.5).** Le cache d'un document garde des `Blob`, jamais des URL ;
+  chaque vue d'image crée la sienne et la révoque à sa destruction ou quand sa cible
+  change. Vider le cache (nouveau document, chemin changé, fermeture de l'onglet)
+  libère les `Blob`.
+- **Dépôt (5.6).** Même principe que `docId` et les fichiers récents : les chemins
+  restent côté Rust, le front reçoit des identifiants à usage unique (seul le dernier
+  dépôt compte). La chaîne insérée pour une image est calculée comme pour
+  `choose_image` (`paths::image_link`), après les contrôles de `read_image`
+  (`fs_ops::check_image`, qui ne lit que l'en-tête).
+- **La page n'est jamais remplacée (5.6, même famille que R1).** Trois niveaux :
+  `dragDropEnabled: true` (les fichiers déposés vont à Rust) ; greffon Rust
+  `marklite-navigation` (`on_navigation`) qui n'autorise que la page de
+  l'application (`/` ou `/index.html` de `tauri://localhost` ou
+  `http(s)://tauri.localhost`, et `devUrl` en développement), même une navigation
+  interne étant refusée ; `installDropGuard` (front, juste après R1) qui annule tout
+  `dragover` / `drop` que personne n'a traité.
 
 ## Phase 2 : décisions (réalisé)
 
@@ -706,6 +762,30 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   serait sérialisé). (`src/editor/rich-code.ts`)
 - Bloc de code : `codeBlockSchema` est remplacé à la même place dans le preset par
   `codeBlockWithMeta` (info complète). Ne pas ajouter les deux. (`src/editor/rich.ts`)
+- Images (5.5) : l'éditeur formaté est partagé entre onglets, et ProseMirror RÉUTILISE
+  une vue d'image dont la cible s'écrit pareil (même texte dans deux onglets, nouveau
+  document, chemin changé) : sans précaution, l'image d'un autre document reste
+  affichée. Chaque vue retient l'identité de la source qui l'a servie
+  (`ImageSource.scope`, la `Map` du cache, remplacée à chaque `clear`) et se relit
+  quand elle change (`update`, `onScopeChange` : vidage d'un cache, ou changement
+  d'onglet, vérifié une tâche plus tard). (`src/editor/rich-image.ts`)
+- Images (5.5) : au chargement d'un fichier, l'éditeur reçoit le contenu (et les
+  vues demandent leurs images) AVANT que `store` ne reçoive le `docId`. Le cache de
+  l'onglet suit le document qui arrive par `beforeDocumentLoad(content, file)`, pas
+  par `store`. (`src/state/tab-factory.ts`, `src/commands/file.ts`)
+- Images (5.5) : ProseMirror insère ses propres `img.ProseMirror-separator` autour
+  des nœuds en ligne : dans les tests, ne compter que `.ml-image img`.
+- Images (5.5) : jamais d'URL `blob:` dans le cache (une URL révoquée par une vue
+  casserait les autres) ; toujours une URL par vue. (`src/state/images.ts`)
+- Garde de navigation (5.6) : ne JAMAIS l'élargir à toute l'origine de l'application :
+  `tauri://localhost/autre` remplace aussi la page (trou vu dans l'application
+  compilée). Seules la racine et `index.html`. (`src-tauri/src/drop.rs`)
+- Chemins réseau (5.5, 5.6) : refuser sur la cible écrite AVANT tout accès disque ;
+  `canonicalize` ouvre le fichier, donc contacte déjà le serveur. Le contrôle après
+  `canonicalize` ne couvre que les liens symboliques. (`src-tauri/src/paths.rs`,
+  `src-tauri/src/fs_ops.rs`)
+- `posAtCoords` (dépôt) : sans mise en page (jsdom), CodeMirror renvoie une position
+  sans rapport avec le point ; les tests ne vérifient pas la géométrie.
 - Mermaid : ne jamais insérer le SVG dans la page (`innerHTML`, `DOMParser`) : il
   perdrait son isolation (scripts, styles et identifiants mêlés à ceux de
   l'application). Toujours l'image `data:`. (`src/editor/rich-mermaid.ts`)
