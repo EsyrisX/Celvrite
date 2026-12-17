@@ -49,6 +49,7 @@ import { createRichSearch, searchPlugin } from "./rich-search";
 import { mathEditing, mathSyntax } from "./rich-math";
 import { withDollarEscapeRules } from "./math-markdown";
 import { codeBlockWithMeta, codeHighlight } from "./rich-code";
+import { mermaidEditing } from "./rich-mermaid";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
@@ -227,6 +228,7 @@ export async function createRichEditor(
     // Phase 5 : formules (KaTeX à la demande) et coloration du code (à la demande).
     .use(mathEditing)
     .use(codeHighlight)
+    .use(mermaidEditing)
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
     // Collage : le texte brut collé est interprété comme du Markdown (sinon il

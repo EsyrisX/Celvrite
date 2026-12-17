@@ -39,11 +39,12 @@ import { redoCommand, undoCommand } from "@milkdown/kit/plugin/history";
 import { callCommand } from "@milkdown/kit/utils";
 import { closeHistory, redoDepth, undoDepth } from "@milkdown/kit/prose/history";
 import type { MarkType, Node } from "@milkdown/kit/prose/model";
-import { TextSelection } from "@milkdown/kit/prose/state";
+import { NodeSelection, TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { ActiveState, CommandId, EditCommand, HeadingLevel, ToggleId } from "./types";
 import { insertMath } from "./rich-math";
+import { isMermaidBlock, openDiagramEditor } from "./rich-mermaid";
 
 /**
  * Commandes implémentées en mode formaté. `math` y est depuis la phase 5 (5.2) :
@@ -407,5 +408,11 @@ export function runRichCommand(
     }
   });
   view.dispatch(closeHistory(view.state.tr));
+  // 5.3 : le bloc devient un diagramme (sa source n'est plus affichée) : on ouvre
+  // aussitôt l'édition de la source pour la compléter.
+  const selection = view.state.selection;
+  if (done && command.id === "mermaid" && selection instanceof NodeSelection) {
+    if (isMermaidBlock(selection.node)) openDiagramEditor(view, selection.from);
+  }
   return done;
 }

@@ -64,6 +64,48 @@ export const fr = {
     empty: "Formule vide",
   },
 
+  diagram: {
+    editHint: "Diagramme : clic ou Entrée pour modifier la source",
+    source: "Source du diagramme (Ctrl+Entrée pour valider, Échap pour annuler)",
+    loading: "Diagramme en cours d'affichage…",
+    empty: "Diagramme vide",
+    /** Texte alternatif sans titre : « Diagramme » suivi du type. */
+    alt: (type: string) => `Diagramme ${type}`,
+    /** Noms des types courants (sinon le nom donné par Mermaid). */
+    types: {
+      "flowchart-v2": "de flux",
+      flowchart: "de flux",
+      sequence: "de séquence",
+      classDiagram: "de classes",
+      stateDiagram: "d'états",
+      er: "entité-association",
+      gantt: "de Gantt",
+      pie: "circulaire",
+      mindmap: "en carte mentale",
+      gitGraph: "Git",
+      journey: "de parcours",
+      timeline: "chronologique",
+      quadrantChart: "en quadrants",
+      xychart: "XY",
+      requirement: "d'exigences",
+      sankey: "de Sankey",
+      block: "en blocs",
+      architecture: "d'architecture",
+      kanban: "Kanban",
+      c4: "C4",
+    } as Readonly<Record<string, string>>,
+    error: {
+      syntax: (line: number | null, column: number | null) =>
+        line === null
+          ? "Diagramme invalide : erreur de syntaxe."
+          : `Diagramme invalide : erreur de syntaxe ligne ${line}${column === null ? "" : `, colonne ${column}`}.`,
+      limit: "Diagramme trop grand pour être affiché.",
+      unsupported: "Type de diagramme inconnu.",
+      other: "Diagramme impossible à afficher.",
+      load: "Impossible de charger l'affichage des diagrammes.",
+    },
+  },
+
   focus: {
     button: "Concentration",
     title: "Mode concentration : seul le texte reste visible (Ctrl+Maj+F ; Échap pour quitter)",

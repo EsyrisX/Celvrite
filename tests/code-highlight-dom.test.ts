@@ -110,13 +110,13 @@ describe("5.1 : coloration des blocs de code", () => {
     const keywords = [...host.querySelectorAll("pre .hljs-keyword")].map((e) => e.textContent);
     expect(keywords).toContain("const");
     const plain = [...host.querySelectorAll("pre")].filter(
-      (pre) =>
-        pre.textContent === "+++" ||
-        pre.textContent === "sans langage" ||
-        pre.textContent === "graph TD",
+      (pre) => pre.textContent === "+++" || pre.textContent === "sans langage",
     );
-    expect(plain).toHaveLength(3);
+    expect(plain).toHaveLength(2);
     for (const pre of plain) expect(pre.querySelector("[class*='hljs']")).toBeNull();
+    // Depuis 5.3, le bloc `mermaid` s'affiche en diagramme, jamais colorié.
+    expect(host.querySelectorAll(".ml-diagram")).toHaveLength(1);
+    expect(host.querySelector(".ml-diagram [class*='hljs']")).toBeNull();
   });
 });
 

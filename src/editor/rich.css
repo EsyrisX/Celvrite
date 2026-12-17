@@ -286,3 +286,65 @@
   text-align: left;
   resize: vertical;
 }
+
+/* --- Diagrammes Mermaid (5.3) ---------------------------------------------------
+   Image `data:` (SVG isolé), centrée, réduite à la largeur de la colonne. Couleurs
+   du diagramme : thème Mermaid clair ou sombre, choisi selon le nôtre. */
+.ml-rich .ml-diagram {
+  margin: 0.75em 0;
+  padding: 0.5em;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+.ml-rich .ml-diagram__image {
+  max-width: 100%;
+  height: auto;
+}
+.ml-rich .ml-diagram__note {
+  margin: 0;
+  color: var(--ml-muted);
+  font-size: 0.9em;
+}
+.ml-rich .ml-diagram--pending .ml-diagram__image {
+  opacity: 0.6;
+}
+.ml-rich .ml-diagram--error {
+  text-align: left;
+  border-color: var(--ml-danger-fg);
+}
+.ml-rich .ml-diagram__source {
+  margin: 0 0 0.5em;
+  font-family: var(--ml-font-mono);
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  color: var(--ml-fg);
+}
+.ml-rich .ml-diagram__error {
+  margin: 0;
+  color: var(--ml-danger-fg);
+  font-size: 0.9em;
+}
+.ml-rich .ml-diagram.ProseMirror-selectednode {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 1px;
+}
+.ml-rich .ml-diagram--editing {
+  text-align: left;
+  cursor: auto;
+}
+.ml-rich .ml-diagram__field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--ml-font-mono);
+  font-size: 0.9em;
+  color: var(--ml-fg);
+  background: var(--ml-bg);
+  border: 1px solid var(--ml-accent);
+  border-radius: 3px;
+  padding: 4px 6px;
+  resize: vertical;
+  tab-size: 4;
+}
