@@ -51,6 +51,10 @@
       },
       "docId": 1
     },
+    "read_image": {
+      "docId": 1,
+      "target": "images/mon%20image.png"
+    },
     "list_recent": {},
     "open_recent": {
       "id": 1

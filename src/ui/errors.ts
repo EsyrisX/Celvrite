@@ -21,6 +21,14 @@ export function errorMessage(err: unknown): string {
         return t.errors.recentMissing(err.path);
       case "openInAnotherTab":
         return t.errors.openInAnotherTab(err.path);
+      case "imageTooLarge":
+        return t.errors.imageTooLarge(err.path);
+      case "notAnImage":
+        return t.errors.notAnImage(err.path);
+      case "networkPathRefused":
+        return t.errors.networkPathRefused(err.path);
+      case "imageNotLocal":
+        return t.errors.imageNotLocal(err.path);
       case "io":
         return t.errors.io(err.path, err.detail);
     }

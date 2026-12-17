@@ -12,7 +12,7 @@
 //! où un attribut `src` est une URL. Les accents restent tels quels (fichier UTF-8,
 //! plus lisible).
 
-use std::path::{Component, Path, Prefix};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 /// Chaîne à insérer comme destination d'image.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,6 +150,145 @@ pub fn image_link(doc_dir: &Path, image: &Path) -> ImageLink {
         .collect();
     parts.extend(to[common..].iter().map(|p| encode_path_segment(p)));
     ImageLink::Relative(parts.join("/"))
+}
+
+// --- 5.5 : cible d'une image écrite dans le Markdown -------------------------------
+
+/// Cible d'une image, telle qu'écrite dans le Markdown, classée (sans E/S).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImageTarget {
+    /// Fichier local (chemin absolu, ou relatif résolu depuis le dossier du document).
+    Local(PathBuf),
+    /// Chemin relatif, mais document jamais enregistré : aucun dossier de référence.
+    NeedsDocument,
+    /// Chemin réseau ou de périphérique (UNC `\\serveur\...`, `\\?\UNC\...`, `\\.\...`,
+    /// `//serveur/...`, `file://serveur/...`) : refusé sans aucun accès. Sous Windows,
+    /// lire un chemin réseau peut envoyer l'identité de l'utilisateur au serveur
+    /// (empreinte NTLM) ; une image d'un document ne doit pas le déclencher.
+    Network,
+    /// Pas un fichier local (`http:`, `data:`, autre schéma), ou cible illisible.
+    NotLocal,
+}
+
+/// Vrai pour un chemin réseau ou de périphérique, d'après son préfixe Windows :
+/// UNC (`\\srv\p`), UNC verbatim (`\\?\UNC\srv\p`), périphérique (`\\.\COM1`),
+/// verbatim autre qu'un lecteur (`\\?\Volume{...}`). Un lecteur, même verbatim
+/// (`\\?\C:\`, forme renvoyée par `canonicalize`), n'en est pas un.
+pub fn is_network_path(path: &Path) -> bool {
+    match path.components().next() {
+        Some(Component::Prefix(p)) => {
+            !matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+        }
+        _ => false,
+    }
+}
+
+/// Décode l'encodage pourcentage (`%20` → espace). `None` si une séquence est
+/// invalide ou si le résultat n'est pas de l'UTF-8.
+pub fn percent_decode(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = text.get(i + 1..i + 3)?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// `C:/...`, `C:\...` ou `C:` seul : lettre de lecteur Windows.
+fn is_drive_path(text: &str) -> bool {
+    let b = text.as_bytes();
+    b.len() >= 2
+        && b[0].is_ascii_alphabetic()
+        && b[1] == b':'
+        && (b.len() == 2 || b[2] == b'/' || b[2] == b'\\')
+}
+
+/// Commence par deux séparateurs : UNC, périphérique ou `//serveur`.
+fn starts_like_network(text: &str) -> bool {
+    let b = text.as_bytes();
+    b.len() >= 2 && (b[0] == b'/' || b[0] == b'\\') && (b[1] == b'/' || b[1] == b'\\')
+}
+
+/// Schéma d'URL (`http:`, `data:`...) ; une lettre de lecteur n'en est pas un.
+fn has_scheme(text: &str) -> bool {
+    let Some(colon) = text.find(':') else {
+        return false;
+    };
+    let scheme = &text[..colon];
+    !is_drive_path(text)
+        && scheme.len() >= 2
+        && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+        && scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+}
+
+/// Classe la cible `target` d'une image ; `doc_dir` est le dossier du document
+/// (`None` s'il n'a jamais été enregistré). La requête et le fragment (`?`, `#`)
+/// sont ignorés, l'encodage pourcentage décodé (`%20`, `%28`...).
+pub fn resolve_image_target(doc_dir: Option<&Path>, target: &str) -> ImageTarget {
+    let target = target.trim();
+    if target.is_empty() {
+        return ImageTarget::NotLocal;
+    }
+    if starts_like_network(target) {
+        return ImageTarget::Network;
+    }
+    let path_text = if target.len() >= 5 && target[..5].eq_ignore_ascii_case("file:") {
+        let rest = &target[5..];
+        if let Some(after) = rest.strip_prefix("//") {
+            // `file://hôte/chemin` : seul un hôte vide ou `localhost` est local.
+            let host_end = after.find('/').unwrap_or(after.len());
+            let host = &after[..host_end];
+            if !host.is_empty() && !host.eq_ignore_ascii_case("localhost") {
+                return ImageTarget::Network;
+            }
+            &after[host_end..]
+        } else {
+            rest
+        }
+    } else if has_scheme(target) {
+        return ImageTarget::NotLocal;
+    } else {
+        target
+    };
+    let without_suffix = path_text.split(['?', '#']).next().unwrap_or_default();
+    let Some(decoded) = percent_decode(without_suffix) else {
+        return ImageTarget::NotLocal;
+    };
+    // `file:///C:/x` : le `/` qui précède la lettre de lecteur n'en fait pas partie.
+    let decoded = match decoded.strip_prefix('/') {
+        Some(after) if is_drive_path(after) => after.to_string(),
+        _ => decoded,
+    };
+    if decoded.is_empty() {
+        return ImageTarget::NotLocal;
+    }
+    if starts_like_network(&decoded) {
+        return ImageTarget::Network;
+    }
+    let path = PathBuf::from(&decoded);
+    let absolute = path.is_absolute() || is_drive_path(&decoded) || decoded.starts_with('/');
+    let resolved = if absolute {
+        path
+    } else {
+        match doc_dir {
+            Some(dir) => dir.join(path),
+            None => return ImageTarget::NeedsDocument,
+        }
+    };
+    if is_network_path(&resolved) {
+        return ImageTarget::Network;
+    }
+    ImageTarget::Local(resolved)
 }
 
 #[cfg(test)]
@@ -300,5 +439,135 @@ mod tests {
             ImageLink::AbsoluteUri("file:///D:/a.png".into()).into_parts(),
             ("file:///D:/a.png".into(), true)
         );
+    }
+
+    // --- 5.5 : cible d'une image -----------------------------------------------------
+
+    fn target(doc_dir: Option<&str>, t: &str) -> ImageTarget {
+        resolve_image_target(doc_dir.map(Path::new), t)
+    }
+
+    #[test]
+    fn network_and_device_targets_are_refused_everywhere() {
+        for t in [
+            r"\\serveur\partage\a.png",
+            r"\\?\UNC\serveur\partage\a.png",
+            r"\\.\COM1",
+            r"\\.\PhysicalDrive0",
+            r"\\?\C:\images\a.png",
+            r"\\?\Volume{0a1b}\a.png",
+            "//serveur/partage/a.png",
+            r"/\serveur\a.png",
+            "file://serveur/partage/a.png",
+            "FILE://Serveur/a.png",
+            "file:////serveur/partage/a.png",
+            "file:///%5C%5Cserveur/partage/a.png",
+            "%5C%5Cserveur%5Cpartage%5Ca.png",
+        ] {
+            assert_eq!(target(Some("/docs"), t), ImageTarget::Network, "{t}");
+            assert_eq!(target(None, t), ImageTarget::Network, "{t}");
+        }
+    }
+
+    #[test]
+    fn remote_and_other_schemes_are_not_local() {
+        for t in [
+            "https://exemple.org/a.png",
+            "http://exemple.org/a.png",
+            "data:image/png;base64,AAAA",
+            "javascript:alert(1)",
+            "mailto:a@b.c",
+            "ftp://x/a.png",
+            "",
+            "   ",
+            "a%zz.png",
+            "a%FF.png",
+        ] {
+            assert_eq!(target(Some("/docs"), t), ImageTarget::NotLocal, "{t:?}");
+        }
+    }
+
+    #[test]
+    fn relative_target_needs_a_saved_document() {
+        assert_eq!(target(None, "img/a.png"), ImageTarget::NeedsDocument);
+        assert_eq!(target(None, "../a.png"), ImageTarget::NeedsDocument);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unix_relative_absolute_and_file_uri() {
+        let local = |p: &str| ImageTarget::Local(PathBuf::from(p));
+        assert_eq!(target(Some("/docs"), "img/a.png"), local("/docs/img/a.png"));
+        assert_eq!(
+            target(Some("/docs/sub"), "../a.png"),
+            local("/docs/sub/../a.png")
+        );
+        assert_eq!(
+            target(Some("/docs"), "mes%20images/%C3%A9t%C3%A9%20%281%29.png"),
+            local("/docs/mes images/été (1).png")
+        );
+        assert_eq!(target(Some("/docs"), "a.png?raw=1#x"), local("/docs/a.png"));
+        assert_eq!(target(Some("/docs"), "a%23b.png"), local("/docs/a#b.png"));
+        assert_eq!(target(None, "/home/moi/a.png"), local("/home/moi/a.png"));
+        assert_eq!(
+            target(None, "file:///home/moi/a%20b.png"),
+            local("/home/moi/a b.png")
+        );
+        assert_eq!(
+            target(None, "file://localhost/home/a.png"),
+            local("/home/a.png")
+        );
+        assert_eq!(target(None, "file:/home/a.png"), local("/home/a.png"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_relative_absolute_and_file_uri() {
+        let local = |p: &str| ImageTarget::Local(PathBuf::from(p));
+        assert_eq!(
+            target(Some(r"C:\docs"), "img/a.png"),
+            local(r"C:\docs\img/a.png")
+        );
+        assert_eq!(
+            target(Some(r"C:\docs"), r"img\a.png"),
+            local(r"C:\docs\img\a.png")
+        );
+        assert_eq!(target(None, "D:/images/a.png"), local("D:/images/a.png"));
+        assert_eq!(target(None, r"D:\images\a.png"), local(r"D:\images\a.png"));
+        assert_eq!(
+            target(None, "file:///D:/mes%20images/a.png"),
+            local("D:/mes images/a.png")
+        );
+        assert_eq!(target(None, "file:///d:/a.png"), local("d:/a.png"));
+        // Document sur un partage réseau : même une cible relative est refusée.
+        assert_eq!(target(Some(r"\\srv\p\docs"), "a.png"), ImageTarget::Network);
+        assert_eq!(
+            target(Some(r"\\?\UNC\srv\p"), "a.png"),
+            ImageTarget::Network
+        );
+    }
+
+    #[test]
+    fn network_prefixes_by_kind() {
+        assert!(!is_network_path(Path::new("/home/a.png")));
+        assert!(!is_network_path(Path::new("relatif/a.png")));
+        #[cfg(windows)]
+        {
+            assert!(!is_network_path(Path::new(r"C:\a.png")));
+            assert!(!is_network_path(Path::new(r"\\?\C:\a.png")));
+            assert!(is_network_path(Path::new(r"\\srv\p\a.png")));
+            assert!(is_network_path(Path::new(r"\\?\UNC\srv\p\a.png")));
+            assert!(is_network_path(Path::new(r"\\.\COM1")));
+            assert!(is_network_path(Path::new(r"\\?\Volume{0a1b}\a.png")));
+        }
+    }
+
+    #[test]
+    fn percent_decoding() {
+        assert_eq!(percent_decode("a%20b").as_deref(), Some("a b"));
+        assert_eq!(percent_decode("%C3%A9").as_deref(), Some("é"));
+        assert_eq!(percent_decode("100%"), None);
+        assert_eq!(percent_decode("%g0"), None);
+        assert_eq!(percent_decode("%FF"), None);
     }
 }

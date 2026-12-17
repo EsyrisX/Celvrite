@@ -45,6 +45,14 @@ export type AppError =
   | { kind: "documentNotSaved"; path: string }
   | { kind: "openInAnotherTab"; path: string }
   | { kind: "recentMissing"; path: string }
+  /** 5.5 : image de plus de 20 Mo (`detail` : taille en octets). */
+  | { kind: "imageTooLarge"; path: string; detail: string }
+  /** 5.5 : extension ou contenu (signature) qui n'est pas une image acceptée. */
+  | { kind: "notAnImage"; path: string }
+  /** 5.5 : chemin réseau ou de périphérique, refusé sans aucun accès. */
+  | { kind: "networkPathRefused"; path: string }
+  /** 5.5 : cible qui n'est pas un fichier local (`http:`, `data:`...). */
+  | { kind: "imageNotLocal"; path: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -129,6 +137,33 @@ export interface ImageApi {
    * chemin (`docId` nul ou inconnu).
    */
   chooseImage(docId: DocId | null): Promise<ChosenImage | null>;
+  /**
+   * 5.5 : lit l'image `target` (destination écrite dans le Markdown) pour
+   * l'afficher. Une cible relative est résolue par Rust depuis le dossier du
+   * document `docId` ; `null` (jamais enregistré) : erreur `documentNotSaved` pour
+   * une cible relative, les absolues fonctionnent.
+   */
+  readImage(docId: DocId | null, target: string): Promise<LoadedImage>;
+}
+
+/** Image lue par `read_image` : type détecté d'après le contenu, et ses octets. */
+export interface LoadedImage {
+  mime: string;
+  bytes: Uint8Array;
+}
+
+/**
+ * Corps binaire de `read_image` : `[longueur du type][type ASCII][octets]` (voir
+ * `image_response_body` côté Rust).
+ */
+export function parseImageResponse(body: ArrayBuffer | Uint8Array): LoadedImage {
+  const all = body instanceof Uint8Array ? body : new Uint8Array(body);
+  const length = all[0] ?? 0;
+  const mime = String.fromCharCode(...all.subarray(1, 1 + length));
+  if (all.length === 0 || !mime.startsWith("image/")) {
+    throw new Error("réponse d'image invalide");
+  }
+  return { mime, bytes: all.subarray(1 + length) };
 }
 
 const APP_ERROR_KINDS = new Set<string>([
@@ -140,6 +175,10 @@ const APP_ERROR_KINDS = new Set<string>([
   "documentNotSaved",
   "openInAnotherTab",
   "recentMissing",
+  "imageTooLarge",
+  "notAnImage",
+  "networkPathRefused",
+  "imageNotLocal",
   "io",
 ]);
 
@@ -162,6 +201,8 @@ export const tauriImageApi: ImageApi = {
       text: { title: t.dialogs.chooseImageTitle, filterName: t.dialogs.imageFilter },
       docId,
     }),
+  readImage: async (docId, target) =>
+    parseImageResponse(await invoke<ArrayBuffer>("read_image", { docId, target })),
 };
 
 /** Implémentation réelle, qui appelle les commandes Tauri. */

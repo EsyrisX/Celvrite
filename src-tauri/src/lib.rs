@@ -13,6 +13,7 @@ mod commands;
 mod document;
 mod error;
 mod fs_ops;
+mod image;
 mod paths;
 mod recent;
 mod registry;
@@ -91,6 +92,7 @@ pub fn run() {
             commands::ask_unsaved_changes,
             commands::ask_confirm,
             commands::choose_image,
+            commands::read_image,
             commands::list_recent,
             commands::open_recent,
         ])

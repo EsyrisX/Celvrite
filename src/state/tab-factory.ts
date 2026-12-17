@@ -6,11 +6,12 @@
  * fait tourner.
  */
 import type { EditorAdapter } from "../editor/types";
-import type { DialogApi, FileApi } from "../ipc";
+import type { DialogApi, DocId, FileApi, LoadedImage } from "../ipc";
 import { noLog, type Logger } from "../ipc/log";
 import { FileController } from "../commands/file";
 import { ModeController } from "../commands/mode";
 import { DocumentStore, initialDocumentState } from "./document";
+import { ImageCache } from "./images";
 import { DocumentSession, type SharedRich } from "./session";
 import type { Tab, Workspace } from "./workspace";
 
@@ -26,6 +27,8 @@ export interface TabFactoryDeps {
   readonly clearInfo: () => void;
   readonly onLoading: (loading: boolean) => void;
   readonly log?: Logger;
+  /** 5.5 : `read_image` ; absent (tests), toute image locale est en erreur. */
+  readonly readImage?: (docId: DocId | null, target: string) => Promise<LoadedImage>;
 }
 
 export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
@@ -34,6 +37,24 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
     const raw = deps.createRaw();
     const session = new DocumentSession(raw, deps.shared);
     const store = new DocumentStore(initialDocumentState("raw"));
+    // 5.5 : un cache d'images par document. Vidé avant chaque nouveau contenu (les
+    // vues du document remplacé sont détruites et révoquent leurs URL), quand le
+    // chemin change (une cible relative ne désigne plus le même fichier) et à la
+    // fermeture de l'onglet.
+    // Document pour lequel les images sont lues : suivi à part, car au chargement
+    // d'un fichier l'éditeur (donc les vues d'image) reçoit le contenu AVANT que
+    // `store` ne reçoive l'identifiant du fichier.
+    let imageDoc = { docId: store.state.docId, path: store.state.path };
+    const images = new ImageCache({
+      read: deps.readImage ?? (() => Promise.reject(new Error("lecture d'image indisponible"))),
+      docId: () => imageDoc.docId,
+    });
+    store.subscribe((state) => {
+      if (state.docId === imageDoc.docId && state.path === imageDoc.path) return;
+      // « Enregistrer sous » ailleurs, document libéré... : relire les images.
+      imageDoc = { docId: state.docId, path: state.path };
+      images.clear();
+    });
     const modes = new ModeController({
       session,
       store,
@@ -49,7 +70,11 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
       store,
       notifyError: deps.notifyError,
       // A2 : le mode est décidé AVANT que le contenu n'entre dans un éditeur.
-      beforeDocumentLoad: (content) => modes.prepareForContent(content),
+      beforeDocumentLoad: (content, file) => {
+        imageDoc = { docId: file.docId, path: file.path };
+        images.clear();
+        return modes.prepareForContent(content);
+      },
       onDocumentLoaded: () => {
         // Le message du document précédent ne vaut plus (G3) ; documentLoaded
         // affiche ensuite celui du nouveau document, s'il y en a un.
@@ -63,7 +88,9 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
       store,
       files,
       modes,
+      images,
       destroy: () => {
+        images.clear();
         raw.destroy();
       },
     };

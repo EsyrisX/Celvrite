@@ -18,6 +18,7 @@ import { installReloadGuard } from "./commands/reload-guard";
 import { tauriDialogApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { tauriLogger } from "./ipc/log";
+import { ImageCache } from "./state/images";
 import { SharedRich } from "./state/session";
 import { clearInfoOnTabChange, createTabFactory } from "./state/tab-factory";
 import { Workspace, type Tab } from "./state/workspace";
@@ -86,7 +87,27 @@ function main(): void {
   // CSS) dans des fichiers séparés, téléchargés seulement à cet appel.
   const loadRichEditor = async (): Promise<EditorAdapter> => {
     const { createRichEditor } = await import("./editor/rich");
-    return createRichEditor(editorHost);
+    return createRichEditor(editorHost, {
+      // 5.5 : un seul Milkdown pour tous les onglets ; une image est demandée au
+      // cache de l'onglet ACTIF au moment où sa vue est créée. `Workspace` change
+      // d'onglet actif AVANT de prêter l'éditeur (`activate`), donc le bon document.
+      images: {
+        load: (target) => workspace.active.images.load(target),
+        scope: () => workspace.active.images.scope(),
+        // Cache vidé (chemin changé), ou autre onglet affiché : l'éditeur partagé
+        // peut garder une vue d'image dont la cible s'écrit pareil (même texte dans
+        // les deux onglets). Vérifié une tâche plus tard, une fois le contenu de
+        // l'onglet affiché en place.
+        onScopeChange: (listener) => {
+          const offClear = ImageCache.onAnyClear(listener);
+          const offTabs = workspace.onChange(() => setTimeout(listener, 0));
+          return () => {
+            offClear();
+            offTabs();
+          };
+        },
+      },
+    });
   };
 
   const status = document.createElement("span");
@@ -128,6 +149,7 @@ function main(): void {
     },
     onLoading,
     log: tauriLogger,
+    readImage: (docId, target) => tauriImageApi.readImage(docId, target),
   });
 
   const workspace = new Workspace({

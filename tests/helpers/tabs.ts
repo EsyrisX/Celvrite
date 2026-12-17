@@ -13,11 +13,13 @@ import type {
   DialogApi,
   DocId,
   FileApi,
+  LoadedImage,
   OpenOutcome,
   SaveRequest,
   UnsavedChoice,
 } from "../../src/ipc";
 import type { EditorAdapter, EditorMode } from "../../src/editor/types";
+import { ImageCache } from "../../src/state/images";
 import { SharedRich } from "../../src/state/session";
 import { Workspace, type Tab } from "../../src/state/workspace";
 import { clearInfoOnTabChange, createTabFactory } from "../../src/state/tab-factory";
@@ -132,6 +134,8 @@ export interface TabsFixtureOptions {
   onRichContent?: (markdown: string) => void;
   /** Retarde le chargement de Milkdown (bascule de démarrage lente, G2). */
   holdRich?: () => Promise<void>;
+  /** 5.5 : lecture d'image (double de `read_image`). */
+  readImage?: (docId: DocId | null, target: string) => Promise<LoadedImage>;
 }
 
 /** Enveloppe l'éditeur formaté pour observer ce qu'on lui donne à analyser. */
@@ -170,6 +174,23 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
       onView: (v) => {
         pm = v;
       },
+      // Comme main.ts : cache d'images de l'onglet actif.
+      images: {
+        load: (target) => workspace.active.images.load(target),
+        scope: () => workspace.active.images.scope(),
+        // Cache vidé (chemin changé), ou autre onglet affiché : l'éditeur partagé
+        // peut garder une vue d'image dont la cible s'écrit pareil (même texte dans
+        // les deux onglets). Vérifié une tâche plus tard, une fois le contenu de
+        // l'onglet affiché en place.
+        onScopeChange: (listener) => {
+          const offClear = ImageCache.onAnyClear(listener);
+          const offTabs = workspace.onChange(() => setTimeout(listener, 0));
+          return () => {
+            offClear();
+            offTabs();
+          };
+        },
+      },
     });
     return options.onRichContent ? spyRich(editor, options.onRichContent) : editor;
   });
@@ -191,6 +212,7 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
     },
     onLoading: () => undefined,
     log,
+    ...(options.readImage ? { readImage: options.readImage } : {}),
   });
   const workspace = new Workspace({
     createTab: (id): Tab => {

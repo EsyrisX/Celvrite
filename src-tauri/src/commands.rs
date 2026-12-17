@@ -349,6 +349,54 @@ pub async fn choose_image(
     }))
 }
 
+/// Corps binaire de la réponse de `read_image` : `[longueur du type : 1 octet]`,
+/// `[type MIME en ASCII]`, puis les octets de l'image. Un tableau JSON de nombres
+/// serait plusieurs fois plus lourd (jusqu'à 20 Mo d'image).
+fn image_response_body(image: &fs_ops::ImageData) -> Vec<u8> {
+    let mime = image.mime.as_bytes();
+    let mut body = Vec::with_capacity(1 + mime.len() + image.bytes.len());
+    // Les types de `image::sniff` font moins de 256 octets.
+    body.push(u8::try_from(mime.len()).unwrap_or(u8::MAX));
+    body.extend_from_slice(mime);
+    body.extend_from_slice(&image.bytes);
+    body
+}
+
+/// Lit une image du document pour l'afficher en mode formaté (5.5). `target` est la
+/// destination écrite dans le Markdown (relative, absolue ou `file:///`) ; une cible
+/// relative est résolue depuis le dossier du document, que Rust tient du registre
+/// (`docId`), jamais d'un chemin envoyé par le front. Contrôles (`paths.rs`,
+/// `fs_ops::read_image`) : chemin réseau refusé sans accès, extension, taille
+/// (20 Mo), signature. Réponse binaire : voir `image_response_body`.
+#[tauri::command]
+pub async fn read_image(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: Option<DocId>,
+    target: String,
+) -> AppResult<tauri::ipc::Response> {
+    let doc_dir = doc_id
+        .and_then(|id| registry.path_of(id))
+        .and_then(|p| p.parent().map(std::path::Path::to_path_buf));
+    let path = match paths::resolve_image_target(doc_dir.as_deref(), &target) {
+        paths::ImageTarget::Local(path) => path,
+        paths::ImageTarget::NeedsDocument => {
+            return Err(AppError::DocumentNotSaved {
+                path: String::new(),
+            })
+        }
+        paths::ImageTarget::Network => return Err(AppError::NetworkPathRefused { path: target }),
+        paths::ImageTarget::NotLocal => return Err(AppError::ImageNotLocal { path: target }),
+    };
+    // Lecture (jusqu'à 20 Mo) hors du fil d'exécution des commandes.
+    let image = tauri::async_runtime::spawn_blocking(move || fs_ops::read_image(&path))
+        .await
+        .map_err(|e| AppError::Io {
+            path: String::new(),
+            detail: e.to_string(),
+        })??;
+    Ok(tauri::ipc::Response::new(image_response_body(&image)))
+}
+
 /// Dialogue de confirmation à deux boutons (ex. avertissement avant le mode
 /// formaté). Renvoie `true` si l'utilisateur confirme ; fermer le dialogue = annuler.
 #[tauri::command]
@@ -691,5 +739,16 @@ mod ipc_contract {
     fn unknown_dialog_text_field_is_rejected() {
         let v = serde_json::json!({ "title": "t", "filterName": "f", "extra": 1 });
         assert!(serde_json::from_value::<FileDialogText>(v).is_err());
+    }
+
+    #[test]
+    fn image_response_body_layout() {
+        let body = image_response_body(&fs_ops::ImageData {
+            bytes: vec![1, 2, 3],
+            mime: "image/png",
+        });
+        assert_eq!(body[0], 9);
+        assert_eq!(&body[1..10], b"image/png");
+        assert_eq!(&body[10..], &[1, 2, 3]);
     }
 }
