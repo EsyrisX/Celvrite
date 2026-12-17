@@ -306,6 +306,61 @@ Copy-Item .\formules.md .\formules-avant.md
 | 5.13 | Ouvrir `gros.md` (156 008 caractères) avec le mode par défaut « Formaté » | Toujours brut avec le message (non-régression de 4.42) |
 | 5.14 | Fermer sans enregistrer après une modification | La question d'enregistrement apparaît toujours (non-régression) |
 
+## Phase 5 : diagrammes Mermaid et tableaux (étape 2)
+
+Version à installer : artefact Windows du run CI de la révision `3b21421` (ou plus
+récente sur `revue`).
+
+Préparation : dans `C:\recette-marklite`, coller ce bloc PowerShell **en entier** :
+
+````powershell
+$t = @'
+# Diagrammes et tableaux
+
+```mermaid
+flowchart LR
+  A[Début accentué] --> B{Choix ?}
+  B -->|oui| C[Fin]
+```
+
+```mermaid
+sequenceDiagram
+  accTitle: Échange
+  Alice->>Bob: Bonjour
+  Bob-->>Alice: Salut
+```
+
+```mermaid
+flowchart TD
+  A -->
+  ??? invalide
+```
+
+| Gauche | Centre | Droite |
+| :----- | :----: | -----: |
+| `a\|b` | x \| y | 3      |
+'@
+[IO.File]::WriteAllText("$PWD\diagrammes.md", $t)
+Copy-Item .\diagrammes.md .\diagrammes-avant.md
+````
+
+| # | Cas | Attendu |
+|---|---|---|
+| 5.15 | Mode par défaut « Formaté » ; ouvrir `diagrammes.md` | Les deux premiers diagrammes s'affichent (cases, flèches, losange, acteurs) **avec tout leur texte**, accents compris ; le troisième montre sa source et « Diagramme invalide : erreur de syntaxe ligne 3… » ; aucun blocage |
+| 5.16 | Paramètres : thème « Sombre », puis « Clair » | Les diagrammes sont redessinés et restent lisibles dans les deux thèmes |
+| 5.17 | `Get-FileHash .\diagrammes.md` ; Ctrl+E deux fois ; Ctrl+S ; `Get-FileHash` à nouveau | Empreinte **identique** |
+| 5.18 | En formaté, ajouter « X » à la fin du titre ; Ctrl+S ; `Compare-Object (Get-Content .\diagrammes.md) (Get-Content .\diagrammes-avant.md)` | **Seule la ligne du titre** diffère (sources des diagrammes et tableau identiques) |
+| 5.19 | Cliquer sur le premier diagramme : la source s'ouvre ; remplacer `Fin` par `Arrivée` ; **Ctrl+Entrée** | Le diagramme est redessiné avec « Arrivée » ; Ctrl+E : la source contient `C[Arrivée]` entre ` ```mermaid ` et ` ``` ` |
+| 5.20 | Même chose avec **Échap** au lieu de Ctrl+Entrée | Modification annulée |
+| 5.21 | Bouton **◇→** (Diagramme) à la fin du document ; taper `flowchart LR` puis, à la ligne, `X --> Y` ; Ctrl+Entrée | Un nouveau diagramme X → Y s'affiche |
+| 5.22 | Dans le tableau, cellule « Centre » de l'en-tête : bouton **⇥** ; puis Ctrl+E | La ligne de séparation montre `-----:` sous « Centre » ; le bouton ⇥ apparaît enfoncé quand le curseur est dans cette colonne |
+| 5.23 | Dans une cellule : **Ctrl+Maj+Entrée**, puis **Ctrl+Alt+Entrée** | Une ligne puis une colonne sont ajoutées ; le tableau reste correct en brut (même nombre de `\|` par ligne) |
+| 5.24 | **Ctrl+Maj+Retour arrière**, puis **Ctrl+Alt+Retour arrière** | La ligne puis la colonne sont supprimées |
+| 5.25 | Dans la dernière cellule du tableau : **Tab**, taper `a`, puis Ctrl+E | Une nouvelle ligne a été créée et contient `a` |
+| 5.26 | Dans une cellule, taper au clavier AZERTY : `@ # { [ \| \` (AltGr+6 pour la barre, AltGr+8 pour la barre oblique) | Les caractères s'écrivent normalement (aucun raccourci déclenché par AltGr) ; en brut, la barre verticale est écrite `\|` et le tableau n'est pas cassé |
+| 5.27 | Supprimer toutes les lignes de données (Ctrl+Maj+Retour arrière), puis essayer de supprimer les colonnes jusqu'à la dernière | Il reste l'en-tête seul ; la dernière colonne n'est **pas** supprimée |
+| 5.28 | Rouvrir `formules.md` (étape 1) | Toujours correct : formules, code, aucun message (non-régression) |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
