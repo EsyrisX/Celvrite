@@ -42,6 +42,9 @@ src/
   editor/math-markdown.ts  formules : analyse et écriture Markdown, règle commune (5.2)
   editor/rich-math.ts  formules : schéma, rendu KaTeX à la demande, édition, commande (5.2)
   editor/dollar-text.ts  `$` du texte : échappements de l'auteur conservés, `$` tapés (I1)
+  editor/rich-mermaid.ts  diagrammes : vue des blocs `mermaid`, file de rendu, édition (5.3)
+  editor/mermaid-render.ts  rendu Mermaid (SVG → image data:), import() seulement (5.3)
+  editor/rich-table.ts  tableaux : alignement, lignes / colonnes, Tab, ligne d'attente (5.4)
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
   editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
   editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
@@ -348,6 +351,40 @@ main.ts ──import()──► rich.ts (Milkdown, syntaxe des formules, greffon
   `assetsInlineLimit` l'empêche pour les polices (`vite.config.ts`). Pas de
   `unsafe-eval` (ni KaTeX ni highlight.js n'en ont besoin).
 
+## Phase 5, étape 2 : diagrammes Mermaid et tableaux
+
+```
+rich.ts ──► rich-mermaid.ts (vue des blocs `mermaid`, dans le fichier du mode formaté)
+               └──import()──► mermaid-render.ts ──► mermaid (cœur)
+                                                    └──import()──► un groupe par type
+```
+
+- **Chargement (5.3).** `mermaid-render.ts` est le seul module qui importe Mermaid ;
+  `rich-mermaid.ts` ne l'importe que par `import()` (types exceptés), au premier
+  diagramme à rendre. Vérifié par `check-bundle.mjs` et
+  `tests/import-boundaries.test.ts`.
+- **Isolation (5.3).** Mermaid 13 dessine sans DOM : `render` renvoie une chaîne SVG
+  et ne touche jamais à la page (testé, y compris en erreur). Le SVG est affiché par
+  `<img src="data:image/svg+xml,...">` : une image SVG n'exécute aucun script, ne
+  charge aucune ressource, ne voit ni le DOM ni le CSS de l'application. Rien d'autre
+  dans la CSP que `data:` dans `img-src`, déjà présent. Étiquettes en `<text>` SVG
+  (plus de `foreignObject` en v13), couleurs résolues (`output.cssVariables: false`) :
+  l'image ne dépend pas de la page. `securityLevel: "strict"`, aucune interaction.
+- **Vue (5.3).** Un bloc `mermaid` reste un nœud `code_block` : le Markdown ne change
+  pas, la sérialisation est celle des blocs de code. Une vue (`$view` sur
+  `codeBlockWithMeta`) affiche l'image à la place du code, sans `contentDOM` ; les
+  autres blocs gardent le rendu du schéma. Le texte du bloc n'étant pas dans la page,
+  une sélection de texte qui y tomberait devient une sélection du bloc
+  (`appendTransaction`). Édition dans un champ à part, comme les formules ; une
+  validation sans changement n'envoie aucune transaction qui modifie le document.
+- **File de rendu (5.3).** Un diagramme par tâche (`setTimeout`), les visibles d'abord
+  (`IntersectionObserver`), puis les autres ; résultats en cache (source et thème,
+  64 entrées). Thème : `data-theme` de la racine, observé (`MutationObserver`).
+- **Tableaux (5.4).** Schémas `table` et `table_row` étendus (`extendSchema`) et
+  remplacés à la même place dans le preset GFM (`markliteGfm`). Ligne d'attente
+  (`placeholder`) pour un tableau d'en-tête seul. Raccourcis dans un greffon de clavier
+  placé avant celui de Milkdown (`tableKeys`), actifs dans un tableau seulement.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -383,20 +420,23 @@ du mode concentration : tous les raccourcis y restent actifs.
 champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà traité
 (`defaultPrevented`) est ignoré.
 
-| Touche                              | MarkLite                                                                         | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                                                                                                  | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
-| ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------------- |
-| Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S  | fichier                                                                          | —                                                                                                                                                                              | —                                                         | —                                                               |
-| Ctrl+E                              | bascule de mode                                                                  | —                                                                                                                                                                              | code en ligne (remplacé)                                  | —                                                               |
-| Ctrl+B, Ctrl+I, Ctrl+K              | gras, italique, lien (même chemin que la barre)                                  | Ctrl+I : sélection du nœud parent (remplacé)                                                                                                                                   | Ctrl+B, Ctrl+I (remplacés)                                | —                                                               |
-| Ctrl+W                              | fermer l'onglet (mêmes questions que la croix)                                   | —                                                                                                                                                                              | —                                                         | désactivé                                                       |
-| Ctrl+Tab, Ctrl+Maj+Tab              | onglet suivant / précédent, en boucle                                            | — (`indentWithTab` non installé)                                                                                                                                               | Tab / Maj+Tab dans les listes : non concernés (sans Ctrl) | —                                                               |
-| Ctrl+F, Ctrl+H                      | panneau Rechercher / Remplacer                                                   | — (`searchKeymap` non installé : pas de panneau CodeMirror)                                                                                                                    | —                                                         | recherche, historique : désactivés                              |
-| Ctrl+plus / moins / 0, Ctrl+molette | zoom de l'éditeur                                                                | —                                                                                                                                                                              | —                                                         | zoom de la page désactivé (`zoomHotkeysEnabled: false`)         |
-| F5, Ctrl+F5, Ctrl+R, Ctrl+Maj+R     | RIEN (R1)                                                                        | —                                                                                                                                                                              | —                                                         | rechargement : désactivé, et intercepté                         |
-| Ctrl+Z, Ctrl+Y, Ctrl+Maj+Z          | annuler / rétablir (éditeurs)                                                    | historique                                                                                                                                                                     | historique                                                | —                                                               |
-| Maj+Entrée                          | saut de ligne ; rien dans un titre ou une cellule (F2)                           | —                                                                                                                                                                              | saut de ligne                                             | —                                                               |
-| Ctrl+Maj+F                          | mode concentration (entrée / sortie, 4.13)                                       | —                                                                                                                                                                              | —                                                         | — (pas un raccourci du navigateur ; touche transmise à la page) |
-| Échap                               | fermer, dans l'ordre : dialogue, panneau de recherche, mode concentration (4.13) | réduit la sélection (`simplifySelection` : sélection multiple ou non vide, par exemple le résultat courant d'une recherche) : traité d'abord, l'Échap suivant passe à la suite | —                                                         | —                                                               |
+| Touche                                   | MarkLite                                                                         | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                                                                                                  | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
+| ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------------- |
+| Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S       | fichier                                                                          | —                                                                                                                                                                              | —                                                         | —                                                               |
+| Ctrl+E                                   | bascule de mode                                                                  | —                                                                                                                                                                              | code en ligne (remplacé)                                  | —                                                               |
+| Ctrl+B, Ctrl+I, Ctrl+K                   | gras, italique, lien (même chemin que la barre)                                  | Ctrl+I : sélection du nœud parent (remplacé)                                                                                                                                   | Ctrl+B, Ctrl+I (remplacés)                                | —                                                               |
+| Ctrl+W                                   | fermer l'onglet (mêmes questions que la croix)                                   | —                                                                                                                                                                              | —                                                         | désactivé                                                       |
+| Ctrl+Tab, Ctrl+Maj+Tab                   | onglet suivant / précédent, en boucle                                            | — (`indentWithTab` non installé)                                                                                                                                               | Tab / Maj+Tab dans les listes : non concernés (sans Ctrl) | —                                                               |
+| Ctrl+F, Ctrl+H                           | panneau Rechercher / Remplacer                                                   | — (`searchKeymap` non installé : pas de panneau CodeMirror)                                                                                                                    | —                                                         | recherche, historique : désactivés                              |
+| Ctrl+plus / moins / 0, Ctrl+molette      | zoom de l'éditeur                                                                | —                                                                                                                                                                              | —                                                         | zoom de la page désactivé (`zoomHotkeysEnabled: false`)         |
+| F5, Ctrl+F5, Ctrl+R, Ctrl+Maj+R          | RIEN (R1)                                                                        | —                                                                                                                                                                              | —                                                         | rechargement : désactivé, et intercepté                         |
+| Ctrl+Z, Ctrl+Y, Ctrl+Maj+Z               | annuler / rétablir (éditeurs)                                                    | historique                                                                                                                                                                     | historique                                                | —                                                               |
+| Maj+Entrée                               | saut de ligne ; rien dans un titre ou une cellule (F2)                           | —                                                                                                                                                                              | saut de ligne                                             | —                                                               |
+| Ctrl+Maj+Entrée, Ctrl+Maj+Retour arrière | dans un tableau (mode formaté) : ajouter / supprimer une ligne (5.4)             | —                                                                                                                                                                              | Entrée, Ctrl+Entrée : sortie du tableau (non concernés)   | —                                                               |
+| Ctrl+Alt+Entrée, Ctrl+Alt+Retour arrière | dans un tableau (mode formaté) : ajouter / supprimer une colonne (5.4)           | —                                                                                                                                                                              | —                                                         | —                                                               |
+| Tab (dernière cellule d'un tableau)      | nouvelle ligne (5.4) ; ailleurs, cellule suivante (Milkdown)                     | —                                                                                                                                                                              | cellule suivante                                          | —                                                               |
+| Ctrl+Maj+F                               | mode concentration (entrée / sortie, 4.13)                                       | —                                                                                                                                                                              | —                                                         | — (pas un raccourci du navigateur ; touche transmise à la page) |
+| Échap                                    | fermer, dans l'ordre : dialogue, panneau de recherche, mode concentration (4.13) | réduit la sélection (`simplifySelection` : sélection multiple ou non vide, par exemple le résultat courant d'une recherche) : traité d'abord, l'Échap suivant passe à la suite | —                                                         | —                                                               |
 
 Autres raccourcis des éditeurs, laissés tels quels (non utilisés par MarkLite) : en
 mode brut, Alt+↑ / ↓ (déplacer la ligne), Ctrl+[ / ] (indentation), Ctrl+Maj+K
@@ -666,6 +706,27 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   serait sérialisé). (`src/editor/rich-code.ts`)
 - Bloc de code : `codeBlockSchema` est remplacé à la même place dans le preset par
   `codeBlockWithMeta` (info complète). Ne pas ajouter les deux. (`src/editor/rich.ts`)
+- Mermaid : ne jamais insérer le SVG dans la page (`innerHTML`, `DOMParser`) : il
+  perdrait son isolation (scripts, styles et identifiants mêlés à ceux de
+  l'application). Toujours l'image `data:`. (`src/editor/rich-mermaid.ts`)
+- Mermaid 13 n'a plus d'option `htmlLabels` (avertissement si on la passe) ; si une
+  mise à jour réintroduisait des étiquettes HTML, elles ne s'afficheraient pas dans une
+  image sous WebKit : le test « aucun foreignObject » doit rester. (`tests/mermaid-dom.test.ts`)
+- Mermaid : une instance par thème (`createMermaid`), jamais `initialize` sur une
+  instance partagée entre deux rendus. (`src/editor/mermaid-render.ts`)
+- Vue de bloc de code (`codeBlockView`) : elle s'applique à TOUS les blocs de code ;
+  pour les autres langages, elle reprend `toDOM` du schéma (coloration et saisie
+  inchangées) et se recrée quand le langage change. (`src/editor/rich-mermaid.ts`)
+- Vue d'un diagramme : son `stopEvent` prend le `mousedown` (ouverture de la source),
+  sinon ProseMirror traiterait aussi le clic. (`src/editor/rich-mermaid.ts`)
+- Tableau d'en-tête seul : le schéma de Milkdown exige une ligne de données ;
+  `tableEditing` remplit une ligne sans cellules à la première frappe dans le tableau
+  (ligne vide écrite sans action de l'utilisateur, corrigé en 5.4). Toute nouvelle
+  façon de créer une ligne doit lui donner ses cellules ; une ligne `placeholder` vide
+  n'est pas écrite. (`src/editor/rich-table.ts`)
+- Nouvelle ligne de tableau : ne pas utiliser `addRow` de ProseMirror (il peut créer
+  une ligne d'en-tête : les deux types de ligne de Milkdown ont le même rôle) ;
+  `addTableRow` crée un `table_row` aligné sur l'en-tête. (`src/editor/rich-table.ts`)
 - Rendu des formules par lots : une vue détruite est retirée de la file ; une vue hors
   du DOM n'est pas rendue. Les tests doivent attendre la file (`pendingFormulas()`).
   (`src/editor/rich-math.ts`)
