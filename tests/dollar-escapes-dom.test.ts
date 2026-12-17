@@ -109,3 +109,35 @@ describe("I1 : `$` tapés en mode formaté", () => {
     expect(editor.getMarkdown()).toBe("Prix 6 € et 5 $.\n");
   });
 });
+
+/**
+ * Constat hors I1 (antérieur, même sortie sur le code de l'étape 1) : micromark
+ * donne aux formules la priorité sur les liens, comme au code en ligne. Un `$`
+ * dans le texte d'un lien peut donc s'apparier avec un `$` après le lien. Aucun
+ * `\$` n'est ajouté ni retiré ; ce sont le lien et le `[` qui changent. Sortie
+ * actuelle figée ici (et stable) en attendant une décision ; voir
+ * `tests/fixtures/README.md`.
+ */
+describe("constat : `$` dans le texte d'un lien (hors I1)", () => {
+  it.each([
+    ["Prix : [$](https://ex.org) et $x$ ici\n", "Prix : \\[$]\\(<https://ex.org>) et $x$ ici\n"],
+    ["[$a](https://ex.org) b$\n", "\\[$a](https://ex.org) b$\n"],
+  ])("%j : sortie actuelle, stable", async (source, expected) => {
+    const [once, twice] = await roundTrips(source);
+    expect(once).toBe(expected);
+    expect(twice).toBe(expected);
+  });
+});
+
+/** I2 : normalisation restante, documentée dans `tests/fixtures/README.md`. */
+describe("normalisation restante : bloc `$$` non fermé (I2)", () => {
+  it.each([
+    ["$$\nx\n", "$$\nx\n$$\n"],
+    ["Texte\n\n$$\nx^2\n", "Texte\n\n$$\nx^2\n$$\n"],
+    ["> $$\n> x\n\nSuite\n", "> $$\n> x\n> $$\n\nSuite\n"],
+  ])("%j reçoit sa clôture `$$`, puis reste stable", async (source, expected) => {
+    const [once, twice] = await roundTrips(source);
+    expect(once).toBe(expected);
+    expect(twice).toBe(expected);
+  });
+});
