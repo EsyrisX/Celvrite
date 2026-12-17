@@ -338,7 +338,7 @@ flowchart TD
 
 | Gauche | Centre | Droite |
 | :----- | :----: | -----: |
-| `a\|b` | x \| y | 3      |
+| `a\|b` | x \| y |      3 |
 '@
 [IO.File]::WriteAllText("$PWD\diagrammes.md", $t)
 Copy-Item .\diagrammes.md .\diagrammes-avant.md
@@ -349,7 +349,7 @@ Copy-Item .\diagrammes.md .\diagrammes-avant.md
 | 5.15 | Mode par défaut « Formaté » ; ouvrir `diagrammes.md` | Les deux premiers diagrammes s'affichent (cases, flèches, losange, acteurs) **avec tout leur texte**, accents compris ; le troisième montre sa source et « Diagramme invalide : erreur de syntaxe ligne 3… » ; aucun blocage |
 | 5.16 | Paramètres : thème « Sombre », puis « Clair » | Les diagrammes sont redessinés et restent lisibles dans les deux thèmes |
 | 5.17 | `Get-FileHash .\diagrammes.md` ; Ctrl+E deux fois ; Ctrl+S ; `Get-FileHash` à nouveau | Empreinte **identique** |
-| 5.18 | En formaté, ajouter « X » à la fin du titre ; Ctrl+S ; `Compare-Object (Get-Content .\diagrammes.md) (Get-Content .\diagrammes-avant.md)` | **Seule la ligne du titre** diffère (sources des diagrammes et tableau identiques) |
+| 5.18 | En formaté, ajouter « X » à la fin du titre ; Ctrl+S ; `Compare-Object (Get-Content .\diagrammes.md) (Get-Content .\diagrammes-avant.md)` | **Seule la ligne du titre** diffère (sources des diagrammes et tableau identiques). Remarque : MarkLite réaligne les colonnes des tableaux à l'enregistrement (normalisation documentée) ; le fichier de préparation est déjà écrit dans cet alignement (colonne « Droite » alignée à droite) |
 | 5.19 | Cliquer sur le premier diagramme : la source s'ouvre ; remplacer `Fin` par `Arrivée` ; **Ctrl+Entrée** | Le diagramme est redessiné avec « Arrivée » ; Ctrl+E : la source contient `C[Arrivée]` entre ` ```mermaid ` et ` ``` ` |
 | 5.20 | Même chose avec **Échap** au lieu de Ctrl+Entrée | Modification annulée |
 | 5.21 | Bouton **◇→** (Diagramme) à la fin du document ; taper `flowchart LR` puis, à la ligne, `X --> Y` ; Ctrl+Entrée | Un nouveau diagramme X → Y s'affiche |
