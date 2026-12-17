@@ -11,7 +11,13 @@ import { createRichEditor } from "../src/editor/rich";
 import { loadKatex, pendingFormulas } from "../src/editor/rich-math";
 import { ensureLanguage } from "../src/editor/rich-code";
 import type { EditorAdapter } from "../src/editor/types";
-import { expectWithinBudget, measure, median } from "./helpers/perf";
+import {
+  expectRatioWithinBudget,
+  expectWithinBudget,
+  measure,
+  measurePair,
+  median,
+} from "./helpers/perf";
 
 const SIZE = 100 * 1024;
 
@@ -75,18 +81,19 @@ describe("5.1 / 5.2 : performance de l'ouverture en mode formaté", () => {
     expect(rich.match(/^```(?:javascript|python)$/gm)).toHaveLength(50);
     expect(Math.abs(rich.length - SIZE)).toBeLessThan(200);
 
-    const plainTimes = await measure(
+    // J1 : mesures entrelacées (texte, puis formules, à chaque tour) : une charge
+    // passagère de la machine touche les deux séries de la même façon.
+    const pair = await measurePair(
       () => {
         editor.load(plain);
       },
-      { warmup: 2, samples: 7 },
-    );
-    const richTimes = await measure(
       () => {
         editor.load(rich);
       },
-      { warmup: 2, samples: 7 },
+      { warmup: 2, samples: 11 },
     );
+    const plainTimes = pair.a;
+    const richTimes = pair.b;
     expect(host.querySelectorAll("pre .hljs-keyword").length).toBeGreaterThan(50);
 
     // Rendu des formules ensuite, par lots (la saisie reprend la main entre deux).
@@ -106,8 +113,9 @@ describe("5.1 / 5.2 : performance de l'ouverture en mode formaté", () => {
     expectWithinBudget("ouverture 100 Ko avec 200 formules et 50 blocs", richTimes, {
       local: 400,
     });
-    // Pas plus de 1,5 fois le document de texte de même taille.
-    expect(median(richTimes) / median(plainTimes)).toBeLessThan(1.5);
+    // Pas plus de 1,5 fois le document de texte de même taille (seuil local
+    // inchangé ; marge en CI).
+    expectRatioWithinBudget("ouverture : formules et code / texte", pair, { local: 1.5 });
     expect(slices).toBeGreaterThan(1);
   }, 120_000);
 

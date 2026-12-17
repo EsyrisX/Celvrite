@@ -63,3 +63,59 @@ export function expectWithinBudget(
   ).toBeLessThan(limit);
   return value;
 }
+
+/**
+ * J1 : mesures ENTRELACÉES de deux opérations (a puis b, à chaque tour), pour les
+ * comparer par un rapport. Mesurées l'une après l'autre, une charge passagère de la
+ * machine ne touche qu'une des deux séries et fausse le rapport (1,58 pour un seuil
+ * de 1,5, vu une fois) ; entrelacées, elle touche les deux de la même façon.
+ */
+export async function measurePair(
+  a: () => unknown,
+  b: () => unknown,
+  options: MeasureOptions = {},
+): Promise<{ a: number[]; b: number[] }> {
+  const warmup = options.warmup ?? 3;
+  const samples = options.samples ?? 15;
+  for (let i = 0; i < warmup; i++) {
+    await a();
+    await b();
+  }
+  const times = { a: [] as number[], b: [] as number[] };
+  for (let i = 0; i < samples; i++) {
+    let start = performance.now();
+    await a();
+    times.a.push(performance.now() - start);
+    start = performance.now();
+    await b();
+    times.b.push(performance.now() - start);
+  }
+  return times;
+}
+
+export interface RatioBudget {
+  /** Rapport maximal en local. */
+  readonly local: number;
+  /** Rapport maximal en CI ; par défaut une fois et demie le seuil local. */
+  readonly ci?: number;
+}
+
+/**
+ * Vérifie la MÉDIANE des rapports b / a de chaque tour (`measurePair`) : chaque
+ * rapport compare deux mesures prises au même moment.
+ */
+export function expectRatioWithinBudget(
+  label: string,
+  times: { readonly a: readonly number[]; readonly b: readonly number[] },
+  budget: RatioBudget,
+): number {
+  const limit = onCi() ? (budget.ci ?? budget.local * 1.5) : budget.local;
+  const ratios = times.b.map((value, i) => value / Math.max(times.a[i] ?? 0, 0.001));
+  const value = median(ratios);
+  const detail = ratios.map((r) => r.toFixed(2)).join(", ");
+  expect(
+    value,
+    `${label} : rapport médian ${value.toFixed(2)}, seuil ${String(limit)} (${onCi() ? "CI" : "local"}) ; rapports : ${detail}`,
+  ).toBeLessThan(limit);
+  return value;
+}
