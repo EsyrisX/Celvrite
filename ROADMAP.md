@@ -649,12 +649,15 @@ application complète dans Chrome avec les commandes simulées).
 
 ### Limites connues de l'étape G
 
-- [ ] Cause du défaut 4.42 non établie (non reproduite hors de Windows). La correction
-      supprime la dépendance à la bascule de démarrage ; le journal dira, en recette,
-      quelle décision a été prise. Autre piste, sans lien avec le démarrage : un
-      fichier **déjà ouvert** dans un onglet (en mode formaté, avertissement accepté
-      plus tôt) est seulement réactivé, avec son mode et sans message ; le journal le
-      montre (`onglets.ouvrir.déjà-ouvert`).
+- [x] ~~Cause du défaut 4.42 non établie~~ : **établie par le journal de la recette
+      (17/12/2026) : ce n'était pas un défaut de MarkLite**, les deux fichiers de test
+      étaient faux. `front-matter.md` avait été échappé par le Bloc-notes (première
+      ligne `\---`, 38 caractères, `risks=[]`) ; `gros.md` faisait 102 672 octets sur le
+      disque mais 99 540 caractères une fois les CRLF convertis (`tooLarge=false`, sous
+      le seuil de 102 400 caractères : voir H2). Avec des fichiers corrects créés par
+      PowerShell : brut et message pour les deux, formaté pour `simple.md`. La
+      correction G2 reste : elle supprime une course réelle (l'ouverture attendait la
+      bascule de démarrage), couverte par `tests/startup-open-dom.test.ts`.
 - [ ] Journal : chaque ligne du front porte l'emplacement dans le JavaScript compilé
       (ajouté par le plugin, non désactivable).
 

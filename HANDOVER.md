@@ -36,20 +36,16 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape G
 | Tests automatisés (local, Linux)             | réussi : 733 tests TS + 1 mesure ignorée, 58 tests Rust (dont lecture seule, exécutés hors root), clippy (Linux et cible Windows), fmt, `check-bundle` |
 | Tests automatisés (CI Linux, Windows, macOS) | non exécuté (en attente d'envoi)                                                                                                                       |
 | Compilation (CI, 3 systèmes)                 | non exécuté (en attente d'envoi) ; compilation Linux locale réussie                                                                                    |
-| Recette manuelle Windows                     | étape G : non faite ; **cause de 4.42 non reproduite** hors de Windows                                                                                 |
+| Recette manuelle Windows                     | étape G : 4.42 conforme avec des fichiers corrects (cause : fichiers de test abîmés, H1)                                                               |
 
-## Enquête 4.42 (G2) : ce qui a été fait
+## Défaut 4.42 : cause établie (H1)
 
-- Lecture du chemin : aucune attente liée à l'affichage (`requestAnimationFrame`,
-  mesure, focus) ne conditionne la décision ; mais l'ouverture attendait la fin de la
-  bascule de démarrage (chargement de Milkdown) avant de décider.
-- Application compilée de la version recettée (`06ee84d`) sous Linux (Xvfb) :
-  « Récents » à la souris 3 s après le démarrage et dès l'affichage ; WebDriver
-  (`tauri-driver` 2.2.0, `WebKitWebDriver` 2.52.6), clic sur le fichier 210 à 306 ms
-  après le chargement de la page, fenêtre encore masquée. Toujours brut et message.
-  Même chose avec la version corrigée, et un fichier ordinaire s'ouvre en formaté.
-- Piste à vérifier par le journal : fichier **déjà ouvert** dans un onglet en mode
-  formaté (avertissement accepté plus tôt) : il est seulement réactivé, sans message.
+Le journal de la recette l'a montré : **pas un défaut de MarkLite**, les fichiers de
+test étaient faux. `front-matter.md` avait été échappé par le Bloc-notes (`\---`,
+38 caractères, `risks=[]`) ; `gros.md` faisait 102 672 octets sur le disque mais 99 540
+caractères une fois les CRLF convertis (`tooLarge=false`). Avec des fichiers créés par
+PowerShell, tout est conforme. Le seuil se mesure sur le texte chargé (H2). La
+correction G2 reste (course réelle, testée).
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
