@@ -128,6 +128,18 @@ const PAIRS: readonly Pair[] = [
   { fg: "code", bg: "active-line", min: TEXT },
   { fg: "markup", bg: "bg", min: TEXT },
   { fg: "markup", bg: "active-line", min: TEXT },
+  // Coloration des blocs de code du mode formaté (5.1), sur leur fond.
+  ...[
+    "keyword",
+    "string",
+    "comment",
+    "number",
+    "title",
+    "type",
+    "attr",
+    "deletion",
+    "addition",
+  ].map((token): Pair => ({ fg: `hl-${token}`, bg: "toolbar-bg", min: TEXT })),
   // Erreurs.
   { fg: "danger-fg", bg: "danger-bg", min: TEXT },
   { fg: "danger-fg", bg: "bg", min: TEXT },
@@ -187,5 +199,15 @@ describe("4.12 : cohérence des thèmes", () => {
 
   it("aucune transparence (`opacity`) sur du texte : le contraste ne serait plus vérifiable", () => {
     expect(css).not.toMatch(/\bopacity\s*:/);
+  });
+});
+
+describe("5.1 : couleurs de la coloration", () => {
+  const rich = readFileSync(join(import.meta.dirname, "..", "src", "editor", "rich.css"), "utf8");
+  it("les classes de coloration n'utilisent que des variables du thème", () => {
+    const section = rich.slice(rich.indexOf("Coloration des blocs de code (5.1)"));
+    const colors = [...section.matchAll(/color:\s*([^;]+);/g)].map((m) => m[1]);
+    expect(colors.length).toBeGreaterThan(0);
+    for (const value of colors) expect(value).toMatch(/^var\(--ml-/);
   });
 });

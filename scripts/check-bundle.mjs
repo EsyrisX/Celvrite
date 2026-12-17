@@ -2,12 +2,19 @@
 // pas le mode formaté (Milkdown, ProseMirror, remark/micromark), qui doit
 // n'être chargé que par `import()` au premier passage en mode formaté.
 //
+// Phase 5 (5.1) : le surligneur (lowlight, grammaires highlight.js) n'est
+// jamais dans le paquet initial, ni dans le fichier du mode formaté : chaque
+// grammaire est à part, chargée seulement si un bloc l'utilise.
+//
 // Usage : pnpm build && node scripts/check-bundle.mjs
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FORBIDDEN =
-  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+)[\\/]/;
+  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|katex|lowlight|highlight\.js)[\\/]/;
+const KATEX = /[\\/]katex[\\/]/;
+const HIGHLIGHTER = /[\\/](lowlight|highlight\.js)[\\/]/;
+const GRAMMAR = /[\\/]highlight\.js[\\/](?:es|lib)[\\/]languages[\\/]/;
 const report = JSON.parse(readFileSync(join("dist", ".vite", "bundle-modules.json"), "utf8"));
 const byFile = new Map(report.map((chunk) => [chunk.fileName, chunk]));
 
@@ -44,3 +51,26 @@ if (!lazyHasMilkdown) {
   process.exit(1);
 }
 console.log("OK : Milkdown n'est chargé qu'à la demande.");
+
+// Phase 5 : le fichier du mode formaté ne contient pas le surligneur.
+const rich = lazy.filter((c) => c.modules.some((id) => id.includes("@milkdown")));
+const inRich = rich.flatMap((c) =>
+  c.modules
+    .filter((id) => KATEX.test(id) || HIGHLIGHTER.test(id))
+    .map((id) => `${c.fileName}: ${id}`),
+);
+if (inRich.length > 0) {
+  console.error("ERREUR : KaTeX ou le surligneur est dans le fichier du mode formaté :");
+  for (const line of inRich.slice(0, 20)) console.error(`  ${line}`);
+  process.exit(1);
+}
+// Une grammaire par fichier : seules les grammaires des langages présents sont chargées.
+const grouped = lazy.filter((c) => c.modules.filter((id) => GRAMMAR.test(id)).length > 1);
+if (grouped.length > 0) {
+  console.error("ERREUR : plusieurs grammaires dans un même fichier :");
+  for (const c of grouped) console.error(`  ${c.fileName}`);
+  process.exit(1);
+}
+const grammarCount = lazy.filter((c) => c.modules.some((id) => GRAMMAR.test(id))).length;
+const size = (chunks) => kb(chunks.reduce((sum, c) => sum + c.size, 0));
+console.log(`OK : mode formaté ${size(rich)} ; ${grammarCount} grammaires, une par fichier.`);
