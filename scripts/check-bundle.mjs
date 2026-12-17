@@ -7,13 +7,17 @@
 // mode formaté : KaTeX est chargé à la première formule, chaque grammaire à
 // part, seulement si un bloc l'utilise.
 //
+// Phase 5 (5.3) : Mermaid non plus (ni le module `mermaid-render.ts`) : il n'est
+// chargé qu'au premier bloc `mermaid` rendu.
+//
 // Usage : pnpm build && node scripts/check-bundle.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const FORBIDDEN =
-  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|katex|lowlight|highlight\.js)[\\/]/;
+  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]/;
 const KATEX = /[\\/]katex[\\/]/;
+const MERMAID = /[\\/](mermaid|@mermaid-js)[\\/]|mermaid-render\.ts/;
 const HIGHLIGHTER = /[\\/](lowlight|highlight\.js)[\\/]/;
 const GRAMMAR = /[\\/]highlight\.js[\\/](?:es|lib)[\\/]languages[\\/]/;
 const report = JSON.parse(readFileSync(join("dist", ".vite", "bundle-modules.json"), "utf8"));
@@ -57,17 +61,22 @@ console.log("OK : Milkdown n'est chargé qu'à la demande.");
 const rich = lazy.filter((c) => c.modules.some((id) => id.includes("@milkdown")));
 const inRich = rich.flatMap((c) =>
   c.modules
-    .filter((id) => KATEX.test(id) || HIGHLIGHTER.test(id))
+    .filter((id) => KATEX.test(id) || HIGHLIGHTER.test(id) || MERMAID.test(id))
     .map((id) => `${c.fileName}: ${id}`),
 );
 if (inRich.length > 0) {
-  console.error("ERREUR : KaTeX ou le surligneur est dans le fichier du mode formaté :");
+  console.error("ERREUR : KaTeX, le surligneur ou Mermaid est dans le fichier du mode formaté :");
   for (const line of inRich.slice(0, 20)) console.error(`  ${line}`);
   process.exit(1);
 }
 const katexChunks = lazy.filter((c) => c.modules.some((id) => KATEX.test(id)));
 if (katexChunks.length === 0) {
   console.error("ERREUR : KaTeX introuvable dans les fichiers chargés à la demande.");
+  process.exit(1);
+}
+const mermaidChunks = lazy.filter((c) => c.modules.some((id) => MERMAID.test(id)));
+if (mermaidChunks.length === 0) {
+  console.error("ERREUR : Mermaid introuvable dans les fichiers chargés à la demande.");
   process.exit(1);
 }
 // Une grammaire par fichier : seules les grammaires des langages présents sont chargées.
@@ -81,6 +90,14 @@ const grammarCount = lazy.filter((c) => c.modules.some((id) => GRAMMAR.test(id))
 const size = (chunks) => kb(chunks.reduce((sum, c) => sum + c.size, 0));
 console.log(
   `OK : mode formaté ${size(rich)} ; KaTeX ${size(katexChunks)} à part ; ${grammarCount} grammaires, une par fichier.`,
+);
+// Mermaid : le cœur (chargé au premier diagramme) et un fichier par type de diagramme.
+const mermaidEntry = mermaidChunks.filter((c) =>
+  c.modules.some((id) => /mermaid-render\.ts/.test(id)),
+);
+console.log(
+  `OK : Mermaid à part : ${String(mermaidChunks.length)} fichiers, ${size(mermaidChunks)} au total ` +
+    `(point d'entrée ${size(mermaidEntry)}).`,
 );
 
 // Aucune police intégrée en `data:` : la CSP (`default-src 'self'`) la bloquerait

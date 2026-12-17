@@ -32,6 +32,7 @@ Le document affiché (HTML) est le même ; seule l'écriture change.
 | Titre souligné (`===`, `---`)            | Titre `#` / `##`                     | 04      |
 | Code indenté de 4 espaces                | Bloc délimité par ` ``` `            | 04      |
 | Bloc délimité par `~~~`                  | ` ``` `                              | 04      |
+| Clôture de bloc plus longue que nécessaire (` ```` ` sans ` ``` ` dans le bloc) | ` ``` ` : la plus courte qui convient ; le contenu est inchangé | 15 |
 | Retour à la ligne par deux espaces       | Barre oblique inverse `\` en fin     | 04      |
 | Tableau                                  | Colonnes alignées avec des espaces   | 03      |
 | Entités (`&copy;`, `&amp;`, `&nbsp;`...) | Caractère direct (`©`, `&`, insécable) | 03    |
@@ -72,6 +73,13 @@ peuvent former une formule (« $10, et 3$ » : `$` suivi d'un chiffre, puis `$` 
 un chiffre) ; écrire `\$` dans ce cas. Limites connues, rares : une fausse formule qui s'étend sur plusieurs
 lignes, ou dont le contenu croise de la mise en forme (`*a $ b* c$`), est relue comme
 du texte littéral (la mise en forme à l'intérieur n'est pas interprétée).
+
+Diagrammes Mermaid (phase 5, 5.3, fixture 15) : un bloc ` ```mermaid ` reste un bloc
+de code ; sa source est **conservée à l'identique** après une édition ailleurs
+(en-tête `---`, `%%` et `%%{init}%%`, lignes vides, indentation, tabulations, espaces
+en fin de ligne), qu'il soit valide, invalide ou vide, dans une liste ou une
+citation, avec un langage écrit `Mermaid`. Seule la clôture suit la règle des blocs
+de code (`~~~` et ` ```` ` inutile deviennent ` ``` `).
 
 Blocs de code (phase 5, 5.1, fixture 14) : **conservés à l'identique**, langage et
 info complète compris (` ```json title="config.json" `, que Milkdown perdait
