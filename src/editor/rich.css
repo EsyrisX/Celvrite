@@ -179,3 +179,65 @@
 .ml-rich ::selection {
   background: var(--ml-selection);
 }
+
+/* --- Coloration des blocs de code (5.1) -------------------------------------
+   Classes posées par des décorations (rich-code.ts) sur le texte du bloc ;
+   couleurs du thème (main.css), contraste vérifié par theme-contrast.test.ts. */
+.ml-rich pre .hljs-keyword,
+.ml-rich pre .hljs-selector-tag,
+.ml-rich pre .hljs-name,
+.ml-rich pre .hljs-doctag {
+  color: var(--ml-hl-keyword);
+}
+.ml-rich pre .hljs-string,
+.ml-rich pre .hljs-regexp,
+.ml-rich pre .hljs-char,
+.ml-rich pre .hljs-link {
+  color: var(--ml-hl-string);
+}
+.ml-rich pre .hljs-comment,
+.ml-rich pre .hljs-quote,
+.ml-rich pre .hljs-meta {
+  color: var(--ml-hl-comment);
+}
+.ml-rich pre .hljs-comment,
+.ml-rich pre .hljs-quote,
+.ml-rich pre .hljs-emphasis {
+  font-style: italic;
+}
+.ml-rich pre .hljs-number,
+.ml-rich pre .hljs-literal {
+  color: var(--ml-hl-number);
+}
+.ml-rich pre .hljs-title,
+.ml-rich pre .hljs-section {
+  color: var(--ml-hl-title);
+}
+.ml-rich pre .hljs-type,
+.ml-rich pre .hljs-built_in,
+.ml-rich pre .hljs-title.class_ {
+  color: var(--ml-hl-type);
+}
+.ml-rich pre .hljs-attr,
+.ml-rich pre .hljs-attribute,
+.ml-rich pre .hljs-variable,
+.ml-rich pre .hljs-template-variable,
+.ml-rich pre .hljs-property,
+.ml-rich pre .hljs-params,
+.ml-rich pre .hljs-symbol,
+.ml-rich pre .hljs-bullet,
+.ml-rich pre .hljs-selector-class,
+.ml-rich pre .hljs-selector-id,
+.ml-rich pre .hljs-selector-attr,
+.ml-rich pre .hljs-selector-pseudo {
+  color: var(--ml-hl-attr);
+}
+.ml-rich pre .hljs-deletion {
+  color: var(--ml-hl-deletion);
+}
+.ml-rich pre .hljs-addition {
+  color: var(--ml-hl-addition);
+}
+.ml-rich pre .hljs-strong {
+  font-weight: 600;
+}

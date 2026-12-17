@@ -51,6 +51,11 @@ comportement Markdown standard (F1). Milkdown les écrivait en `<br />` par déf
 Nouvelles listes à puces créées en mode formaté : marqueur `-` (réglage
 `bullet: "-"` de la sortie Milkdown ; le défaut de remark serait `*`).
 
+Blocs de code (phase 5, 5.1, fixture 14) : **conservés à l'identique**, langage et
+info complète compris (` ```json title="config.json" `, que Milkdown perdait
+auparavant), sans langage, langage inconnu, bloc ` ```` ` contenant un bloc ` ``` `.
+La coloration est un affichage (décorations) : elle ne modifie jamais le document.
+
 Conservés tels quels (vérifié) : marqueurs de liste `-`, `*`, `+`, numéros de départ
 (`3.`), listes de tâches, `__gras__` et `_italique_`, liens automatiques, images,
 HTML brut (fixture 05, identique), notes de bas de page y compris sur plusieurs

@@ -18,6 +18,7 @@ describe("detectRichModeRisks sur le corpus", () => {
     ["08-reference-links.md", ["referenceLinks"]],
     ["09-edge-cases.md", ["math"]],
     ["10-wiki-links-and-tags.md", ["wikiLinks"]],
+    ["14-code.md", []],
   ])("%s -> %j", (name, expected) => {
     expect(detectRichModeRisks(fixture(name))).toEqual(expected);
   });

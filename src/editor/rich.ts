@@ -20,7 +20,11 @@ import {
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
-import { commonmark, remarkPreserveEmptyLinePlugin } from "@milkdown/kit/preset/commonmark";
+import {
+  codeBlockSchema,
+  commonmark,
+  remarkPreserveEmptyLinePlugin,
+} from "@milkdown/kit/preset/commonmark";
 import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
 import { history } from "@milkdown/kit/plugin/history";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
@@ -42,6 +46,7 @@ import {
 } from "./types";
 import { dropEmptyLines, dropEmptyParagraphs } from "./empty-lines";
 import { createRichSearch, searchPlugin } from "./rich-search";
+import { codeBlockWithMeta, codeHighlight } from "./rich-code";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
 import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
@@ -157,11 +162,21 @@ export function hardBreakForbidden(state: EditorState): boolean {
  * paragraphe vide est sérialisé comme un paragraphe sans contenu, que
  * `dropEmptyParagraphs` retire avant la sérialisation.
  */
-const markliteCommonmark = commonmark.filter(
-  (plugin) =>
-    plugin !== remarkPreserveEmptyLinePlugin.plugin &&
-    plugin !== remarkPreserveEmptyLinePlugin.options,
-);
+const markliteCommonmark = commonmark
+  .filter(
+    (plugin) =>
+      plugin !== remarkPreserveEmptyLinePlugin.plugin &&
+      plugin !== remarkPreserveEmptyLinePlugin.options,
+  )
+  // Phase 5 : bloc de code qui garde son info complète (`rich-code.ts`), à la
+  // même place dans le schéma.
+  .map((plugin) =>
+    plugin === codeBlockSchema.ctx
+      ? codeBlockWithMeta.ctx
+      : plugin === codeBlockSchema.node
+        ? codeBlockWithMeta.node
+        : plugin,
+  );
 
 /**
  * Transformation remark appliquée à l'analyse : supprime les lignes `<br />`
@@ -204,6 +219,8 @@ export async function createRichEditor(
     .use(markliteCommonmark)
     .use(markliteDropEmptyLines)
     .use(gfm)
+    // Phase 5 : coloration du code (à la demande).
+    .use(codeHighlight)
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
     // Collage : le texte brut collé est interprété comme du Markdown (sinon il
