@@ -361,6 +361,77 @@ Copy-Item .\diagrammes.md .\diagrammes-avant.md
 | 5.27 | Supprimer toutes les lignes de données (Ctrl+Maj+Retour arrière), puis essayer de supprimer les colonnes jusqu'à la dernière | Il reste l'en-tête seul ; la dernière colonne n'est **pas** supprimée |
 | 5.28 | Rouvrir `formules.md` (étape 1) | Toujours correct : formules, code, aucun message (non-régression) |
 
+## Phase 5 : images locales et glisser-déposer (étape 3)
+
+Version à installer : artefact Windows du run CI de la révision `0154b5d` (ou plus
+récente sur `revue`).
+
+Préparation : dans `C:\recette-marklite`, coller ce bloc PowerShell **en entier**.
+Il copie un fond d'écran de Windows, fabrique un faux PNG, un PNG de 21 Mo et un SVG
+piégé, puis crée `images.md` :
+
+````powershell
+New-Item -ItemType Directory -Force .\images | Out-Null
+$src = Get-ChildItem C:\Windows\Web\Wallpaper\Windows\*.jpg | Select-Object -First 1
+Copy-Item $src.FullName .\images\photo.jpg
+Copy-Item $src.FullName ".\images\ma photo.jpg"
+Copy-Item $src.FullName .\images\deuxieme.jpg
+Set-Content .\images\faux.png "ceci n'est pas une image"
+$b = New-Object byte[] (21MB); $sig = 0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A
+for ($i = 0; $i -lt 8; $i++) { $b[$i] = $sig[$i] }
+[IO.File]::WriteAllBytes("$PWD\images\gros.png", $b)
+Set-Content .\images\piege.svg '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" onload="alert(1)"><script>alert(2)</script><rect width="120" height="40" fill="orange"/></svg>'
+$t = @'
+# Images
+
+Relative : ![photo](images/photo.jpg)
+
+Avec espace : ![photo 2](images/ma%20photo.jpg)
+
+Absolue : ![absolue](C:/recette-marklite/images/photo.jpg)
+
+URL file : ![url](file:///C:/recette-marklite/images/photo.jpg)
+
+Faux PNG : ![faux](images/faux.png)
+
+Trop lourde : ![gros](images/gros.png)
+
+SVG piégé : ![svg](images/piege.svg)
+
+Distante : ![web](https://example.com/x.png)
+
+Réseau : ![unc](//127.0.0.1/c$/Windows/win.ini.png)
+
+Absente : ![absente](images/absente.png)
+
+Sonde : ![sonde](%5C%3F%3F%5CSOURCE)
+'@
+$t = $t -replace 'SOURCE', ($src.FullName -replace '\\', '%5C')
+[IO.File]::WriteAllText("$PWD\images.md", $t)
+"Photo utilisée : $($src.FullName)"
+````
+
+| # | Cas | Attendu |
+|---|---|---|
+| 5.29 | Mode par défaut « Formaté » ; ouvrir `images.md` | Les 4 premières images (relative, avec espace, absolue, URL `file:///`) s'affichent |
+| 5.30 | Regarder les autres lignes | Cadres avec texte alternatif et raison : « faux : ce fichier n'est pas une image reconnue », « gros : image trop lourde (plus de 20 Mo) », « web : image distante non chargée (aucune connexion réseau) », « unc : chemin réseau refusé », « absente : image introuvable » ; aucun blocage |
+| 5.31 | Ligne « SVG piégé » | Un rectangle orange s'affiche ; **aucune** fenêtre d'alerte, ni à l'ouverture, ni en passant la souris dessus |
+| 5.32 | Ligne « Sonde » (chemin `\??\…` encodé, qui vise la même photo) | **Pas d'image** : un cadre « sonde : … » (raison au choix : refusé, introuvable…). **Si la photo s'affiche, noter KO** : c'est un défaut de sécurité à corriger |
+| 5.33 | `Get-FileHash .\images.md` ; Ctrl+E deux fois ; Ctrl+S ; `Get-FileHash` | Empreinte **identique** |
+| 5.34 | Ctrl+N (nouveau document jamais enregistré) ; en brut, taper `![a](images/photo.jpg)` puis, à la ligne, `![b](C:/recette-marklite/images/photo.jpg)` ; Ctrl+E | `a` : cadre « enregistrez le document pour afficher les images à chemin relatif » ; `b` s'affiche |
+| 5.35 | Dans `images.md` (enregistré, mode formaté) : glisser `images\deuxieme.jpg` depuis l'Explorateur au milieu du document | L'image est insérée **à l'endroit du dépôt** et s'affiche ; Ctrl+E : le lien est `images/deuxieme.jpg` (relatif) |
+| 5.36 | Même chose en mode brut, puis en déposant **deux** images à la fois | Liens insérés au point de dépôt, dans l'ordre, tous relatifs |
+| 5.37 | Dans le document jamais enregistré de 5.34 : déposer `photo.jpg` | Lien `file:///C:/recette-marklite/images/photo.jpg` et message « Document jamais enregistré : l'image est insérée avec son chemin absolu… » |
+| 5.38 | Déposer `simple.md` sur la fenêtre ; puis le déposer de nouveau | Il s'ouvre dans un onglet ; la deuxième fois, cet onglet est simplement réactivé |
+| 5.39 | Déposer un fichier `.txt` et un dossier | Rien n'est inséré ; message « Ignoré (seuls les images et les fichiers Markdown sont acceptés) : … » |
+| 5.40 | Taper du texte sans enregistrer ; depuis Edge, glisser une image d'une page web, puis un lien, sur l'éditeur, puis sur la barre d'outils et la barre d'état | La page de MarkLite n'est **jamais remplacée** ni rechargée ; le texte tapé est toujours là ; la question d'enregistrement apparaît toujours à la fermeture |
+| 5.41 | Déposer `photo.jpg` sur la barre d'outils (hors de l'éditeur) | Rien n'est perdu ; la page reste en place |
+| 5.42 | Rouvrir `formules.md` et `diagrammes.md` | Toujours corrects (non-régression des étapes 1 et 2) |
+
+## Fin de la phase 5 : passage de non-régression rapide
+
+Refaire : 2.2, 4.10, 5.5, 5.13, 5.17, puis R.1 à R.6.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
