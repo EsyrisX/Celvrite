@@ -16,33 +16,34 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 3 et 4 validées ; phase 5 : étape H, étape 1 (5.1, 5.2) et
-étape 1 bis (I1, I2) livrées, en attente de revue et de recette ; CI verte sur
-l'étape 1 dans la branche `revue`) :
+État actuel (phases 3 et 4 validées ; phase 5 : étapes H, 1 et 1 bis validées le
+17/12/2026, `main` = `443c299` ; étape 2 (5.3, 5.4) livrée, en attente de revue et de
+recette) :
 
-| Niveau                                       | Statut                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (822 TS + 1 mesure ignorée, 59 Rust, clippy, fmt)                              |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 5 (branche `revue`) ; étape 1 bis : non exécuté  |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 5 (branche `revue`) ; étape 1 bis : non exécuté  |
-| Recette manuelle Windows                     | phase 4 : faite (16/12/2026, `phase-4-validated` sur `029988d`) ; phase 5 : non faite |
+| Niveau                                       | Statut                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (873 TS + 1 mesure ignorée, 59 Rust, clippy, fmt)                |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 bis de la phase 5 ; étape 2 : non exécuté      |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 bis de la phase 5 ; étape 2 : non exécuté      |
+| Recette manuelle Windows                     | phase 5, étapes H, 1, 1 bis : faite le 17/12/2026 ; étape 2 : non faite |
 
 ## Recette manuelle
 
 Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
 supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
 
-| Phase            | Date       | Résultat                                                                                                                                                                                                                                   |
-| ---------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Phase 1          | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
-| Phase 2          | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
-| Phase 3, étape 1 | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
-| Phase 3, étape 2 | 15/12/2026 | cas 3.14 à 3.28 OK (insertions, raccourcis, zoom) ; défauts relevés pendant la recette : lignes vides écrites en `<br />` (F1) et Maj+Entrée dans un titre ou une cellule (F2), corrigés à l'étape F                                       |
-| Phase 3, étape F | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `f0ef7fb`                                                                                                                                     |
-| Phase 4, R1      | 15/12/2026 | cas R.1 à R.6 OK (F5, Ctrl+R et variantes sans effet)                                                                                                                                                                                      |
-| Phase 4, étape 2 | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
-| Phase 4, étape 3 | 16/12/2026 | cas 4.33 à 4.48 OK **sauf 4.42** (mode par défaut « formaté » : `front-matter.md` et `gros.md` ouverts en formaté, sans message ; Windows seulement), corrigé à l'étape G                                                                  |
-| Phase 4, étape G | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `029988d`                                                                                        |
+| Phase                | Date       | Résultat                                                                                                                                                                                                                                   |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phase 1              | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
+| Phase 2              | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
+| Phase 3, étape 1     | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
+| Phase 3, étape 2     | 15/12/2026 | cas 3.14 à 3.28 OK (insertions, raccourcis, zoom) ; défauts relevés pendant la recette : lignes vides écrites en `<br />` (F1) et Maj+Entrée dans un titre ou une cellule (F2), corrigés à l'étape F                                       |
+| Phase 3, étape F     | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `f0ef7fb`                                                                                                                                     |
+| Phase 4, R1          | 15/12/2026 | cas R.1 à R.6 OK (F5, Ctrl+R et variantes sans effet)                                                                                                                                                                                      |
+| Phase 4, étape 2     | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
+| Phase 4, étape 3     | 16/12/2026 | cas 4.33 à 4.48 OK **sauf 4.42** (mode par défaut « formaté » : `front-matter.md` et `gros.md` ouverts en formaté, sans message ; Windows seulement), corrigé à l'étape G                                                                  |
+| Phase 5, H, 1, 1 bis | 17/12/2026 | cas 5.1 à 5.14 (coloration, formules, `\$` de l'auteur, onglet réutilisé) ; étapes validées, `main` = `443c299`                                                                                                                            |
+| Phase 4, étape G     | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `029988d`                                                                                        |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -678,17 +679,17 @@ application complète dans Chrome avec les commandes simulées).
 - [x] **H4** Journal : lignes écrites dans l'ordre (file d'écriture), lettres
       accentuées sans guillemets.
 
-## Phase 5 : contenu riche [ ] en cours (étape 1 bis livrée le 17/12/2026, en attente de revue)
+## Phase 5 : contenu riche [ ] en cours (étape 2 livrée le 17/12/2026, en attente de revue)
 
-Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1 seulement ; les
-étapes 2 et 3 attendent sa validation (proposition ci-dessous).
+Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
+1 bis validées) pour l'étape 2 seulement. L'étape 3 attend sa validation.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
-- [ ] Tableaux avancés : étape 2 (proposée)
-- [~] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande ; commande de
-  formule en mode formaté (levée de la limite de la phase 3) : KaTeX, coloration et
-  commande faits (étape 1) [x] ; Mermaid : étape 2 (proposée) [ ]
+- [x] Tableaux avancés : étape 2 (5.4)
+- [x] KaTeX, Mermaid, coloration des blocs de code, chargés à la demande ; commande de
+      formule en mode formaté (levée de la limite de la phase 3) : KaTeX, coloration et
+      commande (étape 1) ; Mermaid (étape 2, 5.3)
 - [ ] Images par glisser-déposer (cité aussi dans la barre d'outils du cahier des
       charges ; rattaché à la phase 5 par décision du 14/12/2026), avec l'affichage des
       images locales en mode formaté : étape 3 (proposée)
@@ -769,11 +770,90 @@ polices, aucune violation de CSP, coloration en clair et en sombre.
       dans le paragraphe ferait lire comme une formule par MarkLite est alors écrit
       `\$` (nécessaire pour ne pas créer de formule).
 
-### Étapes 2 et 3 : proposition, décisions de Jonathan (17/12/2026)
+### Étape 2 : diagrammes Mermaid et tableaux
+
+- [x] **5.3 Diagrammes Mermaid en mode formaté** (mermaid 13.0.0, MIT ; code repris
+      de d3 en BSD-3 et deux composants ISC, à citer avec les autres mentions en phase
+      7). Mode brut inchangé.
+  - Chargement : `import()` au premier bloc `mermaid` rendu ; ni Mermaid ni
+    `mermaid-render.ts` dans le paquet initial ni dans celui du mode formaté
+    (`check-bundle`, test des frontières d'import). Au premier diagramme : 277 Ko
+    (105 Ko compressés), plus le type de diagramme (organigramme : 209 Ko).
+    199 fichiers, 2,5 Mo au total dans l'application (un groupe par type).
+  - Sécurité : `securityLevel: "strict"`, `startOnLoad: false`, sans greffon
+    d'interactions (directives `click … call` ignorées, liens `javascript:` retirés,
+    testé) ; SVG jamais inséré dans la page, affiché par une image `data:` ; CSP
+    inchangée ; aucun `eval` ni `new Function` dans Mermaid (vérifié dans le code).
+  - Étiquettes : Mermaid 13 n'a plus d'étiquettes HTML (`htmlLabels` retiré : son
+    cœur ne dessine que du texte SVG) ; aucun `foreignObject` dans 10 types testés ;
+    texte vérifié à l'écran dans l'application compilée sous WebKitGTK (moteur de
+    macOS), en clair et en sombre. Couleurs écrites en clair (`cssVariables: false`).
+  - Édition : clic ou Entrée ouvre la source ; Ctrl+Entrée valide, Échap annule ;
+    la commande « Diagramme » ouvre la source du bloc créé. Erreurs : source et
+    message court (ligne, colonne), aucun élément ajouté à la page (testé).
+  - Fidélité : bascule et enregistrement sans édition : 0 octet ; après une édition
+    ailleurs, source réécrite à l'identique (fixture 15).
+  - Thème suivi (nouveau rendu), texte alternatif (`accTitle`, sinon « Diagramme »
+    et le type), rendu d'un diagramme par tâche, visibles d'abord, avec cache.
+- [x] **5.4 Tableaux** : alignement des colonnes (boutons ⇤ ⇔ ⇥, enfoncés selon la
+      colonne ; second clic : aucun alignement) ; raccourcis dans un tableau, mode
+      formaté : **Ctrl+Maj+Entrée** ajouter une ligne, **Ctrl+Maj+Retour arrière**
+      la supprimer, **Ctrl+Alt+Entrée** ajouter une colonne, **Ctrl+Alt+Retour
+      arrière** la supprimer (infobulles des boutons) ; Tab dans la dernière cellule
+      crée une ligne ; `\|` conservés (aussi dans du code en ligne), `|` tapé écrit
+      `\|` ; fixture 16.
+  - Choix des raccourcis : Entrée et Ctrl+Entrée sortent du tableau (Milkdown),
+    Ctrl+] / Ctrl+[ changent de cellule, Ctrl+Maj+flèches étendent la sélection par
+    mot, Ctrl+Alt+flèches font pivoter l'écran (certains pilotes Windows) et
+    Ctrl+Alt+Suppr est réservé au système : écartés. Aucun conflit avec la liste de
+    la phase 4 ; l'écouteur global ne les prend pas (testé).
+  - **Corrigé** (test qui échouait avant) : taper dans un tableau réduit à son
+    en-tête y ajoutait une ligne vide dans le fichier (cellules créées par le
+    greffon `tableEditing`). Ligne d'attente : créée avec ses cellules, non écrite
+    tant qu'elle est vide (bordure en pointillés).
+  - Supprimer la dernière ligne de données : tableau d'en-tête seul (GFM valide).
+    Supprimer la dernière colonne : **refusé** (supprimer tout le tableau depuis une
+    commande de colonne serait une perte plus grande que demandée ; on supprime un
+    tableau en le sélectionnant).
+
+Mesures (jsdom, médianes ; Mermaid déjà chargé) :
+
+| Mesure                                                       | Résultat                               |
+| ------------------------------------------------------------ | -------------------------------------- |
+| Ouverture en formaté, 120 paragraphes sans diagramme         | 14 à 16 ms                             |
+| Même document avec 30 diagrammes (aucun rendu à l'ouverture) | 20 à 23 ms (surcoût sous 50 ms, testé) |
+| Rendu des 30 diagrammes ensuite                              | 70 à 80 ms au total, 30 tâches         |
+| Plus longue attente imposée à la saisie pendant ce rendu     | 3 ms (budget 50 ms)                    |
+| Frappe + `isModified` pendant le rendu                       | sous 100 ms (budget de la phase 2)     |
+| Fichier du mode formaté                                      | 503 Ko avant, 516 Ko après             |
+
+### Limites connues de l'étape 2 (phase 5)
+
+- [ ] Mermaid 13.0.0 est sorti le 16/12/2026 (veille de l'intégration) : version
+      majeure toute récente, choisie pour son rendu sans DOM (texte SVG, aucun
+      élément ajouté à la page) ; selon sa documentation, les versions précédentes
+      rendent dans le DOM. La 12.4.1 n'a pas été évaluée ici.
+- [ ] Taille de l'application : Mermaid ajoute 2,5 Mo de JavaScript (chargé à la
+      demande, mais présent dans l'installateur).
+- [ ] Diagramme : la recherche (Ctrl+F) trouve le texte de sa source, mais le
+      surlignage n'est pas visible (la source n'est pas affichée) ; le bloc est
+      sélectionné.
+- [ ] Un en-tête `config: theme:` dans la source l'emporte sur le thème de MarkLite
+      (choix de l'auteur du diagramme).
+- [ ] Une source vidée retire le bloc (comme une formule vidée).
+- [ ] Clôtures `~~~` et ` ```` ` inutile ramenées à ` ``` ` après une édition (règle
+      de tous les blocs de code, `tests/fixtures/README.md`).
+- [ ] Tableaux : dans une colonne d'un ou deux caractères, l'alignement s'écrit `:-`
+      ou `-:` (largeur de la colonne, GFM valide) ; `:--`, `:-:`, `--:` dès trois.
+- [ ] Ligne d'attente : vide, elle n'est pas écrite ; Tab dans sa dernière cellule la
+      rend réelle et crée la ligne suivante.
+- [ ] Raccourcis de tableau et Tab vérifiés par des événements clavier simulés
+      (jsdom), pas dans l'application compilée.
+
+### Étape 3 : décisions de Jonathan (17/12/2026)
 
 Proposition : voir le bilan de l'étape 1 (17/12/2026) et `HANDOVER.md`. Décisions de
-Jonathan, à appliquer aux étapes 2 et 3 (l'étape 2 ne commence qu'après sa validation
-de l'étape 1 bis) :
+Jonathan :
 
 - **Images distantes** : restent bloquées par la CSP ; un réglage éventuel plus tard.
 - **`.md` déposé dans la fenêtre** : ouvert dans un onglet (même mécanisme que la

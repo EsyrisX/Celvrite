@@ -17,6 +17,14 @@ attendant, les changements sont regroupés par phase de développement, sous
   pour les langages présents dans le document.
 - Mode formaté : formules mathématiques affichées (`$...$` en ligne, `$$...$$` en bloc),
   modifiables par un clic ou Entrée ; bouton « Formule » disponible dans ce mode.
+- Mode formaté : diagrammes Mermaid affichés (blocs ` ```mermaid `), modifiables par
+  un clic ou Entrée ; erreurs signalées sans bloquer le document ; Mermaid n'est
+  chargé qu'au premier diagramme.
+- Mode formaté : alignement des colonnes de tableau (gauche, centre, droite) ;
+  raccourcis Ctrl+Maj+Entrée / Ctrl+Maj+Retour arrière (ligne) et Ctrl+Alt+Entrée /
+  Ctrl+Alt+Retour arrière (colonne) ; Tab dans la dernière cellule crée une ligne.
+- Mode formaté : la dernière ligne de données d'un tableau peut être supprimée (il
+  reste l'en-tête).
 
 #### Modifié
 
@@ -26,6 +34,9 @@ attendant, les changements sont regroupés par phase de développement, sous
   après une édition en mode formaté (seul le langage l'était).
 
 #### Corrigé
+
+- Mode formaté : taper dans un tableau réduit à son en-tête n'y ajoute plus de ligne
+  vide à l'enregistrement.
 
 - Mode formaté : un `\$` écrit dans le fichier n'est plus jamais retiré à
   l'enregistrement (`\$5 et $x$` restait auparavant `$5 et $x$`, qui change de sens
