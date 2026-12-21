@@ -56,6 +56,11 @@ export interface WorkspaceDeps {
     confirm(name: string, size: number): Promise<boolean>;
     open(token: number): Promise<OpenOutcome>;
   };
+  /**
+   * 6.1 / 6.2 : fichier reçu du système (arguments, second lancement, macOS).
+   * Absent : rien n'est ouvert.
+   */
+  launches?: { open(id: number): Promise<OpenOutcome> };
   notifyError(message: string): void;
   /** Mode des nouveaux onglets (réglage « mode par défaut »). */
   defaultMode(): EditorMode;
@@ -73,6 +78,8 @@ export class Workspace {
   readonly #closing = new Map<Tab, Promise<boolean>>();
   /** Fermeture de la fenêtre en cours (une seule question pour plusieurs demandes). */
   #closingWindow: Promise<boolean> | null = null;
+  /** La fermeture de la fenêtre a été acceptée : elle se ferme, on n'ouvre plus rien. */
+  #windowClosed = false;
 
   #log(event: string, fields: LogFields): void {
     (this.#deps.log ?? noLog)(`onglets.${event}`, fields);
@@ -154,6 +161,37 @@ export class Workspace {
     const drops = this.#deps.drops;
     if (!drops) return Promise.resolve(null);
     return this.#show(() => drops.open(dropId));
+  }
+
+  /**
+   * 6.1 / 6.2 : fichier reçu du système : même chemin que « Ouvrir ». Si une
+   * fermeture est en cours (question « Enregistrer ? » affichée), le fichier ATTEND
+   * qu'elle soit réglée : il ne l'annule pas et ne la contourne pas (aucun onglet
+   * ajouté ni activé pendant la question). Fermeture refusée (« Annuler », échec
+   * d'enregistrement) : le fichier est ouvert ensuite. Fenêtre fermée : rien.
+   */
+  async openLaunched(id: number): Promise<Tab | null> {
+    const launches = this.#deps.launches;
+    if (!launches) return null;
+    if (this.#closingWindow !== null || this.#closing.size > 0) {
+      this.#log("ouvrir.reçu.attend-fermeture", { id });
+      await this.#closingSettled();
+    }
+    if (this.#windowClosed) {
+      this.#log("ouvrir.reçu.abandonné", { id, reason: "fenêtre fermée" });
+      return null;
+    }
+    return this.#show(() => launches.open(id));
+  }
+
+  /** Attend la fin de toutes les fermetures en cours (fenêtre et onglets). */
+  async #closingSettled(): Promise<void> {
+    for (;;) {
+      const pending = [...this.#closing.values()];
+      if (this.#closingWindow !== null) pending.push(this.#closingWindow);
+      if (pending.length === 0) return;
+      await Promise.allSettled(pending);
+    }
   }
 
   async #show(read: () => Promise<OpenOutcome | null>): Promise<Tab | null> {
@@ -262,9 +300,15 @@ export class Workspace {
    * Deux demandes rapprochées partagent la même réponse.
    */
   canCloseWindow(): Promise<boolean> {
-    this.#closingWindow ??= this.#closeWindow().finally(() => {
-      this.#closingWindow = null;
-    });
+    this.#closingWindow ??= this.#closeWindow()
+      .then((ok) => {
+        // Accepté : la fenêtre va se fermer (main.ts ne l'empêche pas).
+        if (ok) this.#windowClosed = true;
+        return ok;
+      })
+      .finally(() => {
+        this.#closingWindow = null;
+      });
     return this.#closingWindow;
   }
 

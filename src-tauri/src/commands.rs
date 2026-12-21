@@ -18,6 +18,7 @@ use crate::drop::{DropRegistry, DroppedKind};
 use crate::error::{AppError, AppResult};
 use crate::fs_ops;
 use crate::large::{self, PendingOpens};
+use crate::launch::{LaunchItem, LaunchQueue};
 use crate::paths;
 use crate::recent::{RecentEntry, RecentFiles};
 use crate::registry::{DocId, DocumentRegistry};
@@ -495,6 +496,42 @@ fn touch_if_opened(recent: &RecentFiles, path: &std::path::Path, outcome: &OpenO
     }
 }
 
+/// 6.1 / 6.2 : fichiers reçus du système (arguments, second lancement, macOS) pas
+/// encore annoncés. Chacun n'est renvoyé qu'une fois (voir `launch.rs`).
+#[tauri::command]
+pub fn pending_launch_files(launch: State<'_, LaunchQueue>) -> Vec<LaunchItem> {
+    launch.take_waiting()
+}
+
+/// 6.1 : ouvre un fichier reçu du système, par le même chemin que « Ouvrir ».
+#[tauri::command]
+pub async fn open_launched(
+    registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
+    pending: State<'_, PendingOpens>,
+    launch: State<'_, LaunchQueue>,
+    id: u64,
+) -> AppResult<OpenOutcome> {
+    open_launched_entry(&registry, &recent, &pending, &launch, id)
+}
+
+/// Corps de `open_launched`, sans `State` (testable). Identifiant inconnu ou déjà
+/// utilisé : `UnknownPendingOpen` (« cette ouverture n'est plus disponible »).
+pub(crate) fn open_launched_entry(
+    registry: &DocumentRegistry,
+    recent: &RecentFiles,
+    pending: &PendingOpens,
+    launch: &LaunchQueue,
+    id: u64,
+) -> AppResult<OpenOutcome> {
+    let path = launch.take(id).ok_or(AppError::UnknownPendingOpen {
+        path: String::new(),
+    })?;
+    let outcome = open_path(registry, Some(pending), path.clone())?;
+    touch_if_opened(recent, &path, &outcome);
+    Ok(outcome)
+}
+
 /// 6.3 : lecture d'un gros fichier après confirmation (jeton de `TooLarge`, à
 /// usage unique). Même suite que « Ouvrir » (registre, fichiers récents).
 #[tauri::command]
@@ -812,6 +849,17 @@ mod ipc_contract {
     }
 
     #[test]
+    fn contract_launch_items_match_rust_serialization() {
+        let contract: serde_json::Value = serde_json::from_str(CONTRACT).unwrap();
+        let items = serde_json::to_value(vec![crate::launch::LaunchItem {
+            id: 4,
+            name: "notes.md".into(),
+        }])
+        .unwrap();
+        assert_eq!(&items, &contract["results"]["LaunchItems"]);
+    }
+
+    #[test]
     fn contract_matches_rust_commands() {
         let contract: Value = serde_json::from_str(CONTRACT).expect("JSON du contrat");
         let commands = contract["commands"].as_object().expect("clé `commands`");
@@ -936,5 +984,65 @@ mod ipc_contract {
             open_path(&registry, Some(&pending), path).unwrap(),
             OpenOutcome::AlreadyOpen { .. }
         ));
+    }
+
+    /// 6.1 : un fichier reçu du système suit le chemin de « Ouvrir » ; un argument
+    /// illisible donne une erreur ordinaire (message clair côté front), jamais une panique.
+    #[test]
+    fn launched_files_follow_the_open_rules() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("bon.md");
+        std::fs::write(&good, "\u{feff}# Bon\r\n").unwrap();
+        let latin1 = dir.path().join("latin1.md");
+        std::fs::write(&latin1, b"caf\xe9\n").unwrap();
+        let big = dir.path().join("gros.md");
+        std::fs::File::create(&big)
+            .unwrap()
+            .set_len(large::CONFIRM_ABOVE_BYTES + 1)
+            .unwrap();
+        let missing = dir.path().join("absent.md");
+        let folder = dir.path().join("dossier.md");
+        std::fs::create_dir(&folder).unwrap();
+
+        let registry = DocumentRegistry::new();
+        let recent = RecentFiles::load(None);
+        let pending = PendingOpens::new();
+        let launch = LaunchQueue::new();
+        launch.push(vec![
+            good.clone(),
+            latin1,
+            big,
+            missing,
+            folder,
+            good.clone(),
+        ]);
+        let ids: Vec<u64> = launch.take_waiting().iter().map(|i| i.id).collect();
+        let open = |id| open_launched_entry(&registry, &recent, &pending, &launch, id);
+
+        let Ok(OpenOutcome::Opened(file)) = open(ids[0]) else {
+            panic!("bon.md doit s'ouvrir");
+        };
+        assert!(file.has_bom);
+        assert_eq!(file.line_ending, LineEnding::Crlf);
+        assert!(matches!(
+            open(ids[1]),
+            Err(AppError::InvalidEncoding { .. })
+        ));
+        assert!(matches!(open(ids[2]), Ok(OpenOutcome::TooLarge { .. })));
+        assert!(matches!(open(ids[3]), Err(AppError::NotFound { .. })));
+        assert!(open(ids[4]).is_err(), "un dossier est refusé");
+        // Même fichier reçu deux fois : l'onglet existant est réactivé.
+        assert!(matches!(
+            open(ids[5]),
+            Ok(OpenOutcome::AlreadyOpen { doc_id }) if doc_id == file.doc_id
+        ));
+        // Identifiant déjà utilisé.
+        assert!(matches!(
+            open(ids[0]),
+            Err(AppError::UnknownPendingOpen { .. })
+        ));
+        // Fichiers récents : seulement ce qui a réellement été ouvert.
+        let names: Vec<String> = recent.list().into_iter().map(|e| e.name).collect();
+        assert_eq!(names, ["bon.md"]);
     }
 }

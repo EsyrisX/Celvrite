@@ -21,9 +21,11 @@ import {
   tauriFileApi,
   tauriImageApi,
   tauriLargeFileApi,
+  tauriLaunchApi,
   tauriRecentApi,
 } from "./ipc";
 import { handleDrop } from "./commands/drop";
+import { createLaunchHandler } from "./commands/launch";
 import { installDropGuard } from "./commands/drop-guard";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { tauriLogger } from "./ipc/log";
@@ -163,6 +165,15 @@ function main(): void {
     readImage: (docId, target) => tauriImageApi.readImage(docId, target),
   });
 
+  // 6.1 : la fenêtre est créée masquée. Un fichier reçu au démarrage est lu et
+  // affiché pendant ce temps (décision de mode G2) ; seule une QUESTION (gros
+  // fichier, 6.3) attend que la fenêtre soit visible, pour ne jamais rattacher un
+  // dialogue à une fenêtre masquée.
+  let markRevealed = (): void => undefined;
+  const revealed = new Promise<void>((resolve) => {
+    markRevealed = resolve;
+  });
+
   const workspace = new Workspace({
     createTab,
     releaseDocument: (docId) => {
@@ -172,15 +183,18 @@ function main(): void {
     recent: tauriRecentApi,
     drops: { open: (dropId) => tauriDropApi.openDropped(dropId) },
     largeFiles: {
-      confirm: (name, size) =>
-        dialogApi.confirm({
+      confirm: async (name, size) => {
+        await revealed;
+        return dialogApi.confirm({
           title: t.largeFile.title,
           message: t.largeFile.message(name, size),
           confirm: t.largeFile.confirm,
           cancel: t.largeFile.cancel,
-        }),
+        });
+      },
       open: (token) => tauriLargeFileApi.open(token),
     },
+    launches: { open: (id) => tauriLaunchApi.open(id) },
     notifyError,
     defaultMode: () => settings.defaultMode,
     log: tauriLogger,
@@ -479,11 +493,27 @@ function main(): void {
   // ouvert avant la fin de cette bascule (Milkdown en chargement), la décision
   // pour ce fichier ne dépend pas d'elle (G2, commands/mode.ts).
   void active().modes.applyDefaultMode(settings.defaultMode);
+  // 6.1 / 6.2 : fichiers reçus du système (arguments, second lancement, macOS).
+  // On écoute d'abord, puis on lit la file une fois : un fichier arrivé avant
+  // l'écoute attend dans la file côté Rust, il n'est jamais perdu.
+  const openLaunched = createLaunchHandler({
+    api: tauriLaunchApi,
+    open: (id) => workspace.openLaunched(id),
+    notifyError,
+  });
+  void tauriLaunchApi
+    .onLaunch(() => {
+      void openLaunched();
+    })
+    .finally(() => {
+      void openLaunched();
+    });
   // Fenêtre créée masquée : affichée une fois l'interface construite et les fonds
   // natifs aux couleurs du thème (voir ui/native-window.ts).
   tauriLogger("fenêtre.affichage-demandé");
   void revealWindow(nativeWindow, nativeReady).then(() => {
     tauriLogger("fenêtre.affichée");
+    markRevealed();
     target.focus();
   });
 }

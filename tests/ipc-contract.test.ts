@@ -7,7 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../src-tauri/ipc-contract.json";
-import type { OpenOutcome } from "../src/ipc";
+import type { LaunchItem, OpenOutcome } from "../src/ipc";
 
 const calls: { cmd: string; args: unknown }[] = [];
 
@@ -24,6 +24,7 @@ const {
   tauriDropApi,
   tauriImageApi,
   tauriLargeFileApi,
+  tauriLaunchApi,
   tauriRecentApi,
 } = await import("../src/ipc");
 
@@ -73,6 +74,8 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["insert_dropped_image", () => tauriDropApi.insertDroppedImage(1, 3)],
     ["open_dropped", () => tauriDropApi.openDropped(4)],
     ["open_large", () => tauriLargeFileApi.open(5)],
+    ["pending_launch_files", () => tauriLaunchApi.pending()],
+    ["open_launched", () => tauriLaunchApi.open(4)],
     ["list_recent", () => tauriRecentApi.list()],
     ["open_recent", () => tauriRecentApi.open(1)],
   ];
@@ -131,5 +134,10 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
       size: 104_857_578,
     };
     expect(example).toEqual(contract.results.TooLarge);
+  });
+
+  it("6.1 : fichiers reçus, mêmes champs que Rust (aucun chemin)", () => {
+    const example: Required<LaunchItem>[] = [{ id: 4, name: "notes.md" }];
+    expect(example).toEqual(contract.results.LaunchItems);
   });
 });
