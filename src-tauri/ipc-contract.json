@@ -94,6 +94,28 @@
     "confirm_reload": {
       "docId": 1,
       "stamp": "abababababababababababababababababababababababababababababababab"
+    },
+    "recovery_save": {
+      "key": 3,
+      "copy": {
+        "name": "Sans titre",
+        "docId": null,
+        "content": "# Brouillon\n",
+        "lineEnding": "lf",
+        "hasBom": false,
+        "mode": "raw"
+      }
+    },
+    "recovery_clear": {
+      "key": 3
+    },
+    "recovery_pending": {},
+    "recovery_restore": {
+      "id": 2,
+      "key": 3
+    },
+    "recovery_discard": {
+      "id": 2
     }
   },
   "results": {
@@ -138,6 +160,23 @@
       "mixedLineEndings": false,
       "loneCr": false,
       "stamp": "abababababababababababababababababababababababababababababababab"
+    },
+    "RecoveryItem": {
+      "id": 2,
+      "name": "notes.md",
+      "savedAt": 1766325600000,
+      "hasPath": true,
+      "fileChanged": false,
+      "fileMissing": false
+    },
+    "Recovered": {
+      "content": "# Brouillon\n",
+      "lineEnding": "crlf",
+      "hasBom": true,
+      "mode": "rich",
+      "docId": 1,
+      "path": "/notes.md",
+      "fileChanged": true
     }
   }
 }

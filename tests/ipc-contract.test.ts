@@ -7,7 +7,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../src-tauri/ipc-contract.json";
-import type { Choice, FileStatus, LaunchItem, OpenOutcome, ReloadOutcome } from "../src/ipc";
+import type {
+  Choice,
+  FileStatus,
+  LaunchItem,
+  OpenOutcome,
+  Recovered,
+  RecoveryItem,
+  ReloadOutcome,
+} from "../src/ipc";
 
 const calls: { cmd: string; args: unknown }[] = [];
 
@@ -28,6 +36,7 @@ const {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriRecentApi,
+  tauriRecoveryApi,
   tauriWatchApi,
 } = await import("../src/ipc");
 
@@ -81,6 +90,22 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["open_launched", () => tauriLaunchApi.open(4)],
     ["install_app_menu", () => tauriAppMenuApi.install("Quitter MarkLite")],
     ["file_status", () => tauriWatchApi.status(1)],
+    [
+      "recovery_save",
+      () =>
+        tauriRecoveryApi.save(3, {
+          name: "Sans titre",
+          docId: null,
+          content: "# Brouillon\n",
+          lineEnding: "lf",
+          hasBom: false,
+          mode: "raw",
+        }),
+    ],
+    ["recovery_clear", () => tauriRecoveryApi.clear(3)],
+    ["recovery_pending", () => tauriRecoveryApi.pending()],
+    ["recovery_restore", () => tauriRecoveryApi.restore(2, 3)],
+    ["recovery_discard", () => tauriRecoveryApi.discard(2)],
     ["reload_file", () => tauriWatchApi.reload(1, false)],
     ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
     [
@@ -180,5 +205,27 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
     expect(reloaded).toEqual(contract.results.Reloaded);
     const choice: Choice = "risky";
     expect(choice).toBe(contract.results.Choice);
+  });
+
+  it("6.8 : copies de récupération, mêmes champs que Rust (aucun chemin envoyé)", () => {
+    const item: Required<RecoveryItem> = {
+      id: 2,
+      name: "notes.md",
+      savedAt: 1766325600000,
+      hasPath: true,
+      fileChanged: false,
+      fileMissing: false,
+    };
+    expect(item).toEqual(contract.results.RecoveryItem);
+    const recovered: Required<Recovered> = {
+      content: "# Brouillon\n",
+      lineEnding: "crlf",
+      hasBom: true,
+      mode: "rich",
+      docId: 1,
+      path: "/notes.md",
+      fileChanged: true,
+    };
+    expect(recovered).toEqual(contract.results.Recovered);
   });
 });

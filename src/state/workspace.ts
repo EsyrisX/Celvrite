@@ -16,7 +16,7 @@ import type { FileController } from "../commands/file";
 import type { ModeController } from "../commands/mode";
 import { Listeners } from "../editor/types";
 import type { EditorMode } from "../editor/types";
-import type { DocId, FileApi, OpenOutcome, RecentApi } from "../ipc";
+import type { DocId, FileApi, OpenOutcome, RecentApi, Recovered } from "../ipc";
 import { errorMessage } from "../ui/errors";
 import { displayName } from "../ui/title";
 import type { DocumentStore } from "./document";
@@ -183,6 +183,37 @@ export class Workspace {
       return null;
     }
     return this.#show(() => launches.open(id));
+  }
+
+  /**
+   * 6.8 : copie de récupération dans un onglet (l'onglet vide de départ s'il est
+   * libre, sinon un nouvel onglet). `restore(clé)` la demande à Rust pour l'onglet
+   * de cette clé (la copie lui est rattachée). Le document est marqué « modifié » :
+   * rien de ce qu'il contient n'est enregistré dans son fichier.
+   */
+  async openRecovered(restore: (key: number) => Promise<Recovered>): Promise<Tab | null> {
+    const reuse = this.#isPristine(this.#active);
+    const tab = reuse ? this.#active : this.addTab();
+    try {
+      const doc = await restore(tab.id);
+      const mode: EditorMode = doc.mode === "rich" ? "rich" : "raw";
+      this.#log("récupérer", { tab: tab.id, reuse, mode, withPath: doc.docId !== null });
+      if (reuse) tab.modes.intendMode(mode);
+      if (!(await tab.files.adoptRecovered(doc))) {
+        tab.modes.intendMode(null);
+        if (!reuse) this.#remove(tab);
+        if (doc.docId !== null) this.#deps.releaseDocument(doc.docId);
+        return null;
+      }
+      tab.session.setDiverged(true);
+      await this.activate(tab);
+      if (!reuse) await tab.modes.applyDefaultMode(mode);
+      return tab;
+    } catch (err) {
+      if (!reuse) this.#remove(tab);
+      this.#deps.notifyError(errorMessage(err));
+      return null;
+    }
   }
 
   /** Une fermeture (fenêtre ou onglet) est-elle en cours ? */

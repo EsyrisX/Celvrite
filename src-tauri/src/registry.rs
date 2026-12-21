@@ -176,6 +176,12 @@ impl DocumentRegistry {
             .collect()
     }
 
+    /// Empreinte du contenu que MarkLite a lu ou écrit en dernier (6.8 : base d'une
+    /// copie de récupération).
+    pub fn known(&self, id: DocId) -> Option<Fingerprint> {
+        self.lock().get(&id).and_then(|e| e.known)
+    }
+
     /// MarkLite vient de relire le fichier (rechargement, 6.7).
     pub fn set_known(&self, id: DocId, known: Fingerprint) {
         if let Some(e) = self.lock().get_mut(&id) {
