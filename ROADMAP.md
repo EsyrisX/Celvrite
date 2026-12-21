@@ -18,15 +18,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 
 État actuel (phases 2 à 5 validées ; phase 6, étape 1 validée par la recette Windows du
 21/12/2026, cas 6.1 à 6.14, `origin/main` = `ef8981f` ; étape 2 (6.7 à 6.10) recettée
-par la supervision, `origin/revue` = `2caf951` ; étape 2 bis (K1, K2 : CI rouge après
-Rust 1.100) livrée le 21/12/2026) :
+par la supervision ; étape 2 bis (K1, K2) : CI de `c33c6fa` verte sous Linux et macOS ;
+étape 2 ter (K3 : un test Rust en échec sous Windows) livrée le 21/12/2026) :
 
-| Niveau                                       | Statut                                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (997 TS + 1 mesure ignorée, 120 Rust, clippy Linux et Windows, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | rouge depuis Rust 1.100 (clippy) ; étape 2 bis : non exécuté                                 |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 6 ; étape 2 bis : non exécuté                           |
-| Recette manuelle Windows                     | phase 6, étape 1 : faite le 21/12/2026 ; étape 2 : recettée par la supervision               |
+| Niveau                                       | Statut                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (997 TS + 1 mesure ignorée, 122 Rust, clippy Linux, Windows et macOS, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | `c33c6fa` : Linux et macOS réussis, Windows en échec (1 test, K3) ; étape 2 ter : non exécuté       |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 6 ; étapes 2 bis et 2 ter : non vérifié ici                    |
+| Recette manuelle Windows                     | phase 6, étape 1 : faite le 21/12/2026 ; étape 2 : recettée par la supervision                      |
 
 ## Recette manuelle
 
@@ -933,7 +933,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [~] étapes 1 (validée), 2 (recettée) et 2 bis (livrée)
+## Phase 6 : intégration système et sécurité des données [~] étapes 1 (validée), 2 (recettée), 2 bis et 2 ter (livrées)
 
 Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Feu vert d'EsyrisX
 pour l'étape 2 le 21/12/2026, avec ses décisions (ci-dessous) ; l'étape 3 attend sa
@@ -1169,6 +1169,70 @@ aucun changement du code. Base : `origin/revue` = `2caf951`.
       `rust-toolchain.toml` de temps en temps (par exemple en début de phase).
 - [ ] La CI installe Rust à chaque run (pas de cache de la toolchain) ; le cache des
       dépendances (`Swatinem/rust-cache`) reste en place et tient compte de la version.
+
+### Étape 2 ter : un test Rust échoue sous Windows
+
+CI de `c33c6fa` : K1 et K2 fonctionnent (Rust 1.100.1 figé et vérifié ; Linux et macOS
+verts). Sous Windows, `fingerprint_file_matches_the_bytes_read_and_reports_missing_files`
+échouait (`fs_ops.rs:297`, `PermissionDenied`) : `File::open` sur un dossier échoue sous
+Windows, donc le contrôle `is_file()` qui suivait n'était jamais atteint. Base :
+`origin/revue` = `c33c6fa`.
+
+- [x] **K3** : `fingerprint_file` lit les métadonnées avant d'ouvrir ; dossier ou autre
+      fichier non ordinaire : `Ok(None)` (« supprimé »), comme sous Linux ; contrôle après
+      ouverture gardé (chemin remplacé entre les deux appels). Conséquences corrigées
+      sous Windows : un document remplacé par un dossier du même nom est signalé
+      « supprimé » (et non « illisible pour le moment », sans rien signaler) ; une copie
+      de récupération dont le fichier est devenu un dossier est récupérée sans chemin
+      (avant : onglet associé au dossier).
+  - Même revue, deux corrections de même nature, valables sous Linux aussi (tests qui
+    échouaient avant) : un chemin dont un élément est devenu un fichier
+    (`NotADirectory`) est « supprimé » comme sous Windows (`NotFound`) ; un tube nommé
+    (FIFO) n'est jamais ouvert (l'ouverture bloquait le fil de surveillance).
+  - Revue des autres ouvertures de la surveillance et de la récupération :
+    - `fingerprint_file` sert aussi à `disk_versus_copy` et `restore` (récupération) :
+      corrigés par K3 ;
+    - `read_document_known` (rechargement, ouverture) : n'est appelé pour un rechargement
+      qu'après un état « modifié », donc jamais pour un dossier depuis K3 ; sur un
+      dossier (fichier reçu en argument, ou course entre l'état et le rechargement), la
+      lecture est refusée sur les deux systèmes, avec un message qui diffère (Linux :
+      erreur générique « Is a directory » ; Windows : « accès refusé ») ; aucun risque
+      pour les données ;
+    - `reload_entry` et `open_path` : `fs::metadata` (taille), sans ouverture : correct ;
+    - récupération : `alive_sessions` ouvre les verrous `session-*.lock` (un dossier de
+      ce nom : considéré comme non tenu, suppression sans effet), `read_copy` lit les
+      copies (un dossier : ignoré), `read_dir` sur le dossier de données : aucun piège ;
+    - `write_atomic` sur un chemin devenu dossier : ouverture en écriture refusée sur
+      les deux systèmes avant toute écriture.
+  - Tests : dossier dans la surveillance (`watch.rs`) et dans la récupération
+    (`recovery.rs`), chemin à travers un fichier, FIFO, fichier illisible puis lisible.
+
+### Limites connues de l'étape 2 ter
+
+- [ ] **Fichier verrouillé par un autre programme** (Windows : `PermissionDenied` ou
+      violation de partage, os error 32) :
+  - pendant le verrou, l'empreinte est une erreur : rien n'est signalé ni retenu
+    (journal : « fichier illisible pour le moment ») ;
+  - la modification n'est **pas perdue pour la surveillance** : elle est vue à la
+    vérification suivante où le fichier est lisible (nouvel événement du dossier,
+    activation de l'onglet, retour du focus ; test avec un fichier sans droits de
+    lecture sous Linux). Il n'y a pas de nouvelle tentative programmée : si le verrou
+    est levé sans nouvel événement et sans activation ni retour du focus, rien n'est vu
+    jusque-là ;
+  - **risque** : pendant ce délai, un Ctrl+S ou la sauvegarde automatique écrit la
+    version de MarkLite par-dessus la modification extérieure, sans question
+    (l'enregistrement ne relit pas le disque ; même fenêtre que les 300 ms de
+    regroupement des événements). Sous Windows, si l'autre programme garde le fichier
+    ouvert sans partage de suppression, le renommage de l'écriture atomique échoue :
+    message d'erreur, rien d'écrasé ;
+  - verrou posé entre la vérification et le rechargement : « pas rechargé » (message),
+    onglet marqué modifié, sauvegarde automatique bloquée ; la même version du disque
+    n'est pas reproposée (seulement si le fichier change encore).
+- [ ] Les tests du dossier et du chemin à travers un fichier tournent sur les trois
+      systèmes ; ceux du tube nommé et du fichier illisible sont Unix seulement (pas de
+      verrou Windows simulé dans les tests).
+- [ ] Ouvrir un dossier reçu en argument : message différent selon le système (voir
+      plus haut).
 
 ## Phase 7 : finitions et publication [ ]
 
