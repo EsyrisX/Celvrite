@@ -69,9 +69,12 @@ fn is_avif(bytes: &[u8]) -> bool {
     }
     let size = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
     let end = size.clamp(16, bytes.len().min(256));
-    // Marque principale (8..12), puis marques compatibles à partir de 16.
+    // Marque principale (8..12), puis marques compatibles à partir de 16, par groupes
+    // entiers de 4 octets (`as_chunks` : un reste de moins de 4 octets est ignoré,
+    // comme avec `chunks_exact`).
+    let (compatible, _rest) = bytes[16..end].as_chunks::<4>();
     std::iter::once(&bytes[8..12])
-        .chain(bytes[16..end].chunks_exact(4))
+        .chain(compatible.iter().map(|brand| brand.as_slice()))
         .any(|brand| brand == b"avif" || brand == b"avis")
 }
 
@@ -164,5 +167,35 @@ mod tests {
         assert!(!has_image_extension(Path::new("x.md")));
         assert!(!has_image_extension(Path::new("png")));
         assert!(!has_image_extension(Path::new("x.png.exe")));
+    }
+
+    /// K1 : marques compatibles AVIF lues par groupes de 4 octets alignés à partir de
+    /// l'octet 16, jusqu'à la taille de la boîte `ftyp` ; un reste de moins de 4 octets
+    /// est ignoré. Fixe le comportement avant le passage à `as_chunks`.
+    #[test]
+    fn avif_compatible_brands_are_aligned_whole_groups_within_the_box() {
+        let ftyp = |size: u32, tail: &[u8]| {
+            let mut b = size.to_be_bytes().to_vec();
+            b.extend_from_slice(b"ftypmif1\0\0\0\0");
+            b.extend_from_slice(tail);
+            b
+        };
+        // Deuxième marque compatible, dans la boîte.
+        assert!(is_avif(&ftyp(28, b"mif1miafavif")));
+        // `avis` reconnu aussi.
+        assert!(is_avif(&ftyp(24, b"mif1avis")));
+        // Marque décalée d'un octet (non alignée) : pas une marque.
+        assert!(!is_avif(&ftyp(29, b"mif1xavif")));
+        // Marque après la fin de la boîte `ftyp` : ignorée.
+        assert!(!is_avif(&ftyp(20, b"mif1avif")));
+        // Reste incomplet en fin de boîte (« avi ») : ignoré.
+        assert!(!is_avif(&ftyp(23, b"mif1avi")));
+        // Marque principale `avif`, aucune compatible.
+        let mut main = 16u32.to_be_bytes().to_vec();
+        main.extend_from_slice(b"ftypavif\0\0\0\0");
+        assert!(is_avif(&main));
+        // Trop court ou pas de `ftyp`.
+        assert!(!is_avif(b"\0\0\0\x18ftypavif"));
+        assert!(!is_avif(&ftyp(24, b"mif1avif")[..15]));
     }
 }
