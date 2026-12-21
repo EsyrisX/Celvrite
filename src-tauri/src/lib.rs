@@ -22,6 +22,7 @@ mod menu;
 mod paths;
 mod recent;
 mod registry;
+mod watch;
 
 /// Délai au-delà duquel Rust affiche lui-même la fenêtre (voir `setup`).
 const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_secs(3);
@@ -179,6 +180,13 @@ pub fn run() {
                 .ok()
                 .map(|dir| dir.join("recent.json"));
             app.manage(recent::RecentFiles::load(file));
+            // 6.7 : surveillance des dossiers des documents ouverts.
+            watch::start(app.handle().clone(), |app, ids| {
+                use tauri::Emitter;
+                if let Err(err) = app.emit_to("main", watch::FILE_EVENT, ids) {
+                    log::warn!("surveillance : signal non transmis ({err})");
+                }
+            });
             // 6.1 : fichiers passés en arguments (double-clic sous Windows et Linux).
             // `args_os` : un chemin qui n'est pas de l'Unicode valide reste exact.
             let cwd = std::env::current_dir().unwrap_or_default();
@@ -217,6 +225,10 @@ pub fn run() {
             commands::pending_launch_files,
             commands::open_launched,
             commands::install_app_menu,
+            commands::file_status,
+            commands::reload_file,
+            commands::confirm_reload,
+            commands::ask_choice,
             commands::list_recent,
             commands::open_recent,
         ])

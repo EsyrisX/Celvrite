@@ -8,6 +8,7 @@
  */
 import type { DocumentContent } from "../editor/types";
 import type { DocId, FileApi, OpenedFile, SaveRequest } from "../ipc";
+import { Listeners } from "../editor/types";
 import type { DocumentStore } from "../state/document";
 import { t } from "../i18n";
 import { displayName } from "../ui/title";
@@ -34,8 +35,19 @@ export interface FileControllerDeps {
   onDocumentLoaded?: () => void;
 }
 
+/** 6.7 : issue d'un rechargement. */
+export type ReloadResult =
+  /** Contenu relu chargé, marqué « enregistré ». */
+  | "reloaded"
+  /** Rien chargé : le document a été modifié entre-temps (il faut demander). */
+  | "modified"
+  /** Rien chargé : une autre opération de l'onglet est en cours. */
+  | "busy";
+
 export class FileController {
   readonly #deps: FileControllerDeps;
+  /** 6.7 / 6.9 : abonnés prévenus après chaque enregistrement réussi. */
+  readonly #saved = new Listeners();
   /**
    * Opération en cours (dialogue, lecture, écriture), ou `null`. Une seule à la
    * fois : une commande lancée pendant une autre (ex. Ctrl+S tapé deux fois très
@@ -82,6 +94,50 @@ export class FileController {
       return true;
     });
     return done ?? false;
+  }
+
+  /**
+   * 6.7 : recharge le document depuis le disque (même identifiant, fichier relu
+   * par Rust). Mêmes étapes que `adopt` : décision de mode avant le chargement
+   * (G2), puis le contenu relu devient la version « enregistrée ».
+   *
+   * Sans `force`, rien n'est chargé si le document est modifié (vérifié juste
+   * avant ET juste après la décision de mode, qui peut attendre) : un rechargement
+   * ne perd jamais une modification sans que l'utilisateur l'ait accepté.
+   */
+  async reload(file: OpenedFile, options: { force: boolean }): Promise<ReloadResult> {
+    const result = await this.#exclusive(async (): Promise<ReloadResult> => {
+      const editor = this.#deps.editor;
+      if (!options.force && editor.isModified()) return "modified";
+      await this.#deps.beforeDocumentLoad?.(file.content, {
+        docId: file.docId,
+        path: file.path,
+      });
+      if (!options.force && editor.isModified()) return "modified";
+      editor.load(file.content);
+      this.#deps.store.update({
+        docId: file.docId,
+        path: file.path,
+        lineEnding: file.lineEnding,
+        hasBom: file.hasBom,
+        mixedLineEndings: file.mixedLineEndings,
+        loneCr: file.loneCr,
+        modified: false,
+      });
+      this.#deps.onDocumentLoaded?.();
+      return "reloaded";
+    });
+    return result ?? "busy";
+  }
+
+  /** Une opération (dialogue, lecture, écriture) est-elle en cours dans cet onglet ? */
+  get busy(): boolean {
+    return this.#current !== null;
+  }
+
+  /** 6.7 / 6.9 : appelé après chaque enregistrement réussi (Ctrl+S, « Enregistrer sous »...). */
+  onSaved(listener: () => void): () => void {
+    return this.#saved.add(listener);
   }
 
   /** Renvoie `true` si le document a bien été enregistré. */
@@ -166,6 +222,7 @@ export class FileController {
     await this.#deps.api.save(docId, req);
     this.#deps.editor.markSaved(marker);
     this.#writtenUniform();
+    this.#saved.emit();
     return true;
   }
 
@@ -178,6 +235,7 @@ export class FileController {
     this.#deps.store.update({ docId: saved.docId, path: saved.path });
     this.#deps.editor.markSaved(marker);
     this.#writtenUniform();
+    this.#saved.emit();
     return true;
   }
 

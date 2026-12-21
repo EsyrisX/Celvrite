@@ -75,6 +75,25 @@
     },
     "install_app_menu": {
       "quitLabel": "Quitter MarkLite"
+    },
+    "file_status": {
+      "docId": 1
+    },
+    "reload_file": {
+      "docId": 1,
+      "allowLarge": false
+    },
+    "ask_choice": {
+      "text": {
+        "title": "Fichier modifié",
+        "message": "Le fichier a changé.",
+        "safe": "Garder ma version",
+        "risky": "Recharger (perdre mes modifications)"
+      }
+    },
+    "confirm_reload": {
+      "docId": 1,
+      "stamp": "abababababababababababababababababababababababababababababababab"
     }
   },
   "results": {
@@ -99,6 +118,26 @@
         "id": 4,
         "name": "notes.md"
       }
-    ]
+    ],
+    "FileStatus": {
+      "state": "changed",
+      "stamp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ReloadTooLarge": {
+      "kind": "tooLarge",
+      "size": 104857578
+    },
+    "Choice": "risky",
+    "Reloaded": {
+      "kind": "reloaded",
+      "docId": 1,
+      "path": "/a.md",
+      "content": "# a\n",
+      "lineEnding": "lf",
+      "hasBom": false,
+      "mixedLineEndings": false,
+      "loneCr": false,
+      "stamp": "abababababababababababababababababababababababababababababababab"
+    }
   }
 }
