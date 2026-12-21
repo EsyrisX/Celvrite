@@ -18,6 +18,7 @@ mod fs_ops;
 mod image;
 mod large;
 mod launch;
+mod menu;
 mod paths;
 mod recent;
 mod registry;
@@ -161,6 +162,8 @@ pub fn run() {
         // 6.1 : fichiers reçus du système, en attente d'ouverture par le front.
         .manage(launch::LaunchQueue::new())
         .on_window_event(on_window_event)
+        // 6.4 : « Quitter » du menu macOS (Cmd+Q) demande la fermeture de la fenêtre.
+        .on_menu_event(menu::on_menu_event)
         // Fichiers récents : lus au démarrage dans le dossier de configuration
         // (absent ou illisible : liste vide).
         .setup(|app| {
@@ -213,6 +216,7 @@ pub fn run() {
             commands::open_large,
             commands::pending_launch_files,
             commands::open_launched,
+            commands::install_app_menu,
             commands::list_recent,
             commands::open_recent,
         ])

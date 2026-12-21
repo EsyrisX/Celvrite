@@ -76,6 +76,11 @@ export const fr = {
     cancel: "Annuler",
   },
 
+  /** 6.4 : menu de l'application (macOS seulement). */
+  appMenu: {
+    quit: "Quitter MarkLite",
+  },
+
   /** Glisser-déposer (5.6). */
   drop: {
     ignored: (names: readonly string[]) =>

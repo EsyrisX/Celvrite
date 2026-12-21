@@ -333,3 +333,14 @@ export const tauriLaunchApi: LaunchApi = {
   pending: () => invoke<LaunchItem[]>("pending_launch_files", {}),
   open: (id) => invoke<OpenOutcome>("open_launched", { id }),
 };
+
+// --- 6.4 : menu de l'application (macOS) ---------------------------------------------
+
+/**
+ * Installe le menu de l'application sous macOS : « Quitter » (Cmd+Q) demande la
+ * fermeture de la fenêtre au lieu de terminer l'application sans question. Sans
+ * effet sous Windows et Linux.
+ */
+export const tauriAppMenuApi = {
+  install: (quitLabel: string) => invoke<null>("install_app_menu", { quitLabel }),
+};
