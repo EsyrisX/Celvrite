@@ -16,16 +16,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 3 et 4 validées ; phase 5 : étapes H, 1, 1 bis et 2 validées le
-17/12/2026, `main` = `eff12e6` ; étape 3 (J1, 5.5, 5.6), dernière de la phase, livrée,
-en attente de revue et de recette) :
+État actuel (phases 2 à 5 validées, `phase-5-validated` sur `fd9cc53` = `origin/main` ;
+phase 6, étape 1 (6.1 à 6.6) livrée le 21/12/2026, en attente de revue et de recette) :
 
-| Niveau                                       | Statut                                                            |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (918 TS + 1 mesure ignorée, 81 Rust, clippy, fmt)          |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 de la phase 5 ; étape 3 : non exécuté    |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 de la phase 5 ; étape 3 : non exécuté    |
-| Recette manuelle Windows                     | phase 5, étapes H à 2 : faite le 17/12/2026 ; étape 3 : non faite |
+| Niveau                                       | Statut                                                               |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (942 TS + 1 mesure ignorée, 96 Rust, clippy, fmt)             |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la fin de la phase 5 ; phase 6, étape 1 : non exécuté |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à la fin de la phase 5 ; phase 6, étape 1 : non exécuté |
+| Recette manuelle Windows                     | phase 5 : faite ; phase 6, étape 1 : non faite                       |
 
 ## Recette manuelle
 
@@ -679,10 +678,10 @@ application complète dans Chrome avec les commandes simulées).
 - [x] **H4** Journal : lignes écrites dans l'ordre (file d'écriture), lettres
       accentuées sans guillemets.
 
-## Phase 5 : contenu riche [~] terminée côté développement (étape 3 livrée le 17/12/2026, en attente de revue et de recette)
+## Phase 5 : contenu riche [x] validée (`phase-5-validated`, `fd9cc53`)
 
 Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
-1 bis validées) pour l'étape 2 seulement. L'étape 3 attend sa validation.
+1 bis validées) pour l'étape 2, puis pour l'étape 3. Recette de fin de phase faite.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
@@ -932,15 +931,116 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [ ]
+## Phase 6 : intégration système et sécurité des données [~] étape 1 livrée (21/12/2026)
 
-- [ ] Association des extensions `.md` et `.markdown`, ouverture par double-clic
+Découpée en trois étapes. Feu vert de Jonathan pour l'étape 1 seulement ; les étapes 2
+et 3 attendent sa validation (proposition dans le bilan de l'étape 1).
+
+Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
+
+- [x] Association des extensions `.md` et `.markdown`, ouverture par double-clic
       (le chemin reçu en argument doit être inscrit dans `DocumentRegistry` côté Rust,
-      jamais renvoyé par le front)
-- [ ] Instance unique (un fichier ouvert alors que l'app tourne s'ouvre dans un onglet)
-- [ ] Surveillance du fichier : proposer de recharger s'il est modifié ailleurs
-- [ ] Sauvegarde automatique optionnelle et récupération après plantage
-- [ ] Export HTML autonome et export PDF
+      jamais renvoyé par le front) : étape 1 (6.1)
+- [x] Instance unique (un fichier ouvert alors que l'app tourne s'ouvre dans un
+      onglet) : étape 1 (6.2)
+- [ ] Surveillance du fichier : proposer de recharger s'il est modifié ailleurs :
+      étape 2
+- [ ] Sauvegarde automatique optionnelle et récupération après plantage : étape 2
+- [ ] Export HTML autonome et export PDF : étape 3
+
+### Étape 1 : intégration système
+
+- [x] **6.1 Association `.md` / `.markdown` et fichiers reçus du système.**
+  - `bundle.fileAssociations` : `ext` `md`, `markdown` ; `name` `MarkLite.Markdown`
+    (classe Windows propre à MarkLite) ; `description` « Document Markdown » (colonne
+    Type de l'Explorateur) ; `mimeType` `text/markdown` (Linux) ; `role` `Editor`,
+    `rank` `Default` (macOS).
+  - Ce que fait chaque installateur (lu dans les modèles de tauri-bundler 2.11.1,
+    utilisé par la CLI 2.13.1) :
+    - **NSIS (Windows)** : écrit `Classes\.md` = `MarkLite.Markdown` (ancienne valeur
+      gardée pour le désinstalleur) et la commande `"marklite.exe" "%1"`.
+      MarkLite devient le programme **par défaut seulement si l'utilisateur n'en a
+      pas déjà choisi un** : sous Windows 10 et 11, un choix existant (« Toujours
+      ouvrir avec ») reste prioritaire ; Windows peut alors proposer MarkLite au
+      prochain double-clic. Désinstallation : ancienne valeur rétablie, classe
+      supprimée.
+    - **MSI (WiX, Windows)** : `ProgId` `MarkLite.md` / `MarkLite.markdown` annoncés,
+      verbe « open » `"%1"` ; même règle de priorité du choix de l'utilisateur.
+    - **macOS (.app, .dmg)** : `CFBundleDocumentTypes` (extensions, rôle Editor,
+      rang Default) : MarkLite figure dans « Ouvrir avec » ; le Finder ne le prend
+      par défaut que si aucune autre application n'a la priorité.
+    - **Linux (.deb, .rpm, AppImage)** : `MimeType=text/markdown` et `Exec=marklite %F`
+      dans le `.desktop` : proposé dans « Ouvrir avec », par défaut selon le bureau.
+  - Rust : `launch.rs` (arguments -> chemins : programme et options ignorés, `file://`
+    converti, chemin relatif résolu dans le dossier courant **du lancement** ;
+    `LaunchQueue` à identifiants à usage unique, 64 au plus) ; arguments lus au
+    démarrage (`args_os`), `RunEvent::Opened` sous macOS ; commandes
+    `pending_launch_files` et `open_launched` (même `open_path` que « Ouvrir » :
+    garde de taille, UTF-8, BOM, fins de ligne, onglet déjà ouvert, récents).
+  - Front : `commands/launch.ts` (écoute puis lit la file ; ouvertures sérialisées),
+    `Workspace.openLaunched` (même `#show` que « Ouvrir » : jeton G2, onglet de
+    départ réutilisé). Une question de gros fichier attend que la fenêtre soit
+    visible. Argument illisible : message habituel avec le chemin, les autres
+    fichiers s'ouvrent.
+  - Tests : Rust (arguments, file, règles d'ouverture : BOM + CRLF, non UTF-8, gros
+    fichier, introuvable, dossier, doublon, récents), `launch-dom.test.ts` (démarrage
+    avec Milkdown retenu, sur le modèle de `startup-open-dom`), contrat IPC.
+  - Vérifié dans l'application compilée (Linux, WebDriver, D-Bus de session) :
+    `marklite a.md b.md absent.md latin1.md` : deux onglets (front matter en brut,
+    avec message), deux messages d'erreur clairs avec le chemin.
+- [x] **6.2 Instance unique** (`tauri-plugin-single-instance` 2.5.5, la dernière 2.x ;
+      la 3.x vise Tauri 3 ; Apache-2.0 OU MIT ; enregistré le premier, exigence du
+      greffon ; aucune permission ajoutée). Le second lancement transmet arguments et
+      dossier courant, puis se termine sans fenêtre ; même file qu'au démarrage ;
+      premier plan. **Fermeture en cours** : le fichier reçu attend que la question
+      soit réglée (aucun onglet ajouté ni activé pendant la question) ; « Annuler » :
+      il s'ouvre ensuite ; fermeture acceptée : il n'est pas ouvert (journalisé).
+      Testé (fenêtre et onglet). Vérifié dans l'application compilée (Linux) : second
+      processus `marklite c.md sous/d.md /…/a.md` lancé d'un autre dossier : sortie en
+      0,06 s, code 0, `c.md` et `d.md` ouverts dans de nouveaux onglets, `a.md`
+      réactivé ; second lancement sans fichier : rien ne change.
+- [x] **6.3 Garde de taille avant lecture**, sur tous les chemins d'ouverture
+      (dialogue, récents, dépôt, fichiers reçus). Taille lue côté Rust (`metadata`)
+      avant tout contenu ; au-delà de **20 Mo**, question « Fichier volumineux » puis
+      lecture par jeton à usage unique (`open_large`). Seuil mesuré dans l'application
+      compilée (Linux, WebKitGTK, build debug) : 15,4 Mo : 2,2 s et +180 Mo de
+      mémoire ; 100 Mo : 15 s et +600 Mo ; 20 Mo = environ 3 s et 250 Mo. Vérifié
+      dans l'application (Échap annule, Entrée ouvre, 15 Mo sans question).
+- [x] **6.4 Cmd+Q sous macOS** passe par la question de fermeture : l'élément
+      prédéfini « Quit » (qui appelle `terminate:` sans `CloseRequested` ni
+      `ExitRequested`) est remplacé par un élément ordinaire Cmd+Q qui demande la
+      fermeture de la fenêtre. `ExitRequested` n'a pas besoin d'être géré : il ne
+      survient qu'après la fermeture de la dernière fenêtre, déjà confirmée.
+- [x] **6.5 (P3) `read_image` et `check_image`** refusent les chemins réseau et de
+      périphérique (dont `\??\` et `/??/`) dès l'entrée, avant tout accès disque
+      (test écrit d'abord, il échouait).
+- [x] **6.6 Mermaid 13.0.x** : aucune version corrective publiée (registre npm le
+      21/12/2026 : `latest` = 13.0.0, publiée le 16/12/2026). Recommandation : rester
+      en 13.0.0 ; revérifier au début de l'étape 2.
+
+### Limites connues de l'étape 1 (phase 6)
+
+- [ ] **macOS non vérifié** (pas de Mac) : `RunEvent::Opened`, Cmd+Q, association
+      Finder. Seule la vérification des types est faite (clippy, cible
+      `aarch64-apple-darwin`). Le « Quitter » du Dock et la fermeture de session
+      appellent encore `terminate:` sans question (tao n'offre pas
+      `applicationShouldTerminate`).
+- [ ] Association Windows : non vérifiée dans un installateur (recette). Un choix
+      « Toujours ouvrir avec » existant n'est pas modifié (voulu : Windows l'interdit).
+- [ ] macOS : association par extensions seulement (pas d'UTI `net.daringfireball.markdown`,
+      que toutes les versions de macOS ne déclarent pas).
+- [ ] Plusieurs fichiers reçus au démarrage : le premier s'ouvre tout de suite, les
+      suivants une fois Milkdown chargé (un nouvel onglet attend le mode par défaut).
+      Le message « ouvert en brut » d'un fichier est effacé par l'ouverture du
+      suivant (règle G3 des messages périmés) ; il reste dans le journal.
+- [ ] Second lancement : un argument qui n'est pas de l'Unicode valide est transmis
+      avec des U+FFFD par le greffon (fichier alors « introuvable », message clair) ;
+      au premier lancement, le chemin exact est gardé (`args_os`).
+- [ ] Linux sans bus D-Bus de session : pas d'instance unique (chaque lancement ouvre
+      une fenêtre), comportement du greffon.
+- [ ] Fichier reçu pendant une fermeture acceptée : il n'est pas ouvert (la fenêtre
+      se ferme) ; à relancer.
+- [ ] Au plus 64 fichiers en attente ; au-delà, ignorés (journalisé).
 
 ## Phase 7 : finitions et publication [ ]
 

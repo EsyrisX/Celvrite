@@ -49,6 +49,7 @@ src/
   state/images.ts      cache d'images d'un document (une lecture par cible), raisons d'erreur (5.5)
   commands/drop.ts     dépôt : images insérées, .md ouverts, autres ignorés (5.6)
   commands/drop-guard.ts  5.6 : un dépôt non traité est annulé (la page n'est jamais remplacée)
+  commands/launch.ts   6.1 / 6.2 : fichiers reçus du système, file lue au démarrage puis à chaque signal
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
   editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
   editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
@@ -95,6 +96,9 @@ src-tauri/src/
   paths.rs             chemin d'une image relatif au document, ou URI file:/// ; cible d'image (sans E/S)
   image.rs             images : extensions, signatures, 20 Mo (sans E/S, 5.5)
   drop.rs              dépôts (identifiants à usage unique), garde de navigation (5.6)
+  large.rs             6.3 : seuil de 20 Mo, ouvertures en attente de confirmation (jetons)
+  launch.rs            6.1 / 6.2 : arguments -> chemins (pur), file des fichiers reçus (identifiants)
+  menu.rs              6.4 : menu macOS, « Quitter » (Cmd+Q) demande la fermeture de la fenêtre
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
@@ -440,6 +444,62 @@ dépôt (OS) ──► WindowEvent::DragDrop [Rust] ──► DropRegistry (iden
   `http(s)://tauri.localhost`, et `devUrl` en développement), même une navigation
   interne étant refusée ; `installDropGuard` (front, juste après R1) qui annule tout
   `dragover` / `drop` que personne n'a traité.
+
+## Phase 6, étape 1 : intégration système
+
+```
+double-clic / ligne de commande ──► arguments (args_os)  ─┐
+second lancement ──► tauri-plugin-single-instance ────────┤ launch::file_args (dossier courant
+macOS (Finder) ──► RunEvent::Opened { urls } ─────────────┘  du lancement, options ignorées)
+        └──► LaunchQueue [Rust] (identifiants à usage unique, 64 au plus)
+               └──► marklite://launch (sans contenu) ──► commands/launch.ts (sérialisé)
+                      pending_launch_files() ──► [{id, nom}]
+                      Workspace.openLaunched(id) ──► open_launched(id) ──► open_path (« Ouvrir »)
+
+Ouvrir / Récents / dépôt / fichier reçu ──► open_path ──► taille > 20 Mo ?
+        oui : TooLarge {jeton, nom, taille} ──► question ──► open_large(jeton)
+        non : lecture (UTF-8, BOM, fins de ligne) ──► registre ──► Opened
+```
+
+- **Fichiers reçus (6.1).** Même principe que les dépôts : les chemins restent côté
+  Rust, le front reçoit des identifiants et des noms. Le front **tire** la file : il
+  écoute `marklite://launch`, puis la lit une fois ; un fichier reçu avant que le
+  front écoute (arguments du démarrage, `Opened` de macOS au lancement) attend dans
+  la file. L'ouverture passe par `Workspace.#show` : décision de mode avant
+  chargement (jeton G2, même avec Milkdown pas encore chargé et la fenêtre masquée),
+  onglet de départ réutilisé, onglet réactivé s'il est déjà ouvert, récents. Une
+  question (gros fichier) attend que la fenêtre soit visible (`revealed` dans
+  `main.ts`). Un argument illisible (introuvable, non UTF-8, dossier) donne le
+  message d'erreur habituel, avec le chemin, et les suivants sont ouverts.
+- **Fermeture en cours (6.2).** `Workspace.openLaunched` attend la fin de toute
+  fermeture (fenêtre ou onglet) avant d'ouvrir : pendant la question « Enregistrer ? »,
+  aucun onglet n'est ajouté ni activé. Fermeture refusée : le fichier s'ouvre
+  ensuite. Fermeture acceptée : la fenêtre se ferme, le fichier n'est pas ouvert
+  (journalisé). Choix : ne jamais changer ce qui est à l'écran pendant une question
+  sur ce qui est à l'écran.
+- **Instance unique (6.2).** `tauri-plugin-single-instance` 2.5.5 (Apache-2.0 OU
+  MIT), enregistré **le premier** (exigence du greffon). Le second processus le
+  détecte pendant l'initialisation des greffons, avant la fenêtre (créée masquée de
+  toute façon), transmet ses arguments et son dossier courant, et se termine.
+  Windows : mutex nommé et `WM_COPYDATA` ; Linux : nom D-Bus de session (sans bus de
+  session, l'application démarre normalement, sans instance unique) ; macOS : socket
+  Unix dans `/tmp`. L'instance ouverte passe au premier plan si sa fenêtre est
+  visible (sinon le front l'affiche après son premier rendu). Aucune permission
+  ajoutée côté front.
+- **Garde de taille (6.3).** `open_path` lit la taille (`metadata`) avant tout
+  contenu, sur tous les chemins d'ouverture ; au-delà de 20 Mo, rien n'est lu ni
+  inscrit au registre : un jeton à usage unique (`PendingOpens`, 8 au plus) attend la
+  confirmation (`open_large`). Les récents ne changent qu'à une ouverture réelle.
+- **Cmd+Q sous macOS (6.4).** L'élément prédéfini « Quit » appelle `terminate:` :
+  ni `CloseRequested`, ni `ExitRequested` (tao n'implémente pas
+  `applicationShouldTerminate`). Il est remplacé par un élément ordinaire (même
+  raccourci) qui appelle `window.close()`, donc la question habituelle. Libellé
+  fourni par le front (`install_app_menu`), installé après l'écoute de la fermeture.
+- **Association de fichiers (6.1).** `bundle.fileAssociations` : extensions `md` et
+  `markdown`, classe Windows `MarkLite.Markdown` (nom propre à MarkLite : le
+  désinstalleur NSIS supprime cette classe, un nom générique comme `Markdown`
+  pourrait appartenir à un autre éditeur), `text/markdown` (Linux, `Exec=... %F`),
+  rôle `Editor` et rang `Default` (macOS, extensions seulement).
 
 ## Phase 2 : décisions (réalisé)
 
@@ -810,3 +870,19 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Rendu des formules par lots : une vue détruite est retirée de la file ; une vue hors
   du DOM n'est pas rendue. Les tests doivent attendre la file (`pendingFormulas()`).
   (`src/editor/rich-math.ts`)
+- Nouvel onglet pendant le démarrage : `applyDefaultMode` d'un NOUVEL onglet attend
+  Milkdown. Plusieurs fichiers reçus au démarrage s'ouvrent donc un par un : le
+  premier tout de suite (onglet de départ réutilisé, décision G2), les suivants une
+  fois Milkdown chargé. Ne pas lancer les ouvertures en parallèle pour « gagner du
+  temps » : l'ordre des onglets et la décision de mode en dépendent.
+  (`src/commands/launch.ts`, `tests/launch-dom.test.ts`)
+- Un signal Tauri émis avant que le front écoute est perdu : tout ce que Rust reçoit
+  avant le premier rendu (arguments, `RunEvent::Opened`) doit attendre dans une file
+  que le front TIRE (`pending_launch_files`), jamais voyager dans le contenu de
+  l'événement. (`src-tauri/src/launch.rs`)
+- `tauri-plugin-single-instance` doit rester le PREMIER greffon (le second processus
+  se termine pendant l'initialisation des greffons). (`src-tauri/src/lib.rs`,
+  `tests/single-instance.test.ts`)
+- Sous macOS, un élément de menu prédéfini « Quit » contourne toute question de
+  fermeture : ne jamais le remettre (menu par défaut de Tauri compris).
+  (`src-tauri/src/menu.rs`, `tests/macos-quit.test.ts`)
