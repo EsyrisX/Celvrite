@@ -11,8 +11,9 @@
  * efface toutes les copies de la session.
  *
  * `restoreAfterCrash` : au démarrage, pour chaque copie laissée par une instance
- * arrêtée, la question « Récupérer » (réponse par défaut, et réponse si le dialogue
- * est fermé) / « Ignorer » (clic explicite : la copie est effacée).
+ * arrêtée, la question « Récupérer » (réponse par défaut) / « Ignorer » (clic
+ * explicite : la copie est effacée) / « Plus tard » (aussi la réponse si le dialogue
+ * est fermé : la copie est gardée pour le prochain démarrage).
  */
 import type { Choice, ChoiceText, RecoveryApi, RecoveryItem } from "../ipc";
 import { t } from "../i18n";
@@ -181,7 +182,14 @@ export async function restoreAfterCrash(deps: RestoreDeps): Promise<void> {
       message: t.recovery.message(item.name, item.savedAt, item),
       safe: t.recovery.restore,
       risky: t.recovery.ignore,
+      later: t.recovery.later,
     });
+    if (choice === "later") {
+      // Copie gardée : proposée de nouveau au prochain démarrage.
+      log("récupération.reportée", { id: item.id });
+      deps.notify(t.recovery.postponed(item.name), "info");
+      continue;
+    }
     if (choice === "risky") {
       log("récupération.ignorée", { id: item.id });
       await deps.api.discard(item.id).catch(() => undefined);

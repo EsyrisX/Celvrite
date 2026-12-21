@@ -12,10 +12,11 @@
  * - modifié ailleurs, onglet NON modifié : rechargement automatique (mêmes règles
  *   que « Ouvrir » : UTF-8, 20 Mo, décision de mode avant le chargement) et message ;
  * - modifié ailleurs, onglet modifié : question « Garder ma version » (réponse par
- *   défaut, et réponse si on ferme le dialogue) / « Recharger (perdre mes
- *   modifications) » (clic explicite seulement). Jamais de rechargement sans
- *   réponse. Onglet inactif ou fenêtre sans le focus : la question attend
- *   l'activation de l'onglet ou le retour du focus (rien ne vole le focus) ;
+ *   défaut) / « Recharger (perdre mes modifications) » (clic explicite seulement) /
+ *   « Décider plus tard » (aussi la réponse si on ferme le dialogue : rien ne
+ *   change, la question revient à la prochaine activation de l'onglet). Jamais de
+ *   rechargement sans réponse. Onglet inactif ou fenêtre sans le focus : la question
+ *   attend l'activation de l'onglet ou le retour du focus (rien ne vole le focus) ;
  * - fichier disparu : texte gardé, onglet marqué « modifié » (`setDiverged`) et
  *   message ; « Enregistrer » le recrée au même chemin.
  *
@@ -56,6 +57,8 @@ interface TabWatch {
   pending: string | null;
   /** Le disque diffère du texte et on n'a pas pu recharger : pas de sauvegarde auto. */
   unreadable: boolean;
+  /** « Décider plus tard » : question reposée à la prochaine activation de l'onglet. */
+  deferred: boolean;
   running: Promise<void> | null;
   again: boolean;
 }
@@ -75,6 +78,12 @@ export class FileWatcher {
     deps.workspace.onChange(() => {
       if (deps.workspace.active === active) return;
       active = deps.workspace.active;
+      // « Décider plus tard » : la question revient quand on revient à l'onglet.
+      const st = this.#state.get(active);
+      if (st?.deferred) {
+        st.deferred = false;
+        st.handled = null;
+      }
       void this.check(active);
     });
     deps.workspace.onRemove((tab) => this.#state.delete(tab));
@@ -92,6 +101,7 @@ export class FileWatcher {
         handled: null,
         pending: null,
         unreadable: false,
+        deferred: false,
         running: null,
         again: false,
       };
@@ -104,6 +114,7 @@ export class FileWatcher {
         s.handled = null;
         s.pending = null;
         s.unreadable = false;
+        s.deferred = false;
       });
     }
     return st;
@@ -130,7 +141,7 @@ export class FileWatcher {
     const st = this.#state.get(tab);
     return (
       st !== undefined &&
-      (st.missing || st.pending !== null || st.unreadable || st.running !== null)
+      (st.missing || st.pending !== null || st.unreadable || st.deferred || st.running !== null)
     );
   }
 
@@ -183,6 +194,7 @@ export class FileWatcher {
       }
       st.handled = null;
       st.pending = null;
+      st.deferred = false;
       return;
     }
 
@@ -222,15 +234,25 @@ export class FileWatcher {
       message: t.watch.conflictMessage(name),
       safe: t.watch.keep,
       risky: t.watch.reload,
+      later: t.watch.later,
     });
     if (!ws.tabs.includes(tab) || !this.#same(tab, docId)) return;
     st.pending = null;
     this.#log("modifié.réponse", { tab: tab.id, choice });
     if (choice === "risky") {
+      st.deferred = false;
       await this.#reload(tab, st, docId, stamp, true);
-    } else {
+    } else if (choice === "safe") {
+      st.deferred = false;
       st.handled = stamp;
       this.#deps.notify(t.watch.kept(name), "info");
+    } else {
+      // Plus tard (ou dialogue fermé) : rien ne change ; pas de nouvelle question
+      // au retour du focus (elle reviendrait aussitôt), mais à la prochaine
+      // activation de l'onglet ou à une nouvelle modification extérieure.
+      st.deferred = true;
+      st.handled = stamp;
+      this.#deps.notify(t.watch.deferred(name), "info");
     }
   }
 
@@ -286,7 +308,8 @@ export class FileWatcher {
     await this.#deps.api.confirmReload(docId, outcome.stamp);
     st.handled = null;
     st.unreadable = false;
+    st.deferred = false;
     this.#log("rechargé", { tab: tab.id, docId });
-    this.#deps.notify(t.watch.reloaded(name), "info");
+    this.#deps.notify(force ? t.watch.reloadedOnRequest(name) : t.watch.reloaded(name), "info");
   }
 }

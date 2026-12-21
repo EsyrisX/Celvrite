@@ -382,17 +382,19 @@ export const tauriWatchApi: WatchApi = {
     invoke<null>("confirm_reload", { docId, stamp }).then(() => undefined),
 };
 
-/** Question à deux réponses dont une seule est risquée (déjà traduite). */
+/** Question dont une seule réponse est risquée (déjà traduite). */
 export interface ChoiceText {
   title: string;
   message: string;
-  /** Réponse sûre : bouton par défaut, et réponse si le dialogue est fermé (Échap). */
+  /** Réponse sûre : premier bouton, bouton par défaut (Entrée). */
   safe: string;
   /** Réponse risquée : seulement par un clic explicite. */
   risky: string;
+  /** « Plus tard » : aussi la réponse si le dialogue est fermé (Échap) ; ne perd rien. */
+  later: string;
 }
 
-export type Choice = "safe" | "risky";
+export type Choice = "safe" | "risky" | "later";
 
 export interface ChoiceApi {
   choose(text: ChoiceText): Promise<Choice>;

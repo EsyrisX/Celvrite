@@ -729,15 +729,20 @@ pub async fn ask_confirm(window: WebviewWindow, text: ConfirmDialogText) -> bool
         .blocking_show()
 }
 
-/// Question à deux réponses dont une seule est risquée (6.7 « Recharger (perdre mes
-/// modifications) », 6.8 « Ignorer » qui efface une copie).
+/// Question dont une seule réponse est risquée (6.7 « Recharger (perdre mes
+/// modifications) », 6.8 « Ignorer », qui efface une copie de récupération).
 ///
-/// Différence avec `ask_confirm` : le bouton par défaut (Entrée) ET la fermeture
-/// du dialogue (Échap, croix) donnent la réponse SÛRE (`safe`). Seul un clic
-/// explicite sur `risky` la choisit. Avec `ask_confirm`, Échap vaut « non » ; ici,
-/// « non » serait justement la réponse qui perd du travail. Le bouton par défaut est
-/// le premier sous Windows (TaskDialog, `nDefaultButton` 0) et sous macOS : `safe`
-/// est donc placé en premier.
+/// Trois boutons : `safe` (premier, bouton par défaut sous Windows et macOS : Entrée),
+/// `risky`, et `later` (« Décider plus tard », « Plus tard »). Seul un clic explicite
+/// sur `risky` le choisit. Échap et la fermeture du dialogue donnent `later`, qui ne
+/// perd rien.
+///
+/// Pourquoi pas deux boutons : vérifié dans l'application compilée (Linux, GTK),
+/// avec `OkCancelCustom(sûr, risqué)`, Échap active le SECOND bouton (réponse GTK
+/// `CANCEL` de rfd 0.18) : Échap rechargeait le fichier et perdait les
+/// modifications. Avec `YesNoCancelCustom`, le bouton risqué a la réponse `NO`,
+/// jamais donnée par Échap, sur les trois systèmes (Windows : `IDCANCEL`, macOS :
+/// pas de bouton « Cancel »).
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ChoiceDialogText {
@@ -745,6 +750,7 @@ pub struct ChoiceDialogText {
     pub message: String,
     pub safe: String,
     pub risky: String,
+    pub later: String,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -752,6 +758,7 @@ pub struct ChoiceDialogText {
 pub enum Choice {
     Safe,
     Risky,
+    Later,
 }
 
 #[tauri::command]
@@ -762,20 +769,23 @@ pub async fn ask_choice(window: WebviewWindow, text: ChoiceDialogText) -> Choice
         .title(text.title)
         .kind(MessageDialogKind::Warning)
         .parent(&window)
-        .buttons(MessageDialogButtons::OkCancelCustom(
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
             text.safe.clone(),
             text.risky.clone(),
+            text.later,
         ))
         .blocking_show_with_result();
-    map_choice(&result, &text.risky)
+    map_choice(&result, &text.safe, &text.risky)
 }
 
-/// Seul le libellé exact du bouton risqué le choisit ; tout le reste (bouton sûr,
-/// Échap, croix, `Ok`/`Cancel` génériques selon la plateforme) est la réponse sûre.
-fn map_choice(result: &MessageDialogResult, risky: &str) -> Choice {
+/// Seul le libellé exact du bouton risqué le choisit ; le bouton sûr (ou `Yes`)
+/// donne `Safe` ; tout le reste (« plus tard », Échap, croix, `Cancel`...) `Later`.
+fn map_choice(result: &MessageDialogResult, safe: &str, risky: &str) -> Choice {
     match result {
         MessageDialogResult::Custom(label) if label == risky => Choice::Risky,
-        _ => Choice::Safe,
+        MessageDialogResult::Custom(label) if label == safe => Choice::Safe,
+        MessageDialogResult::Yes => Choice::Safe,
+        _ => Choice::Later,
     }
 }
 
@@ -1388,22 +1398,26 @@ mod ipc_contract {
         ));
     }
 
-    /// 6.7 : seul un clic explicite sur le bouton risqué le choisit.
+    /// 6.7 : seul un clic explicite sur le bouton risqué le choisit ; Échap ou la
+    /// fermeture (`Cancel`, ou le libellé « plus tard » sous GTK) ne perd rien.
     #[test]
     fn only_an_explicit_click_chooses_the_risky_answer() {
+        let safe = "Garder ma version";
         let risky = "Recharger (perdre mes modifications)";
+        let custom = |s: &str| MessageDialogResult::Custom(s.into());
+        assert_eq!(map_choice(&custom(risky), safe, risky), Choice::Risky);
+        assert_eq!(map_choice(&custom(safe), safe, risky), Choice::Safe);
         assert_eq!(
-            map_choice(&MessageDialogResult::Custom(risky.into()), risky),
-            Choice::Risky
+            map_choice(&MessageDialogResult::Yes, safe, risky),
+            Choice::Safe
         );
-        for safe in [
-            MessageDialogResult::Custom("Garder ma version".into()),
+        for later in [
+            custom("Décider plus tard"),
             MessageDialogResult::Cancel,
             MessageDialogResult::Ok,
             MessageDialogResult::No,
-            MessageDialogResult::Yes,
         ] {
-            assert_eq!(map_choice(&safe, risky), Choice::Safe, "{safe:?}");
+            assert_eq!(map_choice(&later, safe, risky), Choice::Later, "{later:?}");
         }
     }
 }

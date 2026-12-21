@@ -248,6 +248,19 @@ describe("6.8 : récupération au démarrage", () => {
     expect(fx.infoMessages().join(" ")).toContain(t.recovery.restoredChanged("b.md"));
   });
 
+  it("« Plus tard » (aussi Échap) : ni récupérée ni effacée, proposée au prochain démarrage", async () => {
+    const { fx, rec } = setup();
+    rec.items = [item(1, "a.md")];
+    rec.copies.set(1, copy("A"));
+    const choose = vi.fn<(text: ChoiceText) => Promise<Choice>>(() => Promise.resolve("later"));
+    await restoreAfterCrash({ workspace: fx.workspace, api: rec.api, choose, notify: fx.notify });
+    expect(choose.mock.calls[0]?.[0].later).toBe(t.recovery.later);
+    expect(rec.restored).toEqual([]);
+    expect(rec.discarded).toEqual([]);
+    expect(fx.workspace.active.session.getMarkdown()).toBe("");
+    expect(fx.infoMessages().join(" ")).toContain(t.recovery.postponed("a.md"));
+  });
+
   it("document sans titre et onglet déjà utilisé : nouvel onglet, sans chemin", async () => {
     const { fx, rec } = setup();
     typeAtEnd(fx, fx.workspace.active, "déjà là");
