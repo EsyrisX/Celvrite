@@ -155,7 +155,7 @@ pub fn check_image(path: &Path) -> AppResult<()> {
     use std::io::Read;
 
     let shown = || path.display().to_string();
-    if crate::paths::is_network_path(path) {
+    if crate::paths::is_refused_path(path) {
         return Err(AppError::NetworkPathRefused { path: shown() });
     }
     if !has_image_extension(path) {
@@ -193,6 +193,11 @@ pub fn read_image(path: &Path) -> AppResult<ImageData> {
     use std::io::Read;
 
     let shown = || path.display().to_string();
+    // 6.5 : avant tout accès disque (comme `check_image`) ; la commande passe déjà
+    // par `paths::resolve_image_target`, ce contrôle protège tout autre appelant.
+    if crate::paths::is_refused_path(path) {
+        return Err(AppError::NetworkPathRefused { path: shown() });
+    }
     if !has_image_extension(path) {
         return Err(AppError::NotAnImage { path: shown() });
     }
@@ -588,5 +593,34 @@ mod tests {
             check_image(&dir.path().join("absente.png")),
             Err(AppError::NotFound { .. })
         ));
+    }
+
+    // --- 6.5 : refus des chemins réseau AVANT tout accès disque -------------------------
+
+    #[test]
+    fn read_and_check_image_refuse_network_paths_before_any_disk_access() {
+        // Ces chemins n'existent pas : sans contrôle d'entrée, `canonicalize` les
+        // chercherait (et, sous Windows, contacterait le serveur) puis répondrait
+        // « introuvable ». Le refus doit venir AVANT, avec le bon type d'erreur.
+        let mut paths = vec![
+            "//serveur/partage/a.png",
+            r"\\serveur\partage\a.png",
+            r"\??\C:\images\a.png",
+            "/??/C:/images/a.png",
+        ];
+        if cfg!(windows) {
+            paths.extend([r"\\?\UNC\serveur\partage\a.png", r"\\.\COM1\a.png"]);
+        }
+        for p in paths {
+            let path = Path::new(p);
+            assert!(
+                matches!(read_image(path), Err(AppError::NetworkPathRefused { .. })),
+                "read_image {p}"
+            );
+            assert!(
+                matches!(check_image(path), Err(AppError::NetworkPathRefused { .. })),
+                "check_image {p}"
+            );
+        }
     }
 }
