@@ -45,6 +45,13 @@ attendant, les changements sont regroupés par phase de développement, sous
   réseau, avant tout accès au disque.
 - Intégration continue rouge depuis Rust 1.100 (nouvelle règle clippy dans la
   détection des images AVIF) : corrigée sans changement de comportement.
+- Windows : un document remplacé par un dossier du même nom est signalé comme
+  supprimé (il passait pour momentanément illisible, sans message), et une copie de
+  récupération dont le fichier est devenu un dossier est récupérée sans être associée
+  à ce dossier.
+- Surveillance du fichier : un chemin dont un dossier a été remplacé par un fichier
+  est signalé comme supprimé ; un tube nommé (Linux, macOS) à la place du document ne
+  bloque plus la surveillance.
 
 #### Développement
 

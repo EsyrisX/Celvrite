@@ -1,35 +1,38 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 bis de la
-phase 6 (CI rouge après Rust 1.100), le 21/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 ter de la
+phase 6 (un test Rust échouait sous Windows), le 21/12/2026.
 
 ## État actuel
 
-- Base : `origin/revue` = `2caf951` (phase 6, étape 2 livrée et recettée par la
-  supervision : `docs(recette): phase 6, étape 2 (6.15 à 6.40…)`). `origin/main` =
-  `ef8981f` (étape 1 validée).
-- **Phase 6, étape 2 bis** livrée : la CI était rouge depuis Rust 1.100 (règle clippy
-  `chunks_exact_to_as_chunks` sur `src-tauri/src/image.rs`).
-  - `fix(K1)` : `as_chunks::<4>()` dans `is_avif`, même comportement, test ajouté
-    avant le changement.
-  - `ci(K2)` : `rust-toolchain.toml` (Rust 1.100.1, clippy, rustfmt), utilisé par la CI
-    au lieu de `@stable` ; test `tests/toolchain.test.ts`.
-  - `docs(phase 6, étape 2 bis)`.
+- Base : `origin/revue` = `c33c6fa` (étape 2 bis : K1, K2). CI de `c33c6fa` : Rust
+  1.100.1 figé et vérifié ; Linux et macOS verts ; Windows : 1 test Rust en échec
+  (`fingerprint_file_matches_the_bytes_read_and_reports_missing_files`, `fs_ops.rs:297`).
+  `origin/main` = `ef8981f` (étape 1 validée).
+- **Phase 6, étape 2 ter** livrée :
+  - `fix(K3)` : `fingerprint_file` vérifie le type du chemin avant de l'ouvrir. Sous
+    Windows, `File::open` sur un dossier échoue (« Accès refusé ») : un document
+    remplacé par un dossier passait pour « illisible pour le moment » au lieu de
+    « supprimé ». Dans la même revue : `NotADirectory` traité comme absent (Linux) et
+    tube nommé jamais ouvert (Unix). Tests ajoutés (surveillance, récupération).
+  - `docs(phase 6, étape 2 ter)` : revue des autres ouvertures et fichier verrouillé
+    dans `ROADMAP.md` (étape 2 ter et ses limites), piège dans `ARCHITECTURE.md`.
 - **Ne pas commencer l'étape 3** (exports HTML et PDF) sans la validation d'EsyrisX.
-- Livraison : `marklite-phase6-etape-2bis-<hash>.bundle` (`origin/revue..main`). Le
+- Livraison : `marklite-phase6-etape-2ter-<hash>.bundle` (`origin/revue..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
+- Rust : 1.100.1, figé par `rust-toolchain.toml` (étape 2 bis).
 
 ## Validation
 
-Étape 2 bis, contrôles faits avec la version figée (Rust 1.100.1) :
+Étape 2 ter, contrôles faits avec Rust 1.100.1 :
 
-| Niveau                                       | Statut                                                                                                                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : 997 tests TS + 1 mesure ignorée, 120 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (étape 2 bis : à confirmer au premier run avec `rust-toolchain.toml`)                                                                                                     |
-| Compilation (CI, 3 systèmes)                 | non exécuté (étape 2 bis)                                                                                                                                                             |
-| Recette manuelle Windows                     | sans objet pour K1 et K2 (aucun changement visible) ; étape 2 recettée par la supervision                                                                                             |
+| Niveau                                       | Statut                                                                                                                                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : 997 tests TS + 1 mesure ignorée, 122 tests Rust (aussi exécutés hors root : tests du fichier illisible et du tube nommé réellement exécutés), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | `c33c6fa` : Linux et macOS réussis, Windows en échec (K3) ; étape 2 ter : non exécuté (le test qui échouait sous Windows doit passer)                                                                                                                   |
+| Compilation (CI, 3 systèmes)                 | non vérifié ici pour `c33c6fa` ; étape 2 ter : non exécuté                                                                                                                                                                                              |
+| Recette manuelle Windows                     | non faite (K3 : seul changement visible, document remplacé par un dossier signalé « supprimé »)                                                                                                                                                         |
 
 Rappel de l'étape 2 (avant la recette) :
 
@@ -125,6 +128,13 @@ vérifier`, `surveillance.modifié.rechargement`, `surveillance.modifié.questio
   en lecture seule : un seul message, puis plus rien jusqu'à un Ctrl+S réussi.
 
 ## Décisions en attente d'EsyrisX
+
+- **Enregistrer sans relire le disque (K3, limite)** : une modification extérieure pas
+  encore vue (fichier verrouillé, ou dans les 300 ms de regroupement) peut être écrasée
+  par Ctrl+S ou la sauvegarde automatique. Proposition : `save_entry` compare
+  l'empreinte du disque à celle connue juste avant d'écrire et refuse avec un nouveau
+  `kind` (question « Garder ma version » / « Recharger »). Non fait : change le
+  comportement de l'enregistrement, à valider.
 
 - **« Décider plus tard » / « Plus tard »** : troisième bouton ajouté aux deux
   questions de l'étape (ta décision en prévoyait deux). Raison : sous GTK, Échap active

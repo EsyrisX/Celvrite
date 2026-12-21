@@ -671,6 +671,20 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   fins de ligne, pas des octets sur le disque : un fichier CRLF de 102 672 octets peut
   être en dessous, H2) a été mesuré sous WebKitGTK (Linux) ; sous WebView2,
   (avertissement vérifié en recette 2.9). (`src/commands/mode.ts`)
+- **`File::open` sur un dossier** : réussit sous Unix (la lecture échoue ensuite), mais
+  échoue sous Windows avec `PermissionDenied` (« Accès refusé », os error 5 : ouvrir un
+  dossier demande `FILE_FLAG_BACKUP_SEMANTICS`). Un contrôle `metadata().is_file()`
+  placé APRÈS l'ouverture n'est donc jamais atteint sous Windows : vérifier le type
+  avant d'ouvrir (`fs::metadata`), et garder le contrôle après si le chemin peut
+  changer entre les deux. Sous Unix, ouvrir un tube nommé (FIFO) en lecture bloque
+  jusqu'à ce qu'un programme y écrive : même vérification. Un élément du chemin qui
+  n'est plus un dossier donne `NotADirectory` sous Linux, `NotFound` sous Windows.
+  (`src-tauri/src/fs_ops.rs`, `fingerprint_file`, K3)
+- Fichier verrouillé par un autre programme (Windows : `PermissionDenied` ou violation
+  de partage, os error 32) : l'empreinte est une erreur, la surveillance ne signale ni
+  ne retient rien, et la modification est vue à la vérification suivante où le fichier
+  est lisible (événement du dossier, activation de l'onglet, retour du focus). Pas de
+  nouvelle tentative programmée. (`src-tauri/src/watch.rs`, `disk_state`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
