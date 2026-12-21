@@ -7,13 +7,13 @@ Toute fonctionnalité du cahier des charges initial figure ici et ne doit pas ê
 
 Quatre niveaux, présentés séparément dans chaque bilan et dans `HANDOVER.md`, jamais
 confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n'est
-« validée » qu'après la recette manuelle de EsyrisX (étiquette `phase-N-validated`).
+« validée » qu'après la recette manuelle d'EsyrisX (étiquette `phase-N-validated`).
 
-| Niveau                                       | Ce qu'il prouve                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | Le comportement testé est correct sous Linux                           |
-| Tests automatisés (CI Linux, Windows, macOS) | Idem sur les trois systèmes (`.github/workflows/ci.yml`)               |
-| Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
+| Niveau                                       | Ce qu'il prouve                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | Le comportement testé est correct sous Linux                          |
+| Tests automatisés (CI Linux, Windows, macOS) | Idem sur les trois systèmes (`.github/workflows/ci.yml`)              |
+| Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
 État actuel (phases 2 à 5 validées, `phase-5-validated` sur `fd9cc53` = `origin/main` ;
@@ -260,7 +260,7 @@ la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaq
       raccourcis de Milkdown et de CodeMirror (interception en phase de capture).
       Dépend de : 3.2, 3.3, 3.5.
 
-Décisions de EsyrisX (14/12/2026) :
+Décisions d'EsyrisX (14/12/2026) :
 
 - Découpage 3.1 à 3.8 validé.
 - Image depuis un fichier : dès la phase 3 (3.5), avec la commande Rust ci-dessus.
@@ -372,7 +372,7 @@ quatre ajustements (identité de fichier recalculée à chaque comparaison, test
 séquences aléatoires, barre utilisable avec 20 onglets à la largeur minimale,
 `localStorage` confirmé pour les paramètres).
 
-Décision de EsyrisX (15/12/2026) : un seul Milkdown partagé ; l'historique
+Décision d'EsyrisX (15/12/2026) : un seul Milkdown partagé ; l'historique
 d'annulation du mode formaté est perdu en changeant d'onglet (limite ci-dessous).
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
@@ -466,7 +466,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 ### Limites connues de l'étape 1 (phase 4)
 
 - [ ] Changer d'onglet perd l'historique d'annulation du mode formaté de l'onglet quitté
-      (un seul Milkdown partagé, décision de EsyrisX) ; celui du mode brut est gardé.
+      (un seul Milkdown partagé, décision d'EsyrisX) ; celui du mode brut est gardé.
 - [ ] Ctrl+W, Ctrl+Tab : à l'étape 2 (4.11). D'ici là, fermeture par le bouton « × »,
       Suppr sur l'onglet ou clic du milieu ; changement d'onglet à la souris ou ← / →.
 - [x] ~~Le premier onglet garde le mode qu'il avait quand un fichier y est ouvert (onglet
@@ -484,7 +484,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
 Validée le 16/12/2026 : revue de la supervision (seuils de performance, surlignage sans
 modification, garde regex, recherche et raccourcis rejoués), CI verte (run
-49746888733), recette Windows de EsyrisX : cas 4.19 à 4.32 et R.1 à R.6 OK.
+49746888733), recette Windows d'EsyrisX : cas 4.19 à 4.32 et R.1 à R.6 OK.
 `main` = `eef9b30`.
 
 - [x] **R1 (P0, prioritaire, livré seul)** : F5 rechargeait la page et perdait les
@@ -668,7 +668,7 @@ application complète dans Chrome avec les commandes simulées).
 
 - [x] **H1** Défaut 4.42 : cause établie par le journal (fichiers de test abîmés), voir
       « Limites connues de l'étape G ». Docs seulement.
-- [x] **H2** Seuil du mode formaté précisé (décision de EsyrisX, option 1) : 100 Ko
+- [x] **H2** Seuil du mode formaté précisé (décision d'EsyrisX, option 1) : 100 Ko
       de texte (102 400 caractères, fins de ligne comptées pour un caractère) ; la
       taille sur le disque peut être un peu plus grande. Code inchangé, message
       précisé, tests TS et Rust (fichier CRLF de 102 661 octets sous le seuil).
@@ -680,7 +680,7 @@ application complète dans Chrome avec les commandes simulées).
 
 ## Phase 5 : contenu riche [x] validée (`phase-5-validated`, `fd9cc53`)
 
-Feu vert de EsyrisX le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
+Feu vert d'EsyrisX le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
 1 bis validées) pour l'étape 2, puis pour l'étape 3. Recette de fin de phase faite.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
@@ -922,7 +922,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
 - [ ] Paquet initial : 604 Ko mesuré à l'étape 1, 610 Ko maintenant (dépôt, cache
       d'images) ; fichier du mode formaté 519 Ko.
 
-### Décisions de EsyrisX pour l'étape 3 (17/12/2026), appliquées
+### Décisions d'EsyrisX pour l'étape 3 (17/12/2026), appliquées
 
 - **Images distantes** : restent bloquées par la CSP ; un réglage éventuel plus tard.
 - **`.md` déposé dans la fenêtre** : ouvert dans un onglet (même mécanisme que la
@@ -933,7 +933,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
 
 ## Phase 6 : intégration système et sécurité des données [~] étape 1 livrée (21/12/2026)
 
-Découpée en trois étapes. Feu vert de EsyrisX pour l'étape 1 seulement ; les étapes 2
+Découpée en trois étapes. Feu vert d'EsyrisX pour l'étape 1 seulement ; les étapes 2
 et 3 attendent sa validation (proposition dans le bilan de l'étape 1).
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
