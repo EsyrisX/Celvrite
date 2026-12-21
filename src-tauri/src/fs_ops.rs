@@ -33,12 +33,28 @@ pub fn read_document_known(path: &Path) -> AppResult<(DecodedText, Fingerprint)>
 /// Empreinte actuelle d'un fichier (6.7), lue par morceaux. `Ok(None)` : le
 /// fichier n'existe pas (ou plus), ou ce n'est plus un fichier (dossier).
 pub fn fingerprint_file(path: &Path) -> std::io::Result<Option<Fingerprint>> {
-    use std::io::Read;
+    use std::io::{ErrorKind, Read};
+    // « Plus de fichier à ce chemin » : absent, ou un élément du chemin n'est plus un
+    // dossier (Linux : `NotADirectory` ; Windows le signale déjà par `NotFound`).
+    let gone =
+        |e: &std::io::Error| matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory);
+    // K3 : vérifier le type AVANT d'ouvrir. Sous Windows, `File::open` sur un dossier
+    // échoue avec « Accès refusé » (il faudrait `FILE_FLAG_BACKUP_SEMANTICS`) : le
+    // dossier passerait pour un fichier illisible au lieu d'un document disparu. Sous
+    // Unix, ouvrir un tube nommé (FIFO) bloquerait le fil de surveillance.
+    match fs::metadata(path) {
+        Ok(meta) if meta.is_file() => {}
+        Ok(_) => return Ok(None),
+        Err(e) if gone(&e) => return Ok(None),
+        Err(e) => return Err(e),
+    }
     let mut file = match fs::File::open(path) {
         Ok(file) => file,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) if gone(&e) => return Ok(None),
         Err(e) => return Err(e),
     };
+    // Le chemin a pu changer entre les deux appels (remplacé par un dossier sous
+    // Unix, où l'ouverture réussit) : on revérifie ce qui a été ouvert.
     if !file.metadata()?.is_file() {
         return Ok(None);
     }
@@ -301,6 +317,38 @@ mod tests {
         assert_eq!(
             fingerprint_file(&path).unwrap(),
             Some(Fingerprint::of(&big))
+        );
+        // K3 : un élément du chemin est devenu un fichier (`a.md/b.md`) : plus de
+        // document à ce chemin, comme sous Windows (et non une erreur).
+        assert_eq!(fingerprint_file(&path.join("b.md")).unwrap(), None);
+    }
+
+    /// K3 : un tube nommé (FIFO) à la place du document n'est jamais ouvert (son
+    /// ouverture bloquerait le fil de surveillance jusqu'à ce qu'un programme y écrive).
+    #[cfg(unix)]
+    #[test]
+    fn fingerprint_file_never_opens_a_named_pipe() {
+        let dir = tempfile::tempdir().unwrap();
+        let fifo = dir.path().join("tube.md");
+        let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+        if !matches!(made, Ok(s) if s.success()) {
+            eprintln!("mkfifo indisponible : test du tube nommé sauté");
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let target = fifo.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(fingerprint_file(&target).map_err(|e| e.kind()));
+        });
+        let result = rx.recv_timeout(std::time::Duration::from_secs(5));
+        if result.is_err() {
+            // Débloque le fil resté dans `open` avant d'échouer.
+            let _ = fs::OpenOptions::new().write(true).open(&fifo);
+        }
+        assert_eq!(
+            result,
+            Ok(Ok(None)),
+            "tube nommé : traité comme absent, sans attendre"
         );
     }
 
