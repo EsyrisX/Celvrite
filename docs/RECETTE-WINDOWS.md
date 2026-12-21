@@ -470,6 +470,71 @@ La commande affiche environ 24,5 Mo puis le chemin de `marklite.exe` (gardé dan
 | 6.13 | Désinstaller MarkLite ; double-clic sur `simple.md` | MarkLite ne s'ouvre plus : Windows propose une autre application. Réinstaller ensuite pour la suite |
 | 6.14 | (Facultatif) Même chose avec l'installateur `.msi` de l'artefact : 6.2 et 6.13 | Même comportement |
 
+## Phase 6 : surveillance du fichier, récupération, sauvegarde automatique (étape 2)
+
+Version à installer : artefact Windows du run CI de la révision `4907f9f` (ou plus
+récente sur `revue`). Désinstaller la version précédente, installer le `.exe`.
+
+Préparation, dans `C:\recette-marklite` (PowerShell, à garder ouvert pendant toute la
+section) :
+
+````powershell
+[IO.File]::WriteAllText("$PWD\surveille.md", "# Surveillé`n`nPremière ligne.`n")
+[IO.File]::WriteAllText("$PWD\autre.md", "# Autre`n`nTexte.`n")
+[IO.File]::WriteAllText("$PWD\auto.md", "# Auto`n`nTexte.`n")
+Set-ItemProperty .\lecture-seule.md IsReadOnly $true
+````
+
+Pour modifier un fichier « par un autre programme » : `Add-Content .\surveille.md "Ligne externe"`.
+Pour voir le contenu réel du fichier : `Get-Content .\surveille.md`.
+
+### Fichier modifié ailleurs
+
+| # | Cas | Attendu |
+|---|---|---|
+| 6.15 | Ouvrir `surveille.md` sans le modifier ; dans PowerShell : `Add-Content .\surveille.md "Ligne externe"` | Dans la seconde, MarkLite affiche « Ligne externe », message « … modifié par un autre programme : rechargé … » ; pas de ● |
+| 6.16 | Taper « mon texte » dans MarkLite (sans enregistrer) ; puis `Add-Content .\surveille.md "Deuxième externe"` | Question « Fichier modifié par un autre programme » avec « Garder ma version », « Recharger (perdre mes modifications) », « Décider plus tard ». Rien n'est rechargé avant la réponse |
+| 6.17 | Répondre « Garder ma version » ; Ctrl+S ; `Get-Content .\surveille.md` | Votre texte est gardé ; après Ctrl+S, le fichier contient votre version (avec « mon texte »), sans question supplémentaire |
+| 6.18 | Taper de nouveau du texte ; `Add-Content .\surveille.md "Troisième externe"` ; répondre « Recharger (perdre mes modifications) » | Le texte du fichier s'affiche (avec « Troisième externe ») ; plus de ● |
+| 6.19 | Même situation qu'en 6.16, mais appuyer sur **Échap** à la question | Rien n'est rechargé : vos modifications restent |
+| 6.20 | Ouvrir aussi `autre.md` ; dans `surveille.md`, taper du texte ; passer sur l'onglet `autre.md` ; `Add-Content .\surveille.md "Onglet inactif"` | Aucune question tant que vous êtes sur `autre.md` ; en revenant sur `surveille.md`, la question apparaît |
+| 6.21 | Taper du texte dans `surveille.md` ; cliquer sur la fenêtre PowerShell (MarkLite en arrière-plan) ; `Add-Content .\surveille.md "Arrière-plan"` ; revenir dans MarkLite | La question n'apparaît qu'au retour dans MarkLite |
+| 6.22 | `surveille.md` sans modification ; l'ouvrir aussi dans le Bloc-notes, ajouter une ligne, Ctrl+S dans le Bloc-notes | MarkLite recharge et affiche la ligne |
+| 6.23 | Dans MarkLite, taper un mot puis Ctrl+S, **dix fois de suite** rapidement | Jamais de question « modifié par un autre programme » ni de message « rechargé » (nos propres enregistrements ne comptent pas) |
+| 6.24 | `Remove-Item .\surveille.md` | Message « … supprimé ou renommé … Le texte est gardé … » ; l'onglet a un ● ; Ctrl+S recrée le fichier (`Get-Content` le montre) |
+| 6.25 | `Rename-Item .\surveille.md surveille2.md` | Même message ; Ctrl+S recrée `surveille.md` (les deux fichiers existent ensuite) |
+| 6.26 | Mode par défaut « Formaté » ; ouvrir `autre.md` (formaté, sans modification) ; `Set-Content .\autre.md "---`ntitre: X`n---`n`n# Autre"` | Rechargé, et repassé en **brut** avec le message du front matter |
+| 6.27 | `autre.md` sans modification ; `[IO.File]::WriteAllBytes("$PWD\autre.md", [byte[]](0x23,0x20,0xE9,0x0A))` (é en ANSI) | Pas de rechargement : message « … n'a pas pu être rechargé ; votre texte est gardé … » |
+
+### Récupération après plantage
+
+Pour simuler un plantage : `Stop-Process -Name marklite -Force` (aucune question,
+MarkLite est tué).
+
+| # | Cas | Attendu |
+|---|---|---|
+| 6.28 | Recréer `autre.md` en UTF-8 (il est en ANSI après 6.27) : `[IO.File]::WriteAllText("$PWD\autre.md", "# Autre`n`nTexte.`n")`. L'ouvrir et y taper « à récupérer » ; Ctrl+N et taper « sans titre à récupérer » ; attendre **5 s** ; `Stop-Process -Name marklite -Force` ; relancer MarkLite | Une question « Récupération après un arrêt inattendu » par document, avec la date de la copie. « Récupérer » pour les deux : deux onglets marqués ●, textes retrouvés |
+| 6.29 | Après 6.28, Ctrl+S dans l'onglet `autre.md` ; `Get-Content .\autre.md` | Le fichier contient « à récupérer » (l'onglet était bien rattaché au fichier) |
+| 6.30 | Refaire une modification non enregistrée, attendre 5 s, tuer MarkLite, relancer ; répondre « Ignorer » ; fermer normalement, relancer | Plus aucune question au deuxième lancement (la copie est effacée) |
+| 6.31 | Même chose avec « Plus tard » ; relancer encore une fois | La question revient au lancement suivant |
+| 6.32 | Modifier `autre.md`, attendre 5 s, tuer MarkLite ; `Add-Content .\autre.md "Changé entre-temps"` ; relancer | Le message de récupération signale « Attention : le fichier a changé depuis cette copie » |
+| 6.33 | Modifier un document, fermer MarkLite normalement en répondant « Ne pas enregistrer » ; relancer | Aucune question de récupération |
+| 6.34 | Modifier un document puis **Ctrl+S**, attendre 5 s, tuer MarkLite, relancer | Aucune question pour ce document |
+
+### Sauvegarde automatique dans le fichier
+
+| # | Cas | Attendu |
+|---|---|---|
+| 6.35 | Paramètres : « Sauvegarde automatique » est sur « Désactivée » par défaut ; la passer sur « Activée », Enregistrer | Réglage gardé après un redémarrage |
+| 6.36 | Ouvrir `auto.md`, taper un mot, ne plus rien toucher pendant 6 s ; `Get-Content .\auto.md` | Le ● disparaît ; le fichier contient le mot |
+| 6.37 | Ctrl+N, taper du texte, attendre 6 s | Rien n'est enregistré, aucun dialogue « Enregistrer sous » (document sans titre) |
+| 6.38 | Ouvrir `lecture-seule.md`, taper du texte, attendre 6 s, puis taper encore et attendre 6 s | **Un seul** message « Sauvegarde automatique … impossible … suspendue … » ; pas de nouveau message la deuxième fois |
+| 6.39 | Dans `auto.md` : taper du texte ; `Add-Content .\auto.md "Externe"` ; à la question, « Décider plus tard » ; attendre 6 s ; `Get-Content .\auto.md` | La sauvegarde automatique n'a **pas** écrasé le fichier (« Externe » est toujours dedans) |
+| 6.40 | Repasser « Sauvegarde automatique » sur « Désactivée » ; taper dans `auto.md`, attendre 6 s | Le ● reste ; rien n'est écrit |
+
+À la fin : `Set-ItemProperty .\lecture-seule.md IsReadOnly $false` si besoin pour d'autres
+essais, puis refaire R.1 à R.6.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
