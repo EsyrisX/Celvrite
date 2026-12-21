@@ -68,6 +68,10 @@
     },
     "open_large": {
       "token": 5
+    },
+    "pending_launch_files": {},
+    "open_launched": {
+      "id": 4
     }
   },
   "results": {
@@ -86,6 +90,12 @@
       "token": 3,
       "name": "gros.md",
       "size": 104857578
-    }
+    },
+    "LaunchItems": [
+      {
+        "id": 4,
+        "name": "notes.md"
+      }
+    ]
   }
 }

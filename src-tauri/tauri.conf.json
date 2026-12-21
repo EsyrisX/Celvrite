@@ -39,6 +39,16 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown"],
+        "name": "MarkLite.Markdown",
+        "description": "Document Markdown",
+        "role": "Editor",
+        "mimeType": "text/markdown",
+        "rank": "Default"
+      }
     ]
   }
 }

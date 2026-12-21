@@ -39,6 +39,8 @@ export class FakeDisk {
   asked: string[] = [];
   /** Écritures en attente (pour tester les opérations concurrentes). */
   hold: Promise<void> | null = null;
+  /** 6.2 : question « Enregistrer ? » retenue (affichée) jusqu'à ce que la promesse se résolve. */
+  questionGate: Promise<void> | null = null;
   /** Réponses successives du dialogue « Ouvrir » (`null` : annulé). */
   toOpen: (OpenOutcome | null)[] = [];
   /** Fichiers récents : réponse de Rust par identifiant (absent : `recentMissing`). */
@@ -73,13 +75,15 @@ export class FakeDisk {
         this.released.push(docId);
         return Promise.resolve();
       },
-      askUnsavedChanges: (name: string) => {
+      askUnsavedChanges: async (name: string) => {
         this.asked.push(name);
-        return Promise.resolve(this.answers.shift() ?? "cancel");
+        if (this.questionGate) await this.questionGate;
+        return this.answers.shift() ?? "cancel";
       },
-      askUnsavedChangesMany: (names: readonly string[]) => {
+      askUnsavedChangesMany: async (names: readonly string[]) => {
         this.asked.push(names.join(" + "));
-        return Promise.resolve(this.answers.shift() ?? "cancel");
+        if (this.questionGate) await this.questionGate;
+        return this.answers.shift() ?? "cancel";
       },
     };
   }
@@ -138,6 +142,8 @@ export interface TabsFixtureOptions {
   readImage?: (docId: DocId | null, target: string) => Promise<LoadedImage>;
   /** 5.6 : ouverture d'un `.md` déposé (double de `open_dropped`). */
   openDropped?: (dropId: number) => Promise<OpenOutcome>;
+  /** 6.1 : ouverture d'un fichier reçu du système (double de `open_launched`). */
+  openLaunched?: (id: number) => Promise<OpenOutcome>;
   /** 6.3 : question et lecture d'un gros fichier (doubles). */
   largeFiles?: {
     confirm(name: string, size: number): Promise<boolean>;
@@ -235,6 +241,7 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
     },
     ...(options.openDropped ? { drops: { open: options.openDropped } } : {}),
     ...(options.largeFiles ? { largeFiles: options.largeFiles } : {}),
+    ...(options.openLaunched ? { launches: { open: options.openLaunched } } : {}),
     api,
     recent: {
       open: (id: number) => {

@@ -306,3 +306,30 @@ export const tauriDropApi: DropApi = {
 export const tauriLargeFileApi = {
   open: (token: number) => invoke<OpenOutcome>("open_large", { token }),
 };
+
+// --- 6.1 / 6.2 : fichiers reçus du système -------------------------------------------
+
+/** Fichier reçu (arguments, second lancement, macOS) : un identifiant et un nom, jamais le chemin. */
+export interface LaunchItem {
+  id: number;
+  name: string;
+}
+
+export interface LaunchApi {
+  /** Écoute le signal « des fichiers attendent » ; renvoie la fonction qui arrête l'écoute. */
+  onLaunch(listener: () => void): Promise<() => void>;
+  /** Fichiers pas encore annoncés (chacun une seule fois). */
+  pending(): Promise<LaunchItem[]>;
+  /** Ouvre un fichier reçu (même chemin que « Ouvrir »). */
+  open(id: number): Promise<OpenOutcome>;
+}
+
+/** Fichiers reçus du système (implémentation réelle). */
+export const tauriLaunchApi: LaunchApi = {
+  onLaunch: (listener) =>
+    listen<null>("marklite://launch", () => {
+      listener();
+    }),
+  pending: () => invoke<LaunchItem[]>("pending_launch_files", {}),
+  open: (id) => invoke<OpenOutcome>("open_launched", { id }),
+};

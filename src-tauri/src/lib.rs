@@ -7,6 +7,7 @@
 //! - [`paths`] : chemin d'une image relatif au document (pur, sans E/S) ;
 //! - [`recent`] : fichiers récents, persistés dans le dossier de configuration ;
 //! - [`registry`] : identifiants de documents -> chemins obtenus par Rust ;
+//! - [`launch`] : fichiers reçus du système (arguments, second lancement, macOS) ;
 //! - [`commands`] : commandes Tauri appelées par le front via `invoke`.
 
 mod commands;
@@ -16,6 +17,7 @@ mod error;
 mod fs_ops;
 mod image;
 mod large;
+mod launch;
 mod paths;
 mod recent;
 mod registry;
@@ -84,6 +86,36 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
 }
 
+/// 6.1 : fichiers reçus du système, mis en file (les chemins restent côté Rust),
+/// puis signal au front, qui tire la file (`pending_launch_files`). Le signal peut
+/// partir avant que le front écoute : les fichiers attendent dans la file.
+fn receive_files<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    paths: Vec<std::path::PathBuf>,
+    source: &str,
+) {
+    use tauri::{Emitter, Manager};
+    if paths.is_empty() {
+        return;
+    }
+    let received = paths.len();
+    let kept = app.state::<launch::LaunchQueue>().push(paths);
+    log::info!("fichiers reçus ({source}) : {kept} sur {received}");
+    if let Err(err) = app.emit_to("main", launch::LAUNCH_EVENT, ()) {
+        log::warn!("fichiers reçus : signal non transmis ({err})");
+    }
+}
+
+/// Événements de la boucle principale. macOS n'envoie pas les fichiers ouverts
+/// depuis le Finder en arguments mais par `RunEvent::Opened` (au démarrage comme
+/// ensuite) : même traitement que les arguments.
+fn on_run_event<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _event: tauri::RunEvent) {
+    #[cfg(target_os = "macos")]
+    if let tauri::RunEvent::Opened { urls } = _event {
+        receive_files(_app, launch::file_urls(&urls), "macOS");
+    }
+}
+
 /// Construit et lance l'application Tauri.
 pub fn run() {
     tauri::Builder::default()
@@ -98,6 +130,8 @@ pub fn run() {
         .manage(drop::DropRegistry::new())
         // 6.3 : ouvertures de gros fichiers en attente de confirmation.
         .manage(large::PendingOpens::new())
+        // 6.1 : fichiers reçus du système, en attente d'ouverture par le front.
+        .manage(launch::LaunchQueue::new())
         .on_window_event(on_window_event)
         // Fichiers récents : lus au démarrage dans le dossier de configuration
         // (absent ou illisible : liste vide).
@@ -114,6 +148,11 @@ pub fn run() {
                 .ok()
                 .map(|dir| dir.join("recent.json"));
             app.manage(recent::RecentFiles::load(file));
+            // 6.1 : fichiers passés en arguments (double-clic sous Windows et Linux).
+            // `args_os` : un chemin qui n'est pas de l'Unicode valide reste exact.
+            let cwd = std::env::current_dir().unwrap_or_default();
+            let files = launch::file_args(std::env::args_os(), &cwd);
+            receive_files(app.handle(), files, "arguments");
             // 4.12 : la fenêtre est créée masquée (`visible: false`) et affichée par
             // le front après son premier rendu, dans le bon thème. Filet : si le front
             // ne l'a pas fait (erreur JavaScript au démarrage), on l'affiche quand même.
@@ -144,9 +183,12 @@ pub fn run() {
             commands::insert_dropped_image,
             commands::open_dropped,
             commands::open_large,
+            commands::pending_launch_files,
+            commands::open_launched,
             commands::list_recent,
             commands::open_recent,
         ])
-        .run(tauri::generate_context!())
-        .expect("erreur au lancement de l'application Tauri");
+        .build(tauri::generate_context!())
+        .expect("erreur au lancement de l'application Tauri")
+        .run(on_run_event);
 }
