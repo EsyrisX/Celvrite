@@ -408,6 +408,52 @@ mod tests {
         std::fs::write(&path, "v2\n").unwrap();
         assert_eq!(changed_documents(&registry, &all), vec![id]);
         assert_eq!(disk_status(&registry, id).unwrap().state, DiskState::Same);
+
+        // K3 : remplacé par un dossier du même nom : « supprimé » sur tous les
+        // systèmes (sous Windows, avant K3 : « illisible pour le moment », rien signalé).
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert_eq!(changed_documents(&registry, &all), vec![id]);
+        assert_eq!(
+            disk_status(&registry, id).unwrap().state,
+            DiskState::Missing
+        );
+    }
+
+    /// K3 : fichier momentanément illisible (verrouillé par un autre programme sous
+    /// Windows ; ici, droits retirés) : rien n'est signalé ni retenu, et la
+    /// modification est vue à la vérification suivante, une fois le fichier lisible
+    /// (événement, activation de l'onglet, retour du focus). Sauté en root.
+    #[cfg(unix)]
+    #[test]
+    fn an_unreadable_file_reports_nothing_and_its_change_is_seen_once_readable() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        std::fs::write(&path, "v1\n").unwrap();
+        let registry = DocumentRegistry::new();
+        let (_, known) = fs_ops::read_document_known(&path).unwrap();
+        let id = registry.register_known(path.clone(), Some(known));
+        let all = Batch {
+            rescan: true,
+            ..Batch::default()
+        };
+        std::fs::write(&path, "externe\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::File::open(&path).is_ok() {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            eprintln!("droits ignorés (root ?) : test du fichier illisible sauté");
+            return;
+        }
+        assert_eq!(disk_status(&registry, id), None, "illisible : rien à dire");
+        assert!(changed_documents(&registry, &all).is_empty());
+
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(changed_documents(&registry, &all), vec![id]);
+        assert_eq!(
+            disk_status(&registry, id).unwrap().state,
+            DiskState::Changed
+        );
     }
 
     #[test]

@@ -555,6 +555,24 @@ mod tests {
         let restored = next.restore(&fresh, item.id, 1).unwrap();
         assert_eq!(restored.doc_id, None);
         next.end_session();
+
+        // K3 : remplacé par un dossier du même nom : « n'existe plus », récupéré sans
+        // chemin (sous Windows, avant K3, l'onglet était associé au dossier).
+        let crashed = RecoveryStore::open(Some(dir.path().to_path_buf()));
+        crashed
+            .save(&registry, 1, request("parti.md", Some(id), "texte"))
+            .unwrap();
+        drop(crashed.lock.lock().unwrap().take());
+        fs::create_dir(&path).unwrap();
+        let next = RecoveryStore::open(Some(dir.path().to_path_buf()));
+        let item = next.pending().remove(0);
+        assert!(item.file_missing);
+        assert!(!item.file_changed);
+        let fresh = DocumentRegistry::new();
+        let restored = next.restore(&fresh, item.id, 1).unwrap();
+        assert_eq!(restored.doc_id, None);
+        assert!(fresh.all_paths().is_empty());
+        next.end_session();
     }
 
     #[test]
