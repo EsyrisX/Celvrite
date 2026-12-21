@@ -16,15 +16,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 2 à 5 validées, `phase-5-validated` sur `fd9cc53` = `origin/main` ;
-phase 6, étape 1 (6.1 à 6.6) livrée le 21/12/2026, en attente de revue et de recette) :
+État actuel (phases 2 à 5 validées ; phase 6, étape 1 validée par la recette Windows du
+21/12/2026, cas 6.1 à 6.14, `origin/main` = `ef8981f` ; étape 2 (6.7 à 6.10) livrée le
+21/12/2026, en attente de revue et de recette) :
 
-| Niveau                                       | Statut                                                               |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (942 TS + 1 mesure ignorée, 96 Rust, clippy, fmt)             |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la fin de la phase 5 ; phase 6, étape 1 : non exécuté |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à la fin de la phase 5 ; phase 6, étape 1 : non exécuté |
-| Recette manuelle Windows                     | phase 5 : faite ; phase 6, étape 1 : non faite                       |
+| Niveau                                       | Statut                                                         |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi (994 TS + 1 mesure ignorée, 119 Rust, clippy, fmt)      |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 6 ; étape 2 : non exécuté |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 6 ; étape 2 : non exécuté |
+| Recette manuelle Windows                     | phase 6, étape 1 : faite le 21/12/2026 ; étape 2 : non faite   |
 
 ## Recette manuelle
 
@@ -931,10 +932,11 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [~] étape 1 livrée (21/12/2026)
+## Phase 6 : intégration système et sécurité des données [~] étapes 1 (validée) et 2 (livrée)
 
-Découpée en trois étapes. Feu vert d'EsyrisX pour l'étape 1 seulement ; les étapes 2
-et 3 attendent sa validation (proposition dans le bilan de l'étape 1).
+Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Feu vert d'EsyrisX
+pour l'étape 2 le 21/12/2026, avec ses décisions (ci-dessous) ; l'étape 3 attend sa
+validation.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
@@ -943,9 +945,10 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       jamais renvoyé par le front) : étape 1 (6.1)
 - [x] Instance unique (un fichier ouvert alors que l'app tourne s'ouvre dans un
       onglet) : étape 1 (6.2)
-- [ ] Surveillance du fichier : proposer de recharger s'il est modifié ailleurs :
-      étape 2
-- [ ] Sauvegarde automatique optionnelle et récupération après plantage : étape 2
+- [x] Surveillance du fichier : proposer de recharger s'il est modifié ailleurs :
+      étape 2 (6.7)
+- [x] Sauvegarde automatique optionnelle et récupération après plantage : étape 2
+      (6.8, 6.9)
 - [ ] Export HTML autonome et export PDF : étape 3
 
 ### Étape 1 : intégration système
@@ -1041,6 +1044,102 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 - [ ] Fichier reçu pendant une fermeture acceptée : il n'est pas ouvert (la fenêtre
       se ferme) ; à relancer.
 - [ ] Au plus 64 fichiers en attente ; au-delà, ignorés (journalisé).
+
+### Étape 2 : surveillance du fichier, récupération, sauvegarde automatique
+
+Décisions d'EsyrisX (21/12/2026), selon la proposition de l'étape 1 : rechargement
+automatique sans modification locale ; question avec modifications locales, jamais de
+rechargement sans réponse ; fichier supprimé ou renommé : texte gardé, onglet
+« modifié » ; copies de récupération dans le dossier de données ; sauvegarde
+automatique dans le fichier désactivée par défaut.
+
+- [x] **6.7 Surveillance du fichier.**
+  - Rust : `notify` 9.0.1 (CC0-1.0 ; inotify, FSEvents, ReadDirectoryChangesW ; 8
+    crates dans `Cargo.lock`, dont une partie propre à chaque système ; poids
+    dans le binaire de release non mesuré) ; `sha2` 0.11 (déjà dans les
+    dépendances de Tauri). On surveille le **dossier** de chaque document (sans
+    sous-dossiers), resynchronisé à chaque ouverture, « Enregistrer sous » ou
+    fermeture (`DocumentRegistry::set_changed_hook`, fil `marklite-watch`).
+  - Comparaison par **empreinte SHA-256 du contenu**, jamais par la date : le registre
+    retient l'empreinte de ce que MarkLite a lu ou écrit. Nos écritures : empreinte
+    connue avant d'écrire, rien n'est signalé pendant l'écriture, puis c'est la
+    référence (`write_known`) : un événement qui arrive pendant ou après notre
+    renommage ne déclenche rien (testé, aussi avec le vrai inotify). Événements
+    regroupés : 300 ms de silence, 1 s d'attente au plus. Un état n'est signalé
+    qu'une fois ; le front reçoit des identifiants, jamais de chemin.
+  - Front (`state/file-watch.ts`) : onglet sans modification : rechargement
+    automatique et message, mêmes règles que « Ouvrir » (UTF-8 : sinon texte gardé,
+    onglet marqué modifié, message ; 20 Mo : question ; décision de mode avant le
+    chargement, G2) ; marqué « enregistré » pour la version relue, et Rust ne change sa
+    référence qu'une fois le contenu chargé (`confirm_reload`). Onglet modifié :
+    question « Garder ma version » (par défaut) / « Recharger (perdre mes
+    modifications) » / « Décider plus tard » (Échap) ; onglet inactif ou fenêtre sans
+    le focus : la question attend. Fichier disparu : texte gardé, onglet modifié
+    (`DocumentSession.setDiverged`), message ; « Enregistrer » le recrée ; réapparu
+    identique : de nouveau « enregistré ».
+  - Vérification aussi à l'activation d'un onglet et au retour du focus (lecteurs
+    réseau, notifications manquées) ; pas de vérification permanente.
+  - Croisements testés : enregistrement en cours, question affichée (pas de seconde
+    question), fermeture de la fenêtre en cours (acceptée : rien ; refusée : après),
+    frappe pendant un rechargement automatique (rien chargé, question posée).
+  - Vérifié dans l'application compilée (Linux, WebDriver, xdotool) : rechargement
+    automatique avec message ; onglet modifié : question, Entrée garde la version,
+    Échap reporte sans recharger ni reposer la question au retour du focus ;
+    suppression : onglet « modifié » et message ; Ctrl+S ensuite : aucune question.
+  - **Corrigé avant livraison** (vu dans l'application compilée, `fix(6.7)`) : avec
+    deux boutons, Échap choisissait « Recharger » sous GTK (réponse `CANCEL` donnée
+    au second bouton par rfd 0.18). Dialogue à trois boutons, le risqué n'est jamais
+    donné par Échap (voir `ARCHITECTURE.md`).
+- [x] **6.8 Récupération après plantage.** Copies atomiques (`fs_ops`) dans le dossier
+      de données (`recovery/`), 2 s après la dernière frappe, au plus une fois toutes
+      les 30 s par document, sans titre compris ; texte, nom, chemin (côté Rust),
+      fin de ligne, BOM, mode, date, empreinte du fichier d'origine. Jamais dans le
+      fichier du document, jamais « enregistré ». Effacées quand le document n'est
+      plus modifié (enregistrement réussi...), à la fermeture de l'onglet
+      (« Ne pas enregistrer » compris) et à la fermeture normale (`RunEvent::Exit`).
+      Plantage reconnu par un verrou de session (`File::try_lock`) qu'aucun processus
+      vivant ne tient. Au démarrage : « Récupérer » (par défaut ; onglet marqué
+      modifié, associé à son fichier s'il existe encore et n'est pas déjà ouvert ;
+      fichier changé depuis la copie : dit dans la question et le message) /
+      « Ignorer » (effacée) / « Plus tard » (gardée). Seule l'instance principale la
+      traite (le second lancement se termine avant `setup`). **Vrai plantage testé** :
+      test Rust qui relance son exécutable, écrit une copie puis `abort()` ; et dans
+      l'application compilée (Linux) : frappe, `kill -9`, relance, question,
+      Entrée : texte récupéré.
+- [x] **6.9 Sauvegarde automatique dans le fichier**, réglage désactivé par défaut
+      (panneau de paramètres, remplace « à venir (phase 6) »). 5 s après la dernière
+      frappe, par le chemin de Ctrl+S (`saveQuietly`). Jamais sans titre, pendant un
+      conflit (y compris « Décider plus tard »), si le fichier a disparu ou n'a pas pu
+      être relu, ni pendant une fermeture. Erreur : un seul message, suspendue pour ce
+      document jusqu'à un enregistrement manuel réussi.
+- [x] **6.10 Mermaid** : toujours aucune version 13.0.x corrective (registre npm le
+      21/12/2026 : `latest` = 13.0.0). Rester en 13.0.0.
+- [x] `rust-version` passe de 1.77.2 à 1.91 (déjà exigé en pratique par
+      `tauri-plugin-single-instance` 1.90 ; `notify` 9 demande 1.91 ; verrou de
+      fichier de la bibliothèque standard, 1.89).
+
+### Limites connues de l'étape 2 (phase 6)
+
+- [ ] Rechargement : l'historique d'annulation et la position du curseur de l'onglet
+      rechargé sont perdus (le document est remplacé, comme à l'ouverture).
+- [ ] Un programme qui écrit le fichier en plusieurs fois, lentement (plus de 300 ms
+      entre deux écritures), peut provoquer deux rechargements successifs (le
+      second avec le contenu complet).
+- [ ] Lecteurs réseau : selon le serveur, les notifications n'arrivent pas ; la
+      vérification se fait alors à l'activation de l'onglet et au retour du focus.
+      Un dossier qu'on ne peut pas surveiller est journalisé, sans message.
+- [ ] Le renommage n'est pas suivi : l'onglet garde le chemin d'origine (décision).
+- [ ] Fichier modifié ailleurs puis remis à l'identique pendant que MarkLite n'a pas
+      le focus : aucune question (rien à signaler).
+- [ ] Copies de récupération : elles contiennent le texte des documents, en clair,
+      dans le dossier de données de l'utilisateur ; un document modifié puis fermé
+      par un plantage avant 2 s n'a pas de copie (au plus 32 s de frappe perdues).
+- [ ] « Recharger » (clic sur le bouton) n'a pas pu être choisi au clavier sous Xvfb
+      (ordre de focus GTK) ; testé par les tests TS, à vérifier en recette.
+- [ ] Copie d'un fichier déjà ouvert au démarrage (reçu en argument) : récupérée
+      sans chemin (pas de second onglet sur le même fichier).
+- [ ] macOS non vérifié (pas de Mac) : FSEvents, dossier de données, dialogue à
+      trois boutons (Échap sans effet si aucun bouton ne s'appelle « Cancel »).
 
 ## Phase 7 : finitions et publication [ ]
 

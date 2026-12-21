@@ -50,6 +50,9 @@ src/
   commands/drop.ts     dépôt : images insérées, .md ouverts, autres ignorés (5.6)
   commands/drop-guard.ts  5.6 : un dépôt non traité est annulé (la page n'est jamais remplacée)
   commands/launch.ts   6.1 / 6.2 : fichiers reçus du système, file lue au démarrage puis à chaque signal
+  state/file-watch.ts  6.7 : fichier modifié / supprimé ailleurs : rechargement, question, onglet « modifié »
+  state/recovery.ts    6.8 : copies de récupération (écriture, effacement), question au démarrage
+  state/auto-save.ts   6.9 : sauvegarde automatique dans le fichier (réglage, désactivée par défaut)
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
   editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
   editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
@@ -65,7 +68,7 @@ src/
   commands/reload-guard.ts  R1 : F5 / Ctrl+R ne rechargent jamais la page
   markdown/risks.ts    éléments mal restitués par le mode formaté (analyse pure)
   markdown/validate.ts validation des saisies : URL, langage de code, taille de tableau (pur)
-  settings/index.ts    réglages persistés (mode, thème, police, taille, zoom), lecture tolérante
+  settings/index.ts    réglages persistés (mode, thème, police, taille, zoom, sauvegarde auto), lecture tolérante
   ipc/index.ts         types et appels des commandes Rust (FileApi, RecentApi...)
   ipc/log.ts           journal de diagnostic (G1) : Logger injectable, jamais de texte de document
   ipc/queue.ts         dialogues natifs un à la fois (DialogQueue)
@@ -99,6 +102,8 @@ src-tauri/src/
   large.rs             6.3 : seuil de 20 Mo, ouvertures en attente de confirmation (jetons)
   launch.rs            6.1 / 6.2 : arguments -> chemins (pur), file des fichiers reçus (identifiants)
   menu.rs              6.4 : menu macOS, « Quitter » (Cmd+Q) demande la fermeture de la fenêtre
+  watch.rs             6.7 : surveillance des dossiers (notify), regroupement, état du disque
+  recovery.rs          6.8 : copies de récupération, verrou de session, plantage reconnu
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
@@ -501,6 +506,85 @@ Ouvrir / Récents / dépôt / fichier reçu ──► open_path ──► taille
   pourrait appartenir à un autre éditeur), `text/markdown` (Linux, `Exec=... %F`),
   rôle `Editor` et rang `Default` (macOS, extensions seulement).
 
+## Phase 6, étape 2 : surveillance, récupération, sauvegarde automatique
+
+```
+notify (dossier de chaque document) ──► fil marklite-watch : 300 ms de silence (1 s max)
+   └──► pour chaque document concerné : empreinte SHA-256 du disque
+          comparée à DocumentRegistry.known (ce que MarkLite a lu ou écrit)
+          └──► état nouveau ? ──► marklite://file-changed [docId…]
+                                    └──► FileWatcher (front) ──► file_status(docId)
+activation d'un onglet, retour du focus ───────────────────────┘
+same     : rien (onglet « disparu » : redevient normal)
+changed  : onglet non modifié ──► reload_file ──► FileController.reload ──► confirm_reload
+           onglet modifié ──► ask_choice : Garder (défaut) / Recharger / Plus tard (Échap)
+missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié »
+```
+
+- **Empreinte, jamais la date.** `DocumentRegistry` retient pour chaque document
+  l'empreinte SHA-256 de ce que MarkLite a lu (`register_known`, ouverture) ou écrit
+  (`write_known` : empreinte posée AVANT l'écriture, `writing` compté pendant,
+  référence après une écriture réussie seulement). Pendant une écriture, `compare`
+  ne dit rien ; après, notre propre renommage trouve un contenu identique. Une
+  écriture échouée ne change pas la référence.
+- **Le dossier, pas le fichier.** L'écriture atomique (MarkLite et d'autres éditeurs)
+  remplace le fichier : une surveillance du fichier perdrait sa cible. Un événement
+  concerne un document si le nom correspond (casse ignorée), si un dossier parent est
+  touché, ou si le système a perdu des événements (tout est revérifié).
+- **Rechargement en deux temps.** `reload_file` lit et renvoie le contenu et son
+  empreinte SANS changer la référence ; le front ne confirme (`confirm_reload`)
+  qu'une fois le contenu chargé. Si l'utilisateur a tapé entre-temps,
+  `FileController.reload` refuse (vérifié avant et après la décision de mode) : la
+  modification extérieure reste signalée, la question est posée, rien n'est perdu.
+- **« Modifié » sans changement de texte.** `DocumentSession.setDiverged(true)` :
+  fichier disparu, ou modifié ailleurs et pas relu (non UTF-8, gros fichier refusé).
+  La fermeture pose alors la question ; `load` et `markSaved` remettent à zéro.
+- **Questions à réponse sûre (`ask_choice`).** Trois boutons : sûr (premier, par
+  défaut), risqué (clic explicite), « plus tard » (Échap, croix). Le risqué a la
+  réponse `NO` de `YesNoCancelCustom`, jamais donnée par Échap. Avec deux boutons
+  (`OkCancelCustom`), GTK donne la réponse `CANCEL` au second bouton et Échap
+  l'active : vu dans l'application compilée, Échap rechargeait le fichier.
+  « Décider plus tard » ne repose pas la question au retour du focus (elle
+  reviendrait aussitôt, la fermeture du dialogue rendant le focus) mais à la
+  prochaine activation de l'onglet.
+- **Croisements.** Une vérification à la fois par onglet (une demande pendant une
+  vérification en relance une après) ; on attend la fin de toute fermeture
+  (`Workspace.whenNoClosing`) et de toute opération de l'onglet
+  (`FileController.whenIdle`) ; une question n'est posée que pour l'onglet actif et
+  si la fenêtre a le focus.
+- **Copies de récupération (6.8).** Où : dossier de données de l'application,
+  sous-dossier `recovery/` (Windows : `%APPDATA%\io.github.marklite\recovery`,
+  Linux : `~/.local/share/io.github.marklite/recovery`, macOS :
+  `~/Library/Application Support/io.github.marklite/recovery`). Quoi :
+  `copy-<session>-<clé d'onglet>.json` avec **le texte du document** (le journal,
+  lui, n'en contient jamais), le nom, le chemin (fourni par le registre : le front
+  n'envoie que `docId`), fin de ligne, BOM, mode, date, empreinte du fichier
+  d'origine. Écrites atomiquement (`fs_ops::write_atomic`). Quand elles disparaissent :
+  dès que le document n'est plus modifié (enregistrement réussi, rechargement,
+  annulation jusqu'à la version enregistrée), quand l'onglet est fermé (« Ne pas
+  enregistrer » compris), à la fermeture normale (`RunEvent::Exit` :
+  `end_session`), après « Ignorer ». Après un plantage, elles restent ; « Plus tard »
+  les garde pour le démarrage suivant.
+- **Plantage reconnu par un verrou.** Chaque instance garde `session-<id>.lock`
+  verrouillé (`File::try_lock`, bibliothèque standard) ; le système libère le verrou
+  à la mort du processus, même tué. Au démarrage, une copie dont la session n'a pas de
+  verrou vivant vient d'une instance arrêtée ; celle d'une instance qui tourne encore
+  n'est jamais proposée. Seule l'instance principale ouvre ce dossier (un second
+  lancement se termine dans l'initialisation de `tauri-plugin-single-instance`, avant
+  `setup`).
+- **Copie récupérée.** Chargée dans l'onglet de départ s'il est libre, sinon un
+  nouvel onglet ; décision de mode avant le chargement (G2, aussi pour un document
+  sans titre : `beforeDocumentLoad` accepte `docId` nul) ; marquée « modifiée »
+  (`setDiverged`). Associée à son chemin d'origine (inscrit au registre avec
+  l'empreinte ACTUELLE du disque) s'il existe et n'est pas déjà ouvert. Le fichier
+  de copie passe à la nouvelle session, sous la clé du nouvel onglet : il reste
+  protégé jusqu'à l'enregistrement.
+- **Sauvegarde automatique (6.9).** `FileController.saveQuietly` : même chemin que
+  Ctrl+S (snapshot, écriture atomique, `markSaved`), sans dialogue ni message ; le
+  message unique et la suspension sont dans `AutoSaver`. Bloquée par
+  `FileWatcher.blocksAutoSave` (question en attente, « plus tard », fichier disparu,
+  illisible, vérification en cours) et par une fermeture en cours.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -886,3 +970,18 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Sous macOS, un élément de menu prédéfini « Quit » contourne toute question de
   fermeture : ne jamais le remettre (menu par défaut de Tauri compris).
   (`src-tauri/src/menu.rs`, `tests/macos-quit.test.ts`)
+- Notre propre écriture ne doit jamais passer pour une modification extérieure :
+  l'empreinte de ce qui va être écrit est posée AVANT l'écriture (`write_known`), et
+  rien n'est comparé pendant. Ne jamais mettre à jour la référence d'un document
+  ailleurs qu'après une écriture réussie ou un contenu réellement chargé
+  (`confirm_reload`). (`src-tauri/src/registry.rs`, `src-tauri/src/watch.rs`)
+- Dialogues natifs à boutons personnalisés : sous GTK, Échap active le bouton qui a
+  la réponse `CANCEL` (le SECOND de `OkCancelCustom`, le TROISIÈME de
+  `YesNoCancelCustom`). Une réponse qui perd du travail ne doit jamais être à cette
+  place. (`src-tauri/src/commands.rs`, `ask_choice`)
+- Une question posée au retour du focus doit avoir une réponse qui ne la repose pas
+  au retour du focus suivant (fermer un dialogue rend le focus à la fenêtre).
+  (`src/state/file-watch.ts`, « Décider plus tard »)
+- Les copies de récupération contiennent le texte des documents : ne jamais les
+  journaliser, ni les écrire ailleurs que dans le dossier de données.
+  (`src-tauri/src/recovery.rs`)

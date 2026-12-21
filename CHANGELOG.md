@@ -23,6 +23,19 @@ attendant, les changements sont regroupés par phase de développement, sous
   « Enregistrer les modifications ? », le fichier attend la réponse.
 - Avant d'ouvrir un fichier de plus de 20 Mo, MarkLite demande confirmation (ouverture
   lente et gourmande en mémoire), quel que soit le moyen d'ouverture.
+- Fichier modifié par un autre programme : s'il n'a pas de modification dans MarkLite,
+  il est rechargé automatiquement (avec un message) ; sinon, MarkLite demande
+  « Garder ma version » / « Recharger (perdre mes modifications) » / « Décider plus
+  tard », sans jamais recharger sans réponse. La question attend que l'onglet soit
+  affiché et que la fenêtre ait le focus.
+- Fichier supprimé ou renommé par un autre programme : le texte est gardé, l'onglet
+  est marqué modifié, et « Enregistrer » recrée le fichier à son emplacement.
+- Récupération après plantage : les documents modifiés (même sans titre) sont copiés
+  régulièrement dans le dossier de données de MarkLite ; après un arrêt inattendu,
+  MarkLite propose de les récupérer au démarrage suivant.
+- Sauvegarde automatique dans le fichier (paramètres, désactivée par défaut) : 5 s
+  après la dernière frappe, pour les documents qui ont déjà un fichier ; suspendue
+  après une erreur d'écriture jusqu'au prochain Ctrl+S réussi.
 
 #### Corrigé
 
