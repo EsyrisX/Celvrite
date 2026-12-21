@@ -116,6 +116,7 @@ describe("contrat IPC (TS -> Rust)", () => {
           message: "Le fichier a changé.",
           safe: "Garder ma version",
           risky: "Recharger (perdre mes modifications)",
+          later: "Décider plus tard",
         }),
     ],
     ["list_recent", () => tauriRecentApi.list()],

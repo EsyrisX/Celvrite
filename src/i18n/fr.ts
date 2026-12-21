@@ -85,12 +85,18 @@ export const fr = {
   watch: {
     reloaded: (name: string) =>
       `« ${name} » a été modifié par un autre programme : rechargé (votre version n'avait pas de modification).`,
+    reloadedOnRequest: (name: string) =>
+      `« ${name} » rechargé depuis le fichier ; vos modifications ont été abandonnées.`,
     conflictTitle: "Fichier modifié par un autre programme",
     conflictMessage: (name: string) =>
       `Le fichier « ${name} » a été modifié par un autre programme, ` +
       "et vous avez des modifications non enregistrées dans MarkLite.",
     keep: "Garder ma version",
     reload: "Recharger (perdre mes modifications)",
+    later: "Décider plus tard",
+    deferred: (name: string) =>
+      `« ${name} » : décision reportée ; la question reviendra quand vous reviendrez à cet onglet. ` +
+      "Pas de sauvegarde automatique d'ici là.",
     kept: (name: string) =>
       `« ${name} » : votre version est gardée. « Enregistrer » remplacera le fichier modifié par l'autre programme.`,
     notReloaded: (name: string, reason: string) =>
@@ -131,9 +137,12 @@ export const fr = {
       `Une copie du ${new Date(savedAt).toLocaleString("fr-FR")} a été gardée.` +
       (state.fileChanged ? " Attention : le fichier a changé depuis cette copie." : "") +
       (state.fileMissing ? " Le fichier n'existe plus : la copie s'ouvrira sans titre." : "") +
-      " Récupérer cette copie ? « Ignorer » l'efface définitivement.",
+      " Récupérer cette copie ? « Ignorer » l'efface définitivement ; « Plus tard » la garde pour le prochain démarrage.",
     restore: "Récupérer",
     ignore: "Ignorer",
+    later: "Plus tard",
+    postponed: (name: string) =>
+      `« ${name} » : copie gardée ; elle vous sera proposée au prochain démarrage de MarkLite.`,
     restored: (name: string) =>
       `« ${name} » récupéré : non enregistré (marqué comme modifié). Vérifiez-le puis enregistrez-le.`,
     restoredChanged: (name: string) =>

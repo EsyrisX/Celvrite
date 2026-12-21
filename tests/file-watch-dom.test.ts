@@ -277,6 +277,36 @@ describe("6.7 : fichier modifié ailleurs, onglet modifié", () => {
     await settle();
     expect(tab.session.getMarkdown()).toBe("v2 externe\n");
     expect(tab.store.state.modified).toBe(false);
+    expect(s.fx.infoMessages().join(" ")).toContain(t.watch.reloadedOnRequest("doc1.md"));
+  });
+
+  it("« Décider plus tard » (aussi Échap) : rien ne change ; pas de nouvelle question au retour du focus, mais à l'activation", async () => {
+    const s = setup();
+    const tab = await s.open(1, "v1\n");
+    typeAtEnd(s.fx, tab, " moi");
+    s.rust.external(1, "v2 externe\n");
+    s.answers.push("later");
+    s.watcher.onChanged([1]);
+    await settle();
+    expect(s.choose).toHaveBeenCalledTimes(1);
+    expect(s.choose.mock.calls[0]?.[0].later).toBe(t.watch.later);
+    expect(tab.session.getMarkdown()).toBe("v1 moi\n");
+    expect(tab.store.state.modified).toBe(true);
+    expect(s.rust.reloads).toHaveLength(0);
+    expect(s.fx.infoMessages().join(" ")).toContain(t.watch.deferred("doc1.md"));
+    expect(s.watcher.blocksAutoSave(tab)).toBe(true);
+    // Le dialogue fermé, la fenêtre reprend le focus : pas de question en boucle.
+    s.watcher.onFocus();
+    await settle();
+    expect(s.choose).toHaveBeenCalledTimes(1);
+    // Retour à l'onglet : la question revient.
+    const other = await s.open(2, "autre\n");
+    expect(s.fx.workspace.active).toBe(other);
+    s.answers.push("safe");
+    await s.fx.workspace.activate(tab);
+    await settle();
+    expect(s.choose).toHaveBeenCalledTimes(2);
+    expect(s.watcher.blocksAutoSave(tab)).toBe(false);
   });
 
   it("onglet inactif : la question attend son activation (rien ne vole le focus)", async () => {
