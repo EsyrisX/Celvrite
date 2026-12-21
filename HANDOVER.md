@@ -1,31 +1,37 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la phase 6,
-le 21/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 bis de la
+phase 6 (CI rouge après Rust 1.100), le 21/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `ef8981f` (phase 6, étape 1 validée par la recette Windows du
-  21/12/2026, cas 6.1 à 6.14 ; règle « Anonymat » dans `CLAUDE.md`).
-- **Phase 6, étape 2** (6.7 surveillance du fichier, 6.8 récupération après plantage,
-  6.9 sauvegarde automatique, 6.10 Mermaid) livrée, en attente de revue, de CI et de
-  recette.
+- Base : `origin/revue` = `2caf951` (phase 6, étape 2 livrée et recettée par la
+  supervision : `docs(recette): phase 6, étape 2 (6.15 à 6.40…)`). `origin/main` =
+  `ef8981f` (étape 1 validée).
+- **Phase 6, étape 2 bis** livrée : la CI était rouge depuis Rust 1.100 (règle clippy
+  `chunks_exact_to_as_chunks` sur `src-tauri/src/image.rs`).
+  - `fix(K1)` : `as_chunks::<4>()` dans `is_avif`, même comportement, test ajouté
+    avant le changement.
+  - `ci(K2)` : `rust-toolchain.toml` (Rust 1.100.1, clippy, rustfmt), utilisé par la CI
+    au lieu de `@stable` ; test `tests/toolchain.test.ts`.
+  - `docs(phase 6, étape 2 bis)`.
 - **Ne pas commencer l'étape 3** (exports HTML et PDF) sans la validation d'EsyrisX.
-- Commits depuis `origin/main` : `feat(6.7)`, `feat(6.8)`, `feat(6.9)`, `fix(6.7)`
-  (Échap et dialogue GTK, trouvé dans l'application compilée), `docs(phase 6,
-étape 2)`. 6.10 : aucune version corrective de Mermaid, aucun changement.
-- Livraison : `marklite-phase6-etape-2-<hash>.bundle` (`origin/main..main`). Le
+- Livraison : `marklite-phase6-etape-2bis-<hash>.bundle` (`origin/revue..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
+Étape 2 bis, contrôles faits avec la version figée (Rust 1.100.1) :
+
 | Niveau                                       | Statut                                                                                                                                                                                |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : 994 tests TS + 1 mesure ignorée, 119 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (étape 2)                                                                                                                                                                 |
-| Compilation (CI, 3 systèmes)                 | non exécuté (étape 2) ; compilation Linux locale réussie                                                                                                                              |
-| Recette manuelle Windows                     | non faite (étape 2)                                                                                                                                                                   |
+| Tests automatisés (local, Linux)             | réussi : 997 tests TS + 1 mesure ignorée, 120 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (étape 2 bis : à confirmer au premier run avec `rust-toolchain.toml`)                                                                                                     |
+| Compilation (CI, 3 systèmes)                 | non exécuté (étape 2 bis)                                                                                                                                                             |
+| Recette manuelle Windows                     | sans objet pour K1 et K2 (aucun changement visible) ; étape 2 recettée par la supervision                                                                                             |
+
+Rappel de l'étape 2 (avant la recette) :
 
 Vérifié dans l'application compilée sous Linux (WebDriver, Xvfb, xdotool, D-Bus de
 session ; pas une recette) :
@@ -130,6 +136,10 @@ vérifier`, `surveillance.modifié.rechargement`, `surveillance.modifié.questio
   mode formaté (E2) ; édition d'un lien existant ; curseur avant un « . » final.
 
 ## Commandes essentielles
+
+Rust : la version de `rust-toolchain.toml` (1.100.1) est choisie automatiquement par
+rustup, à la racine comme dans `src-tauri` (`rustc --version` pour vérifier). Pour passer
+à une nouvelle version : modifier `channel`, puis refaire clippy Linux et cible Windows.
 
 ```bash
 pnpm install --frozen-lockfile

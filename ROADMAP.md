@@ -17,15 +17,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
 État actuel (phases 2 à 5 validées ; phase 6, étape 1 validée par la recette Windows du
-21/12/2026, cas 6.1 à 6.14, `origin/main` = `ef8981f` ; étape 2 (6.7 à 6.10) livrée le
-21/12/2026, en attente de revue et de recette) :
+21/12/2026, cas 6.1 à 6.14, `origin/main` = `ef8981f` ; étape 2 (6.7 à 6.10) recettée
+par la supervision, `origin/revue` = `2caf951` ; étape 2 bis (K1, K2 : CI rouge après
+Rust 1.100) livrée le 21/12/2026) :
 
-| Niveau                                       | Statut                                                         |
-| -------------------------------------------- | -------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi (994 TS + 1 mesure ignorée, 119 Rust, clippy, fmt)      |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 1 de la phase 6 ; étape 2 : non exécuté |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 6 ; étape 2 : non exécuté |
-| Recette manuelle Windows                     | phase 6, étape 1 : faite le 21/12/2026 ; étape 2 : non faite   |
+| Niveau                                       | Statut                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (997 TS + 1 mesure ignorée, 120 Rust, clippy Linux et Windows, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | rouge depuis Rust 1.100 (clippy) ; étape 2 bis : non exécuté                                 |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 6 ; étape 2 bis : non exécuté                           |
+| Recette manuelle Windows                     | phase 6, étape 1 : faite le 21/12/2026 ; étape 2 : recettée par la supervision               |
 
 ## Recette manuelle
 
@@ -932,7 +933,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [~] étapes 1 (validée) et 2 (livrée)
+## Phase 6 : intégration système et sécurité des données [~] étapes 1 (validée), 2 (recettée) et 2 bis (livrée)
 
 Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Feu vert d'EsyrisX
 pour l'étape 2 le 21/12/2026, avec ses décisions (ci-dessous) ; l'étape 3 attend sa
@@ -1140,6 +1141,34 @@ automatique dans le fichier désactivée par défaut.
       sans chemin (pas de second onglet sur le même fichier).
 - [ ] macOS non vérifié (pas de Mac) : FSEvents, dossier de données, dialogue à
       trois boutons (Échap sans effet si aucun bouton ne s'appelle « Cancel »).
+
+### Étape 2 bis : CI rouge après la sortie de Rust 1.100
+
+La CI suivait `stable` (`dtolnay/rust-toolchain@stable`) ; Rust 1.100 a ajouté la
+règle clippy `chunks_exact_to_as_chunks`, qui refusait `src-tauri/src/image.rs`, sans
+aucun changement du code. Base : `origin/revue` = `2caf951`.
+
+- [x] **K1** : `is_avif` lit les marques compatibles avec `as_chunks::<4>()` (stable
+      depuis Rust 1.88 ; `rust-version` 1.91) au lieu de `chunks_exact(4)`. Même
+      comportement : groupes entiers de 4 octets alignés, reste ignoré. Test ajouté
+      avant le changement et vert avant comme après (marque alignée ou décalée, après
+      la fin de la boîte `ftyp`, reste incomplet, marque principale).
+- [x] **K2** : `rust-toolchain.toml` à la racine fixe Rust **1.100.1** (stable courante
+      au 21/12/2026, `rustup check`), avec `clippy` et `rustfmt` ; rustup l'applique
+      aussi dans `src-tauri`. Les deux jobs de la CI installent cette version
+      (`rustup toolchain install`, repli `rustup show`) et vérifient `rustc --version`
+      au lieu de `@stable`. Test `tests/toolchain.test.ts` (version précise, au moins la
+      `rust-version`, aucun `@stable` dans la CI). Changer de Rust devient un choix
+      explicite, avec les contrôles clippy Linux et Windows.
+
+### Limites connues de l'étape 2 bis
+
+- [ ] La CI ne vérifie pas encore le changement (pas de push par le développeur) : à
+      confirmer au premier run (3 systèmes, deux jobs).
+- [ ] Les mises à jour de Rust ne sont plus automatiques : il faut penser à modifier
+      `rust-toolchain.toml` de temps en temps (par exemple en début de phase).
+- [ ] La CI installe Rust à chaque run (pas de cache de la toolchain) ; le cache des
+      dépendances (`Swatinem/rust-cache`) reste en place et tient compte de la version.
 
 ## Phase 7 : finitions et publication [ ]
 
