@@ -189,7 +189,7 @@ Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
 | 4.24 | Expression régulière cochée, taper `ch(a\|i)t` | Pas de recherche à la frappe (« Entrée pour chercher ») ; Entrée lance la recherche |
 | 4.25 | Expression régulière : taper `ch(at` puis Entrée | Message « Expression régulière invalide » ; rien ne plante |
 | 4.26 | Ctrl+H, remplacer `chat` par `chien`, **Tout remplacer**, puis **un seul** Ctrl+Z dans le texte | « n remplacements » ; un seul Ctrl+Z rend le texte d'origine |
-| 4.27 | Expression régulière `(\w+)@(\w+)` remplacée par `$2 chez $1` sur `jean@sermes` | Devient `sermes chez jean` |
+| 4.27 | Expression régulière `(\w+)@(\w+)` remplacée par `$2 chez $1` sur `jean@exemple` | Devient `exemple chez jean` |
 | 4.28 | Recherche ouverte, Ctrl+E | En mode formaté, les résultats restent surlignés ; la case Expression régulière est grisée (mode brut seulement) |
 | 4.29 | Noter `Get-FileHash barre.md` ; rechercher un mot dans les deux modes **sans remplacer**, Échap, Ctrl+S | Empreinte identique (le surlignage ne modifie rien) |
 | 4.30 | Ctrl+Tab, Ctrl+Tab, Ctrl+Maj+Tab avec 3 onglets | Onglet suivant, suivant (retour au premier après le dernier), puis précédent |
@@ -431,6 +431,44 @@ $t = $t -replace 'SOURCE', ($src.FullName -replace '\\', '%5C')
 ## Fin de la phase 5 : passage de non-régression rapide
 
 Refaire : 2.2, 4.10, 5.5, 5.13, 5.17, puis R.1 à R.6.
+
+
+## Phase 6 : intégration système (étape 1)
+
+Version à installer : artefact Windows `marklite-Windows` du run CI de la révision
+`81d1848`. **Désinstaller d'abord** toute version précédente de MarkLite
+(Paramètres Windows, Applications), puis installer avec l'installateur `.exe`
+(NSIS) de l'artefact.
+
+Préparation, dans `C:\recette-marklite` :
+
+````powershell
+Copy-Item .\simple.md .\simple.markdown
+[IO.File]::WriteAllText("$PWD\enorme.md", "# Énorme`n`n" + ("Ligne de texte pour le test de taille.`n" * 660000))
+"{0:N1} Mo" -f ((Get-Item .\enorme.md).Length / 1MB)
+$exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Recurse -Filter "marklite*.exe" -ErrorAction SilentlyContinue | Where-Object Name -notmatch "uninstall" | Select-Object -First 1
+$exe.FullName
+````
+
+La commande affiche environ 24,5 Mo puis le chemin de `marklite.exe` (gardé dans
+`$exe` pour le cas 6.10 ; à refaire si la fenêtre PowerShell est fermée).
+
+| # | Cas | Attendu |
+|---|---|---|
+| 6.1 | Explorateur : clic droit sur `simple.md`, « Ouvrir avec » | MarkLite est proposé |
+| 6.2 | MarkLite fermé ; double-clic sur `simple.md` (si Windows demande l'application, choisir MarkLite) | MarkLite démarre et ouvre le fichier, dans le mode par défaut |
+| 6.3 | MarkLite fermé, mode par défaut « Formaté » ; double-clic sur `front-matter.md` | Ouvert en **brut** avec le message (même règle que « Ouvrir ») |
+| 6.4 | MarkLite ouvert puis **réduit** ; double-clic sur `diagrammes.md` | Nouvel onglet ; la fenêtre revient au premier plan ; **une seule** fenêtre MarkLite (barre des tâches) |
+| 6.5 | Double-clic de nouveau sur `diagrammes.md` | L'onglet existant est réactivé, pas de doublon |
+| 6.6 | Sélectionner `simple.md`, `formules.md` et `images.md` dans l'Explorateur, puis Entrée | Un onglet par fichier, une seule fenêtre |
+| 6.7 | Double-clic sur `simple.markdown` | Ouvert normalement |
+| 6.8 | Double-clic sur `enorme.md` | Question « Fichier volumineux » ; **Échap** : rien n'est ouvert. Recommencer, **Entrée** : le fichier s'ouvre (en brut, avec le message de taille) |
+| 6.9 | Ouvrir `enorme.md` par le menu « Ouvrir » | Même question avant l'ouverture |
+| 6.10 | Modifier un document sans enregistrer ; cliquer sur la croix de la fenêtre (question d'enregistrement affichée) ; pendant la question, double-clic sur `simple.md` | La question reste affichée ; **Annuler** : `simple.md` s'ouvre ensuite dans un onglet |
+| 6.11 | Fermer MarkLite. Dans PowerShell : `& $exe.FullName absent.md` | MarkLite démarre avec un message clair (fichier introuvable) et reste utilisable |
+| 6.12 | Double-clic sur `ansi.md` (fichier en ANSI de la phase 1) | Refus avec le message habituel, fichier non modifié |
+| 6.13 | Désinstaller MarkLite ; double-clic sur `simple.md` | MarkLite ne s'ouvre plus : Windows propose une autre application. Réinstaller ensuite pour la suite |
+| 6.14 | (Facultatif) Même chose avec l'installateur `.msi` de l'artefact : 6.2 et 6.13 | Même comportement |
 
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
