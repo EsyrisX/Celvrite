@@ -10,7 +10,7 @@ le 21/12/2026.
   validées).
 - **Phase 6, étape 1** (intégration système : 6.1 à 6.6) livrée, en attente de revue,
   de CI et de recette.
-- **Ne pas commencer les étapes 2 et 3** sans la validation de Jonathan (proposition
+- **Ne pas commencer les étapes 2 et 3** sans la validation d'EsyrisX (proposition
   dans le bilan de l'étape 1 ; décisions « à trancher » ci-dessous).
 - Commits depuis `origin/main` : `fix(6.5)`, `feat(6.3)`, `feat(6.1)`, `feat(6.2)`,
   `feat(6.4)`, `docs(phase 6, étape 1)`. 6.6 n'est qu'une recommandation (aucun
@@ -91,7 +91,7 @@ pending, path)`, `OpenOutcome::TooLarge`, commande `open_large`, erreur
 - `marklite.exe absent.md` en ligne de commande : message clair, application
   utilisable.
 
-## Décisions en attente de Jonathan
+## Décisions en attente d'EsyrisX
 
 - Étapes 2 et 3 de la phase 6 : voir la proposition du bilan (surveillance du
   fichier, sauvegarde automatique et récupération, exports HTML et PDF).

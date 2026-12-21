@@ -11,6 +11,12 @@ Tauri 2 (Rust) et TypeScript sans framework. Deux modes d'édition : brut (CodeM
 et formaté (Milkdown, à partir de la phase 2). Le fichier enregistré est toujours du
 Markdown standard (CommonMark + GFM).
 
+**Anonymat (non négociable).** Le dépôt est public. L'auteur n'y est désigné que par
+son pseudonyme **EsyrisX** : code, commentaires, documents, messages de commit,
+métadonnées (`Cargo.toml`, `LICENSE`, installateurs). Aucune information personnelle :
+ni nom ni prénom, ni employeur, école ou ville, y compris dans les exemples et les
+fichiers de test.
+
 C'est aussi un projet portfolio : le code doit rester lisible, typé, commenté là où un
 choix n'est pas évident, et expliqué à l'auteur (il apprend).
 
@@ -98,7 +104,7 @@ Toute modification qui touche à l'un de ces points doit être accompagnée d'un
 
 - Le développeur commite en local et livre un `git bundle` par étape. La supervision
   l'envoie sur la branche `revue`, où la CI s'exécute, puis fait avancer `main` après
-  validation de Jonathan. Les étiquettes `phase-N-validated` sont posées après la recette.
+  validation d'EsyrisX. Les étiquettes `phase-N-validated` sont posées après la recette.
 - Le développeur ne fait jamais de `git push` et ne réécrit jamais les commits déjà
   présents sur `origin/main` (pas de `rebase`, `amend` ni `push --force` sur ces commits).
 - Bundle de fin d'étape :
@@ -119,10 +125,10 @@ Dans chaque bilan de phase ou d'étape, et dans `HANDOVER.md`, présenter sépar
 | Tests automatisés (local, Linux)             | réussi / échoué / non exécuté               |
 | Tests automatisés (CI Linux, Windows, macOS) | réussi / échoué / non exécuté (lien du run) |
 | Compilation (CI, 3 systèmes)                 | réussi / échoué / non exécuté               |
-| Recette manuelle Windows                     | faite par Jonathan le... / non faite        |
+| Recette manuelle Windows                     | faite par EsyrisX le... / non faite         |
 
 Une compilation réussie n'est jamais présentée comme une validation du fonctionnement.
-Une phase n'est « validée » qu'après la recette de Jonathan (`docs/RECETTE-WINDOWS.md`).
+Une phase n'est « validée » qu'après la recette d'EsyrisX (`docs/RECETTE-WINDOWS.md`).
 
 ### Documents de suivi
 
@@ -131,7 +137,7 @@ Le dépôt fait foi ; à la fin de chaque étape, copie `CLAUDE.md`, `ROADMAP.md
 `marklite/`), en remplaçant les versions existantes.
 
 <!-- prettier-ignore -->
-| Fichier | Développeur | Supervision | Jonathan |
+| Fichier | Développeur | Supervision | EsyrisX |
 |---|---|---|---|
 | `CLAUDE.md` | Non, sauf demande explicite | Propose | Valide |
 | `ROADMAP.md` | Coche les tâches, ajoute les limites | Ajoute les problèmes des revues | Valide le périmètre |

@@ -1,6 +1,6 @@
 # Recette manuelle Windows
 
-À faire par Jonathan, sur Windows 10 ou 11, avec l'application compilée en mode release
+À faire par EsyrisX, sur Windows 10 ou 11, avec l'application compilée en mode release
 (`pnpm tauri build`, puis l'installateur `.msi` ou `.exe` de
 `src-tauri/target/release/bundle/`). Pas avec `pnpm tauri dev` : on teste ce que
 l'utilisateur installera.

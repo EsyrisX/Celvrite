@@ -7,14 +7,14 @@ Toute fonctionnalité du cahier des charges initial figure ici et ne doit pas ê
 
 Quatre niveaux, présentés séparément dans chaque bilan et dans `HANDOVER.md`, jamais
 confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n'est
-« validée » qu'après la recette manuelle de Jonathan (étiquette `phase-N-validated`).
+« validée » qu'après la recette manuelle d'EsyrisX (étiquette `phase-N-validated`).
 
-| Niveau                                       | Ce qu'il prouve                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | Le comportement testé est correct sous Linux                           |
-| Tests automatisés (CI Linux, Windows, macOS) | Idem sur les trois systèmes (`.github/workflows/ci.yml`)               |
-| Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                 |
-| Recette manuelle Windows                     | Le comportement réel, vérifié par Jonathan (`docs/RECETTE-WINDOWS.md`) |
+| Niveau                                       | Ce qu'il prouve                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | Le comportement testé est correct sous Linux                          |
+| Tests automatisés (CI Linux, Windows, macOS) | Idem sur les trois systèmes (`.github/workflows/ci.yml`)              |
+| Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                |
+| Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
 État actuel (phases 2 à 5 validées, `phase-5-validated` sur `fd9cc53` = `origin/main` ;
 phase 6, étape 1 (6.1 à 6.6) livrée le 21/12/2026, en attente de revue et de recette) :
@@ -29,7 +29,7 @@ phase 6, étape 1 (6.1 à 6.6) livrée le 21/12/2026, en attente de revue et de 
 ## Recette manuelle
 
 Procédure : [`docs/RECETTE-WINDOWS.md`](docs/RECETTE-WINDOWS.md) (rédigée par la
-supervision, exécutée par Jonathan sur Windows avec l'installateur de la CI).
+supervision, exécutée par EsyrisX sur Windows avec l'installateur de la CI).
 
 | Phase                | Date       | Résultat                                                                                                                                                                                                                                   |
 | -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -203,7 +203,7 @@ et 34 tests Rust passent, lint / format / clippy OK.
 
 ## Phase 3 : barre d'outils et raccourcis [x] validée le 15/12/2026 (`phase-3-validated`, `f0ef7fb`)
 
-Découpage validé par Jonathan le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
+Découpage validé par EsyrisX le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
 3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
 
 Découpage en tâches (proposé par la supervision, affiné ici). Chaque tâche a un critère
@@ -260,7 +260,7 @@ la liste d'origine est reprise en bas de section, avec la tâche qui couvre chaq
       raccourcis de Milkdown et de CodeMirror (interception en phase de capture).
       Dépend de : 3.2, 3.3, 3.5.
 
-Décisions de Jonathan (14/12/2026) :
+Décisions d'EsyrisX (14/12/2026) :
 
 - Découpage 3.1 à 3.8 validé.
 - Image depuis un fichier : dès la phase 3 (3.5), avec la commande Rust ci-dessus.
@@ -296,7 +296,7 @@ remplacés par l'interception en phase de capture :
 - [x] **F1** (P2) En mode formaté, Entrée deux fois créait un paragraphe vide enregistré
       en `<br />` (module `remarkPreserveEmptyLinePlugin` de `@milkdown/preset-commonmark`
       7.25) : HTML dans le fichier, puis avertissement « HTML brut ». Décision de
-      Jonathan : comportement Markdown standard. Module retiré ; paragraphes vides
+      EsyrisX : comportement Markdown standard. Module retiré ; paragraphes vides
       retirés avant la sérialisation ; lignes `<br />` seules supprimées après une
       édition (normalisation, fixture 12) ; document non modifié restitué à l'octet près.
 - [x] **F2** (P3) Maj+Entrée dans un titre le transformait en titre souligné ; dans une
@@ -366,13 +366,13 @@ Couverture de la liste d'origine :
 ## Phase 4 : interface [x] validée le 16/12/2026 (`phase-4-validated`, `029988d`)
 
 Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
-Jonathan ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
+EsyrisX ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
 de `ARCHITECTURE.md`), relue avant tout code (1b). Conception validée le 15/12/2026 avec
 quatre ajustements (identité de fichier recalculée à chaque comparaison, test par
 séquences aléatoires, barre utilisable avec 20 onglets à la largeur minimale,
 `localStorage` confirmé pour les paramètres).
 
-Décision de Jonathan (15/12/2026) : un seul Milkdown partagé ; l'historique
+Décision d'EsyrisX (15/12/2026) : un seul Milkdown partagé ; l'historique
 d'annulation du mode formaté est perdu en changeant d'onglet (limite ci-dessous).
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
@@ -466,7 +466,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 ### Limites connues de l'étape 1 (phase 4)
 
 - [ ] Changer d'onglet perd l'historique d'annulation du mode formaté de l'onglet quitté
-      (un seul Milkdown partagé, décision de Jonathan) ; celui du mode brut est gardé.
+      (un seul Milkdown partagé, décision d'EsyrisX) ; celui du mode brut est gardé.
 - [ ] Ctrl+W, Ctrl+Tab : à l'étape 2 (4.11). D'ici là, fermeture par le bouton « × »,
       Suppr sur l'onglet ou clic du milieu ; changement d'onglet à la souris ou ← / →.
 - [x] ~~Le premier onglet garde le mode qu'il avait quand un fichier y est ouvert (onglet
@@ -484,7 +484,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
 Validée le 16/12/2026 : revue de la supervision (seuils de performance, surlignage sans
 modification, garde regex, recherche et raccourcis rejoués), CI verte (run
-49746888733), recette Windows de Jonathan : cas 4.19 à 4.32 et R.1 à R.6 OK.
+49746888733), recette Windows d'EsyrisX : cas 4.19 à 4.32 et R.1 à R.6 OK.
 `main` = `eef9b30`.
 
 - [x] **R1 (P0, prioritaire, livré seul)** : F5 rechargeait la page et perdait les
@@ -498,7 +498,7 @@ modification, garde regex, recherche et raccourcis rejoués), CI verte (run
       « Reload » absent de la barre, menu d'édition présent dans l'éditeur. **Validé** :
       revue de la supervision (réglage vérifié dans tauri-utils 2.11.1 et wry 0.58.2,
       refus de `beforeunload` approuvé), CI verte (run 49563575332), recette Windows de
-      Jonathan le 15/12/2026, cas R.1 à R.6 OK.
+      EsyrisX le 15/12/2026, cas R.1 à R.6 OK.
 
 - [x] **4.8 Barre d'état** : mots, caractères, ligne / colonne, encodage (UTF-8, BOM),
       fin de ligne, mode, et avertissement « CR isolés convertis au prochain
@@ -668,7 +668,7 @@ application complète dans Chrome avec les commandes simulées).
 
 - [x] **H1** Défaut 4.42 : cause établie par le journal (fichiers de test abîmés), voir
       « Limites connues de l'étape G ». Docs seulement.
-- [x] **H2** Seuil du mode formaté précisé (décision de Jonathan, option 1) : 100 Ko
+- [x] **H2** Seuil du mode formaté précisé (décision d'EsyrisX, option 1) : 100 Ko
       de texte (102 400 caractères, fins de ligne comptées pour un caractère) ; la
       taille sur le disque peut être un peu plus grande. Code inchangé, message
       précisé, tests TS et Rust (fichier CRLF de 102 661 octets sous le seuil).
@@ -680,7 +680,7 @@ application complète dans Chrome avec les commandes simulées).
 
 ## Phase 5 : contenu riche [x] validée (`phase-5-validated`, `fd9cc53`)
 
-Feu vert de Jonathan le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
+Feu vert d'EsyrisX le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
 1 bis validées) pour l'étape 2, puis pour l'étape 3. Recette de fin de phase faite.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
@@ -922,7 +922,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
 - [ ] Paquet initial : 604 Ko mesuré à l'étape 1, 610 Ko maintenant (dépôt, cache
       d'images) ; fichier du mode formaté 519 Ko.
 
-### Décisions de Jonathan pour l'étape 3 (17/12/2026), appliquées
+### Décisions d'EsyrisX pour l'étape 3 (17/12/2026), appliquées
 
 - **Images distantes** : restent bloquées par la CSP ; un réglage éventuel plus tard.
 - **`.md` déposé dans la fenêtre** : ouvert dans un onglet (même mécanisme que la
@@ -933,7 +933,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
 
 ## Phase 6 : intégration système et sécurité des données [~] étape 1 livrée (21/12/2026)
 
-Découpée en trois étapes. Feu vert de Jonathan pour l'étape 1 seulement ; les étapes 2
+Découpée en trois étapes. Feu vert d'EsyrisX pour l'étape 1 seulement ; les étapes 2
 et 3 attendent sa validation (proposition dans le bilan de l'étape 1).
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :

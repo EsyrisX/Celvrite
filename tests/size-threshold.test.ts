@@ -1,5 +1,5 @@
 /**
- * H2 (décision de Jonathan, 17/12/2026) : le seuil du mode formaté est mesuré sur
+ * H2 (décision d'EsyrisX, 17/12/2026) : le seuil du mode formaté est mesuré sur
  * le texte CHARGÉ (`markdown.length`, fins de ligne déjà converties en `\n` par
  * Rust), pas sur la taille du fichier. Cas réel de la recette 4.42 : `gros.md`
  * faisait 102 672 octets sur le disque, mais 99 540 caractères une fois chargé.

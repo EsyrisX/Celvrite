@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-/// 20 Mo (décision de Jonathan du 17/12/2026).
+/// 20 Mo (décision d'EsyrisX du 17/12/2026).
 pub const MAX_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
 
 /// Extensions d'image lues par `read_image` (minuscules, sans point).

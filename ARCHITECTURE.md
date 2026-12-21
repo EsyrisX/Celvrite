@@ -420,7 +420,7 @@ dépôt (OS) ──► WindowEvent::DragDrop [Rust] ──► DropRegistry (iden
   ordinaire, 20 Mo ; puis lecture bornée et signature. Le type MIME renvoyé est celui
   du contenu. Réponse binaire (`tauri::ipc::Response`) : un tableau JSON de nombres
   serait plusieurs fois plus lourd.
-- **CSP : `blob:` ajouté à `img-src`, et rien d'autre (décision de Jonathan).**
+- **CSP : `blob:` ajouté à `img-src`, et rien d'autre (décision d'EsyrisX).**
   Pourquoi `blob:` : l'image lue par Rust doit être affichée sans ouvrir le disque à
   la page. Alternatives écartées : le protocole `asset:` (il donnerait à la page un
   accès en lecture à des dossiers entiers, hors de nos contrôles) ; `data:` (déjà
