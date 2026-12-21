@@ -135,9 +135,86 @@ pub fn encode(content: &str, line_ending: LineEnding, has_bom: bool) -> Vec<u8> 
     out
 }
 
+/// Empreinte du contenu exact d'un fichier (6.7, 6.8) : SHA-256 des octets.
+///
+/// Sert à reconnaître « le fichier est-il encore celui que MarkLite a lu ou écrit ? »
+/// sans se fier à la date de modification (imprécise, et changée par une simple
+/// copie). SHA-256 plutôt qu'un hachage rapide de la bibliothèque standard : il est
+/// stable d'une version de Rust à l'autre, ce qui compte pour les copies de
+/// récupération (6.8), relues après un redémarrage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Fingerprint([u8; 32]);
+
+impl Fingerprint {
+    /// Empreinte d'un contenu complet.
+    pub fn of(bytes: &[u8]) -> Self {
+        use sha2::{Digest, Sha256};
+        Self(Sha256::digest(bytes).into())
+    }
+
+    /// Forme texte (64 chiffres hexadécimaux), transmise au front et écrite dans
+    /// les copies de récupération. Ne révèle rien du contenu.
+    pub fn to_hex(self) -> String {
+        use std::fmt::Write;
+        self.0.iter().fold(String::with_capacity(64), |mut out, b| {
+            let _ = write!(out, "{b:02x}");
+            out
+        })
+    }
+
+    /// Relit la forme texte ; `None` si elle est invalide.
+    pub fn from_hex(text: &str) -> Option<Self> {
+        if text.len() != 64 || !text.is_ascii() {
+            return None;
+        }
+        let mut bytes = [0u8; 32];
+        for (i, byte) in bytes.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16).ok()?;
+        }
+        Some(Self(bytes))
+    }
+}
+
+/// Calcul d'empreinte au fil de la lecture (fichiers volumineux : pas de copie
+/// complète en mémoire pour une simple comparaison).
+#[derive(Default)]
+pub struct FingerprintBuilder(sha2::Sha256);
+
+impl FingerprintBuilder {
+    pub fn update(&mut self, chunk: &[u8]) {
+        use sha2::Digest;
+        self.0.update(chunk);
+    }
+
+    pub fn finish(self) -> Fingerprint {
+        use sha2::Digest;
+        Fingerprint(self.0.finalize().into())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fingerprint_depends_on_every_byte_and_round_trips_as_hex() {
+        let a = Fingerprint::of(b"# Titre\n");
+        assert_eq!(a, Fingerprint::of(b"# Titre\n"));
+        assert_ne!(a, Fingerprint::of(b"# Titre\r\n"));
+        assert_ne!(a, Fingerprint::of(b"\xEF\xBB\xBF# Titre\n"));
+        let mut builder = FingerprintBuilder::default();
+        builder.update(b"# Ti");
+        builder.update(b"tre\n");
+        assert_eq!(builder.finish(), a);
+        // Valeur de référence SHA-256 (stable d'une version à l'autre).
+        assert_eq!(
+            Fingerprint::of(b"").to_hex(),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert_eq!(Fingerprint::from_hex(&a.to_hex()), Some(a));
+        assert_eq!(Fingerprint::from_hex("zz"), None);
+        assert_eq!(Fingerprint::from_hex(&"é".repeat(32)), None);
+    }
 
     #[test]
     fn detects_lf_and_crlf() {

@@ -9,11 +9,12 @@
 //! Le registre gère plusieurs documents dès maintenant, pour les onglets (phase 4).
 //! Il ne dépend pas de Tauri : il est enregistré comme état géré dans `lib.rs`.
 
+use crate::document::Fingerprint;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 /// Identifiant opaque d'un document. Sérialisé comme un simple nombre JSON
 /// (`transparent`) ; les valeurs restent bien en dessous de 2^53, limite des
@@ -22,10 +23,47 @@ use std::sync::{Mutex, MutexGuard};
 #[serde(transparent)]
 pub struct DocId(u64);
 
-#[derive(Debug, Default)]
+/// État du fichier sur le disque, par rapport à ce que MarkLite y a lu ou écrit (6.7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DiskState {
+    /// Contenu identique à la dernière lecture ou écriture de MarkLite.
+    Same,
+    /// Contenu différent : modifié par un autre programme.
+    Changed,
+    /// Fichier absent (supprimé, renommé, dossier déplacé).
+    Missing,
+}
+
+/// Ce que MarkLite sait d'un document ouvert.
+#[derive(Debug, Clone)]
+struct Entry {
+    path: PathBuf,
+    /// Empreinte du contenu que MarkLite a lu ou écrit en dernier (6.7). `None` :
+    /// inconnue (document créé avant cette information, tests).
+    known: Option<Fingerprint>,
+    /// Nombre d'écritures de MarkLite en cours sur ce fichier (6.7) : pendant ce
+    /// temps, le disque peut montrer l'ancienne OU la nouvelle version ; on ne
+    /// signale donc rien.
+    writing: u32,
+    /// Dernier état signalé au front (6.7) : un même état n'est signalé qu'une fois.
+    reported: Option<(DiskState, Option<Fingerprint>)>,
+}
+
+#[derive(Default)]
 pub struct DocumentRegistry {
     next_id: AtomicU64,
-    paths: Mutex<HashMap<DocId, PathBuf>>,
+    paths: Mutex<HashMap<DocId, Entry>>,
+    /// 6.7 : prévenu quand l'ensemble des documents change (dossiers à surveiller).
+    changed_hook: OnceLock<Box<dyn Fn() + Send + Sync>>,
+}
+
+impl std::fmt::Debug for DocumentRegistry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DocumentRegistry")
+            .field("paths", &self.lock())
+            .finish_non_exhaustive()
+    }
 }
 
 impl DocumentRegistry {
@@ -36,39 +74,77 @@ impl DocumentRegistry {
     /// Un `Mutex` est « empoisonné » si un thread a paniqué en le tenant. La table
     /// reste cohérente (chaque opération est une seule insertion ou suppression),
     /// on récupère donc simplement son contenu.
-    fn lock(&self) -> MutexGuard<'_, HashMap<DocId, PathBuf>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<DocId, Entry>> {
         self.paths.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Enregistre un chemin obtenu par Rust et renvoie un nouvel identifiant.
+    /// 6.7 : fonction appelée après chaque ouverture, « Enregistrer sous » ou
+    /// libération (la surveillance recalcule ses dossiers). Une seule fois.
+    pub fn set_changed_hook(&self, hook: Box<dyn Fn() + Send + Sync>) {
+        let _ = self.changed_hook.set(hook);
+    }
+
+    fn changed(&self) {
+        if let Some(hook) = self.changed_hook.get() {
+            hook();
+        }
+    }
+
+    /// Enregistre un chemin obtenu par Rust et renvoie un nouvel identifiant (tests ;
+    /// l'application passe l'empreinte du contenu lu, [`register_known`](Self::register_known)).
+    #[cfg(test)]
     pub fn register(&self, path: PathBuf) -> DocId {
+        self.register_known(path, None)
+    }
+
+    /// Comme [`register`](Self::register), avec l'empreinte du contenu lu (6.7).
+    pub fn register_known(&self, path: PathBuf, known: Option<Fingerprint>) -> DocId {
         // Commence à 1 : un 0 côté JS pourrait être confondu avec « faux ».
         let id = DocId(self.next_id.fetch_add(1, Ordering::Relaxed) + 1);
-        self.lock().insert(id, path);
+        self.lock().insert(id, Entry::new(path, known));
+        self.changed();
         id
     }
 
     /// Chemin associé, ou `None` si l'identifiant est inconnu ou libéré.
     pub fn path_of(&self, id: DocId) -> Option<PathBuf> {
-        self.lock().get(&id).cloned()
+        self.lock().get(&id).map(|e| e.path.clone())
     }
 
     /// Après « Enregistrer sous » : garde l'identifiant (l'onglet reste le même)
-    /// et change le chemin. Si l'identifiant est inconnu, en crée un nouveau.
+    /// et change le chemin. Si l'identifiant est inconnu, en crée un nouveau (tests ;
+    /// l'application utilise [`rebind_known`](Self::rebind_known)).
+    #[cfg(test)]
     pub fn rebind_or_register(&self, id: Option<DocId>, path: PathBuf) -> DocId {
+        self.rebind_known(id, path, None)
+    }
+
+    /// Comme [`rebind_or_register`](Self::rebind_or_register), avec l'empreinte du
+    /// contenu écrit (6.7).
+    pub fn rebind_known(
+        &self,
+        id: Option<DocId>,
+        path: PathBuf,
+        known: Option<Fingerprint>,
+    ) -> DocId {
         if let Some(id) = id {
             let mut paths = self.lock();
             if let Some(slot) = paths.get_mut(&id) {
-                *slot = path;
+                *slot = Entry::new(path, known);
+                drop(paths);
+                self.changed();
                 return id;
             }
         }
-        self.register(path)
+        self.register_known(path, known)
     }
 
     /// Oublie un document (fermeture d'onglet, nouveau document à la place).
     pub fn release(&self, id: DocId) {
-        self.lock().remove(&id);
+        let removed = self.lock().remove(&id).is_some();
+        if removed {
+            self.changed();
+        }
     }
 
     /// Document déjà ouvert sur le même fichier que `path`, sauf `except` (4.4).
@@ -86,8 +162,96 @@ impl DocumentRegistry {
         self.lock()
             .iter()
             .filter(|(id, _)| Some(**id) != except)
-            .find(|(_, known)| same_file::is_same_file(known, path).unwrap_or(false))
+            .find(|(_, known)| same_file::is_same_file(&known.path, path).unwrap_or(false))
             .map(|(id, _)| *id)
+    }
+
+    // --- 6.7 : suivi du contenu sur le disque ---------------------------------
+
+    /// Tous les documents et leur chemin (surveillance des dossiers).
+    pub fn all_paths(&self) -> Vec<(DocId, PathBuf)> {
+        self.lock()
+            .iter()
+            .map(|(id, e)| (*id, e.path.clone()))
+            .collect()
+    }
+
+    /// MarkLite vient de relire le fichier (rechargement, 6.7).
+    pub fn set_known(&self, id: DocId, known: Fingerprint) {
+        if let Some(e) = self.lock().get_mut(&id) {
+            e.known = Some(known);
+            e.reported = Some((DiskState::Same, Some(known)));
+        }
+    }
+
+    /// Écriture de MarkLite sur le fichier de `id` (`write` fait l'écriture).
+    ///
+    /// L'empreinte de ce qui va être écrit est connue AVANT l'écriture ; pendant
+    /// l'écriture, aucun état n'est signalé (le disque peut montrer l'une ou
+    /// l'autre version) ; après une écriture réussie, c'est la nouvelle référence.
+    /// Un événement du système qui arrive ensuite (notre propre renommage) trouve
+    /// donc un contenu identique : rien n'est signalé.
+    pub fn write_known<T, E>(
+        &self,
+        id: DocId,
+        new: Fingerprint,
+        write: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E> {
+        if let Some(e) = self.lock().get_mut(&id) {
+            e.writing += 1;
+        }
+        let result = write();
+        if let Some(e) = self.lock().get_mut(&id) {
+            e.writing = e.writing.saturating_sub(1);
+            if result.is_ok() {
+                e.known = Some(new);
+                e.reported = Some((DiskState::Same, Some(new)));
+            }
+        }
+        result
+    }
+
+    /// Compare le disque (`disk` : empreinte actuelle, `None` si le fichier est
+    /// absent) à la référence de `id`. `None` si `id` est inconnu, ou si une
+    /// écriture de MarkLite est en cours (rien à signaler pendant ce temps).
+    pub fn compare(&self, id: DocId, disk: Option<Fingerprint>) -> Option<DiskState> {
+        let paths = self.lock();
+        let entry = paths.get(&id)?;
+        if entry.writing > 0 {
+            return None;
+        }
+        Some(match (disk, entry.known) {
+            (None, _) => DiskState::Missing,
+            (Some(d), Some(k)) if d == k => DiskState::Same,
+            // Référence inconnue : on ne peut rien affirmer, rien n'est signalé.
+            (Some(_), None) => DiskState::Same,
+            (Some(_), Some(_)) => DiskState::Changed,
+        })
+    }
+
+    /// Retient l'état signalé au front ; `true` s'il est nouveau (à signaler).
+    pub fn report(&self, id: DocId, state: DiskState, disk: Option<Fingerprint>) -> bool {
+        let mut paths = self.lock();
+        let Some(entry) = paths.get_mut(&id) else {
+            return false;
+        };
+        let next = Some((state, disk));
+        if entry.reported == next {
+            return false;
+        }
+        entry.reported = next;
+        true
+    }
+}
+
+impl Entry {
+    fn new(path: PathBuf, known: Option<Fingerprint>) -> Self {
+        Self {
+            path,
+            known,
+            writing: 0,
+            reported: known.map(|k| (DiskState::Same, Some(k))),
+        }
     }
 }
 
@@ -218,6 +382,77 @@ mod tests {
             let verbatim = std::fs::canonicalize(&path).unwrap();
             assert!(verbatim.to_string_lossy().starts_with(r"\\?\"));
             assert_eq!(r.find_same_file(&verbatim, None), Some(id));
+        }
+    }
+
+    mod tracking_tests {
+        use super::*;
+
+        fn fp(text: &str) -> Fingerprint {
+            Fingerprint::of(text.as_bytes())
+        }
+
+        #[test]
+        fn disk_is_compared_with_what_marklite_read_or_wrote() {
+            let r = DocumentRegistry::new();
+            let id = r.register_known("/d/a.md".into(), Some(fp("v1")));
+            assert_eq!(r.compare(id, Some(fp("v1"))), Some(DiskState::Same));
+            assert_eq!(r.compare(id, Some(fp("v2"))), Some(DiskState::Changed));
+            assert_eq!(r.compare(id, None), Some(DiskState::Missing));
+            // Notre propre écriture : la nouvelle version devient la référence.
+            let ok: Result<(), ()> = r.write_known(id, fp("v3"), || Ok(()));
+            assert!(ok.is_ok());
+            assert_eq!(r.compare(id, Some(fp("v3"))), Some(DiskState::Same));
+            // Écriture échouée : la référence ne change pas.
+            let err: Result<(), ()> = r.write_known(id, fp("v4"), || Err(()));
+            assert!(err.is_err());
+            assert_eq!(r.compare(id, Some(fp("v3"))), Some(DiskState::Same));
+            assert_eq!(r.compare(DocId(999), None), None);
+        }
+
+        #[test]
+        fn nothing_is_reported_while_marklite_writes() {
+            let r = DocumentRegistry::new();
+            let id = r.register_known("/d/a.md".into(), Some(fp("v1")));
+            let during: Result<Option<DiskState>, ()> = r.write_known(id, fp("v2"), || {
+                // Pendant l'écriture, le disque montre encore l'ancienne version
+                // (ou déjà la nouvelle) : rien n'est signalé.
+                Ok(r.compare(id, Some(fp("v1"))))
+            });
+            assert_eq!(during, Ok(None));
+            // Après : l'événement de notre propre renommage ne signale rien.
+            assert_eq!(r.compare(id, Some(fp("v2"))), Some(DiskState::Same));
+        }
+
+        #[test]
+        fn a_state_is_reported_once() {
+            let r = DocumentRegistry::new();
+            let id = r.register_known("/d/a.md".into(), Some(fp("v1")));
+            assert!(!r.report(id, DiskState::Same, Some(fp("v1"))));
+            assert!(r.report(id, DiskState::Changed, Some(fp("v2"))));
+            assert!(!r.report(id, DiskState::Changed, Some(fp("v2"))));
+            assert!(r.report(id, DiskState::Changed, Some(fp("v3"))));
+            assert!(r.report(id, DiskState::Missing, None));
+            r.set_known(id, fp("v4"));
+            assert!(!r.report(id, DiskState::Same, Some(fp("v4"))));
+        }
+
+        #[test]
+        fn hook_is_called_when_documents_change() {
+            use std::sync::atomic::AtomicUsize;
+            use std::sync::Arc;
+            let r = DocumentRegistry::new();
+            let calls = Arc::new(AtomicUsize::new(0));
+            let seen = calls.clone();
+            r.set_changed_hook(Box::new(move || {
+                seen.fetch_add(1, Ordering::SeqCst);
+            }));
+            let id = r.register("/d/a.md".into());
+            r.rebind_or_register(Some(id), "/e/a.md".into());
+            r.release(id);
+            r.release(id); // déjà libéré : rien
+            assert_eq!(calls.load(Ordering::SeqCst), 3);
+            assert_eq!(r.all_paths(), vec![]);
         }
     }
 }

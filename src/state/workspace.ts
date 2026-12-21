@@ -80,6 +80,7 @@ export class Workspace {
   #closingWindow: Promise<boolean> | null = null;
   /** La fermeture de la fenêtre a été acceptée : elle se ferme, on n'ouvre plus rien. */
   #windowClosed = false;
+  readonly #removeListeners = new Set<(tab: Tab) => void>();
 
   #log(event: string, fields: LogFields): void {
     (this.#deps.log ?? noLog)(`onglets.${event}`, fields);
@@ -182,6 +183,26 @@ export class Workspace {
       return null;
     }
     return this.#show(() => launches.open(id));
+  }
+
+  /** Une fermeture (fenêtre ou onglet) est-elle en cours ? */
+  get closing(): boolean {
+    return this.#closingWindow !== null || this.#closing.size > 0;
+  }
+
+  /**
+   * 6.7 / 6.9 : attend la fin de toute fermeture en cours. `false` : la fenêtre
+   * se ferme (fermeture acceptée), il n'y a plus rien à faire.
+   */
+  async whenNoClosing(): Promise<boolean> {
+    await this.#closingSettled();
+    return !this.#windowClosed;
+  }
+
+  /** 6.7 / 6.8 : prévenu quand un onglet est retiré (fermé, ou document remplacé par un échec). */
+  onRemove(listener: (tab: Tab) => void): () => void {
+    this.#removeListeners.add(listener);
+    return () => this.#removeListeners.delete(listener);
   }
 
   /** Attend la fin de toutes les fermetures en cours (fenêtre et onglets). */
@@ -364,6 +385,7 @@ export class Workspace {
       }
     }
     const { docId } = tab.store.state;
+    for (const listener of [...this.#removeListeners]) listener(tab);
     tab.destroy();
     if (docId !== null) this.#deps.releaseDocument(docId);
     this.#listeners.emit();

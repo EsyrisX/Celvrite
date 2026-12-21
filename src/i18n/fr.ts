@@ -76,6 +76,37 @@ export const fr = {
     cancel: "Annuler",
   },
 
+  /** 6.7 : fichier modifié, supprimé ou renommé par un autre programme. */
+  watch: {
+    reloaded: (name: string) =>
+      `« ${name} » a été modifié par un autre programme : rechargé (votre version n'avait pas de modification).`,
+    conflictTitle: "Fichier modifié par un autre programme",
+    conflictMessage: (name: string) =>
+      `Le fichier « ${name} » a été modifié par un autre programme, ` +
+      "et vous avez des modifications non enregistrées dans MarkLite.",
+    keep: "Garder ma version",
+    reload: "Recharger (perdre mes modifications)",
+    kept: (name: string) =>
+      `« ${name} » : votre version est gardée. « Enregistrer » remplacera le fichier modifié par l'autre programme.`,
+    notReloaded: (name: string, reason: string) =>
+      `« ${name} » a été modifié par un autre programme mais n'a pas pu être rechargé ; ` +
+      `votre texte est gardé (marqué comme modifié). ${reason}`,
+    largeTitle: "Fichier volumineux",
+    largeMessage: (name: string, size: number) =>
+      `« ${name} » a été modifié par un autre programme et fait maintenant ` +
+      `${(size / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo. ` +
+      "Le recharger peut prendre du temps et beaucoup de mémoire. Le recharger ?",
+    largeConfirm: "Recharger",
+    largeCancel: "Garder le texte affiché",
+    largeDeclined: (name: string) =>
+      `« ${name} » n'a pas été rechargé ; votre texte est gardé (marqué comme modifié par rapport au fichier).`,
+    missing: (name: string) =>
+      `Le fichier « ${name} » a été supprimé ou renommé par un autre programme. Le texte est gardé ; ` +
+      "« Enregistrer » le recréera à son emplacement d'origine.",
+    reappeared: (name: string) =>
+      `Le fichier « ${name} » est de nouveau là, identique : rien à enregistrer.`,
+  },
+
   /** 6.4 : menu de l'application (macOS seulement). */
   appMenu: {
     quit: "Quitter MarkLite",

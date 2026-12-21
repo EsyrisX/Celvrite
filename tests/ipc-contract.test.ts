@@ -7,7 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../src-tauri/ipc-contract.json";
-import type { LaunchItem, OpenOutcome } from "../src/ipc";
+import type { Choice, FileStatus, LaunchItem, OpenOutcome, ReloadOutcome } from "../src/ipc";
 
 const calls: { cmd: string; args: unknown }[] = [];
 
@@ -20,6 +20,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 const {
   tauriAppMenuApi,
+  tauriChoiceApi,
   tauriFileApi,
   tauriDialogApi,
   tauriDropApi,
@@ -27,6 +28,7 @@ const {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriRecentApi,
+  tauriWatchApi,
 } = await import("../src/ipc");
 
 /** Forme d'une valeur : clés triées pour un objet, `typeof` pour une feuille. */
@@ -78,6 +80,19 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["pending_launch_files", () => tauriLaunchApi.pending()],
     ["open_launched", () => tauriLaunchApi.open(4)],
     ["install_app_menu", () => tauriAppMenuApi.install("Quitter MarkLite")],
+    ["file_status", () => tauriWatchApi.status(1)],
+    ["reload_file", () => tauriWatchApi.reload(1, false)],
+    ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
+    [
+      "ask_choice",
+      () =>
+        tauriChoiceApi.choose({
+          title: "Fichier modifié",
+          message: "Le fichier a changé.",
+          safe: "Garder ma version",
+          risky: "Recharger (perdre mes modifications)",
+        }),
+    ],
     ["list_recent", () => tauriRecentApi.list()],
     ["open_recent", () => tauriRecentApi.open(1)],
   ];
@@ -141,5 +156,29 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
   it("6.1 : fichiers reçus, mêmes champs que Rust (aucun chemin)", () => {
     const example: Required<LaunchItem>[] = [{ id: 4, name: "notes.md" }];
     expect(example).toEqual(contract.results.LaunchItems);
+  });
+
+  it("6.7 : état du fichier et rechargement, mêmes champs que Rust", () => {
+    const status: Required<FileStatus> = {
+      state: "changed",
+      stamp: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    };
+    expect(status).toEqual(contract.results.FileStatus);
+    const large: ReloadOutcome = { kind: "tooLarge", size: 104857578 };
+    expect(large).toEqual(contract.results.ReloadTooLarge);
+    const reloaded: ReloadOutcome = {
+      kind: "reloaded",
+      docId: 1,
+      path: "/a.md",
+      content: "# a\n",
+      lineEnding: "lf",
+      hasBom: false,
+      mixedLineEndings: false,
+      loneCr: false,
+      stamp: "ab".repeat(32),
+    };
+    expect(reloaded).toEqual(contract.results.Reloaded);
+    const choice: Choice = "risky";
+    expect(choice).toBe(contract.results.Choice);
   });
 });

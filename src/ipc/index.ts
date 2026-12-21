@@ -344,3 +344,61 @@ export const tauriLaunchApi: LaunchApi = {
 export const tauriAppMenuApi = {
   install: (quitLabel: string) => invoke<null>("install_app_menu", { quitLabel }),
 };
+
+// --- 6.7 : surveillance des fichiers --------------------------------------------------
+
+/** État du fichier d'un document sur le disque, comparé à ce que MarkLite y a lu ou écrit. */
+export interface FileStatus {
+  state: "same" | "changed" | "missing";
+  /** Empreinte du contenu actuel du disque (`null` : fichier absent). Jamais le contenu. */
+  stamp: string | null;
+}
+
+/** Résultat d'un rechargement (mêmes règles que « Ouvrir »). */
+export type ReloadOutcome =
+  | ({ kind: "reloaded"; stamp: string } & OpenedFile)
+  /** Plus de 20 Mo : rien n'est lu sans confirmation (6.3). */
+  | { kind: "tooLarge"; size: number };
+
+export interface WatchApi {
+  /** Documents dont le fichier a peut-être changé (identifiants seulement). */
+  onChanged(listener: (docIds: DocId[]) => void): Promise<() => void>;
+  /** `null` : rien d'utile à dire (écriture en cours, fichier momentanément illisible). */
+  status(docId: DocId): Promise<FileStatus | null>;
+  reload(docId: DocId, allowLarge: boolean): Promise<ReloadOutcome>;
+  /** Le contenu relu (`stamp`) est chargé : il devient la référence du document. */
+  confirmReload(docId: DocId, stamp: string): Promise<void>;
+}
+
+/** Surveillance des fichiers (implémentation réelle). */
+export const tauriWatchApi: WatchApi = {
+  onChanged: (listener) =>
+    listen<DocId[]>("marklite://file-changed", (event) => {
+      listener(event.payload);
+    }),
+  status: (docId) => invoke<FileStatus | null>("file_status", { docId }),
+  reload: (docId, allowLarge) => invoke<ReloadOutcome>("reload_file", { docId, allowLarge }),
+  confirmReload: (docId, stamp) =>
+    invoke<null>("confirm_reload", { docId, stamp }).then(() => undefined),
+};
+
+/** Question à deux réponses dont une seule est risquée (déjà traduite). */
+export interface ChoiceText {
+  title: string;
+  message: string;
+  /** Réponse sûre : bouton par défaut, et réponse si le dialogue est fermé (Échap). */
+  safe: string;
+  /** Réponse risquée : seulement par un clic explicite. */
+  risky: string;
+}
+
+export type Choice = "safe" | "risky";
+
+export interface ChoiceApi {
+  choose(text: ChoiceText): Promise<Choice>;
+}
+
+/** Question à réponse sûre par défaut (implémentation réelle, `ask_choice`). */
+export const tauriChoiceApi: ChoiceApi = {
+  choose: (text) => invoke<Choice>("ask_choice", { text }),
+};

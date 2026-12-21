@@ -28,6 +28,10 @@ same-file = "1.0.6"
 tempfile = "3.27"
 tauri-plugin-log = "2.10.2"
 log = "0.4"
+# 6.7 : surveillance des dossiers des documents (CC0-1.0).
+notify = "9.0.1"
+# 6.7 / 6.8 : empreinte du contenu (déjà présente dans les dépendances de Tauri).
+sha2 = "0.11.3"
 
 [profile.release]
 lto = true

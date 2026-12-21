@@ -1,12 +1,16 @@
 //! Accès au disque.
 
-use crate::document::{self, DecodedText, LineEnding};
+#[cfg(test)]
+use crate::document::LineEnding;
+use crate::document::{self, DecodedText, Fingerprint, FingerprintBuilder};
 use crate::error::{AppError, AppResult};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-/// Lit et décode un fichier texte UTF-8.
+/// Lit et décode un fichier texte UTF-8 (tests ; l'application utilise
+/// [`read_document_known`], qui donne aussi l'empreinte).
+#[cfg(test)]
 pub fn read_document(path: &Path) -> AppResult<DecodedText> {
     let bytes = fs::read(path).map_err(|e| AppError::from_io(path, &e))?;
     document::decode(&bytes).map_err(|_| AppError::InvalidEncoding {
@@ -14,7 +18,45 @@ pub fn read_document(path: &Path) -> AppResult<DecodedText> {
     })
 }
 
-/// Encode puis écrit un document de façon atomique.
+/// Lit et décode un fichier texte UTF-8, avec l'empreinte des octets lus (6.7).
+/// L'empreinte vient des MÊMES octets que le texte : pas de seconde lecture qui
+/// pourrait voir une autre version du fichier.
+pub fn read_document_known(path: &Path) -> AppResult<(DecodedText, Fingerprint)> {
+    let bytes = fs::read(path).map_err(|e| AppError::from_io(path, &e))?;
+    let known = Fingerprint::of(&bytes);
+    let text = document::decode(&bytes).map_err(|_| AppError::InvalidEncoding {
+        path: path.display().to_string(),
+    })?;
+    Ok((text, known))
+}
+
+/// Empreinte actuelle d'un fichier (6.7), lue par morceaux. `Ok(None)` : le
+/// fichier n'existe pas (ou plus), ou ce n'est plus un fichier (dossier).
+pub fn fingerprint_file(path: &Path) -> std::io::Result<Option<Fingerprint>> {
+    use std::io::Read;
+    let mut file = match fs::File::open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    if !file.metadata()?.is_file() {
+        return Ok(None);
+    }
+    let mut builder = FingerprintBuilder::default();
+    let mut buffer = vec![0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        builder.update(&buffer[..read]);
+    }
+    Ok(Some(builder.finish()))
+}
+
+/// Encode puis écrit un document de façon atomique (tests ; l'application encode
+/// elle-même pour connaître l'empreinte avant d'écrire, voir `commands::save_entry`).
+#[cfg(test)]
 pub fn write_document(
     path: &Path,
     content: &str,
@@ -233,6 +275,35 @@ pub fn read_image(path: &Path) -> AppResult<ImageData> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fingerprint_file_matches_the_bytes_read_and_reports_missing_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        fs::write(&path, b"\xEF\xBB\xBF# A\r\n").unwrap();
+        let (text, known) = read_document_known(&path).unwrap();
+        assert!(text.has_bom);
+        assert_eq!(fingerprint_file(&path).unwrap(), Some(known));
+        assert_eq!(known, Fingerprint::of(b"\xEF\xBB\xBF# A\r\n"));
+        // Écriture atomique de MarkLite : l'empreinte suit les octets écrits.
+        write_document(&path, "# A\n", LineEnding::Lf, false).unwrap();
+        assert_eq!(
+            fingerprint_file(&path).unwrap(),
+            Some(Fingerprint::of(b"# A\n"))
+        );
+        assert_eq!(
+            fingerprint_file(&dir.path().join("absent.md")).unwrap(),
+            None
+        );
+        assert_eq!(fingerprint_file(dir.path()).unwrap(), None, "un dossier");
+        // Gros fichier lu par morceaux : même résultat qu'en une fois.
+        let big = vec![b'x'; 200 * 1024 + 7];
+        fs::write(&path, &big).unwrap();
+        assert_eq!(
+            fingerprint_file(&path).unwrap(),
+            Some(Fingerprint::of(&big))
+        );
+    }
+
     use super::*;
 
     #[test]

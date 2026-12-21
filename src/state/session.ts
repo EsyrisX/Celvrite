@@ -160,6 +160,8 @@ export class DocumentSession implements DocumentContent, CommandTarget {
   #richHint: CursorHint | null = null;
   /** Vrai pendant une opération composée : une seule notification à la fin. */
   #muted = false;
+  /** 6.7 : fichier disparu du disque : « modifié » quel que soit le contenu. */
+  #diverged = false;
 
   /**
    * `rich` : l'éditeur formaté partagé, ou une fonction de chargement (une
@@ -247,6 +249,7 @@ export class DocumentSession implements DocumentContent, CommandTarget {
   }
 
   #loadAll(content: string): void {
+    this.#diverged = false;
     this.#raw.load(content);
     const rich = this.#rich;
     if (rich !== null && this.#mode === "rich") {
@@ -267,6 +270,7 @@ export class DocumentSession implements DocumentContent, CommandTarget {
 
   markSaved(marker: unknown): void {
     if (!this.#isOwnMarker(marker)) return;
+    this.#diverged = false;
     if (this.#stillValid(marker)) {
       const { markdown, editor, revision, lease } = marker;
       this.#saved = { markdown, editor, revision, lease };
@@ -279,7 +283,21 @@ export class DocumentSession implements DocumentContent, CommandTarget {
     this.#emit();
   }
 
+  /**
+   * 6.7 : le fichier a disparu du disque, ou il a changé et n'a pas pu être relu :
+   * le document est « modifié » quel que soit son contenu (une fermeture pose la
+   * question ; « Enregistrer » réécrit le fichier). `false` : retour à la
+   * comparaison normale (fichier de nouveau identique). Remis à `false` par `load`
+   * et `markSaved`.
+   */
+  setDiverged(diverged: boolean): void {
+    if (this.#diverged === diverged) return;
+    this.#diverged = diverged;
+    this.#emit();
+  }
+
   isModified(): boolean {
+    if (this.#diverged) return true;
     const editor = this.#active;
     const saved = this.#saved;
     if (

@@ -100,10 +100,10 @@ pub(crate) fn open_path(
             });
         }
     }
-    let doc = fs_ops::read_document(&path)?;
+    let (doc, known) = fs_ops::read_document_known(&path)?;
     let display = path.display().to_string();
     Ok(OpenOutcome::Opened(OpenedFile {
-        doc_id: registry.register(path),
+        doc_id: registry.register_known(path, Some(known)),
         path: display,
         content: doc.content,
         line_ending: doc.line_ending,
@@ -243,8 +243,23 @@ pub async fn save_file(
     line_ending: LineEnding,
     has_bom: bool,
 ) -> AppResult<()> {
-    let path = path_for(&registry, doc_id)?;
-    fs_ops::write_document(&path, &content, line_ending, has_bom)
+    save_entry(&registry, doc_id, &content, line_ending, has_bom)
+}
+
+/// Corps de `save_file` (testable). 6.7 : l'empreinte de ce qui est écrit devient
+/// la référence du document, pour que notre propre écriture ne soit jamais prise
+/// pour une modification par un autre programme.
+pub(crate) fn save_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    content: &str,
+    line_ending: LineEnding,
+    has_bom: bool,
+) -> AppResult<()> {
+    let path = path_for(registry, doc_id)?;
+    let bytes = crate::document::encode(content, line_ending, has_bom);
+    let known = crate::document::Fingerprint::of(&bytes);
+    registry.write_known(doc_id, known, || fs_ops::write_atomic(&path, &bytes))
 }
 
 /// Chemin enregistré pour `doc_id`, ou erreur `UnknownDocument`.
@@ -292,11 +307,13 @@ pub async fn save_file_as(
             path: path.display().to_string(),
         });
     }
-    fs_ops::write_document(&path, &content, line_ending, has_bom)?;
+    let bytes = crate::document::encode(&content, line_ending, has_bom);
+    fs_ops::write_atomic(&path, &bytes)?;
     // Le chemin n'est associé au document qu'après une écriture réussie.
     let display = path.display().to_string();
     recent.touch(&path);
-    let doc_id = registry.rebind_or_register(doc_id, path);
+    let known = crate::document::Fingerprint::of(&bytes);
+    let doc_id = registry.rebind_known(doc_id, path, Some(known));
     Ok(Some(SavedAs {
         doc_id,
         path: display,
@@ -496,6 +513,101 @@ fn touch_if_opened(recent: &RecentFiles, path: &std::path::Path, outcome: &OpenO
     }
 }
 
+/// 6.7 : état du fichier d'un document sur le disque (`null` : rien à dire).
+#[tauri::command]
+pub async fn file_status(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
+) -> AppResult<Option<crate::watch::FileStatus>> {
+    let status = crate::watch::disk_status(&registry, doc_id);
+    if let Some(status) = &status {
+        // Retenu comme signalé : le fil de surveillance ne le renverra pas.
+        let disk = status
+            .stamp
+            .as_deref()
+            .and_then(crate::document::Fingerprint::from_hex);
+        registry.report(doc_id, status.state, disk);
+    }
+    Ok(status)
+}
+
+/// 6.7 : résultat d'un rechargement.
+#[derive(Debug, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ReloadOutcome {
+    /// Relu (mêmes règles que « Ouvrir » : UTF-8, BOM, fins de ligne).
+    Reloaded(ReloadedFile),
+    /// Plus de 20 Mo : rien n'est lu sans confirmation (garde de 6.3).
+    TooLarge { size: u64 },
+}
+
+/// 6.7 : fichier relu, et l'empreinte des octets lus.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReloadedFile {
+    #[serde(flatten)]
+    pub file: OpenedFile,
+    pub stamp: String,
+}
+
+/// 6.7 : relit le fichier d'un document ouvert (même identifiant). Un fichier qui
+/// n'est plus en UTF-8 est refusé (`invalidEncoding`) : le front garde son texte.
+///
+/// La référence du document (ce que MarkLite a lu) ne change PAS ici : le front
+/// peut encore renoncer à charger ce contenu (l'utilisateur a tapé entre-temps).
+/// Il confirme par `confirm_reload` une fois le contenu chargé ; sinon, la
+/// modification extérieure reste signalée et ne peut pas être écrasée en silence.
+#[tauri::command]
+pub async fn reload_file(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
+    allow_large: bool,
+) -> AppResult<ReloadOutcome> {
+    reload_entry(&registry, doc_id, allow_large)
+}
+
+pub(crate) fn reload_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    allow_large: bool,
+) -> AppResult<ReloadOutcome> {
+    let path = path_for(registry, doc_id)?;
+    if !allow_large {
+        let size = std::fs::metadata(&path)
+            .map_err(|e| AppError::from_io(&path, &e))?
+            .len();
+        if large::needs_confirmation(size) {
+            return Ok(ReloadOutcome::TooLarge { size });
+        }
+    }
+    let (doc, known) = fs_ops::read_document_known(&path)?;
+    Ok(ReloadOutcome::Reloaded(ReloadedFile {
+        file: OpenedFile {
+            doc_id,
+            path: path.display().to_string(),
+            content: doc.content,
+            line_ending: doc.line_ending,
+            has_bom: doc.has_bom,
+            mixed_line_endings: doc.mixed_line_endings,
+            lone_cr: doc.lone_cr,
+        },
+        stamp: known.to_hex(),
+    }))
+}
+
+/// 6.7 : le contenu relu (`stamp`) est chargé dans l'onglet : il devient la
+/// référence du document. Empreinte invalide ou document inconnu : sans effet.
+#[tauri::command]
+pub fn confirm_reload(registry: State<'_, DocumentRegistry>, doc_id: DocId, stamp: String) {
+    if let Some(known) = crate::document::Fingerprint::from_hex(&stamp) {
+        registry.set_known(doc_id, known);
+    }
+}
+
 /// 6.4 : menu de l'application sous macOS (« Quitter », Cmd+Q, passe par la
 /// question de fermeture). Libellé fourni par le front. Ailleurs : rien.
 #[tauri::command]
@@ -573,6 +685,56 @@ pub async fn ask_confirm(window: WebviewWindow, text: ConfirmDialogText) -> bool
             text.cancel,
         ))
         .blocking_show()
+}
+
+/// Question à deux réponses dont une seule est risquée (6.7 « Recharger (perdre mes
+/// modifications) », 6.8 « Ignorer » qui efface une copie).
+///
+/// Différence avec `ask_confirm` : le bouton par défaut (Entrée) ET la fermeture
+/// du dialogue (Échap, croix) donnent la réponse SÛRE (`safe`). Seul un clic
+/// explicite sur `risky` la choisit. Avec `ask_confirm`, Échap vaut « non » ; ici,
+/// « non » serait justement la réponse qui perd du travail. Le bouton par défaut est
+/// le premier sous Windows (TaskDialog, `nDefaultButton` 0) et sous macOS : `safe`
+/// est donc placé en premier.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ChoiceDialogText {
+    pub title: String,
+    pub message: String,
+    pub safe: String,
+    pub risky: String,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Choice {
+    Safe,
+    Risky,
+}
+
+#[tauri::command]
+pub async fn ask_choice(window: WebviewWindow, text: ChoiceDialogText) -> Choice {
+    let result = window
+        .dialog()
+        .message(text.message)
+        .title(text.title)
+        .kind(MessageDialogKind::Warning)
+        .parent(&window)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            text.safe.clone(),
+            text.risky.clone(),
+        ))
+        .blocking_show_with_result();
+    map_choice(&result, &text.risky)
+}
+
+/// Seul le libellé exact du bouton risqué le choisit ; tout le reste (bouton sûr,
+/// Échap, croix, `Ok`/`Cancel` génériques selon la plateforme) est la réponse sûre.
+fn map_choice(result: &MessageDialogResult, risky: &str) -> Choice {
+    match result {
+        MessageDialogResult::Custom(label) if label == risky => Choice::Risky,
+        _ => Choice::Safe,
+    }
 }
 
 /// Selon la plateforme, le plugin renvoie soit `Yes`/`No`, soit le libellé du bouton.
@@ -812,6 +974,7 @@ mod ipc_contract {
             "FileDialogText" => serde_json::from_value::<FileDialogText>(v).map(drop),
             "UnsavedDialogText" => serde_json::from_value::<UnsavedDialogText>(v).map(drop),
             "ConfirmDialogText" => serde_json::from_value::<ConfirmDialogText>(v).map(drop),
+            "ChoiceDialogText" => serde_json::from_value::<ChoiceDialogText>(v).map(drop),
             "DocId" => serde_json::from_value::<DocId>(v).map(drop),
             "Option<DocId>" => serde_json::from_value::<Option<DocId>>(v).map(drop),
             "String" => serde_json::from_value::<String>(v).map(drop),
@@ -843,6 +1006,39 @@ mod ipc_contract {
             &opened, expected,
             "résultat d'ouverture différent du contrat"
         );
+    }
+
+    #[test]
+    fn contract_watch_results_match_rust_serialization() {
+        use crate::registry::DiskState;
+        let contract: serde_json::Value = serde_json::from_str(CONTRACT).unwrap();
+        let status = serde_json::to_value(crate::watch::FileStatus {
+            state: DiskState::Changed,
+            stamp: Some(crate::document::Fingerprint::of(b"").to_hex()),
+        })
+        .unwrap();
+        assert_eq!(&status, &contract["results"]["FileStatus"]);
+        let large = serde_json::to_value(ReloadOutcome::TooLarge { size: 104_857_578 }).unwrap();
+        assert_eq!(&large, &contract["results"]["ReloadTooLarge"]);
+        assert_eq!(
+            serde_json::to_value(Choice::Risky).unwrap(),
+            contract["results"]["Choice"]
+        );
+        // Un rechargement a la forme d'une ouverture.
+        let reloaded = serde_json::to_value(ReloadOutcome::Reloaded(ReloadedFile {
+            file: OpenedFile {
+                doc_id: crate::registry::DocumentRegistry::new().register("/a.md".into()),
+                path: "/a.md".into(),
+                content: "# a\n".into(),
+                line_ending: LineEnding::Lf,
+                has_bom: false,
+                mixed_line_endings: false,
+                lone_cr: false,
+            },
+            stamp: "ab".repeat(32),
+        }))
+        .unwrap();
+        assert_eq!(reloaded, contract["results"]["Reloaded"]);
     }
 
     #[test]
@@ -1053,5 +1249,91 @@ mod ipc_contract {
         // Fichiers récents : seulement ce qui a réellement été ouvert.
         let names: Vec<String> = recent.list().into_iter().map(|e| e.name).collect();
         assert_eq!(names, ["bon.md"]);
+    }
+
+    /// 6.7 : rechargement : mêmes règles que « Ouvrir », nouvelle référence.
+    #[test]
+    fn reload_follows_the_open_rules_and_becomes_the_reference() {
+        use crate::registry::DiskState;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        std::fs::write(&path, "v1\n").unwrap();
+        let registry = DocumentRegistry::new();
+        let Ok(OpenOutcome::Opened(file)) = open_path(&registry, None, path.clone()) else {
+            panic!("ouverture");
+        };
+        let id = file.doc_id;
+        std::fs::write(&path, "\u{feff}v2\r\n").unwrap();
+        assert_eq!(
+            crate::watch::disk_status(&registry, id).unwrap().state,
+            DiskState::Changed
+        );
+        let Ok(ReloadOutcome::Reloaded(again)) = reload_entry(&registry, id, false) else {
+            panic!("rechargement");
+        };
+        assert_eq!(again.file.doc_id, id);
+        assert_eq!(again.file.content, "v2\n");
+        assert!(again.file.has_bom);
+        assert_eq!(again.file.line_ending, LineEnding::Crlf);
+        // Pas encore chargé par le front : toujours signalé comme modifié.
+        assert_eq!(
+            crate::watch::disk_status(&registry, id).unwrap().state,
+            DiskState::Changed
+        );
+        // Chargé : nouvelle référence.
+        let known = crate::document::Fingerprint::from_hex(&again.stamp).unwrap();
+        registry.set_known(id, known);
+        assert_eq!(
+            crate::watch::disk_status(&registry, id).unwrap().state,
+            DiskState::Same
+        );
+        // Plus UTF-8 : refusé, la référence ne change pas.
+        std::fs::write(&path, b"caf\xe9\n").unwrap();
+        assert!(matches!(
+            reload_entry(&registry, id, false),
+            Err(AppError::InvalidEncoding { .. })
+        ));
+        assert_eq!(
+            crate::watch::disk_status(&registry, id).unwrap().state,
+            DiskState::Changed
+        );
+        // Garde de taille.
+        std::fs::File::create(&path)
+            .unwrap()
+            .set_len(large::CONFIRM_ABOVE_BYTES + 1)
+            .unwrap();
+        assert!(matches!(
+            reload_entry(&registry, id, false),
+            Ok(ReloadOutcome::TooLarge { .. })
+        ));
+        assert!(matches!(
+            reload_entry(&registry, id, true),
+            Ok(ReloadOutcome::Reloaded(_))
+        ));
+        // Supprimé : erreur ordinaire.
+        std::fs::remove_file(&path).unwrap();
+        assert!(matches!(
+            reload_entry(&registry, id, false),
+            Err(AppError::NotFound { .. })
+        ));
+    }
+
+    /// 6.7 : seul un clic explicite sur le bouton risqué le choisit.
+    #[test]
+    fn only_an_explicit_click_chooses_the_risky_answer() {
+        let risky = "Recharger (perdre mes modifications)";
+        assert_eq!(
+            map_choice(&MessageDialogResult::Custom(risky.into()), risky),
+            Choice::Risky
+        );
+        for safe in [
+            MessageDialogResult::Custom("Garder ma version".into()),
+            MessageDialogResult::Cancel,
+            MessageDialogResult::Ok,
+            MessageDialogResult::No,
+            MessageDialogResult::Yes,
+        ] {
+            assert_eq!(map_choice(&safe, risky), Choice::Safe, "{safe:?}");
+        }
     }
 }

@@ -17,6 +17,7 @@ import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
 import {
   tauriAppMenuApi,
+  tauriChoiceApi,
   tauriDialogApi,
   tauriDropApi,
   tauriFileApi,
@@ -24,16 +25,18 @@ import {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriRecentApi,
+  tauriWatchApi,
 } from "./ipc";
 import { handleDrop } from "./commands/drop";
 import { createLaunchHandler } from "./commands/launch";
 import { installDropGuard } from "./commands/drop-guard";
-import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
+import { DialogQueue, queuedChoiceApi, queuedDialogApi, queuedFileApi } from "./ipc/queue";
 import { tauriLogger } from "./ipc/log";
 import { ImageCache } from "./state/images";
 import { SharedRich } from "./state/session";
 import { clearInfoOnTabChange, createTabFactory } from "./state/tab-factory";
 import { Workspace, type Tab } from "./state/workspace";
+import { FileWatcher } from "./state/file-watch";
 import { ActiveTabTarget, followActiveDocument } from "./state/active-tab";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
@@ -146,6 +149,7 @@ function main(): void {
   const queue = new DialogQueue();
   const fileApi = queuedFileApi(tauriFileApi, queue);
   const dialogApi = queuedDialogApi(tauriDialogApi, queue);
+  const choiceApi = queuedChoiceApi(tauriChoiceApi, queue);
 
   // Un seul Milkdown pour tous les onglets, prêté à l'onglet actif (phase 4).
   const sharedRich = new SharedRich(loadRichEditor);
@@ -202,6 +206,30 @@ function main(): void {
   });
   clearInfoOnTabChange(workspace, () => {
     notify.clearInfo();
+  });
+  // 6.7 : fichiers modifiés, supprimés ou renommés par un autre programme.
+  const fileWatcher = new FileWatcher({
+    workspace,
+    api: tauriWatchApi,
+    choose: async (text) => {
+      await revealed;
+      return choiceApi.choose(text);
+    },
+    confirmLarge: async (name, size) => {
+      await revealed;
+      return dialogApi.confirm({
+        title: t.watch.largeTitle,
+        message: t.watch.largeMessage(name, size),
+        confirm: t.watch.largeConfirm,
+        cancel: t.watch.largeCancel,
+      });
+    },
+    notify,
+    hasFocus: () => document.hasFocus(),
+    log: tauriLogger,
+  });
+  void tauriWatchApi.onChanged((docIds) => {
+    fileWatcher.onChanged(docIds);
   });
   tauriLogger("démarrage.réglages", {
     defaultMode: settings.defaultMode,
@@ -487,6 +515,11 @@ function main(): void {
   // Fermeture : si le gestionnaire appelle `preventDefault()`, la fenêtre reste ouverte.
   void appWindow.onCloseRequested(async (event) => {
     if (!(await workspace.canCloseWindow())) event.preventDefault();
+  });
+  // 6.7 : la fenêtre reprend le focus : l'onglet actif est revérifié (lecteurs
+  // réseau, notifications manquées) et une question en attente est posée.
+  void appWindow.onFocusChanged(({ payload: focused }) => {
+    if (focused) fileWatcher.onFocus();
   });
   // 6.4 : sous macOS, Cmd+Q passe par la même question (voir src-tauri/src/menu.rs).
   // Installé APRÈS l'écoute de la fermeture ci-dessus.
