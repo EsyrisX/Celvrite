@@ -48,6 +48,14 @@ export interface WorkspaceDeps {
   recent: Pick<RecentApi, "open">;
   /** 5.6 : fichier Markdown déposé (absent : dépôt de `.md` refusé). */
   drops?: { open(dropId: number): Promise<OpenOutcome> };
+  /**
+   * 6.3 : gros fichier (`tooLarge`) : question, puis lecture par jeton. Absent :
+   * un gros fichier n'est pas ouvert.
+   */
+  largeFiles?: {
+    confirm(name: string, size: number): Promise<boolean>;
+    open(token: number): Promise<OpenOutcome>;
+  };
   notifyError(message: string): void;
   /** Mode des nouveaux onglets (réglage « mode par défaut »). */
   defaultMode(): EditorMode;
@@ -150,8 +158,17 @@ export class Workspace {
 
   async #show(read: () => Promise<OpenOutcome | null>): Promise<Tab | null> {
     try {
-      const outcome = await read();
+      let outcome = await read();
       if (outcome === null) return null;
+      if (outcome.kind === "tooLarge") {
+        // 6.3 : Rust n'a pas lu le fichier ; question d'abord, quel que soit le
+        // chemin d'ouverture (dialogue, récents, dépôt, arguments, instance unique).
+        const large = this.#deps.largeFiles;
+        this.#log("ouvrir.volumineux", { size: outcome.size });
+        if (!large || !(await large.confirm(outcome.name, outcome.size))) return null;
+        outcome = await large.open(outcome.token);
+        if (outcome.kind === "tooLarge") return null; // ne peut pas arriver (déjà confirmé)
+      }
       if (outcome.kind === "alreadyOpen") {
         const tab = this.findByDocId(outcome.docId);
         // Un onglet déjà ouvert garde son mode (pas de nouvelle décision).

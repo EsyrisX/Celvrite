@@ -65,6 +65,9 @@
     "list_recent": {},
     "open_recent": {
       "id": 1
+    },
+    "open_large": {
+      "token": 5
     }
   },
   "results": {
@@ -77,6 +80,12 @@
       "hasBom": false,
       "mixedLineEndings": false,
       "loneCr": false
+    },
+    "TooLarge": {
+      "kind": "tooLarge",
+      "token": 3,
+      "name": "gros.md",
+      "size": 104857578
     }
   }
 }

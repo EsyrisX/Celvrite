@@ -64,6 +64,18 @@ export const fr = {
     empty: "Formule vide",
   },
 
+  /** 6.3 : confirmation avant d'ouvrir un gros fichier. */
+  largeFile: {
+    title: "Fichier volumineux",
+    /** `size` en octets ; affichée en Mo (1 Mo = 1 024 × 1 024 octets). */
+    message: (name: string, size: number) =>
+      `« ${name} » fait ${(size / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo. ` +
+      "L'ouvrir peut prendre du temps (environ 15 secondes pour 100 Mo) et beaucoup de mémoire. " +
+      "MarkLite restera en mode brut. L'ouvrir quand même ?",
+    confirm: "Ouvrir",
+    cancel: "Annuler",
+  },
+
   /** Glisser-déposer (5.6). */
   drop: {
     ignored: (names: readonly string[]) =>
@@ -389,6 +401,7 @@ export const fr = {
       `Chemin réseau refusé (une image ne doit pas déclencher d'accès réseau) : ${path}`,
     imageNotLocal: (path: string) => `Ce n'est pas une image locale : ${path}`,
     unknownDrop: "Cet élément déposé n'est plus disponible. Déposez-le de nouveau.",
+    unknownPendingOpen: "Cette ouverture n'est plus disponible. Ouvrez le fichier de nouveau.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,
     dismiss: "Fermer le message",

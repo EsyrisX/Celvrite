@@ -15,6 +15,7 @@ mod drop;
 mod error;
 mod fs_ops;
 mod image;
+mod large;
 mod paths;
 mod recent;
 mod registry;
@@ -95,6 +96,8 @@ pub fn run() {
         .manage(registry::DocumentRegistry::new())
         // 5.6 : chemins déposés sur la fenêtre, gardés sous des identifiants.
         .manage(drop::DropRegistry::new())
+        // 6.3 : ouvertures de gros fichiers en attente de confirmation.
+        .manage(large::PendingOpens::new())
         .on_window_event(on_window_event)
         // Fichiers récents : lus au démarrage dans le dossier de configuration
         // (absent ou illisible : liste vide).
@@ -140,6 +143,7 @@ pub fn run() {
             commands::read_image,
             commands::insert_dropped_image,
             commands::open_dropped,
+            commands::open_large,
             commands::list_recent,
             commands::open_recent,
         ])

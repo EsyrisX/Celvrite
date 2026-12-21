@@ -15,7 +15,14 @@ import { createRawEditor } from "./editor/raw";
 import type { EditorAdapter } from "./editor/types";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
-import { tauriDialogApi, tauriDropApi, tauriFileApi, tauriImageApi, tauriRecentApi } from "./ipc";
+import {
+  tauriDialogApi,
+  tauriDropApi,
+  tauriFileApi,
+  tauriImageApi,
+  tauriLargeFileApi,
+  tauriRecentApi,
+} from "./ipc";
 import { handleDrop } from "./commands/drop";
 import { installDropGuard } from "./commands/drop-guard";
 import { DialogQueue, queuedDialogApi, queuedFileApi } from "./ipc/queue";
@@ -164,6 +171,16 @@ function main(): void {
     api: fileApi,
     recent: tauriRecentApi,
     drops: { open: (dropId) => tauriDropApi.openDropped(dropId) },
+    largeFiles: {
+      confirm: (name, size) =>
+        dialogApi.confirm({
+          title: t.largeFile.title,
+          message: t.largeFile.message(name, size),
+          confirm: t.largeFile.confirm,
+          cancel: t.largeFile.cancel,
+        }),
+      open: (token) => tauriLargeFileApi.open(token),
+    },
     notifyError,
     defaultMode: () => settings.defaultMode,
     log: tauriLogger,
