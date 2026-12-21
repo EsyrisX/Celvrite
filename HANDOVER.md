@@ -1,104 +1,133 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la phase 6,
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la phase 6,
 le 21/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `fd9cc53`, étiquette `phase-5-validated` (phases 2 à 5
-  validées).
-- **Phase 6, étape 1** (intégration système : 6.1 à 6.6) livrée, en attente de revue,
-  de CI et de recette.
-- **Ne pas commencer les étapes 2 et 3** sans la validation d'EsyrisX (proposition
-  dans le bilan de l'étape 1 ; décisions « à trancher » ci-dessous).
-- Commits depuis `origin/main` : `fix(6.5)`, `feat(6.3)`, `feat(6.1)`, `feat(6.2)`,
-  `feat(6.4)`, `docs(phase 6, étape 1)`. 6.6 n'est qu'une recommandation (aucun
-  changement de code).
-- Livraison : `marklite-phase6-etape-1-<hash>.bundle` (`origin/main..main`). Le
+- Base : `origin/main` = `ef8981f` (phase 6, étape 1 validée par la recette Windows du
+  21/12/2026, cas 6.1 à 6.14 ; règle « Anonymat » dans `CLAUDE.md`).
+- **Phase 6, étape 2** (6.7 surveillance du fichier, 6.8 récupération après plantage,
+  6.9 sauvegarde automatique, 6.10 Mermaid) livrée, en attente de revue, de CI et de
+  recette.
+- **Ne pas commencer l'étape 3** (exports HTML et PDF) sans la validation d'EsyrisX.
+- Commits depuis `origin/main` : `feat(6.7)`, `feat(6.8)`, `feat(6.9)`, `fix(6.7)`
+  (Échap et dialogue GTK, trouvé dans l'application compilée), `docs(phase 6,
+étape 2)`. 6.10 : aucune version corrective de Mermaid, aucun changement.
+- Livraison : `marklite-phase6-etape-2-<hash>.bundle` (`origin/main..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : 942 tests TS + 1 mesure ignorée, 96 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types seulement), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (étape 1)                                                                                                                                                                          |
-| Compilation (CI, 3 systèmes)                 | non exécuté (étape 1) ; compilation Linux locale réussie                                                                                                                                       |
-| Recette manuelle Windows                     | non faite (étape 1)                                                                                                                                                                            |
+| Niveau                                       | Statut                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : 994 tests TS + 1 mesure ignorée, 119 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (étape 2)                                                                                                                                                                 |
+| Compilation (CI, 3 systèmes)                 | non exécuté (étape 2) ; compilation Linux locale réussie                                                                                                                              |
+| Recette manuelle Windows                     | non faite (étape 2)                                                                                                                                                                   |
 
-Vérifié dans l'application compilée sous Linux (WebDriver, Xvfb, D-Bus de session ;
-pas une recette) :
+Vérifié dans l'application compilée sous Linux (WebDriver, Xvfb, xdotool, D-Bus de
+session ; pas une recette) :
 
-- 6.3 : la question « Fichier volumineux » apparaît pour 100 Mo (Échap annule, Entrée
-  ouvre en 16 s), pas pour 15 Mo ;
-- 6.1 : `marklite a.md b.md absent.md latin1.md` : deux onglets (`b.md`, front matter,
-  en brut avec message), deux messages d'erreur avec le chemin ;
-- 6.2 : second processus `marklite c.md sous/d.md /chemin/a.md` lancé d'un autre
-  dossier : terminé en 0,06 s (code 0, aucune fenêtre), `c.md` et `d.md` ouverts,
-  `a.md` réactivé ; second lancement sans argument : rien ne change.
-- **Non vérifié** : tout ce qui est propre à macOS (Cmd+Q, `RunEvent::Opened`,
-  Finder), les installateurs (association), le premier plan sous Windows.
+- 6.7 : fichier modifié par un autre programme, onglet sans modification : rechargé avec
+  message ; onglet modifié : question ; Entrée : version gardée (message) ; Échap :
+  décision reportée, rien rechargé, pas de nouvelle question au retour du focus ;
+  fichier supprimé : onglet « modifié » et message ; Ctrl+S après « Garder » : écrit
+  notre version, aucune question.
+- 6.8 : frappe dans un document sans titre et dans un document dont le fichier a
+  disparu ; copies écrites après 2 s ; `kill -9` ; relance : question « Récupération »,
+  Entrée : texte récupéré, onglet « ● », message ; copie reprise par la nouvelle
+  session.
+- **Défaut trouvé ainsi et corrigé** (`fix(6.7)`) : avec deux boutons, Échap
+  choisissait « Recharger » sous GTK.
+- **Non vérifié dans l'application** : « Recharger » choisi par un clic (le focus GTK
+  n'a pas pu être amené sur ce bouton au clavier sous Xvfb ; couvert par les tests TS) ;
+  l'effacement des copies à la fermeture normale (WebDriver arrête l'application ;
+  couvert par un test Rust) ; la sauvegarde automatique (tests TS seulement) ; macOS.
 
-## Ce que l'étape 1 a ajouté
+## Ce que l'étape 2 a ajouté
 
-- 6.5 `paths::is_refused_path` (réseau, périphérique, `\??\`, `/??/`), appelé en
-  premier par `fs_ops::read_image` et `check_image`.
-- 6.3 `large.rs` (`CONFIRM_ABOVE_BYTES` = 20 Mo, `PendingOpens`), `open_path(registry,
-pending, path)`, `OpenOutcome::TooLarge`, commande `open_large`, erreur
-  `unknownPendingOpen`. Front : `WorkspaceDeps.largeFiles`, textes `largeFile`.
-- 6.1 `tauri.conf.json` `bundle.fileAssociations` ; `launch.rs` (`file_args`,
-  `file_urls`, `LaunchQueue`) ; `receive_files` et `on_run_event` (`lib.rs`) ;
-  commandes `pending_launch_files`, `open_launched`. Front : `commands/launch.ts`,
-  `LaunchApi` (`ipc`), `Workspace.openLaunched` (attend toute fermeture en cours),
-  `revealed` dans `main.ts` (une question attend la fenêtre visible).
-- 6.2 `tauri-plugin-single-instance` 2.5.5, premier greffon (`single_instance()` dans
-  `lib.rs`).
-- 6.4 `menu.rs` (menu par défaut de Tauri, « Quit » remplacé par un élément Cmd+Q qui
-  appelle `window.close()`), commande `install_app_menu`, texte `appMenu.quit`.
-- Tests : `launch-dom`, `large-file-dom`, `single-instance`, `macos-quit` ; Rust dans
-  `launch.rs`, `large.rs`, `menu.rs`, `commands.rs`, `fs_ops.rs`, `paths.rs`.
-  Adaptés, voulus : contrat IPC (4 commandes), banc d'onglets (`largeFiles`,
-  `openLaunched`, `questionGate` du faux disque).
+- Rust : `document::Fingerprint` (SHA-256, forme hexadécimale) ;
+  `DocumentRegistry` : empreinte connue, écritures en cours, état signalé
+  (`register_known`, `rebind_known`, `write_known`, `compare`, `report`,
+  `set_changed_hook`) ; `fs_ops::read_document_known`, `fingerprint_file` ;
+  `watch.rs` (fil `marklite-watch`, regroupement, dossiers surveillés) ;
+  `recovery.rs` (`RecoveryStore`, verrou de session, copies) ; commandes
+  `file_status`, `reload_file`, `confirm_reload`, `ask_choice` (trois boutons),
+  `recovery_save`, `recovery_clear`, `recovery_pending`, `recovery_restore`,
+  `recovery_discard` ; `RunEvent::Exit` efface les copies de la session.
+  Dépendances : `notify` 9.0.1 (CC0-1.0), `sha2` 0.11 (déjà présente) ;
+  `rust-version` 1.91.
+- Front : `state/file-watch.ts` (`FileWatcher`), `state/recovery.ts`
+  (`RecoveryWriter`, `restoreAfterCrash`), `state/auto-save.ts` (`AutoSaver`) ;
+  `FileController.reload`, `adoptRecovered`, `saveQuietly`, `busy`, `onSaved` ;
+  `DocumentSession.setDiverged` ; `Workspace.whenNoClosing`, `closing`,
+  `onRemove`, `openRecovered` ; `WatchApi`, `ChoiceApi` (file des dialogues),
+  `RecoveryApi` ; réglage `autoSave` (panneau de paramètres) ; textes `watch`,
+  `recovery`, `autoSave`.
+- Tests : `file-watch-dom`, `recovery-dom`, `auto-save-dom`, contrat IPC ; Rust dans
+  `registry.rs`, `watch.rs` (dont le vrai observateur inotify), `recovery.rs` (dont
+  un vrai plantage : le test relance son exécutable, qui écrit une copie puis
+  `abort()`), `commands.rs`, `fs_ops.rs`, `document.rs`. Adaptés, voulus :
+  `settings-panel-dom` et `settings` (réglage au lieu de la mention « à venir »),
+  `helpers/clock.ts` (horloge manuelle partagée), `single-instance` (récupération
+  traitée après les greffons).
 
-## Journal de diagnostic : où le trouver
+## Journal de diagnostic et copies de récupération
 
-- **Windows** : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log` (coller ce
-  chemin dans la barre d'adresse de l'Explorateur). Jusqu'à 3 fichiers de 1 Mo.
-- Linux : `~/.local/share/io.github.marklite/logs/` ; macOS :
-  `~/Library/Logs/io.github.marklite/`.
-- Contenu : décisions seulement, jamais le texte des documents. Lignes utiles pour
-  l'étape 1 : `fichiers reçus (arguments|second lancement|macOS) : n sur m`,
-  `second lancement : n fichier(s)`, `onglets.ouvrir.volumineux`,
-  `onglets.ouvrir.reçu.attend-fermeture`, `onglets.ouvrir.reçu.abandonné`,
-  `menu : Quitter`.
+- **Journal, Windows** : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`. Linux :
+  `~/.local/share/io.github.marklite/logs/` ; macOS : `~/Library/Logs/io.github.marklite/`.
+  Jamais de texte de document. Lignes utiles : `surveillance : n document(s) à
+vérifier`, `surveillance.modifié.rechargement`, `surveillance.modifié.question`,
+  `surveillance.modifié.réponse choice=…`, `surveillance.disparu`, `récupération.copie`,
+  `récupération : session précédente non terminée`, `récupération.proposée`,
+  `sauvegarde-auto.enregistré`, `sauvegarde-auto.suspendue`.
+- **Copies de récupération** (elles contiennent le texte) : Windows
+  `%APPDATA%\io.github.marklite\recovery\`, Linux `~/.local/share/io.github.marklite/recovery/`,
+  macOS `~/Library/Application Support/io.github.marklite/recovery/`.
+  `copy-<session>-<onglet>.json` et `session-<id>.lock` (verrou de l'instance en cours).
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- Installateur NSIS puis MSI : `.md` et `.markdown` ; double-clic sans programme
-  choisi (MarkLite ouvre le fichier) ; avec un programme déjà choisi (inchangé,
-  MarkLite dans « Ouvrir avec ») ; colonne « Type » de l'Explorateur ;
-  désinstallation (association d'origine rétablie).
-- Double-clic sur un fichier alors que MarkLite est ouvert, réduit, derrière une
-  autre fenêtre : onglet ajouté, fenêtre au premier plan, une seule fenêtre.
-- Sélection de plusieurs fichiers dans l'Explorateur + Entrée (un ou plusieurs
-  processus selon Windows) : un onglet chacun, une seule fenêtre.
-- Fichier à front matter par double-clic avec le mode par défaut « formaté » : brut
-  avec message (cas 4.42 par un autre chemin).
-- Fichier de plus de 20 Mo par double-clic : question, fenêtre visible.
-- Pendant la question « Enregistrer les modifications ? » (fermeture de la fenêtre),
-  double-clic sur un fichier : la question reste ; Annuler : le fichier s'ouvre.
-- `marklite.exe absent.md` en ligne de commande : message clair, application
-  utilisable.
+- **Modifié ailleurs, sans modification** : ouvrir `a.md`, le modifier et
+  l'enregistrer dans le Bloc-notes : MarkLite recharge, message, pas de « ● ».
+- **Modifié ailleurs, avec modifications** : taper dans MarkLite, modifier le fichier
+  dans le Bloc-notes : question ; Entrée = « Garder ma version » ; refaire, cliquer
+  « Recharger » ; refaire, Échap = reporté (pas de nouvelle question en revenant à la
+  fenêtre ; elle revient en changeant d'onglet puis en revenant).
+- Même chose avec l'onglet **en arrière-plan** (question à l'activation), et avec
+  MarkLite **réduit** (question au retour du focus).
+- **Supprimé / renommé** dans l'Explorateur : onglet « ● », message ; Ctrl+S recrée le
+  fichier ; remettre le fichier identique (Ctrl+Z dans l'Explorateur) : plus de « ● ».
+- Enregistrement par MarkLite (Ctrl+S, plusieurs fois de suite) : **jamais** de
+  rechargement ni de question.
+- Fichier rendu non UTF-8 (enregistré en « ANSI » par le Bloc-notes) : pas de
+  rechargement, texte gardé, message.
+- Fichier sur un **lecteur réseau** : modification depuis un autre poste ; si rien ne
+  se passe, cliquer ailleurs puis revenir à MarkLite (vérification au focus).
+- **Plantage simulé sous Windows** : taper dans deux onglets (un sans titre, un
+  fichier), attendre 3 s, puis dans un terminal `taskkill /F /IM marklite.exe` (ou le
+  Gestionnaire des tâches, « Fin de tâche » sur MarkLite). Relancer : une question par
+  document ; « Récupérer » (Entrée), « Ignorer » (copie effacée), « Plus tard »
+  (Échap : proposée au lancement suivant). Vérifier le dossier
+  `%APPDATA%\io.github.marklite\recovery\` : vide après une fermeture normale.
+- Récupération d'un fichier **modifié depuis la copie** (le modifier dans le
+  Bloc-notes avant de relancer) : avertissement dans la question et dans le message.
+- **Sauvegarde automatique** (paramètres) : désactivée par défaut ; activée, le
+  fichier est écrit 5 s après la dernière frappe ; jamais pour « Sans titre » ; fichier
+  en lecture seule : un seul message, puis plus rien jusqu'à un Ctrl+S réussi.
 
 ## Décisions en attente d'EsyrisX
 
-- Étapes 2 et 3 de la phase 6 : voir la proposition du bilan (surveillance du
-  fichier, sauvegarde automatique et récupération, exports HTML et PDF).
-- Mermaid : rester en 13.0.0 (aucune version corrective publiée au 21/12/2026).
+- **« Décider plus tard » / « Plus tard »** : troisième bouton ajouté aux deux
+  questions de l'étape (ta décision en prévoyait deux). Raison : sous GTK, Échap active
+  le bouton à la place `CANCEL`, et rfd 0.18 y met le second bouton d'un dialogue à
+  deux boutons personnalisés ; vu dans l'application, Échap rechargeait le fichier.
+  À valider, ou à remplacer par un dialogue de l'application (HTML) à deux boutons.
+- Étape 3 (exports HTML et PDF) : proposition dans le bilan de l'étape 1.
 - Plus anciennes, toujours ouvertes : bouton par défaut de l'avertissement avant le
-  mode formaté (E2) ; édition d'un lien existant ; curseur avant un « . » final au
-  retour en mode formaté.
+  mode formaté (E2) ; édition d'un lien existant ; curseur avant un « . » final.
 
 ## Commandes essentielles
 
@@ -116,12 +145,13 @@ CI=1 pnpm test                                    # tests de performance avec la
 
 Les tests de lecture seule sont sautés en root : lancer le binaire de test
 (`target/debug/deps/marklite_lib-*`) avec un utilisateur normal. L'instance unique
-sous Linux demande un bus D-Bus de session (`dbus-run-session -- ...`).
+sous Linux demande un bus D-Bus de session (`dbus-run-session -- ...`). Le test du vrai
+plantage relance le binaire de test lui-même (`recovery::tests::crash_child`).
 
 ## À lire avant de coder
 
-- `CLAUDE.md` : conventions, règles de sécurité des données, Git et documents de suivi.
-- `ARCHITECTURE.md` : « Onglets (phase 4) », « Phase 5 », « Phase 6, étape 1 »
-  (fichiers reçus, file tirée par le front, fermeture en cours, instance unique, garde
-  de taille, Cmd+Q) et « Pièges connus ».
-- `ROADMAP.md` : phase 6 (étape 1, limites ; étapes 2 et 3 à venir).
+- `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, Git.
+- `ARCHITECTURE.md` : « Phase 6, étape 1 », « Phase 6, étape 2 » (empreintes, dossier
+  surveillé, rechargement en deux temps, `setDiverged`, questions à trois boutons,
+  copies de récupération : où, quoi, quand elles disparaissent) et « Pièges connus ».
+- `ROADMAP.md` : phase 6 (étapes 1 et 2, limites ; étape 3 à venir).
