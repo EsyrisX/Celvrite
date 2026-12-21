@@ -106,6 +106,31 @@ fn receive_files<R: tauri::Runtime>(
     }
 }
 
+/// Instance unique (6.2). Un second lancement (double-clic sur un fichier alors que
+/// MarkLite est ouvert) ne crée pas de fenêtre : le greffon transmet ses arguments
+/// et son dossier courant à l'instance ouverte puis termine le second processus
+/// (avant toute fenêtre : celle-ci est créée masquée, et après les greffons).
+/// L'instance ouverte met les fichiers en file (même traitement qu'au démarrage)
+/// et passe au premier plan.
+fn single_instance<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri_plugin_single_instance::init(|app, argv, cwd| {
+        use tauri::Manager;
+        let files = launch::file_args(argv, std::path::Path::new(&cwd));
+        log::info!("second lancement : {} fichier(s)", files.len());
+        receive_files(app, files, "second lancement");
+        // Restaurée si réduite, puis au premier plan. Encore masquée (l'instance
+        // démarre) : on la laisse au front, qui l'affiche après son premier rendu
+        // dans le bon thème (filet de 3 s côté Rust). Un échec n'empêche rien : les
+        // fichiers sont déjà en file.
+        if let Some(window) = app.get_webview_window("main") {
+            if window.is_visible().unwrap_or(false) {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }
+    })
+}
+
 /// Événements de la boucle principale. macOS n'envoie pas les fichiers ouverts
 /// depuis le Finder en arguments mais par `RunEvent::Opened` (au démarrage comme
 /// ensuite) : même traitement que les arguments.
@@ -119,7 +144,10 @@ fn on_run_event<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _event: tauri::Ru
 /// Construit et lance l'application Tauri.
 pub fn run() {
     tauri::Builder::default()
-        // En premier : tout ce qui suit peut journaliser.
+        // 6.2 : TOUT premier (exigence du greffon : les greffons s'initialisent dans
+        // l'ordre ; un second lancement doit être reconnu avant le reste).
+        .plugin(single_instance())
+        // Ensuite : tout ce qui suit peut journaliser.
         .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
         // 5.6 : la page n'est jamais remplacée (fichier ou lien déposé, file:, data:...).
