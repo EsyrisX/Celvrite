@@ -671,6 +671,10 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   fins de ligne, pas des octets sur le disque : un fichier CRLF de 102 672 octets peut
   être en dessous, H2) a été mesuré sous WebKitGTK (Linux) ; sous WebView2,
   (avertissement vérifié en recette 2.9). (`src/commands/mode.ts`)
+- La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
+  et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
+  vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
+  `.github/workflows/ci.yml`)
 - Tout ajout ou changement de commande IPC passe par `src-tauri/ipc-contract.json`,
   vérifié côté TS et côté Rust. (`src/ipc/index.ts`, `src-tauri/src/commands.rs`)
 - Bascules pendant un chargement asynchrone : le premier passage en mode formaté attend

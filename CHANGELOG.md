@@ -43,6 +43,14 @@ attendant, les changements sont regroupés par phase de développement, sous
   modifications ? » au lieu de fermer sans rien demander (non vérifié sur un Mac).
 - Une image dont le chemin commence par `\??\` ou `/??/` est refusée comme un chemin
   réseau, avant tout accès au disque.
+- Intégration continue rouge depuis Rust 1.100 (nouvelle règle clippy dans la
+  détection des images AVIF) : corrigée sans changement de comportement.
+
+#### Développement
+
+- La version de Rust est figée par `rust-toolchain.toml` (1.100.1, avec clippy et
+  rustfmt), la même en local et dans l'intégration continue, qui ne suit plus
+  « stable ».
 
 ### Phase 5 (validée le 17/12/2026)
 
