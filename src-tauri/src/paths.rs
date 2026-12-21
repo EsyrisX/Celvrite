@@ -217,10 +217,20 @@ fn is_drive_path(text: &str) -> bool {
         && (b.len() == 2 || b[2] == b'/' || b[2] == b'\\')
 }
 
-/// Commence par deux séparateurs : UNC, périphérique ou `//serveur`.
+/// Commence par deux séparateurs (UNC, périphérique, `//serveur`), ou par le
+/// préfixe NT `\??\` (espace de noms du noyau Windows, recette 5.32).
 fn starts_like_network(text: &str) -> bool {
     let b = text.as_bytes();
-    b.len() >= 2 && (b[0] == b'/' || b[0] == b'\\') && (b[1] == b'/' || b[1] == b'\\')
+    let sep = |c: u8| c == b'/' || c == b'\\';
+    (b.len() >= 2 && sep(b[0]) && sep(b[1]))
+        || (b.len() >= 4 && sep(b[0]) && b[1] == b'?' && b[2] == b'?' && sep(b[3]))
+}
+
+/// 6.5 : chemin à refuser AVANT tout accès disque (réseau, périphérique ou
+/// préfixe NT), d'après son préfixe Windows ET sa forme écrite. `fs_ops` l'appelle
+/// en premier : `canonicalize` ouvrirait le fichier, donc contacterait le serveur.
+pub fn is_refused_path(path: &Path) -> bool {
+    is_network_path(path) || starts_like_network(&path.to_string_lossy())
 }
 
 /// Schéma d'URL (`http:`, `data:`...) ; une lettre de lecteur n'en est pas un.
@@ -469,6 +479,11 @@ mod tests {
             "file:////serveur/partage/a.png",
             "file:///%5C%5Cserveur/partage/a.png",
             "%5C%5Cserveur%5Cpartage%5Ca.png",
+            // 6.5, recette 5.32 : préfixe NT, écrit ou encodé.
+            r"\??\C:\images\a.png",
+            "/??/C:/images/a.png",
+            "%5C%3F%3F%5CC:%5Cimages%5Ca.png",
+            "file:///%5C%3F%3F%5CC:/a.png",
         ] {
             assert_eq!(target(Some("/docs"), t), ImageTarget::Network, "{t}");
             assert_eq!(target(None, t), ImageTarget::Network, "{t}");
