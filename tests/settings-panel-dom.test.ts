@@ -139,6 +139,7 @@ describe("4.14 : panneau de paramètres", () => {
       fontSize: 18,
       zoom: 120,
       defaultMode: "rich",
+      autoSave: false,
     });
     expect(p.saved).toEqual([value]);
   });
@@ -174,7 +175,14 @@ describe("4.14 : panneau de paramètres", () => {
   });
 
   it("Réinitialiser remet les valeurs par défaut, appliquées aussitôt", async () => {
-    const p = panel({ defaultMode: "rich", theme: "dark", font: "mono", fontSize: 22, zoom: 150 });
+    const p = panel({
+      defaultMode: "rich",
+      theme: "dark",
+      font: "mono",
+      fontSize: 22,
+      zoom: 150,
+      autoSave: true,
+    });
     const result = p.open();
     buttonNamed(t.settings.reset).click();
     expect(select("theme").value).toBe("system");
@@ -195,15 +203,17 @@ describe("4.14 : panneau de paramètres", () => {
     expect(p.errors).toEqual([t.settings.saveFailed]);
   });
 
-  it("sauvegarde automatique : aucun réglage factice, mention « à venir (phase 6) »", () => {
-    void panel().open();
-    expect(document.querySelector(".ml-dialog__message")?.textContent).toBe(
-      t.settings.autosaveLater,
-    );
-    expect(t.settings.autosaveLater).toContain("phase 6");
+  it("6.9 : sauvegarde automatique, désactivée par défaut, réglable et enregistrée", async () => {
+    const p = panel();
+    const result = p.open();
     const names = [...document.querySelectorAll("[name]")].map((el) => el.getAttribute("name"));
-    expect(names).toEqual(["theme", "font", "fontSize", "zoom", "defaultMode"]);
-    key(select("theme"), "Escape");
+    expect(names).toEqual(["theme", "font", "fontSize", "zoom", "defaultMode", "autoSave"]);
+    expect(DEFAULT_SETTINGS.autoSave).toBe(false);
+    expect(select("autoSave").value).toBe("off");
+    choose("autoSave", "on");
+    expect(p.applied.at(-1)?.autoSave).toBe(true);
+    buttonNamed(t.settings.save).click();
+    expect((await result)?.autoSave).toBe(true);
   });
 
   it("parseSettings : bornes de la taille et du zoom, comme le zoom actuel", () => {
@@ -213,6 +223,7 @@ describe("4.14 : panneau de paramètres", () => {
       fontSize: "16",
       zoom: "100",
       defaultMode: "raw",
+      autoSave: "off",
     };
     expect(parseSettings(base).ok).toBe(true);
     expect(parseSettings({ ...base, zoom: String(ZOOM_MIN - 10) }).ok).toBe(false);

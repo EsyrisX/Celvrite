@@ -9,8 +9,8 @@
  *   « Annuler » (ou Échap) rétablit les valeurs de l'ouverture.
  * - « Réinitialiser » remet les valeurs par défaut dans le formulaire (appliquées
  *   aussitôt, enregistrées seulement avec « Enregistrer »).
- * - Sauvegarde automatique : pas de réglage factice, une simple mention « à venir
- *   (phase 6) ».
+ * - Sauvegarde automatique (6.9) : désactivée par défaut ; « Activée » enregistre
+ *   les documents qui ont un fichier après quelques secondes sans frappe.
  */
 import { t } from "../i18n";
 import {
@@ -48,11 +48,19 @@ export function parseSettings(values: Values): DialogResult<Settings> {
       field: "zoom",
     };
   }
-  const { defaultMode, theme, font } = values;
-  if (!isMode(defaultMode) || !isThemeChoice(theme) || !isEditorFont(font)) {
+  const { defaultMode, theme, font, autoSave } = values;
+  if (
+    !isMode(defaultMode) ||
+    !isThemeChoice(theme) ||
+    !isEditorFont(font) ||
+    (autoSave !== "on" && autoSave !== "off")
+  ) {
     return { ok: false, message: t.settings.invalid };
   }
-  return { ok: true, value: { defaultMode, theme, font, fontSize, zoom } };
+  return {
+    ok: true,
+    value: { defaultMode, theme, font, fontSize, zoom, autoSave: autoSave === "on" },
+  };
 }
 
 function fields(current: Settings): DialogField[] {
@@ -104,6 +112,17 @@ function fields(current: Settings): DialogField[] {
         { value: "rich", label: s.modes.rich },
       ],
     },
+    {
+      name: "autoSave",
+      label: s.autoSave,
+      type: "select",
+      value: current.autoSave ? "on" : "off",
+      hint: s.autoSaveHint,
+      options: [
+        { value: "off", label: s.autoSaveOff },
+        { value: "on", label: s.autoSaveOn },
+      ],
+    },
   ];
 }
 
@@ -134,7 +153,6 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
     {
       title: t.settings.title,
       fields: fields(initial),
-      note: t.settings.autosaveLater,
       okLabel: t.settings.save,
       cancelLabel: t.settings.cancel,
       extra: {
@@ -145,6 +163,7 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
           form.setValue("fontSize", String(DEFAULT_SETTINGS.fontSize));
           form.setValue("zoom", String(DEFAULT_SETTINGS.zoom));
           form.setValue("defaultMode", DEFAULT_SETTINGS.defaultMode);
+          form.setValue("autoSave", DEFAULT_SETTINGS.autoSave ? "on" : "off");
           form.setMessage(t.settings.resetDone, "info");
           return Promise.resolve();
         },

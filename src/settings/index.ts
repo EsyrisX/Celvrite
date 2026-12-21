@@ -2,7 +2,7 @@
  * Réglages de l'application, persistés dans le stockage local de la WebView.
  *
  * Mode d'édition par défaut (phase 2), thème (4.12), police, taille du texte et
- * zoom par défaut (4.14). Le panneau de paramètres (`ui/settings-panel.ts`) les
+ * zoom par défaut (4.14), sauvegarde automatique (6.9). Le panneau de paramètres (`ui/settings-panel.ts`) les
  * modifie. Ce sont des réglages d'interface sans chemin de fichier : le stockage
  * local suffit (décision confirmée à la revue du 15/12/2026).
  *
@@ -32,6 +32,8 @@ export interface Settings {
   readonly fontSize: number;
   /** Zoom (en %) appliqué au démarrage ; mêmes bornes et même pas que Ctrl+plus / moins. */
   readonly zoom: number;
+  /** 6.9 : sauvegarde automatique dans le fichier (désactivée par défaut). */
+  readonly autoSave: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   font: "system",
   fontSize: FONT_SIZE_DEFAULT,
   zoom: ZOOM_DEFAULT,
+  autoSave: false,
 };
 
 export const SETTINGS_KEY = "marklite.settings";
@@ -84,6 +87,8 @@ export function normalizeSettings(raw: unknown): Settings {
     font: isEditorFont(value.font) ? value.font : DEFAULT_SETTINGS.font,
     fontSize: isFontSize(value.fontSize) ? value.fontSize : DEFAULT_SETTINGS.fontSize,
     zoom: isZoom(value.zoom) ? value.zoom : DEFAULT_SETTINGS.zoom,
+    // Seul `true` l'active : une valeur inattendue laisse la sauvegarde désactivée.
+    autoSave: value.autoSave === true,
   };
 }
 

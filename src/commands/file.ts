@@ -175,6 +175,29 @@ export class FileController {
     return done ?? false;
   }
 
+  /**
+   * 6.9 : enregistrement automatique : même chemin que Ctrl+S (écriture atomique,
+   * `snapshot` / `markSaved`), mais sans « Enregistrer sous » (document sans titre :
+   * rien) et sans message : l'erreur est rendue à l'appelant, qui affiche un seul
+   * message et suspend la sauvegarde automatique.
+   */
+  async saveQuietly(): Promise<"saved" | "skipped" | { readonly error: unknown }> {
+    if (this.#current !== null || this.#deps.store.state.docId === null) return "skipped";
+    const running = (async (): Promise<"saved" | "skipped" | { readonly error: unknown }> => {
+      try {
+        return (await this.#save()) ? "saved" : "skipped";
+      } catch (error) {
+        return { error };
+      }
+    })();
+    this.#current = running;
+    try {
+      return await running;
+    } finally {
+      this.#current = null;
+    }
+  }
+
   /** Renvoie `true` si le document a bien été enregistré. */
   async save(): Promise<boolean> {
     return (await this.#exclusive(() => this.#save())) ?? false;

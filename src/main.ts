@@ -39,6 +39,7 @@ import { clearInfoOnTabChange, createTabFactory } from "./state/tab-factory";
 import { Workspace, type Tab } from "./state/workspace";
 import { FileWatcher } from "./state/file-watch";
 import { RecoveryWriter, restoreAfterCrash } from "./state/recovery";
+import { AutoSaver } from "./state/auto-save";
 import { ActiveTabTarget, followActiveDocument } from "./state/active-tab";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
@@ -235,12 +236,21 @@ function main(): void {
   });
   // 6.8 : copies de récupération des documents modifiés (dossier de données).
   new RecoveryWriter({ workspace, api: tauriRecoveryApi, log: tauriLogger });
+  // 6.9 : sauvegarde automatique dans le fichier (réglage, désactivé par défaut).
+  const autoSaver = new AutoSaver({
+    workspace,
+    enabled: () => settings.autoSave,
+    blocked: (tab) => fileWatcher.blocksAutoSave(tab),
+    notify,
+    log: tauriLogger,
+  });
   tauriLogger("démarrage.réglages", {
     defaultMode: settings.defaultMode,
     theme: settings.theme,
     font: settings.font,
     fontSize: settings.fontSize,
     zoom: settings.zoom,
+    autoSave: settings.autoSave,
     storage: browserStorage() !== null,
   });
 
@@ -350,7 +360,9 @@ function main(): void {
     theme.set(next.theme);
     applyEditorAppearance(document.documentElement, next);
     if (next.zoom !== settings.zoom) zoom.set(next.zoom);
+    const autoSaveChanged = next.autoSave !== settings.autoSave;
     settings = next;
+    if (autoSaveChanged) autoSaver.settingChanged();
     // CodeMirror remesure ses lignes (police ou taille changée).
     window.dispatchEvent(new Event("resize"));
   };

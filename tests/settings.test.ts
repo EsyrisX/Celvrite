@@ -34,7 +34,7 @@ describe("réglages", () => {
       ),
     ).toBe(true);
     expect(saved[SETTINGS_KEY]).toBe(
-      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100}',
+      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false}',
     );
     const full = {
       setItem: () => {
@@ -42,5 +42,13 @@ describe("réglages", () => {
       },
     };
     expect(saveSettings(full, DEFAULT_SETTINGS)).toBe(false);
+  });
+
+  it("6.9 : sauvegarde automatique désactivée sauf valeur exactement `true`", () => {
+    const read = (value: unknown) =>
+      loadSettings({ getItem: () => JSON.stringify({ autoSave: value }) }).autoSave;
+    expect(DEFAULT_SETTINGS.autoSave).toBe(false);
+    expect(read(true)).toBe(true);
+    for (const other of [false, "true", 1, null, undefined, {}]) expect(read(other)).toBe(false);
   });
 });
