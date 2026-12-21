@@ -46,7 +46,12 @@ export const fr = {
     defaultModeHint:
       "Un fichier volumineux ou mal restitué par le mode formaté s'ouvre quand même en mode brut.",
     modes: { raw: "Brut (Markdown)", rich: "Formaté" },
-    autosaveLater: "Sauvegarde automatique : à venir (phase 6).",
+    autoSave: "Sauvegarde automatique",
+    autoSaveOff: "Désactivée",
+    autoSaveOn: "Activée",
+    autoSaveHint:
+      "Enregistre dans le fichier 5 secondes après la dernière frappe. Jamais pour un document " +
+      "sans titre, ni quand le fichier a été modifié ou supprimé par un autre programme.",
     invalid: "Valeur non reconnue.",
     save: "Enregistrer",
     cancel: "Annuler",
@@ -105,6 +110,13 @@ export const fr = {
       "« Enregistrer » le recréera à son emplacement d'origine.",
     reappeared: (name: string) =>
       `Le fichier « ${name} » est de nouveau là, identique : rien à enregistrer.`,
+  },
+
+  /** 6.9 : sauvegarde automatique dans le fichier. */
+  autoSave: {
+    suspended: (name: string, reason: string) =>
+      `Sauvegarde automatique de « ${name} » impossible : ${reason} ` +
+      "Elle est suspendue pour ce document jusqu'au prochain enregistrement manuel réussi (Ctrl+S).",
   },
 
   /** 6.8 : récupération après plantage. */
