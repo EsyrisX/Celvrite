@@ -72,6 +72,9 @@
     "pending_launch_files": {},
     "open_launched": {
       "id": 4
+    },
+    "install_app_menu": {
+      "quitLabel": "Quitter MarkLite"
     }
   },
   "results": {

@@ -24,7 +24,7 @@ use crate::recent::{RecentEntry, RecentFiles};
 use crate::registry::{DocId, DocumentRegistry};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::{
     DialogExt, FilePath, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
@@ -493,6 +493,15 @@ pub async fn open_dropped(
 fn touch_if_opened(recent: &RecentFiles, path: &std::path::Path, outcome: &OpenOutcome) {
     if !matches!(outcome, OpenOutcome::TooLarge { .. }) {
         recent.touch(path);
+    }
+}
+
+/// 6.4 : menu de l'application sous macOS (« Quitter », Cmd+Q, passe par la
+/// question de fermeture). Libellé fourni par le front. Ailleurs : rien.
+#[tauri::command]
+pub fn install_app_menu(app: AppHandle, quit_label: String) {
+    if let Err(err) = crate::menu::install(&app, &quit_label) {
+        log::warn!("menu : non installé ({err})");
     }
 }
 

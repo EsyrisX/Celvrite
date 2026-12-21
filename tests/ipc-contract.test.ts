@@ -19,6 +19,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const {
+  tauriAppMenuApi,
   tauriFileApi,
   tauriDialogApi,
   tauriDropApi,
@@ -76,6 +77,7 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["open_large", () => tauriLargeFileApi.open(5)],
     ["pending_launch_files", () => tauriLaunchApi.pending()],
     ["open_launched", () => tauriLaunchApi.open(4)],
+    ["install_app_menu", () => tauriAppMenuApi.install("Quitter MarkLite")],
     ["list_recent", () => tauriRecentApi.list()],
     ["open_recent", () => tauriRecentApi.open(1)],
   ];

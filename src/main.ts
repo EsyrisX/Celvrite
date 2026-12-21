@@ -16,6 +16,7 @@ import type { EditorAdapter } from "./editor/types";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
 import {
+  tauriAppMenuApi,
   tauriDialogApi,
   tauriDropApi,
   tauriFileApi,
@@ -487,6 +488,9 @@ function main(): void {
   void appWindow.onCloseRequested(async (event) => {
     if (!(await workspace.canCloseWindow())) event.preventDefault();
   });
+  // 6.4 : sous macOS, Cmd+Q passe par la même question (voir src-tauri/src/menu.rs).
+  // Installé APRÈS l'écoute de la fermeture ci-dessus.
+  void tauriAppMenuApi.install(t.appMenu.quit).catch(() => undefined);
 
   target.focus();
   // Onglet de départ : même règle que les nouveaux onglets. Si un fichier est
