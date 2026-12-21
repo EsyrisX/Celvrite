@@ -9,7 +9,29 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
-### Phase 5 (en cours)
+### Phase 6 (en cours)
+
+#### Ajouté
+
+- Les fichiers `.md` et `.markdown` peuvent être associés à MarkLite par
+  l'installateur : un double-clic les ouvre (Windows et Linux ; macOS non vérifié).
+  Si un autre programme est déjà choisi par l'utilisateur, il le reste.
+- Ligne de commande : `marklite notes.md autre.md` ouvre chaque fichier dans un onglet ;
+  un fichier introuvable ou illisible est signalé et les autres s'ouvrent.
+- Instance unique : ouvrir un fichier alors que MarkLite est déjà lancé l'ouvre dans
+  un onglet de la fenêtre existante, qui passe au premier plan. Pendant la question
+  « Enregistrer les modifications ? », le fichier attend la réponse.
+- Avant d'ouvrir un fichier de plus de 20 Mo, MarkLite demande confirmation (ouverture
+  lente et gourmande en mémoire), quel que soit le moyen d'ouverture.
+
+#### Corrigé
+
+- macOS : Cmd+Q (menu MarkLite > Quitter) pose la question « Enregistrer les
+  modifications ? » au lieu de fermer sans rien demander (non vérifié sur un Mac).
+- Une image dont le chemin commence par `\??\` ou `/??/` est refusée comme un chemin
+  réseau, avant tout accès au disque.
+
+### Phase 5 (validée le 17/12/2026)
 
 #### Ajouté
 
