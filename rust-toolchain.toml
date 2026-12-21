@@ -1,0 +1,13 @@
+# Version de Rust figée (K2) : la même en local et en CI.
+#
+# La CI ne suit plus « stable », qui change sans prévenir (Rust 1.100 a ajouté une
+# règle clippy qui a rendu la CI rouge sans aucun changement du code). Passer à une
+# nouvelle version de Rust est un choix explicite : modifier `channel` ici, puis
+# vérifier `cargo clippy --all-targets -- -D warnings` (Linux et cible Windows) et
+# `cargo test` avant de livrer.
+#
+# Version stable courante au 21/12/2026 : 1.100.1 (2026-11-25).
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

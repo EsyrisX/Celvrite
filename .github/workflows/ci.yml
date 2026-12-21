@@ -48,9 +48,23 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
+      # Rust : la version de rust-toolchain.toml (racine), avec clippy et rustfmt,
+      # installée par rustup (présent sur les runners GitHub). Jamais « stable » :
+      # une mise à jour de Rust est un choix explicite (K2).
+      - name: Rust (version de rust-toolchain.toml)
+        shell: bash
+        run: |
+          # rustup 1.28 et plus : « toolchain install » sans argument lit le fichier ;
+          # avant, « rustup show » installait la version du fichier.
+          rustup toolchain install || rustup show
+          expected="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          rustc --version
+          cargo clippy --version
+          cargo fmt --version
+          rustc --version | grep -q "^rustc ${expected} " || {
+            echo "::error::rustc n'est pas la version de rust-toolchain.toml (${expected})"
+            exit 1
+          }
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -126,7 +140,23 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Rust : la version de rust-toolchain.toml (racine), avec clippy et rustfmt,
+      # installée par rustup (présent sur les runners GitHub). Jamais « stable » :
+      # une mise à jour de Rust est un choix explicite (K2).
+      - name: Rust (version de rust-toolchain.toml)
+        shell: bash
+        run: |
+          # rustup 1.28 et plus : « toolchain install » sans argument lit le fichier ;
+          # avant, « rustup show » installait la version du fichier.
+          rustup toolchain install || rustup show
+          expected="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          rustc --version
+          cargo clippy --version
+          cargo fmt --version
+          rustc --version | grep -q "^rustc ${expected} " || {
+            echo "::error::rustc n'est pas la version de rust-toolchain.toml (${expected})"
+            exit 1
+          }
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
