@@ -25,6 +25,7 @@ import {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriRecentApi,
+  tauriRecoveryApi,
   tauriWatchApi,
 } from "./ipc";
 import { handleDrop } from "./commands/drop";
@@ -37,6 +38,7 @@ import { SharedRich } from "./state/session";
 import { clearInfoOnTabChange, createTabFactory } from "./state/tab-factory";
 import { Workspace, type Tab } from "./state/workspace";
 import { FileWatcher } from "./state/file-watch";
+import { RecoveryWriter, restoreAfterCrash } from "./state/recovery";
 import { ActiveTabTarget, followActiveDocument } from "./state/active-tab";
 import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
@@ -231,6 +233,8 @@ function main(): void {
   void tauriWatchApi.onChanged((docIds) => {
     fileWatcher.onChanged(docIds);
   });
+  // 6.8 : copies de récupération des documents modifiés (dossier de données).
+  new RecoveryWriter({ workspace, api: tauriRecoveryApi, log: tauriLogger });
   tauriLogger("démarrage.réglages", {
     defaultMode: settings.defaultMode,
     theme: settings.theme,
@@ -548,9 +552,19 @@ function main(): void {
   // Fenêtre créée masquée : affichée une fois l'interface construite et les fonds
   // natifs aux couleurs du thème (voir ui/native-window.ts).
   tauriLogger("fenêtre.affichage-demandé");
-  void revealWindow(nativeWindow, nativeReady).then(() => {
+  void revealWindow(nativeWindow, nativeReady).then(async () => {
     tauriLogger("fenêtre.affichée");
     markRevealed();
+    target.focus();
+    // 6.8 : copies laissées par une instance arrêtée (plantage) : une question par
+    // copie, une fois la fenêtre visible.
+    await restoreAfterCrash({
+      workspace,
+      api: tauriRecoveryApi,
+      choose: (text) => choiceApi.choose(text),
+      notify,
+      log: tauriLogger,
+    });
     target.focus();
   });
 }

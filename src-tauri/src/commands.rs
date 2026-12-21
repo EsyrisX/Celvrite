@@ -21,6 +21,7 @@ use crate::large::{self, PendingOpens};
 use crate::launch::{LaunchItem, LaunchQueue};
 use crate::paths;
 use crate::recent::{RecentEntry, RecentFiles};
+use crate::recovery::{CopyRequest, Recovered, RecoveryItem, RecoveryStore};
 use crate::registry::{DocId, DocumentRegistry};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -608,6 +609,47 @@ pub fn confirm_reload(registry: State<'_, DocumentRegistry>, doc_id: DocId, stam
     }
 }
 
+/// 6.8 : copie de récupération du document de l'onglet `key` (jamais dans le
+/// fichier du document ; ne marque rien « enregistré »).
+#[tauri::command]
+pub async fn recovery_save(
+    registry: State<'_, DocumentRegistry>,
+    store: State<'_, RecoveryStore>,
+    key: u32,
+    copy: CopyRequest,
+) -> AppResult<()> {
+    store.save(&registry, key, copy)
+}
+
+/// 6.8 : efface la copie de l'onglet `key` (enregistré, fermé, plus modifié).
+#[tauri::command]
+pub fn recovery_clear(store: State<'_, RecoveryStore>, key: u32) {
+    store.clear(key);
+}
+
+/// 6.8 : copies laissées par une instance arrêtée sans fermeture normale.
+#[tauri::command]
+pub async fn recovery_pending(store: State<'_, RecoveryStore>) -> AppResult<Vec<RecoveryItem>> {
+    Ok(store.pending())
+}
+
+/// 6.8 : « Récupérer » la copie `id` dans l'onglet `key`.
+#[tauri::command]
+pub async fn recovery_restore(
+    registry: State<'_, DocumentRegistry>,
+    store: State<'_, RecoveryStore>,
+    id: u64,
+    key: u32,
+) -> AppResult<Recovered> {
+    store.restore(&registry, id, key)
+}
+
+/// 6.8 : « Ignorer » : la copie `id` est effacée.
+#[tauri::command]
+pub fn recovery_discard(store: State<'_, RecoveryStore>, id: u64) {
+    store.discard(id);
+}
+
 /// 6.4 : menu de l'application sous macOS (« Quitter », Cmd+Q, passe par la
 /// question de fermeture). Libellé fourni par le front. Ailleurs : rien.
 #[tauri::command]
@@ -975,6 +1017,8 @@ mod ipc_contract {
             "UnsavedDialogText" => serde_json::from_value::<UnsavedDialogText>(v).map(drop),
             "ConfirmDialogText" => serde_json::from_value::<ConfirmDialogText>(v).map(drop),
             "ChoiceDialogText" => serde_json::from_value::<ChoiceDialogText>(v).map(drop),
+            "CopyRequest" => serde_json::from_value::<CopyRequest>(v).map(drop),
+            "u32" => serde_json::from_value::<u32>(v).map(drop),
             "DocId" => serde_json::from_value::<DocId>(v).map(drop),
             "Option<DocId>" => serde_json::from_value::<Option<DocId>>(v).map(drop),
             "String" => serde_json::from_value::<String>(v).map(drop),
@@ -1039,6 +1083,32 @@ mod ipc_contract {
         }))
         .unwrap();
         assert_eq!(reloaded, contract["results"]["Reloaded"]);
+    }
+
+    #[test]
+    fn contract_recovery_results_match_rust_serialization() {
+        let contract: serde_json::Value = serde_json::from_str(CONTRACT).unwrap();
+        let item = serde_json::to_value(RecoveryItem {
+            id: 2,
+            name: "notes.md".into(),
+            saved_at: 1_766_325_600_000,
+            has_path: true,
+            file_changed: false,
+            file_missing: false,
+        })
+        .unwrap();
+        assert_eq!(&item, &contract["results"]["RecoveryItem"]);
+        let recovered = serde_json::to_value(Recovered {
+            content: "# Brouillon\n".into(),
+            line_ending: LineEnding::Crlf,
+            has_bom: true,
+            mode: "rich".into(),
+            doc_id: Some(crate::registry::DocumentRegistry::new().register("/notes.md".into())),
+            path: Some("/notes.md".into()),
+            file_changed: true,
+        })
+        .unwrap();
+        assert_eq!(&recovered, &contract["results"]["Recovered"]);
     }
 
     #[test]

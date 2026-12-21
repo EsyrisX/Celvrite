@@ -402,3 +402,55 @@ export interface ChoiceApi {
 export const tauriChoiceApi: ChoiceApi = {
   choose: (text) => invoke<Choice>("ask_choice", { text }),
 };
+
+// --- 6.8 : récupération après plantage ------------------------------------------------
+
+/** Copie d'un document modifié (jamais de chemin : Rust le retrouve par `docId`). */
+export interface RecoveryCopy {
+  name: string;
+  docId: DocId | null;
+  content: string;
+  lineEnding: LineEnding;
+  hasBom: boolean;
+  mode: "raw" | "rich";
+}
+
+/** Copie laissée par une instance arrêtée (sans le texte ni le chemin). */
+export interface RecoveryItem {
+  id: number;
+  name: string;
+  /** Millisecondes depuis 1970 (UTC). */
+  savedAt: number;
+  hasPath: boolean;
+  fileChanged: boolean;
+  fileMissing: boolean;
+}
+
+/** Copie récupérée, à charger dans un onglet (marqué « modifié »). */
+export interface Recovered {
+  content: string;
+  lineEnding: LineEnding;
+  hasBom: boolean;
+  mode: string;
+  /** Chemin d'origine inscrit au registre ; `null` : fichier disparu ou déjà ouvert. */
+  docId: DocId | null;
+  path: string | null;
+  fileChanged: boolean;
+}
+
+export interface RecoveryApi {
+  save(key: number, copy: RecoveryCopy): Promise<void>;
+  clear(key: number): Promise<void>;
+  pending(): Promise<RecoveryItem[]>;
+  restore(id: number, key: number): Promise<Recovered>;
+  discard(id: number): Promise<void>;
+}
+
+/** Copies de récupération (implémentation réelle). */
+export const tauriRecoveryApi: RecoveryApi = {
+  save: (key, copy) => invoke<null>("recovery_save", { key, copy }).then(() => undefined),
+  clear: (key) => invoke<null>("recovery_clear", { key }).then(() => undefined),
+  pending: () => invoke<RecoveryItem[]>("recovery_pending", {}),
+  restore: (id, key) => invoke<Recovered>("recovery_restore", { id, key }),
+  discard: (id) => invoke<null>("recovery_discard", { id }).then(() => undefined),
+};

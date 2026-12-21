@@ -36,3 +36,14 @@ describe("6.2 : instance unique", () => {
     expect(callback).toMatch(/receive_files\(app, files, "second lancement"\)/);
   });
 });
+
+describe("6.8 : seule l'instance principale traite la récupération", () => {
+  it("les copies sont ouvertes dans `setup`, après les greffons (le second lancement s'est déjà terminé)", () => {
+    const setup = lib.slice(lib.indexOf(".setup(|app|"));
+    expect(setup).toMatch(/recovery::RecoveryStore::open\(recovery_dir\)/);
+    const run = lib.slice(lib.indexOf("pub fn run()"));
+    expect(run.indexOf(".plugin(single_instance())")).toBeLessThan(run.indexOf(".setup("));
+    // Fermeture normale : copies et verrou de session effacés.
+    expect(lib).toMatch(/tauri::RunEvent::Exit => \{[\s\S]*?store\.end_session\(\);/);
+  });
+});

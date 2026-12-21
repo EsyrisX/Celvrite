@@ -29,7 +29,7 @@ export interface FileControllerDeps {
    */
   beforeDocumentLoad?: (
     content: string,
-    file: { readonly docId: DocId; readonly path: string },
+    file: { readonly docId: DocId | null; readonly path: string | null },
   ) => Promise<void>;
   /** Appelé après le chargement d'un fichier (ex. vérifier le mode formaté). */
   onDocumentLoaded?: () => void;
@@ -138,6 +138,41 @@ export class FileController {
   /** 6.7 / 6.9 : appelé après chaque enregistrement réussi (Ctrl+S, « Enregistrer sous »...). */
   onSaved(listener: () => void): () => void {
     return this.#saved.add(listener);
+  }
+
+  /**
+   * 6.8 : charge une copie de récupération (onglet neuf ou vide). Le contenu n'est
+   * PAS considéré comme enregistré : l'appelant marque le document « modifié »
+   * (`DocumentSession.setDiverged`). `docId` : chemin d'origine inscrit par Rust,
+   * ou `null` (document sans titre, fichier disparu ou déjà ouvert).
+   */
+  async adoptRecovered(doc: {
+    readonly content: string;
+    readonly docId: DocId | null;
+    readonly path: string | null;
+    readonly lineEnding: OpenedFile["lineEnding"];
+    readonly hasBom: boolean;
+  }): Promise<boolean> {
+    const done = await this.#exclusive(async () => {
+      const docId = doc.docId;
+      await this.#deps.beforeDocumentLoad?.(doc.content, {
+        docId,
+        path: docId === null ? null : doc.path,
+      });
+      this.#deps.editor.load(doc.content);
+      this.#deps.store.update({
+        docId: doc.docId,
+        path: doc.docId === null ? null : doc.path,
+        lineEnding: doc.lineEnding,
+        hasBom: doc.hasBom,
+        mixedLineEndings: false,
+        loneCr: false,
+        modified: false,
+      });
+      this.#deps.onDocumentLoaded?.();
+      return true;
+    });
+    return done ?? false;
   }
 
   /** Renvoie `true` si le document a bien été enregistré. */

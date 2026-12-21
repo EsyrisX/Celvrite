@@ -151,9 +151,8 @@ pub fn image_link(doc_dir: &Path, image: &Path) -> ImageLink {
         .zip(&to)
         .take_while(|(a, b)| same_name(a, b))
         .count();
-    let mut parts: Vec<String> = std::iter::repeat("..".to_string())
-        .take(from.len() - common)
-        .collect();
+    let mut parts: Vec<String> =
+        std::iter::repeat_n("..".to_string(), from.len() - common).collect();
     parts.extend(to[common..].iter().map(|p| encode_path_segment(p)));
     ImageLink::Relative(parts.join("/"))
 }

@@ -21,6 +21,7 @@ mod launch;
 mod menu;
 mod paths;
 mod recent;
+mod recovery;
 mod registry;
 mod watch;
 
@@ -136,10 +137,24 @@ fn single_instance<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 /// Événements de la boucle principale. macOS n'envoie pas les fichiers ouverts
 /// depuis le Finder en arguments mais par `RunEvent::Opened` (au démarrage comme
 /// ensuite) : même traitement que les arguments.
-fn on_run_event<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _event: tauri::RunEvent) {
-    #[cfg(target_os = "macos")]
-    if let tauri::RunEvent::Opened { urls } = _event {
-        receive_files(_app, launch::file_urls(&urls), "macOS");
+///
+/// 6.8 : `Exit` (fermeture normale, après la confirmation du front) efface les
+/// copies de récupération de cette session et son verrou. Après un plantage, cet
+/// événement n'a pas lieu : les copies restent pour le démarrage suivant.
+fn on_run_event<R: tauri::Runtime>(app: &tauri::AppHandle<R>, event: tauri::RunEvent) {
+    use tauri::Manager;
+    match event {
+        tauri::RunEvent::Exit => {
+            if let Some(store) = app.try_state::<recovery::RecoveryStore>() {
+                store.end_session();
+                log::info!("récupération : session terminée normalement");
+            }
+        }
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Opened { urls } => {
+            receive_files(app, launch::file_urls(&urls), "macOS");
+        }
+        _ => {}
     }
 }
 
@@ -180,6 +195,9 @@ pub fn run() {
                 .ok()
                 .map(|dir| dir.join("recent.json"));
             app.manage(recent::RecentFiles::load(file));
+            // 6.8 : copies de récupération (dossier de données de l'application).
+            let recovery_dir = app.path().app_data_dir().ok().map(|d| d.join("recovery"));
+            app.manage(recovery::RecoveryStore::open(recovery_dir));
             // 6.7 : surveillance des dossiers des documents ouverts.
             watch::start(app.handle().clone(), |app, ids| {
                 use tauri::Emitter;
@@ -229,6 +247,11 @@ pub fn run() {
             commands::reload_file,
             commands::confirm_reload,
             commands::ask_choice,
+            commands::recovery_save,
+            commands::recovery_clear,
+            commands::recovery_pending,
+            commands::recovery_restore,
+            commands::recovery_discard,
             commands::list_recent,
             commands::open_recent,
         ])

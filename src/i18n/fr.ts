@@ -107,6 +107,27 @@ export const fr = {
       `Le fichier « ${name} » est de nouveau là, identique : rien à enregistrer.`,
   },
 
+  /** 6.8 : récupération après plantage. */
+  recovery: {
+    title: "Récupération après un arrêt inattendu",
+    message: (
+      name: string,
+      savedAt: number,
+      state: { readonly fileChanged: boolean; readonly fileMissing: boolean },
+    ) =>
+      `MarkLite s'est arrêté sans pouvoir enregistrer « ${name} ». ` +
+      `Une copie du ${new Date(savedAt).toLocaleString("fr-FR")} a été gardée.` +
+      (state.fileChanged ? " Attention : le fichier a changé depuis cette copie." : "") +
+      (state.fileMissing ? " Le fichier n'existe plus : la copie s'ouvrira sans titre." : "") +
+      " Récupérer cette copie ? « Ignorer » l'efface définitivement.",
+    restore: "Récupérer",
+    ignore: "Ignorer",
+    restored: (name: string) =>
+      `« ${name} » récupéré : non enregistré (marqué comme modifié). Vérifiez-le puis enregistrez-le.`,
+    restoredChanged: (name: string) =>
+      `« ${name} » récupéré, mais le fichier a changé depuis la copie : « Enregistrer » le remplacerait par la copie.`,
+  },
+
   /** 6.4 : menu de l'application (macOS seulement). */
   appMenu: {
     quit: "Quitter MarkLite",
