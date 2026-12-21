@@ -67,6 +67,10 @@ pub enum AppError {
     #[error("unknown dropped item")]
     UnknownDrop { path: String },
 
+    /// 6.3 : jeton d'ouverture d'un gros fichier inconnu, déjà utilisé ou oublié.
+    #[error("unknown pending open")]
+    UnknownPendingOpen { path: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -178,6 +182,12 @@ mod tests {
                     path: r"\\srv\a.png".into(),
                 },
                 "networkPathRefused",
+            ),
+            (
+                AppError::UnknownPendingOpen {
+                    path: String::new(),
+                },
+                "unknownPendingOpen",
             ),
             (
                 AppError::UnknownDrop {

@@ -17,6 +17,7 @@ use crate::document::LineEnding;
 use crate::drop::{DropRegistry, DroppedKind};
 use crate::error::{AppError, AppResult};
 use crate::fs_ops;
+use crate::large::{self, PendingOpens};
 use crate::paths;
 use crate::recent::{RecentEntry, RecentFiles};
 use crate::registry::{DocId, DocumentRegistry};
@@ -61,13 +62,42 @@ pub enum OpenOutcome {
     AlreadyOpen {
         doc_id: DocId,
     },
+    /// 6.3 : fichier de plus de 20 Mo, NON lu : le front demande confirmation puis
+    /// rappelle `open_large(token)`. Nom et taille pour la question, jamais le chemin.
+    TooLarge {
+        token: u64,
+        name: String,
+        size: u64,
+    },
 }
 
 /// Ouvre `path` : identifiant existant si le même fichier est déjà ouvert,
 /// sinon lecture puis inscription au registre (seulement après une lecture réussie).
-pub(crate) fn open_path(registry: &DocumentRegistry, path: PathBuf) -> AppResult<OpenOutcome> {
+/// 6.3 : avec `pending`, la taille est lue d'abord ; au-delà du seuil, le fichier
+/// n'est pas lu (`TooLarge`). `None` : ouverture déjà confirmée (`open_large`).
+pub(crate) fn open_path(
+    registry: &DocumentRegistry,
+    pending: Option<&PendingOpens>,
+    path: PathBuf,
+) -> AppResult<OpenOutcome> {
     if let Some(doc_id) = registry.find_same_file(&path, None) {
         return Ok(OpenOutcome::AlreadyOpen { doc_id });
+    }
+    if let Some(pending) = pending {
+        let size = std::fs::metadata(&path)
+            .map_err(|e| AppError::from_io(&path, &e))?
+            .len();
+        if large::needs_confirmation(size) {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            return Ok(OpenOutcome::TooLarge {
+                token: pending.add(&path),
+                name,
+                size,
+            });
+        }
     }
     let doc = fs_ops::read_document(&path)?;
     let display = path.display().to_string();
@@ -140,6 +170,7 @@ pub async fn open_file_dialog(
     window: WebviewWindow,
     registry: State<'_, DocumentRegistry>,
     recent: State<'_, RecentFiles>,
+    pending: State<'_, PendingOpens>,
     text: FileDialogText,
 ) -> AppResult<Option<OpenOutcome>> {
     let picked = window
@@ -154,8 +185,8 @@ pub async fn open_file_dialog(
         return Ok(None);
     };
     let path = file_path_to_buf(fp)?;
-    let outcome = open_path(&registry, path.clone())?;
-    recent.touch(&path);
+    let outcome = open_path(&registry, Some(&pending), path.clone())?;
+    touch_if_opened(&recent, &path, &outcome);
     Ok(Some(outcome))
 }
 
@@ -172,14 +203,16 @@ pub fn list_recent(recent: State<'_, RecentFiles>) -> Vec<RecentEntry> {
 pub async fn open_recent(
     registry: State<'_, DocumentRegistry>,
     recent: State<'_, RecentFiles>,
+    pending: State<'_, PendingOpens>,
     id: u64,
 ) -> AppResult<OpenOutcome> {
-    open_recent_entry(&registry, &recent, id)
+    open_recent_entry(&registry, &recent, &pending, id)
 }
 
 pub(crate) fn open_recent_entry(
     registry: &DocumentRegistry,
     recent: &RecentFiles,
+    pending: &PendingOpens,
     id: u64,
 ) -> AppResult<OpenOutcome> {
     let Some(path) = recent.path_of(id) else {
@@ -187,9 +220,9 @@ pub(crate) fn open_recent_entry(
             path: String::new(),
         });
     };
-    match open_path(registry, path.clone()) {
+    match open_path(registry, Some(pending), path.clone()) {
         Ok(outcome) => {
-            recent.touch(&path);
+            touch_if_opened(recent, &path, &outcome);
             Ok(outcome)
         }
         Err(AppError::NotFound { path }) => {
@@ -441,6 +474,7 @@ pub async fn insert_dropped_image(
 pub async fn open_dropped(
     registry: State<'_, DocumentRegistry>,
     recent: State<'_, RecentFiles>,
+    pending: State<'_, PendingOpens>,
     drops: State<'_, DropRegistry>,
     drop_id: u64,
 ) -> AppResult<OpenOutcome> {
@@ -449,7 +483,31 @@ pub async fn open_dropped(
         .ok_or(AppError::UnknownDrop {
             path: String::new(),
         })?;
-    let outcome = open_path(&registry, path.clone())?;
+    let outcome = open_path(&registry, Some(&pending), path.clone())?;
+    touch_if_opened(&recent, &path, &outcome);
+    Ok(outcome)
+}
+
+/// Fichiers récents : seulement une ouverture réelle (pas une question en attente).
+fn touch_if_opened(recent: &RecentFiles, path: &std::path::Path, outcome: &OpenOutcome) {
+    if !matches!(outcome, OpenOutcome::TooLarge { .. }) {
+        recent.touch(path);
+    }
+}
+
+/// 6.3 : lecture d'un gros fichier après confirmation (jeton de `TooLarge`, à
+/// usage unique). Même suite que « Ouvrir » (registre, fichiers récents).
+#[tauri::command]
+pub async fn open_large(
+    registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
+    pending: State<'_, PendingOpens>,
+    token: u64,
+) -> AppResult<OpenOutcome> {
+    let path = pending.take(token).ok_or(AppError::UnknownPendingOpen {
+        path: String::new(),
+    })?;
+    let outcome = open_path(&registry, None, path.clone())?;
     recent.touch(&path);
     Ok(outcome)
 }
@@ -500,24 +558,24 @@ mod open_tests {
         let id_a = recent.list()[1].id;
         let id_b = recent.list()[0].id;
 
-        let opened = open_recent_entry(&registry, &recent, id_a).unwrap();
+        let opened = open_recent_entry(&registry, &recent, &PendingOpens::new(), id_a).unwrap();
         assert!(matches!(opened, OpenOutcome::Opened(ref f) if f.content == "# a\n"));
         // Ouvert : remonté en tête.
         assert_eq!(recent.list()[0].id, id_a);
         // Déjà ouvert : pas relu.
         assert!(matches!(
-            open_recent_entry(&registry, &recent, id_a).unwrap(),
+            open_recent_entry(&registry, &recent, &PendingOpens::new(), id_a).unwrap(),
             OpenOutcome::AlreadyOpen { .. }
         ));
 
         std::fs::remove_file(&b).unwrap();
-        let err = open_recent_entry(&registry, &recent, id_b).unwrap_err();
+        let err = open_recent_entry(&registry, &recent, &PendingOpens::new(), id_b).unwrap_err();
         assert!(matches!(err, AppError::RecentMissing { ref path } if path.ends_with("b.md")));
         assert_eq!(recent.list().len(), 1);
 
         // Identifiant inconnu (liste changée entre-temps).
         assert!(matches!(
-            open_recent_entry(&registry, &recent, 999).unwrap_err(),
+            open_recent_entry(&registry, &recent, &PendingOpens::new(), 999).unwrap_err(),
             AppError::RecentMissing { ref path } if path.is_empty()
         ));
     }
@@ -537,7 +595,8 @@ mod open_tests {
         let path = dir.path().join("a.md");
         std::fs::write(&path, "# a\r\n").unwrap();
         let registry = DocumentRegistry::new();
-        let opened = serde_json::to_value(open_path(&registry, path.clone()).unwrap()).unwrap();
+        let opened =
+            serde_json::to_value(open_path(&registry, None, path.clone()).unwrap()).unwrap();
         assert_eq!(opened["kind"], "opened");
         assert_eq!(opened["docId"], 1);
         assert_eq!(opened["content"], "# a\n");
@@ -545,7 +604,7 @@ mod open_tests {
         assert_eq!(opened["mixedLineEndings"], false);
         assert_eq!(opened["loneCr"], false);
         // Deuxième ouverture : déjà ouvert, sans relecture.
-        let again = serde_json::to_value(open_path(&registry, path).unwrap()).unwrap();
+        let again = serde_json::to_value(open_path(&registry, None, path).unwrap()).unwrap();
         assert_eq!(
             again,
             serde_json::json!({ "kind": "alreadyOpen", "docId": 1 })
@@ -741,6 +800,18 @@ mod ipc_contract {
     }
 
     #[test]
+    fn contract_too_large_matches_rust_serialization() {
+        let contract: serde_json::Value = serde_json::from_str(CONTRACT).unwrap();
+        let too_large = serde_json::to_value(OpenOutcome::TooLarge {
+            token: 3,
+            name: "gros.md".into(),
+            size: 104_857_578,
+        })
+        .unwrap();
+        assert_eq!(&too_large, &contract["results"]["TooLarge"]);
+    }
+
+    #[test]
     fn contract_matches_rust_commands() {
         let contract: Value = serde_json::from_str(CONTRACT).expect("JSON du contrat");
         let commands = contract["commands"].as_object().expect("clé `commands`");
@@ -807,5 +878,63 @@ mod ipc_contract {
         assert_eq!(body[0], 9);
         assert_eq!(&body[1..10], b"image/png");
         assert_eq!(&body[10..], &[1, 2, 3]);
+    }
+
+    #[test]
+    fn large_file_is_not_read_before_confirmation() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("gros.md");
+        let file = std::fs::File::create(&path).unwrap();
+        // Fichier creux de 20 Mo + 1 octet : jamais lu, seule sa taille compte.
+        file.set_len(large::CONFIRM_ABOVE_BYTES + 1).unwrap();
+        let registry = DocumentRegistry::new();
+        let pending = PendingOpens::new();
+        let outcome = open_path(&registry, Some(&pending), path.clone()).unwrap();
+        let OpenOutcome::TooLarge { token, name, size } = outcome else {
+            panic!("attendu TooLarge, obtenu {outcome:?}");
+        };
+        assert_eq!(name, "gros.md");
+        assert_eq!(size, large::CONFIRM_ABOVE_BYTES + 1);
+        // Rien n'est inscrit au registre tant que ce n'est pas confirmé.
+        assert_eq!(registry.find_same_file(&path, None), None);
+        let json = serde_json::to_value(OpenOutcome::TooLarge {
+            token,
+            name: "gros.md".into(),
+            size: 7,
+        })
+        .unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({"kind": "tooLarge", "token": token, "name": "gros.md", "size": 7})
+        );
+        // Confirmé : lu (même chemin que « Ouvrir »).
+        let path = pending.take(token).unwrap();
+        let opened = open_path(&registry, None, path).unwrap();
+        assert!(matches!(opened, OpenOutcome::Opened(_)));
+        assert_eq!(pending.take(token), None);
+    }
+
+    #[test]
+    fn small_file_and_already_open_need_no_confirmation() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("petit.md");
+        std::fs::write(&path, "# petit\n").unwrap();
+        let registry = DocumentRegistry::new();
+        let pending = PendingOpens::new();
+        assert!(matches!(
+            open_path(&registry, Some(&pending), path.clone()).unwrap(),
+            OpenOutcome::Opened(_)
+        ));
+        // Déjà ouvert : réactivé, quelle que soit sa taille (pas de question).
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_len(large::CONFIRM_ABOVE_BYTES + 10)
+            .unwrap();
+        assert!(matches!(
+            open_path(&registry, Some(&pending), path).unwrap(),
+            OpenOutcome::AlreadyOpen { .. }
+        ));
     }
 }

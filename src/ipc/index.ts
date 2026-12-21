@@ -21,7 +21,14 @@ export type LineEnding = "lf" | "crlf";
 export type DocId = number;
 
 /** Résultat de « Ouvrir » : fichier lu, ou déjà ouvert dans un onglet (4.4). */
-export type OpenOutcome = ({ kind: "opened" } & OpenedFile) | { kind: "alreadyOpen"; docId: DocId };
+export type OpenOutcome =
+  | ({ kind: "opened" } & OpenedFile)
+  | { kind: "alreadyOpen"; docId: DocId }
+  /**
+   * 6.3 : fichier de plus de 20 Mo, PAS lu : demander confirmation, puis
+   * `openLarge(token)`. Nom et taille pour la question, jamais le chemin.
+   */
+  | { kind: "tooLarge"; token: number; name: string; size: number };
 
 export interface OpenedFile {
   docId: DocId;
@@ -56,6 +63,8 @@ export type AppError =
   | { kind: "imageNotLocal"; path: string }
   /** 5.6 : élément déposé inconnu ou déjà utilisé (identifiant à usage unique). */
   | { kind: "unknownDrop"; path: string }
+  /** 6.3 : jeton d'ouverture d'un gros fichier inconnu ou déjà utilisé. */
+  | { kind: "unknownPendingOpen"; path: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -183,6 +192,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "networkPathRefused",
   "imageNotLocal",
   "unknownDrop",
+  "unknownPendingOpen",
   "io",
 ]);
 
@@ -288,4 +298,11 @@ export const tauriDropApi: DropApi = {
   insertDroppedImage: (docId, dropId) =>
     invoke<ChosenImage>("insert_dropped_image", { docId, dropId }),
   openDropped: (dropId) => invoke<OpenOutcome>("open_dropped", { dropId }),
+};
+
+// --- 6.3 : gros fichiers ------------------------------------------------------------
+
+/** Lecture d'un gros fichier après confirmation (jeton de `tooLarge`). */
+export const tauriLargeFileApi = {
+  open: (token: number) => invoke<OpenOutcome>("open_large", { token }),
 };

@@ -138,6 +138,11 @@ export interface TabsFixtureOptions {
   readImage?: (docId: DocId | null, target: string) => Promise<LoadedImage>;
   /** 5.6 : ouverture d'un `.md` déposé (double de `open_dropped`). */
   openDropped?: (dropId: number) => Promise<OpenOutcome>;
+  /** 6.3 : question et lecture d'un gros fichier (doubles). */
+  largeFiles?: {
+    confirm(name: string, size: number): Promise<boolean>;
+    open(token: number): Promise<OpenOutcome>;
+  };
 }
 
 /** Enveloppe l'éditeur formaté pour observer ce qu'on lui donne à analyser. */
@@ -229,6 +234,7 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
       void api.release(docId);
     },
     ...(options.openDropped ? { drops: { open: options.openDropped } } : {}),
+    ...(options.largeFiles ? { largeFiles: options.largeFiles } : {}),
     api,
     recent: {
       open: (id: number) => {

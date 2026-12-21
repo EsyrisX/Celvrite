@@ -18,8 +18,14 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-const { tauriFileApi, tauriDialogApi, tauriDropApi, tauriImageApi, tauriRecentApi } =
-  await import("../src/ipc");
+const {
+  tauriFileApi,
+  tauriDialogApi,
+  tauriDropApi,
+  tauriImageApi,
+  tauriLargeFileApi,
+  tauriRecentApi,
+} = await import("../src/ipc");
 
 /** Forme d'une valeur : clés triées pour un objet, `typeof` pour une feuille. */
 function shape(value: unknown): unknown {
@@ -66,6 +72,7 @@ describe("contrat IPC (TS -> Rust)", () => {
     ],
     ["insert_dropped_image", () => tauriDropApi.insertDroppedImage(1, 3)],
     ["open_dropped", () => tauriDropApi.openDropped(4)],
+    ["open_large", () => tauriLargeFileApi.open(5)],
     ["list_recent", () => tauriRecentApi.list()],
     ["open_recent", () => tauriRecentApi.open(1)],
   ];
@@ -114,5 +121,15 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
     };
     expect(shape(example)).toEqual(shape(contract.results.OpenedFile));
     expect(example).toEqual(contract.results.OpenedFile);
+  });
+
+  it("6.3 : TooLarge, mêmes champs que Rust", () => {
+    const example: Required<Extract<OpenOutcome, { kind: "tooLarge" }>> = {
+      kind: "tooLarge",
+      token: 3,
+      name: "gros.md",
+      size: 104_857_578,
+    };
+    expect(example).toEqual(contract.results.TooLarge);
   });
 });

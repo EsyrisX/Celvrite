@@ -31,6 +31,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.imageNotLocal(err.path);
       case "unknownDrop":
         return t.errors.unknownDrop;
+      case "unknownPendingOpen":
+        return t.errors.unknownPendingOpen;
       case "io":
         return t.errors.io(err.path, err.detail);
     }
