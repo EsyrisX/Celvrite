@@ -1,0 +1,112 @@
+/**
+ * 6.11 : base commune à tous les formats d'export.
+ *
+ * Un format = une implémentation de `ExportFormat`. HTML (6.12) et PDF (6.13) sont
+ * les deux premières ; ajouter un format (par exemple un futur PMD) revient à
+ * ajouter une implémentation et sa ligne dans `formats.ts`, sans rien changer
+ * ailleurs. Rust ne connaît que les formats qu'il écrit lui-même (`export.rs`).
+ *
+ * Règles communes, garanties par le contrôleur (`commands/export.ts`) :
+ * - l'export ne modifie jamais le document ni son état « enregistré » ;
+ * - si la liste des pertes n'est pas vide, une question la montre AVANT l'écriture
+ *   (jamais de perte silencieuse) ;
+ * - images locales : lues par `read_image` (même contrôle qu'à l'écran : taille,
+ *   signature, chemins réseau refusés), jamais par un autre chemin d'accès au disque ;
+ * - le front ne choisit jamais le chemin écrit (dialogue ouvert par Rust).
+ */
+import type { DocId, LoadedImage } from "../ipc";
+
+/** Formats proposés. */
+export type ExportFormatId = "html" | "pdf";
+
+/** Formats écrits par Rust (`src-tauri/src/export.rs`, `ExportFormat`). */
+export type { WrittenFormatId } from "../ipc";
+import type { WrittenFormatId } from "../ipc";
+
+/** Sortes de pertes ou de dégradations (texte dans `fr.ts`, `export.losses`). */
+export type LossKind =
+  | "rawHtml"
+  | "frontMatter"
+  | "wikiLinks"
+  | "remoteImage"
+  | "unsavedImage"
+  | "unreadableImage"
+  | "unsupportedImage"
+  | "diagramError"
+  | "unsafeLink"
+  | "relativeLink";
+
+/** Ordre d'affichage des pertes dans la question. */
+export const LOSS_ORDER: readonly LossKind[] = [
+  "frontMatter",
+  "rawHtml",
+  "wikiLinks",
+  "unsafeLink",
+  "relativeLink",
+  "remoteImage",
+  "unsupportedImage",
+  "unsavedImage",
+  "unreadableImage",
+  "diagramError",
+];
+
+/** Pertes comptées par sorte (une sorte absente : rien de perdu). */
+export type Losses = ReadonlyMap<LossKind, number>;
+
+/** Document à exporter : ce que le format a le droit de savoir. */
+export interface ExportSource {
+  readonly markdown: string;
+  /** Nom affiché du document (titre de la page, nom proposé). */
+  readonly name: string;
+  /** `null` : document jamais enregistré (images relatives introuvables). */
+  readonly docId: DocId | null;
+}
+
+/** Services fournis à un format (injectés : testables sans Tauri). */
+export interface ExportServices {
+  /** `read_image` : seul chemin d'accès aux images locales. */
+  readImage(docId: DocId | null, target: string): Promise<LoadedImage>;
+}
+
+/** Résultat d'un format. */
+export type ExportOutput =
+  /** Fichier à écrire par Rust (`export_file`), dans le format `format`. */
+  | {
+      readonly kind: "file";
+      readonly format: WrittenFormatId;
+      readonly content: string;
+      readonly losses: Losses;
+    }
+  /** Page à imprimer (le dialogue d'impression du système écrit le fichier). */
+  | { readonly kind: "print"; readonly html: string; readonly losses: Losses };
+
+export interface ExportFormat {
+  readonly id: ExportFormatId;
+  /** Extension du fichier produit (sans point). */
+  readonly extension: string;
+  /** Libellé du filtre du dialogue « Exporter sous ». */
+  readonly filterLabel: string;
+  /** Titre du dialogue « Exporter sous ». */
+  readonly dialogTitle: string;
+  /**
+   * Ce qui sera perdu ou dégradé dans ce format, d'après le Markdown seul (analyse
+   * pure, sans lecture de fichier). Les pertes découvertes pendant la production
+   * (image illisible, diagramme invalide) s'y ajoutent dans `produce`.
+   */
+  losses(source: ExportSource): Losses;
+  /** Produit le résultat ; ses `losses` comprennent celles de `losses()`. */
+  produce(source: ExportSource, services: ExportServices): Promise<ExportOutput>;
+}
+
+/** Ajoute `count` pertes de la sorte `kind` (rien si `count` vaut 0). */
+export function addLoss(losses: Map<LossKind, number>, kind: LossKind, count = 1): void {
+  if (count <= 0) return;
+  losses.set(kind, (losses.get(kind) ?? 0) + count);
+}
+
+/** Réunit deux listes de pertes. */
+export function mergeLosses(a: Losses, b: Losses): Losses {
+  const out = new Map(a);
+  for (const [kind, count] of b) addLoss(out, kind, count);
+  return out;
+}

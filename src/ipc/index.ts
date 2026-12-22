@@ -219,6 +219,38 @@ export const tauriImageApi: ImageApi = {
     parseImageResponse(await invoke<ArrayBuffer>("read_image", { docId, target })),
 };
 
+/** 6.11 : formats écrits par Rust (`export.rs`). */
+export type WrittenFormatId = "html";
+
+/** 6.11 : écriture d'un export (le dialogue « Exporter sous » est ouvert par Rust). */
+export interface ExportApi {
+  /**
+   * Ouvre « Exporter sous » (dossier du document, filtre du format), puis écrit
+   * `content` par l'écriture atomique. Renvoie le chemin écrit (affichage), ou
+   * `null` si l'utilisateur annule. Le document n'est jamais modifié.
+   */
+  exportFile(request: {
+    readonly docId: DocId | null;
+    /** Formats écrits par Rust (`export.rs`). */
+    readonly format: WrittenFormatId;
+    readonly title: string;
+    readonly filterName: string;
+    readonly suggestedName: string;
+    readonly content: string;
+  }): Promise<string | null>;
+}
+
+export const tauriExportApi: ExportApi = {
+  exportFile: (r) =>
+    invoke<string | null>("export_file", {
+      text: { title: r.title, filterName: r.filterName },
+      docId: r.docId,
+      format: r.format,
+      suggestedName: r.suggestedName,
+      content: r.content,
+    }),
+};
+
 /** Implémentation réelle, qui appelle les commandes Tauri. */
 export const tauriFileApi: FileApi = {
   openDialog: () =>

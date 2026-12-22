@@ -20,6 +20,7 @@ import {
   tauriChoiceApi,
   tauriDialogApi,
   tauriDropApi,
+  tauriExportApi,
   tauriFileApi,
   tauriImageApi,
   tauriLargeFileApi,
@@ -29,6 +30,10 @@ import {
   tauriWatchApi,
 } from "./ipc";
 import { handleDrop } from "./commands/drop";
+import { ExportController } from "./commands/export";
+import { EXPORT_FORMATS, loadExportFormat } from "./export/formats";
+import { createExportMenu } from "./ui/export-menu";
+import { displayName } from "./ui/title";
 import { createLaunchHandler } from "./commands/launch";
 import { installDropGuard } from "./commands/drop-guard";
 import { DialogQueue, queuedChoiceApi, queuedDialogApi, queuedFileApi } from "./ipc/queue";
@@ -265,6 +270,33 @@ function main(): void {
   const active = (): Tab => workspace.active;
   const target = new ActiveTabTarget(workspace);
 
+  // 6.11 : export (HTML, PDF). Lecture seule du document de l'onglet actif ; le
+  // rendu n'est chargé qu'au premier export.
+  const exporter = new ExportController({
+    document: () => {
+      const tab = active();
+      return {
+        markdown: () => tab.session.getMarkdown(),
+        name: () => displayName(tab.store.state),
+        docId: () => tab.store.state.docId,
+      };
+    },
+    loadFormat: loadExportFormat,
+    services: { readImage: (docId, target) => tauriImageApi.readImage(docId, target) },
+    api: tauriExportApi,
+    confirm: (text) => dialogApi.confirm(text),
+    notify,
+    log: tauriLogger,
+  });
+  const exportMenu = createExportMenu({
+    formats: EXPORT_FORMATS,
+    onChoose: (id) => {
+      void exporter.run(id).then(() => {
+        target.focus();
+      });
+    },
+  });
+
   // 5.6 : fichiers déposés sur la fenêtre (Rust n'envoie que des identifiants).
   void tauriDropApi.onDrop((payload) => {
     void handleDrop(payload, {
@@ -480,6 +512,7 @@ function main(): void {
       recentMenu.element,
       button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
       button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
+      exportMenu.element,
     ),
     formatToolbar.element,
     separator,

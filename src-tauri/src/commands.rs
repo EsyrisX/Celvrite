@@ -321,6 +321,40 @@ pub async fn save_file_as(
     }))
 }
 
+/// 6.11 : « Exporter sous » puis écriture de l'export (contenu produit par le
+/// front). Le chemin est choisi ici ; l'extension du format est ajoutée si besoin ;
+/// l'écriture est atomique ; le document (registre, référence, récents) n'est
+/// jamais modifié. Renvoie le chemin écrit (affichage), ou `None` si l'utilisateur
+/// annule.
+#[tauri::command]
+pub async fn export_file(
+    window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
+    text: FileDialogText,
+    doc_id: Option<DocId>,
+    format: crate::export::ExportFormat,
+    suggested_name: String,
+    content: String,
+) -> AppResult<Option<String>> {
+    let mut dialog = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(text.title)
+        .set_file_name(crate::export::suggested_name(&suggested_name, format))
+        .add_filter(text.filter_name, format.accepted());
+    if let Some(dir) = crate::export::start_dir(&registry, doc_id) {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(fp) = dialog.blocking_save_file() else {
+        return Ok(None);
+    };
+    let path = crate::export::ensure_extension(file_path_to_buf(fp)?, format);
+    crate::export::write_export(&registry, &path, &content)?;
+    log::info!("export : écrit ({})", format.extension());
+    Ok(Some(path.display().to_string()))
+}
+
 /// Le front n'a plus besoin de ce document (onglet fermé, ou autre fichier ouvert
 /// dans l'onglet). Sans effet si l'identifiant est inconnu.
 /// Commande synchrone : une simple suppression dans une table, rien de bloquant.
@@ -1035,6 +1069,9 @@ mod ipc_contract {
             "LineEnding" => serde_json::from_value::<LineEnding>(v).map(drop),
             "bool" => serde_json::from_value::<bool>(v).map(drop),
             "u64" => serde_json::from_value::<u64>(v).map(drop),
+            "crate::export::ExportFormat" => {
+                serde_json::from_value::<crate::export::ExportFormat>(v).map(drop)
+            }
             other => panic!("type `{other}` ({command}.{arg}) : à ajouter au test de contrat"),
         };
         if let Err(e) = ok {

@@ -1,0 +1,250 @@
+// @vitest-environment jsdom
+/**
+ * 6.11 : commande « Exporter » (contrôleur commun à tous les formats).
+ *
+ * - L'export ne modifie JAMAIS le document ni son état « enregistré » (vrais
+ *   éditeurs, deux modes, document modifié ou non) ;
+ * - pertes : une question les liste AVANT toute écriture ; « Annuler » : rien
+ *   n'est écrit ; aucune perte : aucune question ;
+ * - écriture par Rust seulement (`export_file`), chemin jamais choisi par le front.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import { ExportController, lossesMessage, type ExportDeps } from "../src/commands/export";
+import { loadExportFormat, EXPORT_FORMATS } from "../src/export/formats";
+import type { ExportApi, ConfirmText } from "../src/ipc";
+import { t } from "../src/i18n";
+import { createTabsFixture, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
+import { createExportMenu } from "../src/ui/export-menu";
+
+let fx: TabsFixture | null = null;
+afterEach(() => {
+  fx?.destroy();
+  fx = null;
+  for (const frame of document.querySelectorAll("iframe")) frame.remove();
+});
+
+const settle = async (rounds = 20): Promise<void> => {
+  for (let i = 0; i < rounds; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+interface Harness {
+  readonly exporter: ExportController;
+  readonly written: Parameters<ExportApi["exportFile"]>[0][];
+  readonly questions: ConfirmText[];
+  readonly printed: string[];
+  readonly notices: { message: string; kind: string }[];
+  answer: boolean;
+  path: string | null;
+}
+
+function harness(document: ExportDeps["document"], overrides: Partial<ExportDeps> = {}): Harness {
+  const h: Harness = {
+    exporter: null as unknown as ExportController,
+    written: [],
+    questions: [],
+    printed: [],
+    notices: [],
+    answer: true,
+    path: "/exports/notes.html",
+  };
+  const exporter = new ExportController({
+    document,
+    loadFormat: loadExportFormat,
+    services: {
+      readImage: () => Promise.reject(new Error("aucune image")),
+    },
+    api: {
+      exportFile: (request) => {
+        h.written.push(request);
+        return Promise.resolve(h.path);
+      },
+    },
+    confirm: (text) => {
+      h.questions.push(text);
+      return Promise.resolve(h.answer);
+    },
+    print: (html) => {
+      h.printed.push(html);
+      return Promise.resolve();
+    },
+    notify: (message, kind) => {
+      h.notices.push({ message, kind });
+    },
+    ...overrides,
+  });
+  return Object.assign(h, { exporter });
+}
+
+const staticDoc =
+  (markdown: string, docId: number | null = 1): ExportDeps["document"] =>
+  () => ({
+    markdown: () => markdown,
+    name: () => "notes.md",
+    docId: () => docId,
+  });
+
+describe("6.11 : l'export ne modifie jamais le document", () => {
+  it.each(["raw", "rich"] as const)(
+    "mode %s : document non modifié puis modifié : contenu, état « enregistré » et historique intacts",
+    async (mode) => {
+      fx = createTabsFixture({ defaultMode: mode });
+      fx.disk.toOpen.push(opened(1, "# Titre\n\nTexte avec $x$ et `code`.\n\n- [ ] tâche\n"));
+      const tab = await fx.workspace.open();
+      if (!tab) throw new Error("ouverture");
+      await tab.modes.applyDefaultMode(mode);
+      await settle();
+      expect(tab.session.mode).toBe(mode);
+      const fixture = fx;
+      const h = harness(() => ({
+        markdown: () => tab.session.getMarkdown(),
+        name: () => "doc1.md",
+        docId: () => tab.store.state.docId,
+      }));
+      const check = async (): Promise<void> => {
+        const before = {
+          markdown: tab.session.getMarkdown(),
+          modified: tab.session.isModified(),
+          stored: { ...tab.store.state },
+          undo: tab.session.getActiveState().canUndo,
+        };
+        expect(await h.exporter.run("html")).toBe("written");
+        expect(tab.session.getMarkdown()).toBe(before.markdown);
+        expect(tab.session.isModified()).toBe(before.modified);
+        expect(tab.store.state).toEqual(before.stored);
+        expect(tab.session.getActiveState().canUndo).toBe(before.undo);
+        expect(tab.session.mode).toBe(mode);
+      };
+      await check();
+      expect(tab.session.isModified()).toBe(false);
+      typeAtEnd(fixture, tab, " ajout");
+      expect(tab.session.isModified()).toBe(true);
+      await check();
+      expect(tab.session.isModified()).toBe(true);
+      // Le fichier du document n'a jamais été écrit.
+      expect(fixture.disk.saves).toHaveLength(0);
+      expect(h.written.map((w) => w.format)).toEqual(["html", "html"]);
+    },
+    30_000,
+  );
+});
+
+describe("6.11 : question avant l'export si des éléments sont perdus", () => {
+  it("aucune perte : aucune question, écriture par Rust, message avec le chemin", async () => {
+    const h = harness(staticDoc("# Titre\n"));
+    expect(await h.exporter.run("html")).toBe("written");
+    expect(h.questions).toHaveLength(0);
+    expect(h.written).toHaveLength(1);
+    expect(h.written[0]).toMatchObject({
+      docId: 1,
+      format: "html",
+      title: t.export.htmlDialogTitle,
+      filterName: t.export.htmlFilter,
+      suggestedName: "notes.md",
+    });
+    expect(h.written[0]?.content).toMatch(/^<!DOCTYPE html>/u);
+    expect(h.notices).toEqual([{ message: t.export.done("/exports/notes.html"), kind: "info" }]);
+  });
+
+  it("pertes : question avec la liste ; « Annuler » : rien n'est écrit", async () => {
+    const h = harness(staticDoc("<b>x</b> et [[Page]]\n\n![d](https://ex.org/a.png)\n"));
+    h.answer = false;
+    expect(await h.exporter.run("html")).toBe("cancelled");
+    expect(h.written).toHaveLength(0);
+    expect(h.questions).toHaveLength(1);
+    const q = h.questions[0];
+    expect(q?.title).toBe(t.export.lossesTitle);
+    expect(q?.confirm).toBe(t.export.lossesConfirm);
+    expect(q?.message).toContain(t.export.lossesIntro);
+    expect(q?.message).toContain(t.export.losses.rawHtml(2));
+    expect(q?.message).toContain(t.export.losses.wikiLinks(1));
+    expect(q?.message).toContain(t.export.losses.remoteImage(1));
+  });
+
+  it("pertes acceptées : écrit", async () => {
+    const h = harness(staticDoc("<b>x</b>\n"));
+    expect(await h.exporter.run("html")).toBe("written");
+    expect(h.questions).toHaveLength(1);
+    expect(h.written).toHaveLength(1);
+  });
+
+  it("« Exporter sous » annulé : rien d'écrit, aucun message", async () => {
+    const h = harness(staticDoc("# T\n"));
+    h.path = null;
+    expect(await h.exporter.run("html")).toBe("cancelled");
+    expect(h.notices).toEqual([]);
+  });
+
+  it("document jamais enregistré : export permis, ses images relatives dans la liste", async () => {
+    const h = harness(staticDoc("![a](a.png)\n", null));
+    expect(await h.exporter.run("html")).toBe("written");
+    expect(h.questions[0]?.message).toContain(t.export.losses.unsavedImage(1));
+    expect(h.written[0]?.docId).toBeNull();
+  });
+
+  it("erreur de Rust à l'écriture : message, rien d'autre", async () => {
+    const h = harness(staticDoc("# T\n"), {
+      api: {
+        // Erreur Rust telle qu'elle arrive au front ({ kind, path }), pas une Error.
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+        exportFile: () => Promise.reject({ kind: "permissionDenied", path: "/x.html" }),
+      },
+    });
+    expect(await h.exporter.run("html")).toBe("failed");
+    expect(h.notices.at(-1)?.kind).toBe("error");
+  });
+
+  it("un export à la fois", async () => {
+    let release: () => void = () => undefined;
+    const h = harness(staticDoc("# T\n"), {
+      api: {
+        exportFile: () =>
+          new Promise((resolve) => {
+            release = () => {
+              resolve("/x.html");
+            };
+          }),
+      },
+    });
+    const first = h.exporter.run("html");
+    await settle();
+    expect(await h.exporter.run("html")).toBe("busy");
+    release();
+    expect(await first).toBe("written");
+  });
+
+  it("texte de la question : lignes dans l'ordre fixe", () => {
+    const message = lossesMessage(
+      new Map([
+        ["diagramError", 1],
+        ["frontMatter", 1],
+      ]),
+    );
+    expect(message.split("\n")).toEqual([
+      t.export.lossesIntro,
+      `• ${t.export.losses.frontMatter}`,
+      `• ${t.export.losses.diagramError(1)}`,
+    ]);
+  });
+});
+
+describe("6.11 : menu « Exporter »", () => {
+  it("un élément par format ; clavier et souris ; textes dans fr.ts", () => {
+    const chosen: string[] = [];
+    const menu = createExportMenu({ formats: EXPORT_FORMATS, onChoose: (id) => chosen.push(id) });
+    document.body.append(menu.element);
+    const button = menu.element.querySelector("button");
+    const list = menu.element.querySelector<HTMLElement>("[role=menu]");
+    expect(button?.textContent).toBe(t.export.button);
+    expect(button?.getAttribute("aria-haspopup")).toBe("menu");
+    expect(list?.hidden).toBe(true);
+    button?.click();
+    expect(list?.hidden).toBe(false);
+    const items = [...menu.element.querySelectorAll<HTMLElement>("[role=menuitem]")];
+    expect(items.map((i) => i.textContent)).toEqual([t.export.html]);
+    expect(document.activeElement).toBe(items[0]);
+    list?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(chosen).toEqual(["html"]);
+    expect(list?.hidden).toBe(true);
+    menu.element.remove();
+  });
+});

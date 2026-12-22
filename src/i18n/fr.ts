@@ -390,6 +390,56 @@ export const fr = {
     },
   },
 
+  /** 6.11 à 6.13 : export d'un document (HTML autonome, PDF par impression). */
+  export: {
+    button: "Exporter",
+    buttonTitle: "Exporter le document (HTML, PDF)",
+    menuLabel: "Exporter le document",
+    html: "Exporter en HTML…",
+    pdf: "Exporter en PDF (imprimer)…",
+    htmlDialogTitle: "Exporter en HTML",
+    htmlFilter: "Page web (HTML)",
+    pdfFilter: "Document PDF",
+    preparing: "Préparation de l'export…",
+    done: (path: string) => `Exporté : ${path}`,
+    printOpened:
+      "Fenêtre d'impression ouverte : choisissez « Microsoft Print to PDF » (Windows) ou « Imprimer dans un fichier » pour obtenir un PDF.",
+    printFailed:
+      "Impossible d'ouvrir la fenêtre d'impression sur ce système. Exportez en HTML, puis imprimez la page depuis un navigateur.",
+    failed: (detail: string) => `Export impossible : ${detail}`,
+    lossesTitle: "Export : éléments perdus ou modifiés",
+    lossesIntro: "Dans ce format, ces éléments seront perdus ou modifiés :",
+    lossesConfirm: "Exporter quand même",
+    lossesCancel: "Annuler",
+    /** Une ligne par sorte de perte (`count` : nombre d'occurrences). */
+    losses: {
+      rawHtml: (count: number) =>
+        `HTML brut (${count}) : affiché comme du texte, jamais interprété`,
+      frontMatter: "Métadonnées en tête (front matter) : affichées comme du texte",
+      wikiLinks: (count: number) => `Liens wiki [[…]] (${count}) : texte simple, sans lien`,
+      remoteImage: (count: number) =>
+        `Images distantes (${count}) : remplacées par leur texte alternatif (aucune ressource distante)`,
+      unsavedImage: (count: number) =>
+        `Images à chemin relatif (${count}) : document jamais enregistré, remplacées par leur texte alternatif`,
+      unreadableImage: (count: number) =>
+        `Images illisibles (${count}) : introuvables, trop lourdes, refusées ou pas des images ; remplacées par leur texte alternatif`,
+      unsupportedImage: (count: number) =>
+        `Images d'un type d'adresse non pris en charge (${count}) : remplacées par leur texte alternatif`,
+      diagramError: (count: number) =>
+        `Diagrammes invalides (${count}) : exportés comme code source`,
+      unsafeLink: (count: number) =>
+        `Liens refusés (${count}) : adresse non autorisée (javascript:, data:…), texte gardé sans lien`,
+      relativeLink: (count: number) => `Liens relatifs (${count}) : sans destination dans un PDF`,
+    },
+    /** Texte d'une image absente du fichier exporté. */
+    imageNoAlt: "image",
+    missingImage: (alt: string) => `[${alt}]`,
+    diagramAlt: (type: string) => `Diagramme (${type})`,
+    footnotes: "Notes",
+    footnoteBack: "Retour au texte",
+    untitled: "Sans titre",
+  },
+
   /** Dialogues d'insertion (lien, image, bloc de code, tableau). */
   insert: {
     ok: "Insérer",

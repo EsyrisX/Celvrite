@@ -1,0 +1,28 @@
+/**
+ * 6.11 : formats d'export proposés. Ce fichier est dans le paquet initial : il ne
+ * contient que les libellés et un `import()` par format ; le rendu (remark, KaTeX,
+ * lowlight, Mermaid) n'est chargé qu'au premier export (`check-bundle`).
+ *
+ * Ajouter un format : une implémentation de `ExportFormat` (`types.ts`) et une
+ * ligne ici ; s'il est écrit par MarkLite, une variante dans `src-tauri/src/export.rs`.
+ */
+import { t } from "../i18n";
+import type { ExportFormat, ExportFormatId } from "./types";
+
+export interface ExportFormatEntry {
+  readonly id: ExportFormatId;
+  /** Libellé du menu « Exporter ». */
+  readonly menuLabel: string;
+  readonly load: () => Promise<ExportFormat>;
+}
+
+export const EXPORT_FORMATS: readonly ExportFormatEntry[] = [
+  { id: "html", menuLabel: t.export.html, load: async () => (await import("./html")).htmlFormat },
+];
+
+/** Charge l'implémentation d'un format. */
+export function loadExportFormat(id: ExportFormatId): Promise<ExportFormat> {
+  const entry = EXPORT_FORMATS.find((f) => f.id === id);
+  if (!entry) return Promise.reject(new Error(`format d'export inconnu : ${id}`));
+  return entry.load();
+}

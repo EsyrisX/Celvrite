@@ -21,21 +21,9 @@ import type { NodeView } from "@milkdown/kit/prose/view";
 import { t } from "../i18n";
 import type { ImageFailure, ImageSource } from "./types";
 
-type Kind = "remote" | "data" | "unsupported" | "local";
-
-/** Nature d'une cible d'image, d'après son écriture seulement. */
-export function classifyImageTarget(src: string): Kind {
-  const target = src.trim();
-  if (/^(?:https?:)?\/\//iu.test(target)) {
-    // `//hôte/...` : relatif au protocole, donc distant pour un navigateur. (Côté
-    // Rust, ce serait un chemin réseau : refusé aussi.)
-    return "remote";
-  }
-  if (/^data:image\//iu.test(target)) return "data";
-  if (/^file:/iu.test(target) || /^[a-z]:[\\/]/iu.test(target)) return "local";
-  if (/^[a-z][a-z0-9+.-]*:/iu.test(target)) return "unsupported";
-  return "local";
-}
+// Règle partagée avec l'export (6.11), hors de ce module qui importe Milkdown.
+import { classifyImageTarget } from "../markdown/image-target";
+export { classifyImageTarget };
 
 export class ImageView implements NodeView {
   readonly dom: HTMLElement;

@@ -37,6 +37,18 @@ import {
 import type { Processor } from "unified";
 
 /** Données ajoutées aux nœuds de formule par l'analyse. */
+// Champs ajoutés par MarkLite aux nœuds de formule (voir `MathData` ci-dessous),
+// déclarés pour le typage depuis que `mdast-util-to-hast` (export, 6.12) donne des
+// champs au type `Data` de mdast (vérification des propriétés en trop).
+declare module "mdast-util-math" {
+  interface MathData {
+    fence?: number;
+  }
+  interface InlineMathData {
+    raw?: string | null;
+  }
+}
+
 export interface MathData {
   /** Écriture exacte de la formule en ligne, ou `null` (à regénérer). */
   raw?: string | null;
