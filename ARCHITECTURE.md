@@ -143,6 +143,12 @@ scripts/measure-bundle.mjs  P1 : composition du paquet initial, module par modul
 scripts/measure-startup.mjs  P1 : temps jusqu'à la fenêtre utilisable, mémoire au repos (Linux)
 build-report/          P1 : rapport de composition écrit par vite.config.ts (hors de dist/, ignoré)
 scripts/licenses/      D4 : textes de référence (Apache-2.0, MPL-2.0, OFL-1.1)
+scripts/check-release-version.mjs  R2 : étiquette = version des trois fichiers (release.yml)
+scripts/release-files.mjs  R2 : liste exacte des fichiers publiés, SHA256SUMS.txt
+scripts/release-notes.mjs  R3 : notes de version depuis le modèle ({{VERSION}})
+.github/workflows/ci.yml       tests (3 systèmes) et compilation, à chaque push et pull request
+.github/workflows/release.yml  R2 : brouillon de publication sur étiquette v* (jamais publié seul)
+.github/release-notes.md       R3 : modèle des notes de version (anglais)
 THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Velin (bundle.resources)
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
@@ -838,6 +844,50 @@ premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-pa
   emplacement dans `velin.log`, passages entre accents graves masqués (texte de
   document possible), puis comportement par défaut ; `panic` reste `unwind`.
 
+## Phase 7, étape 5 : publication (`release.yml`)
+
+```
+étiquette v* poussée (EsyrisX)          workflow_dispatch (essai, sans publication)
+  │                                       │
+  ├─ version   check-release-version.mjs : v<version> = package.json = Cargo.toml = tauri.conf.json
+  ├─ tests     mêmes étapes que ci.yml (3 systèmes, testé à l'identique)
+  ├─ build     tauri-action, construction seule (aucune release) → artefacts
+  │            Windows : .exe NSIS + 2 MSI ; Linux : .deb, .rpm, AppImage ; macOS : .dmg universel
+  ├─ assemble  regroupement, liste exacte (release-files.mjs), SHA256SUMS.txt, notes (release-notes.mjs)
+  │            → artefact « velin-release »  ◄── fin pour un lancement manuel
+  └─ draft     (étiquette seulement, contents: write) sha256sum --check, puis
+               gh release create --draft --verify-tag, titre « Velin <version> »
+EsyrisX : recette sur les installateurs du brouillon, puis publication à la main.
+```
+
+- **Pourquoi tauri-action ne crée pas la release.** Avec `tagName`/`releaseName`, elle
+  envoie aussi des fichiers non demandés (`.app.tar.gz` sous macOS) et chaque système
+  écrit dans la release pendant la construction : on ne pourrait plus garantir que
+  `SHA256SUMS.txt` porte sur exactement les fichiers joints, et les jobs de
+  construction auraient le droit d'écrire. Ici, elle construit seulement ; un seul job,
+  à la fin, a `contents: write` et joint la liste vérifiée.
+- **Liste exacte** : `expectedFiles(version)` (7 fichiers). Un fichier manquant ou en
+  trop fait échouer `assemble` : rien n'est publié. Noms vérifiés : Linux (`.deb`,
+  `.rpm`, AppImage, construction locale de l'étape 5), NSIS et MSI (étape 2) ; `.dmg`
+  universel : nom attendu d'après la convention de Tauri, non vérifié localement.
+- **Sécurité** : actions épinglées par empreinte de commit (version en commentaire ;
+  `tests/release-workflow.test.ts` le vérifie) ; seul `GITHUB_TOKEN` ; pas de cache
+  dans la publication ; `persist-credentials: false` ; les valeurs de l'événement
+  (nom de l'étiquette) passent par `env:`, jamais dans le texte d'un script.
+- **Mettre à jour une action** : nouvelle empreinte avec
+  `git ls-remote --tags https://github.com/<action>.git` (pour une étiquette annotée,
+  la ligne `^{}` donne le commit), commentaire de version, puis `actionlint`.
+- **Essayer le workflow sans étiquette** : sur GitHub, Actions > Release > Run
+  workflow (sur `revue` ou `main`). Tout s'exécute sauf `draft` ; l'artefact
+  `velin-release` contient les installateurs, `SHA256SUMS.txt` et `release-notes.md`.
+  Le job `draft` lui-même (gh) n'est exercé qu'avec une vraie étiquette ; un essai
+  complet possible : une étiquette `v<version>` sur une copie du dépôt (fork), puis
+  supprimer le brouillon et l'étiquette.
+- **Vérifier localement** : `actionlint` (avec `shellcheck`) sur les deux workflows ;
+  `node scripts/check-release-version.mjs v0.1.0` ;
+  `node scripts/release-files.mjs 0.1.0 <dossier>` ;
+  `node scripts/release-notes.mjs 0.1.0`.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -1002,6 +1052,12 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   éditeur est créé sans langage tant qu'on n'a pas rappelé `loadRawLanguage()`.
 - **Mesures de démarrage** : bruit d'environ ±40 ms entre séries sous Xvfb ; comparer
   plusieurs séries, alternées, avant de conclure. (`scripts/measure-startup.mjs`)
+- **Publication** : ne jamais donner `tagName`, `releaseName` ou `releaseId` à
+  tauri-action (elle publierait elle-même, avec des fichiers en plus) ; une nouvelle
+  sorte d'installateur se déclare dans `expectedFiles` ET dans les chemins du job
+  `build`, sinon `assemble` échoue. Les étapes de test de `release.yml` doivent rester
+  celles de `ci.yml` (test). (`.github/workflows/release.yml`,
+  `scripts/release-files.mjs`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
