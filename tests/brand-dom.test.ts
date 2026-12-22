@@ -80,8 +80,14 @@ describe("7.1 / 7.3 : nom, identifiant, CSP", () => {
     productName: string;
     identifier: string;
     app: { windows: { title: string }[]; security: { csp: string } };
-    bundle: { fileAssociations: { name: string }[] };
+    bundle: { fileAssociations: { name: string }[]; publisher?: string };
   };
+
+  it("L1 : éditeur des installateurs « EsyrisX » (sinon Tauri afficherait « github », tiré de l'identifiant)", () => {
+    expect(conf.bundle.publisher).toBe("EsyrisX");
+    // Même éditeur que les auteurs de Cargo.toml (champ Maintainer des paquets Linux).
+    expect(read("src-tauri", "Cargo.toml")).toMatch(/^authors = \["EsyrisX"\]$/mu);
+  });
 
   it("Velin, io.github.esyrisx.velin, Velin.Markdown", () => {
     expect(conf.productName).toBe("Velin");

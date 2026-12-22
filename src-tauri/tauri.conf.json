@@ -32,6 +32,7 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
+    "publisher": "EsyrisX",
     "shortDescription": "Éditeur Markdown léger",
     "icon": [
       "icons/32x32.png",
