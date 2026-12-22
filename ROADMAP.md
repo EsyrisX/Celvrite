@@ -19,15 +19,15 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
 22/12/2026, étiquette `phase-6-validated` sur `a895002` ; phase 7, étapes 1 et 1 bis
 validées par la recette, `origin/main` = `634cddd` ; étape 2 (L1 à L4 : langue de
-l'interface, éditeur et langues des installateurs) livrée le 22/12/2026, en attente de
-revue, de CI et de recette) :
+l'interface, éditeur et langues des installateurs) validée sur le fond par la revue ;
+étape 2 bis (M1, M2) livrée le 22/12/2026, en attente de revue, de CI et de recette) :
 
 | Niveau                                       | Statut                                                                                         |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 114 TS + 1 mesure ignorée, 135 Rust, clippy Linux et Windows, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étape 2 : non exécuté                                                                 |
-| Compilation (CI, 3 systèmes)                 | phase 7, étape 2 : non exécuté (compilation Linux locale réussie)                              |
-| Recette manuelle Windows                     | phase 7, étapes 1 et 1 bis : faite ; étape 2 : non faite                                       |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 115 TS + 1 mesure ignorée, 135 Rust, clippy Linux et Windows, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étapes 2 et 2 bis : non exécuté                                                       |
+| Compilation (CI, 3 systèmes)                 | phase 7, étapes 2 et 2 bis : non exécuté (compilation Linux locale réussie)                    |
+| Recette manuelle Windows                     | phase 7, étapes 1 et 1 bis : faite ; étapes 2 et 2 bis : non faites                            |
 
 ## Recette manuelle
 
@@ -1493,15 +1493,16 @@ rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7
     module) ; choisir une autre langue l'annonce dans le panneau, puis après
     l'enregistrement, dans la langue choisie. Pas de changement à chaud (raison dans
     `ARCHITECTURE.md`).
-  - `lang` de la page et du HTML exporté ; l'export reste neutre (ni logo ni couleurs ;
-    seuls ses textes ajoutés, notes et images absentes, suivent la langue).
+  - `lang` de la page ; l'export reste neutre (ni logo ni couleurs ; seuls ses textes
+    ajoutés, notes et images absentes, suivent la langue). Le `lang` posé sur `<html>`
+    exporté a été retiré à l'étape 2 bis (M1).
   - Dates et nombres selon la langue (`fr-FR`, `en-US`) : barre d'état, recherche,
     tailles en Mo, date d'une copie de récupération.
   - Tests : choix au démarrage (système fr, en, autre ; réglage forcé ; invalide ;
     stockage illisible) ; aucun texte français visible en anglais (tout le
     dictionnaire, et les composants principaux : barres, onglets, recherche, menus,
     paramètres, dialogue d'insertion, messages) ; dialogues natifs transmis à Rust dans
-    les deux langues ; export `lang="en"`.
+    les deux langues ; textes de l'export en anglais.
   - Tests existants adaptés (ils supposaient la liste des réglages) :
     `settings-panel-dom` (focus initial, ordre de Tab, liste et valeurs des champs),
     `settings` (JSON enregistré) ; pages de référence de l'export (seule la ligne
@@ -1536,15 +1537,42 @@ gagnerait environ 17 Ko (proposé pour l'étape 4, voir `ARCHITECTURE.md`).
 - [ ] MSI : un fichier par langue (suffixes `en-US`, `fr-FR`) ; à trancher pour la
       publication (les deux, ou un seul).
 - [ ] Non traduits par Velin : boutons standard des dialogues du système et menu par
-      défaut de Tauri sous macOS (Édition, Fenêtre : en anglais, déjà le cas) ; titre
-      initial de la fenêtre dans `tauri.conf.json` (« Sans titre - Velin », jamais
-      visible : fenêtre masquée jusqu'au premier rendu) ; journal `velin.log` (diagnostic,
+      défaut de Tauri sous macOS (Édition, Fenêtre : en anglais, déjà le cas) ; journal
+      `velin.log` (diagnostic,
       en français) ; détail d'une erreur venant du système d'exploitation (langue du
       système).
-- [ ] Le `lang` du HTML exporté suit l'interface, pas la langue du document.
+- [x] ~~Le `lang` du HTML exporté suit l'interface~~ : corrigé à l'étape 2 bis (M1).
+- [x] ~~Titre initial de la fenêtre en français~~ : « Velin » depuis l'étape 2 bis (M2).
 - [ ] Installateur NSIS vérifié par son script et son contenu, construit sous Linux avec
       un binaire factice : pas installé ; MSI non construit. À vérifier sur les
       artefacts de la CI et en recette (éditeur « EsyrisX », langue de l'installateur).
+
+### Étape 2 bis : revue de l'étape 2
+
+- [x] **M1 (P2) Langue du HTML exporté.** Le contenu exporté est le texte de
+      l'utilisateur, de langue inconnue : un document français exporté depuis
+      l'interface anglaise était annoncé en anglais (lecteurs d'écran, correcteur,
+      césure). `<html>` revient sans `lang` ; seuls les textes écrits par Velin portent
+      `lang` (langue de l'interface) sur leur propre élément : titre « Notes » des notes,
+      lien de retour (son `aria-label`), cadre d'une image absente sans texte
+      alternatif, texte alternatif d'un diagramme sans `accTitle`, `<title>` « Sans
+      titre ». Test écrit d'abord (il échouait). Pages de référence : revenues à
+      `634cddd`, sauf `lang="fr"` sur ces éléments (07-footnotes, 14-code, 15-mermaid,
+      trapped).
+- [x] **M2 (P3) Titre initial de la fenêtre** : « Velin » (neutre) dans
+      `tauri.conf.json` au lieu de « Sans titre - Velin » ; le titre posé par
+      l'interface ne change pas. Test de la configuration, et vérifié dans l'application
+      compilée : nom de la fenêtre native relevé toutes les 100 ms pendant le démarrage,
+      seulement « Sans titre - Velin » (système français) ou « Untitled - Velin »
+      (système anglais) ; le titre initial n'est jamais vu (fenêtre masquée jusqu'au
+      premier rendu).
+
+### Limites connues de l'étape 2 bis
+
+- [ ] Une image absente avec un texte alternatif garde les crochets de l'export
+      (`[photo]`) sans `lang` : le texte est celui de l'utilisateur.
+- [ ] Sous Linux, le titre initial n'a jamais été visible (fenêtre masquée) ; non
+      vérifié sous Windows et macOS, où la fenêtre est aussi créée masquée.
 
 ### 7.4 Plan du reste de la phase 7
 
@@ -1559,7 +1587,9 @@ réservés, hors MIT** (le code reste sous MIT).
 
 - README complet : présentation, captures (clair et sombre, brut et formaté, export),
   installation (installateurs, avertissement SmartScreen tant qu'il n'y a pas de
-  signature), fonctionnalités, raccourcis, limites connues, compilation, licence et
+  signature ; l'installateur MSI existe en deux fichiers,
+  `Velin_<version>_x64_en-US.msi` et `Velin_<version>_x64_fr-FR.msi`, tandis que
+  l'installateur `.exe` (NSIS) suit la langue de Windows), fonctionnalités, raccourcis, limites connues, compilation, licence et
   mention « nom et logo réservés ».
 - `CONTRIBUTING.md` : méthode (phases, commits par tâche, contrôles, anonymat des
   contributions, règles de sécurité des données), lancement et tests.

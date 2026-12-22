@@ -768,10 +768,14 @@ démarrage : theme-boot ──► i18n/index.ts (évalué une fois)
   besoin (un réglage qu'on change rarement). Le panneau annonce donc « appliquée au
   prochain démarrage », dans la langue choisie (`messagesFor`).
 - **Ce qui suit la langue** : `lang` de la page (posé par `theme-boot`, avant
-  l'interface) et du HTML exporté ; dates et nombres (`toLocaleString` avec la locale
+  l'interface) ; dans le HTML exporté, `lang` sur les seuls éléments écrits par Velin
+  (notes, lien de retour, image absente sans texte alternatif, diagramme sans titre,
+  « Sans titre »), jamais sur `<html>` : le document est le texte de l'utilisateur,
+  de langue inconnue (M1) ; dates et nombres (`toLocaleString` avec la locale
   de chaque dictionnaire : `fr-FR`, `en-US`) ; titres, filtres et boutons des dialogues
   natifs (transmis à Rust par `src/ipc/`) ; libellé « Quitter » du menu macOS. Ce qui
-  ne la suit pas : journal (diagnostic), textes de `tauri.conf.json` (une seule valeur).
+  ne la suit pas : journal (diagnostic), textes de `tauri.conf.json` (une seule valeur ;
+  titre initial de la fenêtre neutre, « Velin », M2).
 - **Taille.** Les deux dictionnaires sont dans le paquet initial (environ 17 Ko de
   plus) : `messagesFor` peut ainsi parler dans la langue choisie sans attente. Un
   chargement à la demande du dictionnaire inutile est possible (étape 4) : `t` devrait
