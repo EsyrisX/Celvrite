@@ -18,6 +18,7 @@ export interface ExportFormatEntry {
 
 export const EXPORT_FORMATS: readonly ExportFormatEntry[] = [
   { id: "html", menuLabel: t.export.html, load: async () => (await import("./html")).htmlFormat },
+  { id: "pdf", menuLabel: t.export.pdf, load: async () => (await import("./pdf")).pdfFormat },
 ];
 
 /** Charge l'implémentation d'un format. */

@@ -32,6 +32,7 @@ import {
 import { handleDrop } from "./commands/drop";
 import { ExportController } from "./commands/export";
 import { EXPORT_FORMATS, loadExportFormat } from "./export/formats";
+import { printHtml } from "./export/print-frame";
 import { createExportMenu } from "./ui/export-menu";
 import { displayName } from "./ui/title";
 import { createLaunchHandler } from "./commands/launch";
@@ -285,6 +286,7 @@ function main(): void {
     services: { readImage: (docId, target) => tauriImageApi.readImage(docId, target) },
     api: tauriExportApi,
     confirm: (text) => dialogApi.confirm(text),
+    print: (html) => printHtml(html),
     notify,
     log: tauriLogger,
   });

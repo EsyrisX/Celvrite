@@ -1,16 +1,20 @@
 // @vitest-environment jsdom
 /**
- * 6.11 : commande « Exporter » (contrôleur commun à tous les formats).
+ * 6.11 : commande « Exporter » (contrôleur commun à tous les formats) et 6.13 :
+ * impression dans un cadre isolé.
  *
  * - L'export ne modifie JAMAIS le document ni son état « enregistré » (vrais
  *   éditeurs, deux modes, document modifié ou non) ;
  * - pertes : une question les liste AVANT toute écriture ; « Annuler » : rien
  *   n'est écrit ; aucune perte : aucune question ;
- * - écriture par Rust seulement (`export_file`), chemin jamais choisi par le front.
+ * - écriture par Rust seulement (`export_file`), chemin jamais choisi par le front ;
+ * - PDF : la page est imprimée dans un cadre `sandbox` sans scripts, jamais dans la
+ *   page de l'application.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportController, lossesMessage, type ExportDeps } from "../src/commands/export";
 import { loadExportFormat, EXPORT_FORMATS } from "../src/export/formats";
+import { printHtml, PrintUnavailable } from "../src/export/print-frame";
 import type { ExportApi, ConfirmText } from "../src/ipc";
 import { t } from "../src/i18n";
 import { createTabsFixture, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
@@ -85,7 +89,7 @@ const staticDoc =
 
 describe("6.11 : l'export ne modifie jamais le document", () => {
   it.each(["raw", "rich"] as const)(
-    "mode %s : document non modifié puis modifié : contenu, état « enregistré » et historique intacts",
+    "mode %s : document non modifié puis modifié, HTML et PDF : contenu, état « enregistré » et historique intacts",
     async (mode) => {
       fx = createTabsFixture({ defaultMode: mode });
       fx.disk.toOpen.push(opened(1, "# Titre\n\nTexte avec $x$ et `code`.\n\n- [ ] tâche\n"));
@@ -108,6 +112,7 @@ describe("6.11 : l'export ne modifie jamais le document", () => {
           undo: tab.session.getActiveState().canUndo,
         };
         expect(await h.exporter.run("html")).toBe("written");
+        expect(await h.exporter.run("pdf")).toBe("printed");
         expect(tab.session.getMarkdown()).toBe(before.markdown);
         expect(tab.session.isModified()).toBe(before.modified);
         expect(tab.store.state).toEqual(before.stored);
@@ -123,6 +128,7 @@ describe("6.11 : l'export ne modifie jamais le document", () => {
       // Le fichier du document n'a jamais été écrit.
       expect(fixture.disk.saves).toHaveLength(0);
       expect(h.written.map((w) => w.format)).toEqual(["html", "html"]);
+      expect(h.printed).toHaveLength(2);
     },
     30_000,
   );
@@ -179,6 +185,21 @@ describe("6.11 : question avant l'export si des éléments sont perdus", () => {
     expect(await h.exporter.run("html")).toBe("written");
     expect(h.questions[0]?.message).toContain(t.export.losses.unsavedImage(1));
     expect(h.written[0]?.docId).toBeNull();
+  });
+
+  it("PDF : liens relatifs dans la liste ; page imprimée, jamais écrite par MarkLite", async () => {
+    const h = harness(staticDoc("[voir](autre.md)\n"));
+    expect(await h.exporter.run("pdf")).toBe("printed");
+    expect(h.questions[0]?.message).toContain(t.export.losses.relativeLink(1));
+    expect(h.written).toHaveLength(0);
+    expect(h.printed[0]).toMatch(/^<!DOCTYPE html>/u);
+    expect(h.notices.at(-1)).toEqual({ message: t.export.printOpened, kind: "info" });
+  });
+
+  it("impression impossible : message d'erreur qui propose l'export HTML", async () => {
+    const h = harness(staticDoc("# T\n"), { print: () => Promise.reject(new Error("non")) });
+    expect(await h.exporter.run("pdf")).toBe("failed");
+    expect(h.notices.at(-1)).toEqual({ message: t.export.printFailed, kind: "error" });
   });
 
   it("erreur de Rust à l'écriture : message, rien d'autre", async () => {
@@ -240,11 +261,79 @@ describe("6.11 : menu « Exporter »", () => {
     button?.click();
     expect(list?.hidden).toBe(false);
     const items = [...menu.element.querySelectorAll<HTMLElement>("[role=menuitem]")];
-    expect(items.map((i) => i.textContent)).toEqual([t.export.html]);
+    expect(items.map((i) => i.textContent)).toEqual([t.export.html, t.export.pdf]);
     expect(document.activeElement).toBe(items[0]);
+    list?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(document.activeElement).toBe(items[1]);
     list?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(chosen).toEqual(["html"]);
+    expect(chosen).toEqual(["pdf"]);
     expect(list?.hidden).toBe(true);
     menu.element.remove();
+  });
+});
+
+describe("6.13 : impression isolée de l'application", () => {
+  it("cadre sandbox sans scripts ni navigation (ni src ni srcdoc) ; page écrite dedans ; print() du cadre ; retiré après", async () => {
+    const pageBefore = document.body.innerHTML;
+    // print() n'existe pas dans jsdom : posé sur chaque nouvelle fenêtre de cadre ; il
+    // envoie `beforeprint` comme WebView2 / Chromium.
+    const print = vi.fn(function (this: Window) {
+      this.dispatchEvent(new Event("beforeprint"));
+    });
+    const append = HTMLElement.prototype.append;
+    const spy = vi.spyOn(HTMLElement.prototype, "append").mockImplementation(function (
+      this: HTMLElement,
+      ...nodes: (Node | string)[]
+    ) {
+      append.apply(this, nodes);
+      for (const node of nodes) {
+        if (node instanceof HTMLIFrameElement && node.contentWindow) {
+          Object.defineProperty(node.contentWindow, "print", { value: print });
+        }
+      }
+    });
+    try {
+      await printHtml("<!DOCTYPE html><html><body><p>Bonjour</p></body></html>");
+    } finally {
+      spy.mockRestore();
+    }
+    const frame = document.querySelector<HTMLIFrameElement>("iframe.ml-print-frame");
+    if (!frame?.contentWindow || !frame.contentDocument) throw new Error("cadre absent");
+    const sandbox = frame.getAttribute("sandbox")?.split(/\s+/u) ?? [];
+    expect(sandbox.sort()).toEqual(["allow-modals", "allow-same-origin"]);
+    expect(sandbox).not.toContain("allow-scripts");
+    expect(sandbox).not.toContain("allow-top-navigation");
+    // Aucune navigation (garde 5.6) : ni src ni srcdoc, page écrite dans le document vide.
+    expect(frame.hasAttribute("src")).toBe(false);
+    expect(frame.hasAttribute("srcdoc")).toBe(false);
+    expect(frame.contentDocument.body.textContent).toBe("Bonjour");
+    expect(frame.getAttribute("aria-hidden")).toBe("true");
+    expect(print).toHaveBeenCalledTimes(1);
+    frame.contentWindow.dispatchEvent(new Event("afterprint"));
+    expect(document.querySelector("iframe")).toBeNull();
+    // La page de l'application n'a pas changé.
+    expect(document.body.innerHTML).toBe(pageBefore);
+  });
+
+  it("moteur sans impression (WebKitGTK, WKWebView) : PrintUnavailable, cadre retiré", async () => {
+    vi.useFakeTimers();
+    try {
+      const printing = printHtml("<p>x</p>");
+      const failed = expect(printing).rejects.toBeInstanceOf(PrintUnavailable);
+      await vi.advanceTimersByTimeAsync(2000);
+      await failed;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(document.querySelector("iframe")).toBeNull();
+  });
+
+  it("une nouvelle impression retire le cadre précédent", async () => {
+    const first = printHtml("<p>1</p>").catch(() => undefined);
+    const frame = document.querySelector("iframe");
+    const second = printHtml("<p>2</p>").catch(() => undefined);
+    expect(frame?.isConnected).toBe(false);
+    expect(document.querySelectorAll("iframe")).toHaveLength(1);
+    await Promise.all([first, second]);
   });
 });

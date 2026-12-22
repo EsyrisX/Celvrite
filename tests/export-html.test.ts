@@ -19,6 +19,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { htmlFormat, embeddedFont } from "../src/export/html";
+import { pdfFormat } from "../src/export/pdf";
 import { renderHtml, exportCsp } from "../src/export/render";
 import { katexCss } from "../src/export/styles";
 import type { ExportServices, ExportSource, LossKind } from "../src/export/types";
@@ -189,6 +190,8 @@ describe("6.12 : sécurité (document piégé)", () => {
     expect(losses.get("rawHtml")).toBeGreaterThanOrEqual(5);
     expect(losses.get("unsupportedImage")).toBe(1);
     expect(losses.has("relativeLink")).toBe(false);
+    // Le PDF compte aussi les liens relatifs (sans destination dans un PDF).
+    expect(pdfFormat.losses(source(trapped)).get("relativeLink")).toBe(1);
   });
 });
 
@@ -304,5 +307,13 @@ describe("6.12 : page exportée", () => {
     expect(html).toContain("color-scheme: light");
     expect(html).toMatch(/@media print \{[\s\S]*break-inside: avoid/u);
     expect(html.startsWith("<!DOCTYPE html>\n")).toBe(true);
+  });
+
+  it("PDF : même rendu, polices servies par l'application (CSP font-src 'self')", async () => {
+    const out = await pdfFormat.produce(source("$x$\n"), services);
+    expect(out.kind).toBe("print");
+    if (out.kind !== "print") return;
+    expect(out.html).toContain(exportCsp("'self'"));
+    expect(out.html).not.toContain("data:font/");
   });
 });
