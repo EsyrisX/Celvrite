@@ -29,6 +29,11 @@ attendant, les changements sont regroupés par phase de développement, sous
   `docs/demo.md`.
 - Le nom et le logo de Velin sont réservés (`assets/brand/TRADEMARKS.md`) ; le code
   reste sous licence MIT.
+- Démarrage allégé : le code chargé au lancement passe de 654 à 431 Ko. Les
+  paramètres, la recherche, les dialogues d'insertion et l'export sont chargés à leur
+  première utilisation (une dizaine de millisecondes la première fois) ; rien d'autre
+  ne change. Si l'un d'eux ne peut pas être chargé, un message le dit et Velin reste
+  utilisable.
 
 #### Modifié
 
@@ -59,6 +64,8 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 #### Corrigé
 
+- Un plantage de Velin écrit maintenant son message dans le journal (`velin.log`) :
+  sous Windows, il était perdu.
 - Les installateurs Windows affichaient « github » comme éditeur (Paramètres >
   Applications) : ils affichent « EsyrisX ».
 
