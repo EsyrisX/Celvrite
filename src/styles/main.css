@@ -169,16 +169,29 @@ body {
   outline-offset: 1px;
 }
 
-/* Barre de mise en forme (phase 3). */
+/* Barre de mise en forme (phase 3). 6.14 : groupes séparés dans un ordre fixe ;
+   un groupe passe à la ligne d'un seul bloc. Tous les boutons sont présents dans
+   les deux modes et de largeur constante : le passage à la ligne est le même. */
 .ml-format {
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
   align-items: center;
+  gap: 4px;
+}
+
+.ml-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 2px;
-  padding-left: 8px;
-  margin-left: 4px;
+  padding-left: 6px;
   border-left: 1px solid var(--ml-border);
+}
+
+.ml-toolbar > .ml-group:first-child {
+  padding-left: 0;
+  border-left: none;
 }
 
 .ml-btn--icon {
@@ -207,9 +220,12 @@ body {
 }
 
 .ml-menu__button {
-  min-width: 96px;
+  /* 6.14 : largeur fixe (« Paragraphe » comme « Titre 6 ») : rien ne bouge. */
+  width: 112px;
   text-align: left;
   font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ml-menu__button::after {
@@ -252,7 +268,16 @@ body {
 }
 
 .ml-toolbar__spacer {
-  flex: 1;
+  /* 6.14 : contient les messages variables (zoom, chargement) ; base nulle, ils
+     ne changent ni la place des boutons ni le passage à la ligne. */
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .ml-status {
@@ -261,11 +286,19 @@ body {
   color: var(--ml-muted);
 }
 
-/* Bouton bascule : enfoncé quand le mode formaté est actif. */
+/* Bouton bascule : enfoncé quand le mode formaté est actif. Pas de gras (6.14) :
+   la largeur du texte ne change pas avec l'état. */
 .ml-btn--toggle[aria-pressed="true"] {
   background: var(--ml-hover);
   border-color: var(--ml-border);
-  font-weight: 600;
+}
+
+/* 6.14 : bascule de mode de largeur fixe, quel que soit son libellé. */
+.ml-btn--mode {
+  width: 9.5em;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ml-btn:disabled {

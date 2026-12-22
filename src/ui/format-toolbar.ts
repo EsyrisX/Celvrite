@@ -5,7 +5,13 @@
  * import de CodeMirror ni de Milkdown, donc rien qui empêche le chargement
  * différé du mode formaté.
  *
- * - Un bouton n'est affiché que si l'éditeur actif implémente sa commande.
+ * - 6.14 : chaque bouton garde TOUJOURS la même place. Tous les boutons sont
+ *   présents dans les deux modes, rangés par groupes dans un ordre fixe ; une
+ *   commande que l'éditeur actif n'offre pas est désactivée (`aria-disabled`,
+ *   jamais `disabled` : elle reste atteignable au clavier), avec son explication
+ *   (infobulle et `aria-describedby`), jamais masquée. Seuls les boutons qui ont
+ *   besoin d'un dialogue absent de la configuration sont masqués (indépendant du
+ *   mode).
  * - L'état des boutons (enfoncé, indisponible, titre courant) est relu dans
  *   `getActiveState()` après chaque changement de sélection, de contenu ou de
  *   mode, au plus une fois par image affichée. Ce calcul ne modifie jamais le
@@ -53,6 +59,8 @@ export interface FormatToolbarOptions {
 
 interface ToggleButton {
   readonly button: HTMLButtonElement;
+  /** Infobulle sans explication (libellé et raccourci). */
+  readonly title: string;
   readonly command: EditCommand;
   /** Bouton d'état (aria-pressed) ou d'action (Annuler, ligne horizontale...). */
   readonly toggle: boolean;
@@ -84,6 +92,9 @@ function defaultSchedule(update: () => void): () => void {
   };
 }
 
+/** Raisons d'indisponibilité (6.14), une description partagée par raison. */
+type Reason = keyof typeof t.format.unavailable;
+
 function makeButton(label: string, glyph: string, shortcut?: string): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -110,6 +121,31 @@ export function createFormatToolbar(
 
   const buttons: ToggleButton[] = [];
   const dialogs = options.dialogs;
+
+  // 6.14 : descriptions des raisons (masquées à l'écran, lues par aria-describedby).
+  const uid = Math.random().toString(36).slice(2, 8);
+  const reasonId = (reason: Reason): string => `ml-format-why-${reason}-${uid}`;
+  const reasons = document.createElement("div");
+  reasons.hidden = true;
+  for (const reason of Object.keys(f.unavailable) as Reason[]) {
+    const span = document.createElement("span");
+    span.id = reasonId(reason);
+    span.textContent = f.unavailable[reason];
+    reasons.append(span);
+  }
+  root.append(reasons);
+
+  // 6.14 : groupes dans un ordre fixe ; chacun passe à la ligne d'un bloc.
+  const group = (label: string): HTMLElement => {
+    const el = document.createElement("div");
+    el.className = "ml-group";
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-label", label);
+    root.append(el);
+    return el;
+  };
+  let currentGroup = group(f.groups.history);
+
   const add = (
     command: EditCommand,
     label: string,
@@ -129,9 +165,29 @@ export function createFormatToolbar(
       if (button.getAttribute("aria-disabled") === "true") return;
       activate();
     });
-    buttons.push({ button, command, toggle, activate, needsDialog: action?.needsDialog ?? false });
-    root.append(button);
+    buttons.push({
+      button,
+      title: button.title,
+      command,
+      toggle,
+      activate,
+      needsDialog: action?.needsDialog ?? false,
+    });
+    currentGroup.append(button);
   };
+
+  /** Désactive (ou réactive) un bouton, avec son explication (6.14). */
+  const setUnavailable = (button: HTMLElement, title: string, reason: Reason | null): void => {
+    button.setAttribute("aria-disabled", String(reason !== null));
+    if (reason === null) {
+      button.title = title;
+      button.removeAttribute("aria-describedby");
+    } else {
+      button.title = `${title} : ${f.unavailable[reason]}`;
+      button.setAttribute("aria-describedby", reasonId(reason));
+    }
+  };
+  const otherMode = (): Reason => (target.mode === "raw" ? "onlyRich" : "onlyRaw");
 
   /** Ouvre un dialogue puis exécute la commande obtenue (rien si annulé). */
   const withDialog = (open: (d: InsertDialogs) => Promise<EditCommand | null>) => ({
@@ -208,11 +264,14 @@ export function createFormatToolbar(
     refresh();
   };
 
+  const menuDisabled = () => menuButton.getAttribute("aria-disabled") === "true";
   menuButton.addEventListener("click", () => {
+    if (menuDisabled()) return;
     if (menu.hidden) openMenu();
     else closeMenu(true);
   });
   menuButton.addEventListener("keydown", (event) => {
+    if (menuDisabled()) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       openMenu(event.key === "ArrowUp" ? items.length - 1 : undefined);
@@ -258,14 +317,17 @@ export function createFormatToolbar(
   };
   document.addEventListener("mousedown", onDocumentClick);
 
+  const menuTitle = menuButton.title;
   menuWrap.append(menuButton, menu);
-  root.append(menuWrap);
+  group(f.groups.headings).append(menuWrap);
 
   // --- Mises en forme, listes, blocs -----------------------------------------
+  currentGroup = group(f.groups.text);
   add({ id: "bold" }, f.bold, f.glyphs.bold, true, f.shortcuts.bold);
   add({ id: "italic" }, f.italic, f.glyphs.italic, true, f.shortcuts.italic);
   add({ id: "strikethrough" }, f.strikethrough, f.glyphs.strikethrough, true);
   add({ id: "inlineCode" }, f.inlineCode, f.glyphs.inlineCode, true);
+  currentGroup = group(f.groups.blocks);
   add({ id: "bulletList" }, f.bulletList, f.glyphs.bulletList, true);
   add({ id: "orderedList" }, f.orderedList, f.glyphs.orderedList, true);
   add({ id: "taskList" }, f.taskList, f.glyphs.taskList, true);
@@ -287,6 +349,7 @@ export function createFormatToolbar(
   add({ id: "horizontalRule" }, f.horizontalRule, f.glyphs.horizontalRule, false);
 
   // --- Insertions (3.5 à 3.7) ------------------------------------------------
+  currentGroup = group(f.groups.insert);
   const link = { id: "link", href: "", text: "" } as const;
   add(
     link,
@@ -304,6 +367,7 @@ export function createFormatToolbar(
     undefined,
     withDialog((d) => d.image()),
   );
+  currentGroup = group(f.groups.table);
   add(
     { id: "table", rows: 1, columns: 1 },
     f.table,
@@ -340,23 +404,37 @@ export function createFormatToolbar(
   add({ id: "tableAlign", align: "left" }, f.tableAlignLeft, f.glyphs.tableAlignLeft, true);
   add({ id: "tableAlign", align: "center" }, f.tableAlignCenter, f.glyphs.tableAlignCenter, true);
   add({ id: "tableAlign", align: "right" }, f.tableAlignRight, f.glyphs.tableAlignRight, true);
-  // Formules : mode brut seulement jusqu'à la phase 5 (bouton masqué en formaté).
+  // Formules (les deux modes depuis 5.2) et diagramme.
+  currentGroup = group(f.groups.math);
   add({ id: "math", display: "inline" }, f.mathInline, f.glyphs.mathInline, false);
   add({ id: "math", display: "block" }, f.mathBlock, f.glyphs.mathBlock, false);
   add({ id: "mermaid" }, f.mermaid, f.glyphs.mermaid, false);
 
   // --- Mise à jour de l'état ------------------------------------------------
+  /** Raison pour laquelle `command` est indisponible maintenant (`null` : disponible). */
+  const reasonFor = (command: EditCommand, state: ActiveState): Reason | null => {
+    if (!target.supports(command.id)) return otherMode();
+    if (command.id === "undo" && !state.canUndo) return "nothingToUndo";
+    if (command.id === "redo" && !state.canRedo) return "nothingToRedo";
+    if (TABLE_EDITS.has(command.id) && !state.inTable) return "notInTable";
+    return null;
+  };
+
   const apply = (state: ActiveState) => {
-    for (const { button, command, toggle, needsDialog } of buttons) {
-      button.hidden = !target.supports(command.id) || (needsDialog && !dialogs);
-      if (toggle) button.setAttribute("aria-pressed", String(isCommandActive(state, command)));
-      const unavailable =
-        (command.id === "undo" && !state.canUndo) ||
-        (command.id === "redo" && !state.canRedo) ||
-        (TABLE_EDITS.has(command.id) && !state.inTable);
-      button.setAttribute("aria-disabled", String(unavailable));
+    for (const { button, title, command, toggle, needsDialog } of buttons) {
+      // Masqué seulement si la configuration n'a pas le dialogue (jamais selon le mode).
+      button.hidden = needsDialog && !dialogs;
+      const reason = reasonFor(command, state);
+      // Commande absente du mode actif : jamais affichée comme enfoncée.
+      const modeless = reason === "onlyRich" || reason === "onlyRaw";
+      if (toggle) {
+        button.setAttribute("aria-pressed", String(!modeless && isCommandActive(state, command)));
+      }
+      setUnavailable(button, title, reason);
     }
-    menuWrap.hidden = !target.supports("heading") && !target.supports("paragraph");
+    const headings = target.supports("heading") || target.supports("paragraph");
+    setUnavailable(menuButton, menuTitle, headings ? null : otherMode());
+    if (!headings && !menu.hidden) closeMenu(false);
     let current: string = f.paragraph;
     for (const { element, command } of items) {
       const checked = isCommandActive(state, command);
@@ -382,7 +460,10 @@ export function createFormatToolbar(
     update: refresh,
     trigger(id) {
       const entry = buttons.find((b) => b.command.id === id);
-      if (!entry || entry.button.hidden || !target.supports(id)) return;
+      if (!entry || entry.button.hidden) return;
+      // 6.14 : état relu maintenant ; une commande désactivée ne s'exécute pas.
+      refresh();
+      if (entry.button.getAttribute("aria-disabled") === "true") return;
       entry.activate();
     },
     destroy() {

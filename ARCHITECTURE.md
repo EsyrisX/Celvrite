@@ -184,8 +184,20 @@ modifie jamais le document.
   `level`, `codeBlock` + `language`, `link` + `href` / `text`, `table` + `rows` /
   `columns`...). Couvre toute la phase 3 dès 3.1 ; le compilateur refuse une commande
   incomplète.
-- `EditorAdapter.commands` : commandes réellement implémentées. La barre masque les
-  autres (aucun bouton factice) ; `execute` renvoie `false` pour une commande absente.
+- `EditorAdapter.commands` : commandes réellement implémentées ; `execute` renvoie
+  `false` pour une commande absente. **6.14 (remplace la règle de la phase 3 « la
+  barre masque les commandes absentes »)** : chaque bouton garde toujours la même
+  place. Tous les boutons sont présents dans les deux modes, par groupes dans un
+  ordre fixe (fichier ; annuler / rétablir ; titres ; mise en forme du texte ; listes
+  et blocs ; insertions ; tableau ; formule et diagramme ; outils et affichage). Une
+  commande indisponible est désactivée (`aria-disabled`, pas `disabled` : atteignable
+  au clavier), avec son explication en infobulle et en `aria-describedby`
+  (« Disponible en mode formaté », « Placez le curseur dans un tableau »...) ; elle ne
+  s'exécute ni au clic ni au raccourci (`trigger` relit l'état). Seuls les boutons à
+  dialogue sont masqués quand la configuration n'a pas de dialogues (indépendant du
+  mode). Largeurs constantes (menu des titres, bascule de mode, pas de gras sur les
+  bascules enfoncées), messages variables dans l'espace extensible : le passage à la
+  ligne est le même dans les deux modes.
 - `ActiveState` : un seul objet par déplacement du curseur (`active`, `headingLevel`,
   `canUndo`, `canRedo`, `inTable`), lu par tous les boutons via `isCommandActive`.
 - Commandes à paramètres saisis (lien, image, tableau, langage d'un bloc de code) : la

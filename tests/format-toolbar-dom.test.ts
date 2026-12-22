@@ -132,20 +132,25 @@ describe("3.4 : barre d'outils (cible simulée)", () => {
       expect(b.getAttribute("aria-label")).toBeTruthy();
       expect(b.title).toBeTruthy();
     }
+    // Infobulle sans explication quand la commande est disponible (6.14).
+    target.move({ canUndo: true, canRedo: true });
     expect(byLabel(root, "Annuler").title).toBe("Annuler (Ctrl+Z)");
     expect(byLabel(root, "Gras").title).toBe("Gras (Ctrl+B)");
     expect(byLabel(root, "Italique").title).toBe("Italique (Ctrl+I)");
-    expect(byLabel(root, "Lien").title).toBe("Lien (Ctrl+K)");
+    // Lien : non offert par cette cible simulée, donc désactivé avec l'explication.
+    expect(byLabel(root, "Lien").title).toBe(`Lien (Ctrl+K) : ${t.format.unavailable.onlyRich}`);
     expect(byLabel(root, "Barré").title).toBe("Barré");
+    // Désactivées ici (mode sans ces commandes) : raccourci, puis l'explication.
     expect(byLabel(root, t.format.tableAddRow).title).toBe(
-      `${t.format.tableAddRow} (${t.format.shortcuts.tableAddRow})`,
+      `${t.format.tableAddRow} (${t.format.shortcuts.tableAddRow}) : ${t.format.unavailable.onlyRich}`,
     );
     expect(byLabel(root, t.format.tableDeleteColumn).title).toBe(
-      `${t.format.tableDeleteColumn} (${t.format.shortcuts.tableDeleteColumn})`,
+      `${t.format.tableDeleteColumn} (${t.format.shortcuts.tableDeleteColumn}) : ${t.format.unavailable.onlyRich}`,
     );
   });
 
   it("5.4 : boutons d'alignement enfoncés selon la colonne, indisponibles hors tableau", () => {
+    target.supported.add("tableAlign");
     target.move({ inTable: true, tableAlign: "center" });
     expect(byLabel(root, t.format.tableAlignCenter).getAttribute("aria-pressed")).toBe("true");
     expect(byLabel(root, t.format.tableAlignLeft).getAttribute("aria-pressed")).toBe("false");
@@ -173,11 +178,33 @@ describe("3.4 : barre d'outils (cible simulée)", () => {
     expect(target.executed).toEqual([]);
   });
 
-  it("une commande non implémentée par l'éditeur actif n'est pas affichée", () => {
+  it("6.14 : une commande que l'éditeur actif n'offre pas est désactivée, jamais masquée", () => {
     target.supported.delete("taskList");
     toolbar.update();
-    expect(byLabel(root, "Liste de tâches").hidden).toBe(true);
-    expect(byLabel(root, "Gras").hidden).toBe(false);
+    const tasks = byLabel(root, "Liste de tâches") as HTMLButtonElement;
+    expect(tasks.hidden).toBe(false);
+    expect(tasks.getAttribute("aria-disabled")).toBe("true");
+    // Atteignable au clavier, avec son explication.
+    expect(tasks.disabled).toBe(false);
+    expect(tasks.tabIndex).toBe(0);
+    expect(tasks.title).toContain(t.format.unavailable.onlyRich);
+    const why = document.getElementById(tasks.getAttribute("aria-describedby") ?? "");
+    expect(why?.textContent).toBe(t.format.unavailable.onlyRich);
+    tasks.click();
+    expect(target.executed).toEqual([]);
+    // De nouveau offerte : réactivée, sans explication.
+    target.supported.add("taskList");
+    toolbar.update();
+    expect(tasks.getAttribute("aria-disabled")).toBe("false");
+    expect(tasks.hasAttribute("aria-describedby")).toBe(false);
+    expect(tasks.title).toBe("Liste de tâches");
+  });
+
+  it("6.14 : boutons rangés par groupes, dans un ordre fixe", () => {
+    const groups = [...root.querySelectorAll<HTMLElement>(".ml-group")].map((g) =>
+      g.getAttribute("aria-label"),
+    );
+    expect(groups).toEqual(Object.values(t.format.groups));
   });
 
   it("un clic souris ne retire pas le focus à l'éditeur", () => {
@@ -315,10 +342,15 @@ describe("3.5 à 3.8 : boutons d'insertion et raccourcis (cible simulée)", () =
     expect(dialogs.calls).toEqual(["codeBlock"]);
   });
 
-  it("formules et lignes / colonnes : affichées seulement si le mode les offre", () => {
+  it("6.14 : formules et lignes / colonnes : toujours affichées, désactivées si le mode ne les offre pas", () => {
     const root = build(fakeDialogs(null));
+    const disabled = (label: string) => byLabel(root, label).getAttribute("aria-disabled");
     expect(byLabel(root, "Formule en ligne").hidden).toBe(false);
-    expect(byLabel(root, "Supprimer la ligne courante").hidden).toBe(true);
+    expect(byLabel(root, "Supprimer la ligne courante").hidden).toBe(false);
+    expect(disabled("Supprimer la ligne courante")).toBe("true");
+    expect(byLabel(root, "Supprimer la ligne courante").title).toContain(
+      t.format.unavailable.onlyRich,
+    );
     target.supported.delete("math");
     for (const id of [
       "tableAddRow",
@@ -328,10 +360,17 @@ describe("3.5 à 3.8 : boutons d'insertion et raccourcis (cible simulée)", () =
     ] as const) {
       target.supported.add(id);
     }
+    target.mode = "rich";
     target.move({});
-    expect(byLabel(root, "Formule en ligne").hidden).toBe(true);
-    expect(byLabel(root, "Formule en bloc").hidden).toBe(true);
-    expect(byLabel(root, "Supprimer la ligne courante").hidden).toBe(false);
+    expect(byLabel(root, "Formule en ligne").hidden).toBe(false);
+    expect(disabled("Formule en ligne")).toBe("true");
+    expect(byLabel(root, "Formule en ligne").title).toContain(t.format.unavailable.onlyRaw);
+    expect(disabled("Formule en bloc")).toBe("true");
+    // Dans le mode qui les offre, hors tableau : désactivées, avec cette raison-là.
+    expect(disabled("Supprimer la ligne courante")).toBe("true");
+    expect(byLabel(root, "Supprimer la ligne courante").title).toContain(
+      t.format.unavailable.notInTable,
+    );
   });
 
   it("lignes / colonnes : indisponibles hors d'un tableau", () => {
@@ -369,6 +408,10 @@ describe("3.5 à 3.8 : boutons d'insertion et raccourcis (cible simulée)", () =
     target.move({});
     toolbar?.trigger("bold");
     expect(target.executed.filter((c) => c.id === "bold").length).toBe(1);
+    // 6.14 : même sans mise à jour préalable de la barre (état relu au déclenchement).
+    target.supported.delete("italic");
+    toolbar?.trigger("italic");
+    expect(target.executed.filter((c) => c.id === "italic").length).toBe(1);
   });
 });
 
@@ -445,6 +488,43 @@ describe("3.4 : barre d'outils avec la vraie session", () => {
     byLabel(toolbar.element, "Gras").click();
     expect(session.getMarkdown()).toBe("Un mot ici\n");
     expect(byLabel(toolbar.element, "Gras").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("6.14 : mêmes boutons, dans le même ordre, dans les deux modes ; seul l'état change", async () => {
+    session.load("Texte\n");
+    const snapshot = () =>
+      [...toolbar.element.querySelectorAll<HTMLElement>("button")].map((b) => ({
+        label: b.getAttribute("aria-label"),
+        hidden: b.hidden,
+        group: b.closest(".ml-group")?.getAttribute("aria-label"),
+      }));
+    const rawButtons = snapshot();
+    const rawDisabled = new Map(
+      [...toolbar.element.querySelectorAll("button")].map((b) => [
+        b.getAttribute("aria-label"),
+        b.getAttribute("aria-disabled"),
+      ]),
+    );
+    await session.setMode("rich");
+    expect(snapshot()).toEqual(rawButtons);
+    expect(rawButtons.length).toBeGreaterThan(25);
+    // Seuls les boutons à dialogue sont masqués (aucun dialogue fourni ici), dans
+    // les deux modes : jamais selon le mode.
+    expect(rawButtons.filter((b) => b.hidden).map((b) => b.label)).toEqual([
+      "Lien",
+      "Image",
+      "Tableau",
+    ]);
+    // Lignes / colonnes : désactivées en brut (mode formaté seulement), avec la raison.
+    expect(rawDisabled.get("Supprimer la ligne courante")).toBe("true");
+    await session.setMode("raw");
+    expect(snapshot()).toEqual(rawButtons);
+    const del = byLabel(toolbar.element, "Supprimer la ligne courante");
+    expect(del.title).toContain(t.format.unavailable.onlyRich);
+    // Désactivée : le clic ne modifie pas le document.
+    del.click();
+    expect(session.getMarkdown()).toBe("Texte\n");
+    expect(session.isModified()).toBe(false);
   });
 
   it("5.2 : boutons des formules affichés dans les deux modes (limite de la phase 3 levée)", async () => {
