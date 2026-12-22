@@ -15,6 +15,10 @@
 // chargé au premier export. Seuls les libellés des formats (`export/formats.ts`),
 // le contrôleur et le cadre d'impression y sont.
 //
+// Phase 7 (P4) : le langage Markdown du mode brut (lang-markdown, qui importe les
+// langages HTML, CSS et JavaScript) est dans un fichier à part, chargé avant la
+// création des éditeurs. Liste `MUST_BE_LAZY` à la fin de ce fichier.
+//
 // Usage : pnpm build && node scripts/check-bundle.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -142,3 +146,30 @@ if (exportChunks.some((c) => c.modules.some((id) => id.includes("@milkdown")))) 
   process.exit(1);
 }
 console.log(`OK : export à part : ${size(exportChunks)} (rendu), chargé au premier export.`);
+
+// P2, P4 : parties qui doivent rester hors du paquet initial (chargées par `import()`),
+// et que l'on doit retrouver dans un fichier chargé à la demande.
+const MUST_BE_LAZY = [
+  {
+    name: "langage Markdown du mode brut (P4 : lang-markdown, HTML, CSS, JavaScript)",
+    pattern:
+      /src[\\/]editor[\\/]raw-language\.ts|[\\/]@codemirror[\\/]lang-(?:markdown|html|css|javascript)[\\/]|[\\/]@lezer[\\/](?:markdown|html|css|javascript)[\\/]/,
+    entry: /src[\\/]editor[\\/]raw-language\.ts/,
+  },
+];
+for (const part of MUST_BE_LAZY) {
+  const inInitial = [...initial].flatMap((file) =>
+    (byFile.get(file)?.modules ?? []).filter((id) => part.pattern.test(id)),
+  );
+  if (inInitial.length > 0) {
+    console.error(`ERREUR : ${part.name} est dans le paquet initial :`);
+    for (const id of inInitial.slice(0, 10)) console.error(`  ${id}`);
+    process.exit(1);
+  }
+  const chunks = lazy.filter((c) => c.modules.some((id) => part.entry.test(id)));
+  if (chunks.length === 0) {
+    console.error(`ERREUR : ${part.name} introuvable dans les fichiers chargés à la demande.`);
+    process.exit(1);
+  }
+  console.log(`OK : à part : ${part.name}, ${size(chunks)}.`);
+}

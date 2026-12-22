@@ -172,6 +172,13 @@ export const fr = {
       `« ${name} » récupéré, mais le fichier a changé depuis la copie : « Enregistrer » le remplacerait par la copie.`,
   },
 
+  /** P2, P4 : parties de l'interface chargées à la demande (fichiers à part). */
+  loading: {
+    failed: (what: string) =>
+      `Impossible de charger ${what}. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Velin.`,
+    rawLanguage: "la coloration du mode brut",
+  },
+
   /** 6.4 : menu de l'application (macOS seulement). */
   appMenu: {
     quit: "Quitter Velin",

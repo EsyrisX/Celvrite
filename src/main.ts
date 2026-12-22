@@ -12,6 +12,7 @@ import { bootSettings, theme } from "./theme-boot";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { createRawEditor } from "./editor/raw";
+import { loadRawLanguage } from "./editor/raw-language-loader";
 import type { EditorAdapter } from "./editor/types";
 import { matchShortcut, type CommandId } from "./commands/shortcuts";
 import { installReloadGuard } from "./commands/reload-guard";
@@ -89,6 +90,20 @@ function main(): void {
   installReloadGuard(window);
   // 5.6 : un dépôt (fichier, lien, texte) ne remplace jamais la page.
   installDropGuard(window);
+  // P4 : le langage Markdown du mode brut est dans un fichier à part ; il est chargé
+  // avant de créer les éditeurs (fenêtre encore masquée), pour que la coloration et
+  // les raccourcis soient ceux d'avant dès la première frappe.
+  void startInterface();
+}
+
+async function startInterface(): Promise<void> {
+  const rawLanguageLoaded = await loadRawLanguage().then(
+    () => true,
+    (error: unknown) => {
+      tauriLogger("chargement.échec", { module: "langage du mode brut", détail: String(error) });
+      return false;
+    },
+  );
 
   const root = document.getElementById("app");
   if (!root) throw new Error("#app introuvable");
@@ -107,6 +122,7 @@ function main(): void {
   root.append(toolbar, editorHost, notices);
 
   const notify = createNotifier(notices);
+  if (!rawLanguageLoaded) notify(t.loading.failed(t.loading.rawLanguage), "error");
   // Modifiés par le panneau de paramètres (4.14) ; lus à chaque nouvel onglet.
   let settings: Settings = bootSettings;
 

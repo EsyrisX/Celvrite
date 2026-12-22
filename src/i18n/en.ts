@@ -168,6 +168,12 @@ export const en: Messages = {
       `“${name}” recovered, but the file has changed since the copy: “Save” would replace it with the copy.`,
   },
 
+  loading: {
+    failed: (what: string) =>
+      `Could not load ${what}. Your documents are not affected; try again, or restart Velin.`,
+    rawLanguage: "source mode highlighting",
+  },
+
   appMenu: {
     quit: "Quit Velin",
   },
