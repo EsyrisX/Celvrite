@@ -226,20 +226,39 @@ describe("L3 : Velin démarré en anglais", () => {
     ]);
   });
 
-  it('export HTML : lang="en", textes ajoutés en anglais, rien d\'autre ne change', async () => {
+  it('M1 : export HTML : pas de lang sur <html> (langue du document inconnue), textes ajoutés en lang="en"', async () => {
     const { html } = await renderHtml(
       {
-        markdown: "Text[^1].\n\n[^1]: Note.\n\n![](https://example.com/a.png)\n",
-        name: "notes.md",
+        markdown:
+          "Texte[^1].\n\n[^1]: Une note.\n\n![](https://example.com/a.png) ![photo](https://example.com/b.png)\n",
+        name: ".md",
         docId: 1,
       },
       { readImage: () => Promise.reject(new Error("aucune image")) },
       { fonts: (f) => Promise.resolve(f), fontSrc: "data:" },
     );
-    expect(html).toMatch(/^<!DOCTYPE html>\n<html lang="en">/u);
+    // Le contenu est le texte de l'utilisateur (ici en français) : aucune langue annoncée.
+    expect(html).toMatch(/^<!DOCTYPE html>\n<html>\n/u);
     expect(html).toContain('<meta name="generator" content="Velin">');
     expect(html).not.toMatch(/#3044ef|#3de7ab|#0c1930|assets\/brand/iu);
     const doc = new DOMParser().parseFromString(html, "text/html");
-    expect(frenchIn(doc.body)).toEqual([]);
+    expect(doc.documentElement.hasAttribute("lang")).toBe(false);
+    // Seuls les textes ajoutés par l'export portent la langue de l'interface.
+    expect(doc.querySelector("title")?.getAttribute("lang")).toBe("en");
+    expect(doc.querySelector("title")?.textContent).toBe(en.export.untitled);
+    const label = doc.getElementById("footnote-label");
+    expect(label?.textContent).toBe(en.export.footnotes);
+    expect(label?.getAttribute("lang")).toBe("en");
+    const back = doc.querySelector("a[data-footnote-backref]");
+    expect(back?.getAttribute("aria-label")).toBe(en.export.footnoteBack);
+    expect(back?.getAttribute("lang")).toBe("en");
+    const missing = [...doc.querySelectorAll(".ml-missing-image")];
+    expect(missing.map((m) => [m.textContent, m.getAttribute("lang")])).toEqual([
+      [en.export.missingImage(en.export.imageNoAlt), "en"],
+      // Texte alternatif de l'utilisateur : pas de langue de l'interface.
+      [en.export.missingImage("photo"), null],
+    ]);
+    // Le texte de l'utilisateur ne porte aucune langue.
+    expect(doc.querySelectorAll("p[lang], li[lang]")).toHaveLength(0);
   });
 });
