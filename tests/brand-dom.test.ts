@@ -52,7 +52,7 @@ describe("7.3 : « À propos de Velin »", () => {
     expect(facts).toEqual([APP_VERSION, "MIT", REPOSITORY_URL]);
     // Aucun lien : l'adresse est seulement affichée (aucune permission ajoutée).
     expect(about.querySelectorAll("a")).toHaveLength(0);
-    expect(REPOSITORY_URL).toBe("https://github.com/EsyrisX/MarkLite");
+    expect(REPOSITORY_URL).toBe("https://github.com/EsyrisX/Velin");
   });
 
   it("D4 : une ligne mentionne THIRD-PARTY-NOTICES.md, fichier inclus dans les installateurs", () => {

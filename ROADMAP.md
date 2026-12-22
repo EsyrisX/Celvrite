@@ -1364,8 +1364,9 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1, puis (étape 1 bis validée par la
 recette, `main` = `634cddd`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
 s'appelle **Velin** (pack d'identité fourni : logos clair et sombre, symbole, icône 1024 ×
-1024). Le dépôt GitHub sera renommé par EsyrisX après la phase 7 ; d'ici là, les liens
-vers `github.com/EsyrisX/MarkLite` restent valables.
+1024). Le dépôt GitHub a été renommé « Velin » par EsyrisX avant la `v0.1.0` (décision
+du 22/12/2026, étape 5) : <https://github.com/EsyrisX/Velin> ; l'ancienne adresse
+redirige.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré ; le
 rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7.4) :
@@ -1445,8 +1446,8 @@ rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7
       du thème GTK en mode sombre (déjà le cas avant, non lié à Velin).
 - [ ] Sur fond sombre, la partie bleu électrique du symbole est peu visible (symbole
       officiel, décoratif ; comme sur `favicon.svg`).
-- [ ] Le dépôt s'appelle encore `MarkLite` (renommage par EsyrisX après la phase 7) ;
-      l'adresse affichée dans « À propos » sera à changer à ce moment.
+- [x] ~~Le dépôt s'appelle encore `MarkLite`~~ : renommé `Velin` par EsyrisX avant la
+      `v0.1.0` ; adresse de « À propos » et des documents changée à l'étape 5 (R1).
 
 ### Étape 1 bis : migration rejouée à chaque démarrage (revue de l'étape 1)
 
