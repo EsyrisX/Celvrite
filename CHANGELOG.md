@@ -11,7 +11,20 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ### Phase 7 (en cours)
 
+#### Ajouté
+
+- « À propos de Velin » dans les paramètres : logo (suivant le thème), version, licence,
+  adresse du dépôt.
+- Symbole et nom de Velin au début de la barre d'outils.
+
 #### Modifié
+
+- Nouvelles couleurs : thème clair blanc et gris, accent bleu électrique ; thème sombre
+  bleu nuit, accent vert menthe (contrastes vérifiés). Les diagrammes suivent ces
+  couleurs à l'écran ; le HTML exporté reste neutre.
+- Nouvelles icônes (fenêtre, barre des tâches, installateurs, macOS, Linux).
+- Le panneau des paramètres défile quand il est plus haut que la fenêtre (ses boutons
+  restent visibles).
 
 - L'application s'appelle désormais **Velin** (anciennement « MarkLite ») : nom de la
   fenêtre, des installateurs et du programme (`velin`), identifiant

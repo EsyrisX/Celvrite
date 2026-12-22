@@ -16,17 +16,17 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 2 à 5 validées ; phase 6, étapes 1, 2, 2 bis et 2 ter validées par la
-recette Windows du 22/12/2026, cas 6.15 à 6.40, `origin/main` = `0bb3aab` ; étape 3
-(6.11 à 6.16, exports et barre fixe) livrée le 22/12/2026 : phase 6 terminée côté
-développement, en attente de revue, de CI et de recette) :
+État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
+22/12/2026, étiquette `phase-6-validated` sur `a895002` = `origin/main` ; phase 7, étape 1
+(7.1 à 7.4 : nom Velin, icônes, identité, plan) livrée le 22/12/2026, en attente de revue,
+de CI et de recette) :
 
 | Niveau                                       | Statut                                                                                                |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 056 TS + 1 mesure ignorée, 127 Rust, clippy Linux, Windows et macOS, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 ter (`0bb3aab`) ; étape 3 : non exécuté                                      |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 ter ; étape 3 : non exécuté (compilation Linux locale réussie)               |
-| Recette manuelle Windows                     | phase 6, étapes 1 à 2 ter : faite le 22/12/2026 (cas 6.1 à 6.40) ; étape 3 : non faite                |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 082 TS + 1 mesure ignorée, 132 Rust, clippy Linux, Windows et macOS, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la phase 6 ; phase 7, étape 1 : non exécuté                                            |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à la phase 6 ; phase 7, étape 1 : non exécuté (compilation Linux locale réussie)         |
+| Recette manuelle Windows                     | phase 6 : faite le 22/12/2026 ; phase 7, étape 1 : non faite                                          |
 
 ## Recette manuelle
 
@@ -933,7 +933,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [~] terminée côté développement (étape 3 livrée, recette à faire)
+## Phase 6 : intégration système et sécurité des données [x] validée le 22/12/2026 (`phase-6-validated`, `a895002`)
 
 Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Étapes 2, 2 bis et
 2 ter validées (recette Windows du 22/12/2026, cas 6.15 à 6.40). Feu vert d'EsyrisX
@@ -1357,11 +1357,166 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 - [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
       seconde ligne (identique dans les deux modes).
 
-## Phase 7 : finitions et publication [ ]
+## Phase 7 : finitions et publication [~] étape 1 livrée (nom Velin, identité), suite à valider
 
-- [ ] Réduire la taille du JavaScript initial (aujourd'hui 540 Ko, 186 Ko gzip)
-- [ ] Optimisation du démarrage et du binaire
-- [ ] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md`
-- [ ] `ci.yml` : lint et tests TS + Rust sur chaque push et pull request
-- [ ] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS)
-- [ ] Tests sur Windows et macOS (via la CI)
+Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1 seulement. Décision : le projet
+s'appelle **Velin** (pack d'identité fourni : logos clair et sombre, symbole, icône 1024 ×
+1024). Le dépôt GitHub sera renommé par EsyrisX après la phase 7 ; d'ici là, les liens
+vers `github.com/EsyrisX/MarkLite` restent valables.
+
+Cahier des charges de la phase (repris à l'identique, rien n'est retiré ; le
+rattachement aux étapes est une proposition, voir 7.4) :
+
+- [ ] Réduire la taille du JavaScript initial (aujourd'hui 636 Ko non compressé ; 540 Ko
+      et 186 Ko gzip à la fin de la phase 2) : étape 3 proposée
+- [ ] Optimisation du démarrage et du binaire : étape 3 proposée
+- [ ] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 2
+      proposée
+- [x] `ci.yml` : lint et tests TS + Rust sur chaque push et pull request (en place depuis
+      la phase 2, Rust figé depuis la phase 6)
+- [ ] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS) : étape 4
+      proposée
+- [x] Tests sur Windows et macOS (via la CI) : en place (`ci.yml`, trois systèmes)
+- [x] Nom et identité visuelle (ajout du 22/12/2026) : étape 1
+
+### Étape 1 : Velin (nom, identité visuelle, icônes)
+
+- [x] **7.1 Nom et identifiant.** « Velin » partout où le nom se voit : fenêtre,
+      installateurs (`productName`), `package.json`, crate et binaire `velin`
+      (bibliothèque `velin_lib`), textes de `fr.ts`, README, documents de suivi,
+      `CLAUDE.md` (nom seulement, demande explicite). Identifiant
+      `io.github.esyrisx.velin`, classe d'association `Velin.Markdown`, journal
+      `velin.log`.
+  - Renommé parce que visible ou persisté : clé des réglages `velin.settings`, fichier
+    temporaire d'écriture `.velin-tmp`, messages du journal, méta `generator` du HTML
+    exporté. Non renommé (interne, « ne pas réécrire ce qui fonctionne ») : préfixe CSS
+    `ml-`, événements `marklite://…`, marques et clés ProseMirror, nom du fil de
+    surveillance, variable d'environnement d'un test, commentaires du code.
+  - **Migration** (`migrate.rs`), au premier lancement, avant toute lecture : copie
+    (jamais d'effacement) de `recent.json` et des copies de récupération
+    (`copy-*.json`, pas les verrous) depuis les dossiers de `io.github.marklite`, si
+    les nouveaux n'en ont pas. Tests ; vérifié dans l'application compilée : copie
+    laissée par un vrai arrêt brutal de MarkLite proposée puis récupérée par Velin,
+    fichiers récents retrouvés, ancien dossier intact.
+  - Réglages (`localStorage`, dossier de la WebView) : repartent de zéro une fois
+    (décision d'EsyrisX), écrit dans `CHANGELOG.md`.
+- [x] **7.2 Icônes** générées depuis `assets/brand/icon-1024.png` (`pnpm tauri icon`) :
+      fenêtre, barre des tâches, `.exe`, NSIS et MSI (`icon.ico` 16 à 256 px), macOS
+      (`icon.icns`), Linux (PNG). SVG du pack dans `assets/brand/`, provenance dans le
+      README.
+- [x] **7.3 Identité dans l'interface.**
+  - Couleurs : clair = blanc et gris très clair, texte `#111827`, accent bleu
+    électrique `#3044EF` ; sombre = bleu nuit `#0C1930`, barres un peu plus claires,
+    texte clair, accent vert menthe `#3DE7AB`. Contraste vérifié (texte 4,5:1,
+    indicateurs et focus 3:1), coloration du code, recherche, sélection, messages
+    compris ; `WINDOW_BACKGROUND` = fond de chaque thème. Bouton actif : bordure
+    d'accent.
+  - Diagrammes : couleurs de Velin à l'écran (thème « base » de Mermaid, contrastes
+    testés) ; HTML exporté neutre (thème « default » comme avant, ni logo ni couleurs).
+  - Symbole et mot « Velin » au début de la barre (décoratifs, largeur fixe ; mêmes
+    positions dans les deux modes, vérifié dans l'application compilée).
+  - « À propos de Velin » dans les paramètres : logo selon le thème actif, version,
+    licence MIT, adresse du dépôt en texte sélectionnable ; aucune permission. Le
+    panneau défile quand il dépasse la fenêtre (ses boutons étaient sinon hors de
+    l'écran).
+  - SVG servis comme fichiers de l'application : CSP inchangée. Paquet initial : 635 Ko
+    avant, 636 Ko après.
+- [x] **7.4 Plan du reste de la phase** : ci-dessous.
+
+### Limites connues de l'étape 1 (phase 7)
+
+- [ ] Réglages perdus une fois (décision) ; le dossier de l'ancien identifiant
+      (`io.github.marklite`) n'est jamais effacé : à supprimer à la main si on veut.
+- [ ] Migration : si MarkLite tourne encore pendant le premier lancement de Velin, ses
+      copies en cours sont aussi recopiées et proposées par Velin (sans verrou vivant
+      côté Velin) ; « Ignorer » ou « Plus tard » suffit.
+- [ ] Windows : si MarkLite reste installé, son association (`MarkLite.Markdown`) reste
+      enregistrée jusqu'à sa désinstallation ; le choix « Toujours ouvrir avec »
+      existant n'est pas changé (règle de Windows).
+- [ ] Le mot « Velin » de `logo*.svg` est du texte SVG en police du système (DejaVu
+      Sans, sinon Arial) : vérifié sous Linux (DejaVu), à vérifier sous Windows (Arial).
+- [ ] Linux (GTK) : les listes déroulantes du panneau de paramètres gardent la couleur
+      du thème GTK en mode sombre (déjà le cas avant, non lié à Velin).
+- [ ] Sur fond sombre, la partie bleu électrique du symbole est peu visible (symbole
+      officiel, décoratif ; comme sur `favicon.svg`).
+- [ ] Le dépôt s'appelle encore `MarkLite` (renommage par EsyrisX après la phase 7) ;
+      l'adresse affichée dans « À propos » sera à changer à ce moment.
+
+### 7.4 Plan du reste de la phase 7 (proposition, à valider)
+
+**Étape 2 : documentation et mentions légales.**
+
+- README complet : présentation, captures (clair et sombre, brut et formaté, export),
+  installation (installateurs, avertissement SmartScreen tant qu'il n'y a pas de
+  signature), fonctionnalités, raccourcis, limites connues, compilation, licence.
+  Captures faites dans l'application compilée (Linux, Xvfb), puis remplacées par des
+  captures Windows d'EsyrisX si souhaité.
+- `CONTRIBUTING.md` : méthode (phases, commits par tâche, contrôles, anonymat des
+  contributions, règles de sécurité des données), lancement et tests.
+- `docs/demo.md` : document de démonstration (toute la syntaxe : tableaux, formules,
+  diagrammes, code, images), utilisé aussi pour les captures.
+- **Mentions des licences** : fichier `THIRD-PARTY-NOTICES.md` (ou équivalent) généré
+  depuis les licences des dépendances JS (`pnpm licenses list`) et Rust
+  (`cargo about` ou `cargo-license`), avec les textes exigés : Mermaid (MIT) et ses
+  parties reprises de d3 (BSD-3-Clause) et deux composants ISC ; highlight.js
+  (BSD-3-Clause) ; polices de KaTeX (SIL OFL 1.1) ; notify (CC0) ; crates Apache-2.0 /
+  MIT. Mention dans « À propos » (une ligne et le nom du fichier) et inclusion dans
+  les installateurs.
+- _À trancher_ : captures sous Windows ou sous Linux ; anglais ou français pour le
+  README (le code et l'interface sont en français) ; licence du pack d'identité (MIT
+  comme le code, ou réservé : nom et logo non réutilisables).
+
+**Étape 3 : paquet initial et démarrage.**
+
+- Mesurer d'abord (temps jusqu'à la fenêtre affichée, mémoire, taille de chaque
+  module du paquet initial), sous Linux ici et sous Windows en recette.
+- Pistes : charger à la demande le panneau de paramètres, les dialogues d'insertion,
+  la recherche et le menu d'export ; vérifier ce que CodeMirror apporte (langages
+  inutiles) ; binaire : `opt-level`, `lto`, `codegen-units = 1`, `strip`, `panic`
+  laissé tel quel (il faut garder le message de plantage dans le journal).
+- Critère proposé : paquet initial sous 450 Ko non compressé, sans changer aucun
+  comportement (tous les tests, `check-bundle`).
+- _À trancher_ : l'objectif chiffré ; accepter un démarrage un peu plus lent du premier
+  dialogue ouvert.
+
+**Étape 4 : publication automatisée.**
+
+- `release.yml` : sur une étiquette `v*`, `tauri-action` construit les installateurs des
+  trois systèmes (NSIS et MSI ; `.deb`, `.rpm`, AppImage ; `.dmg`) et les joint à un
+  brouillon de publication GitHub, avec les sommes SHA-256. Les étiquettes `v*` sont
+  posées par EsyrisX (le développeur ne crée aucune étiquette).
+- Version unique (`package.json`, `Cargo.toml`, `tauri.conf.json` : déjà testée égale)
+  et entrée `CHANGELOG.md` de la version.
+- _À trancher_ : brouillon relu par EsyrisX avant publication (proposé) ou publication
+  directe ; macOS publié non signé (Gatekeeper : ouverture par clic droit) ou pas
+  publié du tout.
+
+**Étape 5 : signature des installateurs (Windows SmartScreen).** Constat commun à
+toutes les options : aucune signature ne supprime l'avertissement SmartScreen tout de
+suite ; la réputation se construit avec les téléchargements, y compris en EV depuis 2024.
+Options :
+
+| Option                                    | Coût indicatif        | Éditeur affiché          | Remarques                                                                                                                                                                                      |
+| ----------------------------------------- | --------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pas de signature                          | 0                     | « Éditeur inconnu »      | Avertissement à chaque nouvelle version                                                                                                                                                        |
+| SignPath Foundation (projets open source) | gratuit               | « SignPath Foundation »  | Licence OSI (MIT : oui), construction entièrement automatisée en CI, double authentification, une première publication déjà faite, politique de signature publiée ; **préserve le pseudonyme** |
+| Azure Artifact Signing                    | environ 10 $ par mois | nom de l'entité vérifiée | Particuliers : seulement aux États-Unis et au Canada selon Microsoft ; identité réelle vérifiée                                                                                                |
+| Certificat OV (DigiCert, Sectigo...)      | 150 à 300 $ par an    | nom vérifié du titulaire | Clé sur matériel ou HSM en nuage depuis 2023 ; **affiche un nom réel**                                                                                                                         |
+| Certificat EV                             | 400 $ et plus par an  | nom de l'organisation    | Plus d'avantage SmartScreen depuis 2024                                                                                                                                                        |
+
+- Recommandation : publier la `v0.1.0` non signée (avertissement documenté dans le
+  README), puis demander SignPath Foundation (il faut une publication existante),
+  seule option gratuite qui ne lie pas le projet à une identité réelle.
+- macOS : signature et notarisation demandent le programme développeur d'Apple (99 $ par
+  an) et affichent le nom du titulaire : non proposé.
+- _À trancher_ : signer ou non ; si oui, SignPath (pseudonyme gardé) ou un certificat à
+  son nom (incompatible avec la règle d'anonymat du dépôt).
+
+**Étape 6 : publication de la `v0.1.0`.**
+
+- Recette Windows complète sur les installateurs de `release.yml` (non-régression des
+  phases 1 à 7, installation propre et mise à jour depuis MarkLite).
+- Renommage du dépôt par EsyrisX (`MarkLite` → `Velin`) ; adresse de « À propos », du
+  README et des documents mise à jour juste après (GitHub redirige l'ancienne adresse).
+- Étiquette `v0.1.0` posée par EsyrisX, brouillon relu puis publié.
+- _À trancher_ : ordre (renommage avant ou après la `v0.1.0`) ; date.
