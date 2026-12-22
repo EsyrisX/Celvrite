@@ -33,6 +33,7 @@ import { handleDrop } from "./commands/drop";
 import { ExportController } from "./commands/export";
 import { EXPORT_FORMATS, loadExportFormat } from "./export/formats";
 import { printHtml } from "./export/print-frame";
+import { createBrandMark } from "./ui/brand";
 import { createExportMenu } from "./ui/export-menu";
 import { displayName } from "./ui/title";
 import { createLaunchHandler } from "./commands/launch";
@@ -507,6 +508,8 @@ function main(): void {
   separator.append(zoomStatus, status);
 
   toolbar.append(
+    // 7.3 : symbole et nom, décoratifs, de largeur fixe (rien ne bouge selon le mode).
+    createBrandMark(),
     group(
       t.toolbar.fileGroup,
       button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),

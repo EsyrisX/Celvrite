@@ -1,5 +1,9 @@
 /*
- * Thèmes (4.12). Trois blocs :
+ * Thèmes (4.12), couleurs de Velin (7.3) : clair = fond blanc et gris très clair, texte
+ * #111827, accent bleu électrique #3044EF ; sombre = fond bleu nuit #0C1930 (barres et
+ * panneaux un peu plus clairs), texte blanc et gris clair, accent vert menthe #3DE7AB.
+ * Jamais le vert menthe en texte ou indicateur sur fond clair (1,6:1), jamais le bleu
+ * électrique sur fond sombre (2,7:1). Trois blocs :
  * - `:root` : thème clair ;
  * - `:root[data-theme="dark"]` : thème sombre choisi (posé par `ui/theme.ts`, qui
  *   écrit toujours le thème RÉSOLU : « light » ou « dark », jamais « system ») ;
@@ -11,21 +15,21 @@
 :root {
   color-scheme: light;
   --ml-bg: #ffffff;
-  --ml-fg: #1f2328;
-  --ml-muted: #5f6771;
-  --ml-border: #d0d7de;
-  --ml-toolbar-bg: #f6f8fa;
-  --ml-hover: #eaeef2;
-  --ml-accent: #2563eb;
-  --ml-link: #0969da;
+  --ml-fg: #111827;
+  --ml-muted: #4b5563;
+  --ml-border: #d5dae3;
+  --ml-toolbar-bg: #f5f7fa;
+  --ml-hover: #e9edf3;
+  --ml-accent: #3044ef;
+  --ml-link: #3044ef;
   --ml-code: #9a3412;
-  --ml-markup: #5f6771;
-  --ml-disabled: #7d8590;
+  --ml-markup: #5b6472;
+  --ml-disabled: #7b8494;
   --ml-danger-bg: #ffebe9;
   --ml-danger-fg: #82071e;
-  --ml-active-line: rgba(234, 238, 242, 0.5);
-  --ml-selection: #b6d4fe;
-  --ml-btn-active-bg: rgba(0, 0, 0, 0.12);
+  --ml-active-line: rgba(233, 237, 243, 0.5);
+  --ml-selection: #c9cffb;
+  --ml-btn-active-bg: rgba(17, 24, 39, 0.12);
   --ml-search-match: rgba(255, 200, 0, 0.35);
   --ml-search-current: rgba(255, 140, 0, 0.6);
   --ml-backdrop: rgba(0, 0, 0, 0.25);
@@ -48,25 +52,25 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ml-bg: #0d1117;
-  --ml-fg: #e6edf3;
-  --ml-muted: #8d96a0;
-  --ml-border: #30363d;
-  --ml-toolbar-bg: #161b22;
-  --ml-hover: #21262d;
-  --ml-accent: #4493f8;
-  --ml-link: #4493f8;
-  --ml-code: #ffa657;
-  --ml-markup: #7d8590;
-  --ml-disabled: #6e7781;
-  --ml-danger-bg: #3d1214;
+  --ml-bg: #0c1930;
+  --ml-fg: #f3f5f9;
+  --ml-muted: #a3aec2;
+  --ml-border: #2b3d5e;
+  --ml-toolbar-bg: #13223e;
+  --ml-hover: #1c2e50;
+  --ml-accent: #3de7ab;
+  --ml-link: #3de7ab;
+  --ml-code: #ffb86b;
+  --ml-markup: #8e9ab0;
+  --ml-disabled: #7584a0;
+  --ml-danger-bg: #3b1522;
   --ml-danger-fg: #ffa198;
-  --ml-active-line: rgba(110, 118, 129, 0.1);
-  --ml-selection: #264f78;
+  --ml-active-line: rgba(255, 255, 255, 0.04);
+  --ml-selection: #26457e;
   --ml-btn-active-bg: rgba(255, 255, 255, 0.15);
   --ml-search-match: rgba(255, 200, 0, 0.2);
   --ml-search-current: rgba(255, 140, 0, 0.5);
-  --ml-backdrop: rgba(0, 0, 0, 0.5);
+  --ml-backdrop: rgba(0, 0, 0, 0.55);
   /* Coloration des blocs de code du mode formaté (5.1), sur --ml-toolbar-bg. */
   --ml-hl-keyword: #ff7b72;
   --ml-hl-string: #a5d6ff;
@@ -82,25 +86,25 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --ml-bg: #0d1117;
-    --ml-fg: #e6edf3;
-    --ml-muted: #8d96a0;
-    --ml-border: #30363d;
-    --ml-toolbar-bg: #161b22;
-    --ml-hover: #21262d;
-    --ml-accent: #4493f8;
-    --ml-link: #4493f8;
-    --ml-code: #ffa657;
-    --ml-markup: #7d8590;
-    --ml-disabled: #6e7781;
-    --ml-danger-bg: #3d1214;
+    --ml-bg: #0c1930;
+    --ml-fg: #f3f5f9;
+    --ml-muted: #a3aec2;
+    --ml-border: #2b3d5e;
+    --ml-toolbar-bg: #13223e;
+    --ml-hover: #1c2e50;
+    --ml-accent: #3de7ab;
+    --ml-link: #3de7ab;
+    --ml-code: #ffb86b;
+    --ml-markup: #8e9ab0;
+    --ml-disabled: #7584a0;
+    --ml-danger-bg: #3b1522;
     --ml-danger-fg: #ffa198;
-    --ml-active-line: rgba(110, 118, 129, 0.1);
-    --ml-selection: #264f78;
+    --ml-active-line: rgba(255, 255, 255, 0.04);
+    --ml-selection: #26457e;
     --ml-btn-active-bg: rgba(255, 255, 255, 0.15);
     --ml-search-match: rgba(255, 200, 0, 0.2);
     --ml-search-current: rgba(255, 140, 0, 0.5);
-    --ml-backdrop: rgba(0, 0, 0, 0.5);
+    --ml-backdrop: rgba(0, 0, 0, 0.55);
     /* Coloration des blocs de code du mode formaté (5.1), sur --ml-toolbar-bg. */
     --ml-hl-keyword: #ff7b72;
     --ml-hl-string: #a5d6ff;
@@ -194,6 +198,93 @@ body {
   border-left: none;
 }
 
+/* 7.3 : symbole et nom de Velin au début de la barre. Décoratifs, largeur fixe,
+   jamais coupés : la barre passe à la ligne de la même façon dans les deux modes. */
+.ml-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 2px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ml-brand__symbol {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.ml-brand__name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* 7.3 : « À propos de Velin » (panneau des paramètres). */
+.ml-about {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ml-border);
+}
+
+.ml-about__title {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.ml-about__logo {
+  display: block;
+  width: 152px;
+  height: auto;
+  margin: 4px 0 10px;
+}
+
+/* Le logo suit le thème actif (posé par ui/theme.ts, ou celui du système avant). */
+.ml-about__logo--dark,
+:root[data-theme="dark"] .ml-about__logo--light {
+  display: none;
+}
+
+:root[data-theme="dark"] .ml-about__logo--dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .ml-about__logo--light {
+    display: none;
+  }
+
+  :root:not([data-theme]) .ml-about__logo--dark {
+    display: block;
+  }
+}
+
+.ml-about__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.ml-about__facts dt {
+  color: var(--ml-muted);
+}
+
+.ml-about__facts dd {
+  margin: 0;
+}
+
+.ml-about__url {
+  font-family: var(--ml-font-mono);
+  -webkit-user-select: text;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
 .ml-btn--icon {
   min-width: 28px;
   padding: 4px 6px;
@@ -202,7 +293,8 @@ body {
 
 .ml-btn[aria-pressed="true"] {
   background: var(--ml-hover);
-  border-color: var(--ml-border);
+  /* 7.3 : bouton actif signalé par la couleur d'accent (contraste 3:1 testé). */
+  border-color: var(--ml-accent);
 }
 
 .ml-btn[aria-disabled="true"] {
@@ -290,7 +382,7 @@ body {
    la largeur du texte ne change pas avec l'état. */
 .ml-btn--toggle[aria-pressed="true"] {
   background: var(--ml-hover);
-  border-color: var(--ml-border);
+  border-color: var(--ml-accent);
 }
 
 /* 6.14 : bascule de mode de largeur fixe, quel que soit son libellé. */
@@ -408,6 +500,10 @@ body {
 
 .ml-dialog {
   width: min(480px, calc(100vw - 32px));
+  /* 7.3 : le panneau des paramètres (avec « À propos ») peut dépasser la hauteur de
+     la fenêtre : il défile, ses boutons restent atteignables. */
+  max-height: calc(88vh - 16px); /* 12vh au-dessus (fond du dialogue), 16px dessous */
+  overflow-y: auto;
   padding: 16px 18px;
   border: 1px solid var(--ml-border);
   border-radius: 10px;

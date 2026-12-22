@@ -262,8 +262,9 @@ async function prepare(
   if (mermaidBlocks.length > 0) {
     const { renderDiagram } = await import("../editor/mermaid-render");
     for (const block of mermaidBlocks) {
-      // Comme à l'écran, un diagramme à la fois ; thème clair (document partagé).
-      const result = await renderDiagram(block.value, "light");
+      // Comme à l'écran, un diagramme à la fois ; thème neutre (document de
+      // l'utilisateur : pas les couleurs de Velin, 7.3).
+      const result = await renderDiagram(block.value, "neutral");
       if (result.ok) {
         diagrams.set(block, {
           src: result.src,

@@ -24,7 +24,7 @@ export const THEME_CHOICES: readonly ThemeChoice[] = ["system", "light", "dark"]
  */
 export const WINDOW_BACKGROUND: Readonly<Record<Theme, string>> = {
   light: "#ffffff",
-  dark: "#0d1117",
+  dark: "#0c1930",
 };
 
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
