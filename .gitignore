@@ -8,3 +8,5 @@ coverage/
 .idea/
 src-tauri/target/
 src-tauri/gen/
+# P1 : rapport de composition du paquet (vite.config.ts), hors de dist/
+build-report

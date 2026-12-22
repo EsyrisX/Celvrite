@@ -1637,26 +1637,101 @@ non signée, puis SignPath.
 - [ ] Le README annonce des installateurs qui ne seront publiés qu'à l'étape 5
       (`v0.1.0`) ; d'ici là, il renvoie à la compilation.
 
+### Étape 4 : paquet initial et démarrage
+
+Feu vert d'EsyrisX le 22/12/2026 (étape 3 validée par la recette, `main` = `ae0751c`).
+Décisions : paquet initial **sous 450 Ko** non compressé (653 Ko à l'étape 3), **sans
+aucun changement de comportement** ; accepté : **100 ms au plus à la PREMIÈRE
+ouverture** d'un élément chargé à la demande (paramètres, recherche, dialogues
+d'insertion, menu d'export) ; **aucune attente** pour la saisie, l'ouverture d'un
+fichier ou l'enregistrement.
+
+- [x] **P1 Mesures avant tout changement.** Méthodes reproductibles :
+  - composition du paquet initial : `pnpm build && node scripts/measure-bundle.mjs`
+    (code de chaque module minifié seul par le minificateur de Vite, puis gzip
+    niveau 9 ; regroupé par paquet npm ou fichier de `src/`) ;
+  - démarrage et mémoire : `dbus-run-session -- node scripts/measure-startup.mjs
+<binaire> --runs 10` sous Xvfb (Linux, 2 cœurs) : du lancement à la fenêtre visible
+    (Velin ne l'affiche qu'une fois l'interface rendue et prête à la frappe), puis PSS
+    de tous les processus (WebKit compris) 5 s plus tard ; un lancement d'échauffement
+    écarté, médiane de 10 ;
+  - binaire et paquets : `pnpm tauri build --bundles deb,rpm,appimage` (Linux).
+  - Trouvé en mesurant : le rapport de composition (`bundle-modules.json`) était écrit
+    dans `dist/.vite/`, donc intégré au binaire (Tauri embarque tout `frontendDist`) ;
+    il est désormais écrit dans `build-report/` (ignoré par Git).
+
+Mesures (Linux, binaire de release ; les installateurs Windows se mesurent sur les
+artefacts de la CI) :
+
+| Mesure                                          | Avant (`ae0751c`)          | Après (fin d'étape 4) |
+| ----------------------------------------------- | -------------------------- | --------------------- |
+| Paquet initial, non compressé                   | 654 Ko                     | à mesurer             |
+| Paquet initial, gzip                            | 220 Ko                     | à mesurer             |
+| Fenêtre utilisable (médiane, min-max)           | 509 ms (473-607)           | à mesurer             |
+| Mémoire au repos, PSS (médiane)                 | 357 Mo                     | à mesurer             |
+| Binaire `velin` (release)                       | 9 181 408 octets (8,76 Mo) | à mesurer             |
+| Paquet `.deb` / `.rpm`                          | 5,34 Mo / 5,34 Mo          | à mesurer             |
+| AppImage                                        | 80,33 Mo                   | à mesurer             |
+| Compilation release complète (`cargo`, 2 cœurs) | 5 min 47 s                 | à mesurer             |
+
+Composition du paquet initial avant l'étape (45 premiers modules ou paquets) :
+
+| Module ou paquet                  | Modules | Ko (minifié) | Ko (gzip) |
+| --------------------------------- | ------: | -----------: | --------: |
+| @codemirror/view                  |       1 |        176.8 |      54.1 |
+| @lezer/javascript                 |       1 |         77.0 |      30.2 |
+| @codemirror/state                 |       1 |         49.3 |      15.2 |
+| @lezer/markdown                   |       1 |         39.0 |      12.2 |
+| @lezer/common                     |       1 |         29.3 |       9.4 |
+| @codemirror/commands              |       1 |         28.0 |       8.2 |
+| @lezer/lr                         |       1 |         27.1 |       8.6 |
+| @tauri-apps/api                   |       7 |         22.9 |       6.1 |
+| @codemirror/language              |       1 |         22.0 |       7.5 |
+| src/i18n/fr.ts                    |       1 |         18.4 |       7.0 |
+| @lezer/css                        |       1 |         17.7 |       8.1 |
+| src/i18n/en.ts                    |       1 |         16.3 |       6.3 |
+| @lezer/html                       |       1 |         15.9 |       6.3 |
+| @codemirror/lang-html             |       1 |         14.7 |       5.3 |
+| @codemirror/lang-css              |       1 |          9.8 |       4.3 |
+| @codemirror/lang-markdown         |       1 |          9.5 |       3.7 |
+| @codemirror/autocomplete          |       1 |          9.1 |       3.6 |
+| src/main.ts                       |       1 |          8.3 |       3.2 |
+| src/editor/raw-commands.ts        |       1 |          7.7 |       2.7 |
+| @lezer/highlight                  |       1 |          7.7 |       2.7 |
+| @codemirror/lang-javascript       |       1 |          7.4 |       2.8 |
+| src/ui/format-toolbar.ts          |       1 |          6.6 |       2.4 |
+| src/editor/raw.ts                 |       1 |          5.5 |       2.5 |
+| src/state/workspace.ts            |       1 |          4.4 |       1.7 |
+| src/state/session.ts              |       1 |          4.3 |       1.4 |
+| src/ui/dialog.ts                  |       1 |          3.9 |       1.5 |
+| src/commands/mode.ts              |       1 |          3.7 |       1.4 |
+| src/state/file-watch.ts           |       1 |          3.6 |       1.3 |
+| src/ipc/index.ts                  |       1 |          3.1 |       1.2 |
+| src/commands/file.ts              |       1 |          3.1 |       1.0 |
+| src/ui/find-panel.ts              |       1 |          3.0 |       1.2 |
+| src/ui/tab-bar.ts                 |       1 |          2.9 |       1.2 |
+| src/ui/settings-panel.ts          |       1 |          2.8 |       1.1 |
+| src/editor/raw-search.ts          |       1 |          2.7 |       1.1 |
+| @marijn/find-cluster-break        |       1 |          2.6 |       1.3 |
+| style-mod                         |       1 |          2.5 |       1.3 |
+| src/state/recovery.ts             |       1 |          2.4 |       1.0 |
+| src/markdown/validate.ts          |       1 |          2.3 |       1.2 |
+| src/ui/recent-menu.ts             |       1 |          2.0 |       0.8 |
+| src/ui/insert-dialogs.ts          |       1 |          2.0 |       0.8 |
+| src/state/auto-save.ts            |       1 |          1.7 |       0.8 |
+| src/ui/export-menu.ts             |       1 |          1.7 |       0.7 |
+| w3c-keyname                       |       1 |          1.5 |       0.8 |
+| src/commands/export.ts            |       1 |          1.5 |       0.7 |
+| src/editor/find.ts                |       1 |          1.4 |       0.7 |
+| (39 autres)                       |      39 |         22.5 |      12.4 |
+| **Fichier réel (paquet initial)** |         |    **654.5** | **219.8** |
+
 ### 7.4 Plan du reste de la phase 7
 
 Ordre décidé par EsyrisX le 22/12/2026 : étape 2 langue de l'interface (ci-dessus) ;
-étape 3 documentation et mentions légales (ci-dessus) ; étape 4 paquet initial et démarrage ;
+étape 3 documentation et mentions légales (ci-dessus) ; étape 4 (ci-dessus) paquet initial et démarrage ;
 étape 5 publication automatisée et `v0.1.0` non signée ; étape 6 demande à SignPath
 Foundation. Chaque étape attend la validation d'EsyrisX.
-
-**Étape 4 : paquet initial et démarrage.**
-
-- Mesurer d'abord (temps jusqu'à la fenêtre affichée, mémoire, taille de chaque
-  module du paquet initial), sous Linux ici et sous Windows en recette.
-- Pistes : charger à la demande le dictionnaire de la langue qui ne sert pas (environ
-  17 Ko), le panneau de paramètres, les dialogues d'insertion, la recherche et le menu
-  d'export ; vérifier ce que CodeMirror apporte (langages inutiles) ; binaire :
-  `opt-level`, `lto`, `codegen-units = 1`, `strip`, `panic` laissé tel quel (il faut
-  garder le message de plantage dans le journal).
-- Critère proposé : paquet initial sous 450 Ko non compressé, sans changer aucun
-  comportement (tous les tests, `check-bundle`).
-- _À trancher_ : l'objectif chiffré ; accepter un démarrage un peu plus lent du premier
-  dialogue ouvert.
 
 **Étape 5 : publication automatisée, `v0.1.0` non signée.** Décision : la `v0.1.0` est
 publiée sans signature (avertissement SmartScreen documenté dans le README).

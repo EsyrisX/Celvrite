@@ -26,7 +26,7 @@ const KATEX = /[\\/]katex[\\/]/;
 const MERMAID = /[\\/](mermaid|@mermaid-js)[\\/]|mermaid-render\.ts/;
 const HIGHLIGHTER = /[\\/](lowlight|highlight\.js)[\\/]/;
 const GRAMMAR = /[\\/]highlight\.js[\\/](?:es|lib)[\\/]languages[\\/]/;
-const report = JSON.parse(readFileSync(join("dist", ".vite", "bundle-modules.json"), "utf8"));
+const report = JSON.parse(readFileSync(join("build-report", "bundle-modules.json"), "utf8"));
 const byFile = new Map(report.map((chunk) => [chunk.fileName, chunk]));
 
 // Paquet initial = point d'entrée + tout ce qu'il importe statiquement.
