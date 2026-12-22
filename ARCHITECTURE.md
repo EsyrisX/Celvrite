@@ -37,6 +37,10 @@ src/
   editor/empty-lines.ts    lignes vides du mode formaté : paragraphes vides, `<br />` (F1)
   editor/cursor.ts     ancre du curseur dans un bloc (texte visible), commune aux éditeurs
   editor/raw.ts        mode brut (CodeMirror 6)
+  editor/raw-language.ts  P4 : langage Markdown du mode brut (lang-markdown + HTML, CSS, JS), fichier à part
+  editor/raw-language-loader.ts  P4 : chargement de ce langage (attendu par main.ts avant les éditeurs)
+  ui/lazy.ts           P2 : lazyModule (chargement unique, échec signalé, nouvel essai)
+  ui/lazy-ui.ts        P2 : recherche et dialogues d'insertion à la demande (même interface)
   editor/rich.ts       mode formaté (Milkdown), chargé UNIQUEMENT par import()
   editor/rich.css      styles du mode formaté (chargés avec rich.ts)
   editor/math-markdown.ts  formules : analyse et écriture Markdown, règle commune (5.2)
@@ -120,6 +124,7 @@ src-tauri/src/
   menu.rs              6.4 : menu macOS, « Quitter » (Cmd+Q) demande la fermeture de la fenêtre
   watch.rs             6.7 : surveillance des dossiers (notify), regroupement, état du disque
   recovery.rs          6.8 : copies de récupération, verrou de session, plantage reconnu
+  panic_log.rs         P3 : message de plantage écrit dans le journal (crochet de panic)
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   export.rs            6.11 : formats écrits par Rust, extension, écriture d'un export (jamais le document)
   migrate.rs           7.1 : premier lancement de Velin : copie depuis l'ancien identifiant (MarkLite)
@@ -134,6 +139,9 @@ docs/demo.md           D3 : document de démonstration (toute la syntaxe, forme 
 docs/images/           D3 : image locale du document de démonstration
 scripts/check-bundle.mjs  vérifie que le paquet initial ne contient pas Milkdown
 scripts/third-party-notices.mjs  D4 : génère THIRD-PARTY-NOTICES.md (pnpm notices)
+scripts/measure-bundle.mjs  P1 : composition du paquet initial, module par module
+scripts/measure-startup.mjs  P1 : temps jusqu'à la fenêtre utilisable, mémoire au repos (Linux)
+build-report/          P1 : rapport de composition écrit par vite.config.ts (hors de dist/, ignoré)
 scripts/licenses/      D4 : textes de référence (Apache-2.0, MPL-2.0, OFL-1.1)
 THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Velin (bundle.resources)
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
@@ -794,6 +802,42 @@ démarrage : theme-boot ──► i18n/index.ts (évalué une fois)
   par langue (`en-US`, `fr-FR`), Tauri ne sachant pas choisir la langue selon Windows
   dans un seul MSI.
 
+## Phase 7, étape 4 : paquet initial et démarrage
+
+```
+main()            installReloadGuard, installDropGuard (toujours en premier, testé)
+  └─ startInterface()  await loadRawLanguage()  ─► raw-language.ts (lang-markdown, HTML, CSS, JS)
+                        (fenêtre encore masquée ; échec : message, éditeur sans coloration)
+                       construction de l'interface, onglets, éditeurs (comme avant)
+                       revealWindow : fenêtre affichée après le premier rendu
+premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-panel,
+                            commands/export + export/print-frame
+```
+
+- **Paquet initial sous 450 Ko** (décision d'EsyrisX), vérifié par `check-bundle`, avec
+  la liste `MUST_BE_LAZY` des parties qui doivent rester à part (et qu'on doit
+  retrouver dans un fichier chargé à la demande).
+- **Langage du mode brut (P4).** `@codemirror/lang-markdown` importe statiquement
+  `lang-html` (donc CSS et JavaScript) : 227 Ko qu'on ne peut pas retirer sans changer
+  l'analyse du HTML écrit dans le Markdown. Il est chargé avant la création des
+  éditeurs (`raw-language-loader.ts`, sans dépendance) : aucune différence visible,
+  mais aucun gain de temps non plus (mesuré). `raw.ts` lit le langage à la création de
+  chaque éditeur (`currentRawLanguage()`).
+- **Parties à la demande (P2).** `lazyModule` : un chargement à la fois, gardé ensuite ;
+  échec : `onError` (message `t.loading.failed`, journal `chargement.échec`), `null`,
+  nouvel essai au prochain appel. Recherche et dialogues d'insertion : objets de même
+  interface que les vrais (`lazy-ui.ts`), donc raccourcis, barre et touche Échap
+  inchangés ; pas de double ouverture pendant un chargement. Paramètres et export :
+  garde dans `main.ts` (`settingsOpen`, `exportLoading`). Le menu d'export reste au
+  démarrage (son bouton garde sa place), le second dictionnaire aussi (17 Ko).
+- **Mesures (P1)** : `scripts/measure-bundle.mjs` (module par module, minifié et gzip),
+  `scripts/measure-startup.mjs` (fenêtre visible = interface rendue ; PSS de tous les
+  processus). Le rapport de composition est écrit dans `build-report/` : tout `dist/`
+  est intégré au binaire par Tauri.
+- **Plantage (P3).** Crochet de panic installé au début de `setup` : message, fil et
+  emplacement dans `velin.log`, passages entre accents graves masqués (texte de
+  document possible), puis comportement par défaut ; `panic` reste `unwind`.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -945,6 +989,19 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - **Captures** : page web seule (WebDriver), dossier personnel vide, interface en
   anglais, puis réencodage sans métadonnées (blocs IHDR, IDAT, IEND, testé par
   `tests/readme.test.ts`).
+- **Parties chargées à la demande** : ne jamais les importer statiquement (même pour
+  un type : `import type` seulement) depuis un module du démarrage ; `check-bundle`
+  échoue sinon. Une nouvelle partie à la demande : `lazyModule`, garde contre la double
+  ouverture, message `t.loading.failed`, entrée dans `MUST_BE_LAZY`. (`src/ui/lazy.ts`,
+  `scripts/check-bundle.mjs`)
+- **`main()` reste synchrone** et commence par les gardes R1 et 5.6 (tests) ; le reste
+  est dans `startInterface()`, qui attend le langage du mode brut. (`src/main.ts`)
+- **Tests et langage du mode brut** : `tests/helpers/raw-language-setup.ts` le charge
+  avant chaque fichier ; il n'importe que le chargeur (sans les textes), pour qu'un test
+  puisse encore choisir la langue avant ses imports. Après `vi.resetModules()`, un
+  éditeur est créé sans langage tant qu'on n'a pas rappelé `loadRawLanguage()`.
+- **Mesures de démarrage** : bruit d'environ ±40 ms entre séries sous Xvfb ; comparer
+  plusieurs séries, alternées, avant de conclure. (`scripts/measure-startup.mjs`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,

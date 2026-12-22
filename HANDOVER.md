@@ -1,90 +1,88 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 3 de la phase 7
-(documentation et mentions légales), le 22/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 4 de la phase 7
+(paquet initial et démarrage), le 22/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `1a874d7` (phase 7, étapes 1 à 2 bis validées par la
-  recette). Dernière étiquette : `phase-6-validated` (`a895002`). Rust 1.100.1 figé par
+- Base : `origin/main` = `ae0751c` (phase 7, étapes 1 à 3 validées par la recette).
+  Dernière étiquette : `phase-6-validated` (`a895002`). Rust 1.100.1 figé par
   `rust-toolchain.toml`.
-- **Phase 7, étape 3** livrée, en attente de revue, de CI et de recette :
-  - `docs(D3)` : `docs/demo.md` (anglais, toute la syntaxe, forme canonique du mode
-    formaté) et son image `docs/images/landscape.svg` ; test `tests/demo-doc.test.ts` ;
-  - `docs(D4)` : `THIRD-PARTY-NOTICES.md` généré par `pnpm notices`, installé avec
-    Velin, cité par « À propos » ;
-  - `docs(D5)` : `assets/brand/TRADEMARKS.md` (nom et logo réservés, hors MIT) ;
-  - `docs(D2)` : `CONTRIBUTING.md` (anglais) ;
-  - `docs(D1)` : README complet en anglais, 6 captures dans `assets/screenshots/` ;
-  - `docs(3)` : ROADMAP, ARCHITECTURE, CHANGELOG, HANDOVER.
-- **Ne pas commencer l'étape 4** sans la validation d'EsyrisX.
-- Livraison : `velin-phase7-etape-3-<hash>.bundle` (`origin/main..main`). Le développeur
+- **Phase 7, étape 4** livrée, en attente de revue, de CI et de recette :
+  - `perf(P1)` : mesures avant changement (`scripts/measure-bundle.mjs`,
+    `scripts/measure-startup.mjs`) ; rapport de composition sorti de `dist/` (il était
+    intégré au binaire) ;
+  - `perf(P4)` : langage Markdown du mode brut dans un fichier à part, chargé avant les
+    éditeurs ;
+  - `perf(P2)` : paramètres, dialogues d'insertion, recherche et export chargés à la
+    demande ; `check-bundle` limite le paquet initial à 450 Ko ;
+  - `perf(P3)` : profil release mesuré (inchangé) ; message de plantage écrit dans le
+    journal (`panic_log.rs`) ;
+  - `docs(4)` : ROADMAP (tableau avant / après), ARCHITECTURE, CHANGELOG, HANDOVER.
+- **Ne pas commencer l'étape 5** sans la validation d'EsyrisX.
+- Livraison : `velin-phase7-etape-4-<hash>.bundle` (`origin/main..main`). Le développeur
   ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 125 tests TS + 1 mesure ignorée, 135 tests Rust, clippy (Linux, cible Windows), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 3)                                                                                                   |
-| Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale réussie                                                                                   |
-| Recette manuelle Windows                     | non faite (phase 7, étape 3)                                                                                                     |
+| Niveau                                       | Statut                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 141 tests TS + 1 mesure ignorée, 138 tests Rust (aussi hors root), clippy (Linux, cible Windows), fmt, `check-bundle` (450 Ko) |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 4)                                                                                                                              |
+| Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale réussie (release et debug)                                                                                           |
+| Recette manuelle Windows                     | non faite (phase 7, étape 4)                                                                                                                                |
 
-Vérifié sous Linux (pas une recette) :
+## Avant / après (Linux, release)
 
-- **Installateurs** : `THIRD-PARTY-NOTICES.md` présent dans l'installateur NSIS
-  construit sous Linux (binaire factice, `7z l`) et dans le `.deb` de debug
-  (`usr/lib/Velin/THIRD-PARTY-NOTICES.md`, Maintainer « EsyrisX »).
-- **Captures** : application compilée (Xvfb, WebDriver), `HOME` vide créé pour
-  l'occasion, `LANG=en_US.UTF-8`, réglages posés par le stockage local (thème, mode
-  formaté, anglais), fenêtre 1200 × 800 ; captures de la page web seule (ni barre de
-  titre, ni chemin, ni notification) ; page exportée par le vrai dialogue « Export as
-  HTML » puis affichée par Chrome sans interface ; métadonnées retirées (réencodage
-  Pillow : blocs IHDR, IDAT, IEND seulement ; les originaux avaient en plus `bKGD`,
-  aucun texte ni date). Chaque image relue à l'œil.
-- **Non vérifié** : MSI, `.rpm`, AppImage, `.dmg` (même réglage `bundle.resources`) ;
-  rendu du README sur GitHub.
+| Mesure                                           | Avant (`ae0751c`)                    | Après                                |
+| ------------------------------------------------ | ------------------------------------ | ------------------------------------ |
+| Paquet initial                                   | 654 Ko (220 Ko gzip)                 | 431 Ko (137 Ko gzip)                 |
+| Fenêtre utilisable (médiane, 2 séries)           | 509 ms, 529 ms                       | 495 ms, 521 ms                       |
+| Mémoire au repos (PSS)                           | 357 Mo, 356 Mo                       | 356 Mo, 355 Mo                       |
+| Binaire / `.deb` / AppImage                      | 9 181 408 / 5 594 186 / 84 232 696 o | 9 171 808 / 5 582 862 / 84 224 504 o |
+| Première ouverture (recherche, lien, paramètres) | 6-7, 7-9, 27-38 ms                   | 9-18, 12-21, 26-30 ms                |
 
-## Paquet initial
+Démarrage et mémoire : pas de différence mesurable (bruit ±40 ms). Le détail, les
+méthodes et la composition module par module sont dans `ROADMAP.md` (étape 4).
 
-653 Ko à l'étape 2, 654 Ko maintenant (une ligne de texte de plus par langue dans « À
-propos »).
+Vérifié dans l'application compilée (Linux, WebDriver ; pas une recette) : coloration
+du mode brut présente, aucun message au démarrage ; Ctrl+F, Ctrl+F, Ctrl+H en rafale :
+un seul panneau, avec « Remplacer » ; Ctrl+K deux fois : un seul dialogue ; deux clics
+sur ⚙ : un seul panneau ; export HTML : question des pertes puis « Exporter en HTML ».
+
+**Non vérifié** : Windows (WebView2 : temps de démarrage, première ouverture des
+parties à la demande), macOS ; tailles des installateurs Windows ; un vrai plantage de
+l'application compilée (le crochet est testé par les tests Rust, aucun moyen de
+provoquer un plantage dans l'application).
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- **README** sur GitHub (branche `revue`) : logo, tableaux de captures, liens
-  (`LICENSE`, `TRADEMARKS.md`, `THIRD-PARTY-NOTICES.md`, `CONTRIBUTING.md`,
-  `docs/demo.md`), aucune information personnelle.
-- **Installateurs** de la CI : `THIRD-PARTY-NOTICES.md` dans le dossier d'installation
-  (`.exe` et les deux MSI).
-- **« About Velin » / « À propos de Velin »** : nouvelle ligne « Third-party
-  licenses: THIRD-PARTY-NOTICES.md file, installed with Velin. » (anglais) ou
-  « Licences des composants tiers : fichier THIRD-PARTY-NOTICES.md, installé avec
-  Velin. » (français).
-- **`docs/demo.md`** ouvert dans Velin (Windows) : bascule Ctrl+E sans édition, puis
-  fermeture : aucune question (rien de modifié) ; formules, diagramme, image locale et
-  coloration affichés.
+- **Premières ouvertures** juste après le démarrage : Ctrl+F (recherche), Ctrl+H
+  (remplacer), Ctrl+K (lien), ⚙ (paramètres), Exporter > HTML : chacun s'ouvre du
+  premier coup, sans attente perceptible ; appuyer deux fois vite n'ouvre qu'un seul
+  élément.
+- **Coloration du mode brut** au démarrage (titres, gras, liens, HTML écrit dans le
+  Markdown) identique à l'étape 3 ; Entrée dans une liste continue la liste dès la
+  première frappe.
+- **Non-régression** : barres (mêmes boutons, mêmes places, dans les deux modes),
+  raccourcis, export PDF, recherche en mode formaté.
+- **Journal** : `velin.log` sans nouvelle ligne au démarrage normal ; aucune ligne
+  « chargement.échec ».
+- **Installateurs** de la CI : tailles à noter (comparaison avec l'étape 3).
 
 ## Décisions en attente d'EsyrisX
 
-- **Captures Windows** : remplacer celles de Linux (mêmes noms dans
-  `assets/screenshots/`, sans métadonnées : le test le vérifie) ?
-- **`TRADEMARKS.md`** : texte à relire (ce n'est pas un avis juridique) ; il autorise
-  la redistribution des versions officielles non modifiées et demande un autre nom et
-  d'autres icônes pour un fork distribué.
-- **Termes anglais** : « Source mode » et « Formatted mode » (utilisés aussi dans le
-  README).
-- **Textes en français dans les installateurs** (« Document Markdown », « Éditeur
-  Markdown léger ») : les passer en anglais ? (limite de l'étape 2, toujours ouverte).
-- **`CLAUDE.md`** dit encore « Tous les textes affichés sont dans `src/i18n/fr.ts` » :
-  proposition « dans `src/i18n/` (`fr.ts`, et `en.ts` de même forme) ».
-- Plan (`ROADMAP.md`, 7.4) : objectif du paquet initial (étape 4) ; brouillon de
-  publication, macOS, MSI dans les deux langues ou une seule, ordre renommage /
-  `v0.1.0` (étape 5).
-- Toujours ouvertes : HTML brut à l'export (échappé aujourd'hui) ; PDF sous Linux et
-  macOS ; enregistrement sans relecture du disque (K3) ; « Décider plus tard » ; E2 ;
-  édition d'un lien existant ; curseur avant un « . » final.
+- Démarrage : différer le langage du mode brut après l'affichage gagnerait peut-être du
+  temps, mais changerait la coloration et les raccourcis Markdown pendant les
+  premières millisecondes (non fait, décision « aucun changement de comportement »).
+- Second dictionnaire à la demande (17 Ko, 6 Ko gzip) : non fait, il faudrait rendre
+  asynchrones tous les textes du démarrage.
+- Toujours ouvertes : captures Windows ; textes en français dans les installateurs ;
+  termes « Source mode » et « Formatted mode » ; phrase de `CLAUDE.md` sur
+  `src/i18n/fr.ts` ; étape 5 (brouillon de publication, macOS, MSI, ordre renommage /
+  `v0.1.0`) ; HTML brut à l'export ; PDF sous Linux et macOS ; K3 ; « Décider plus
+  tard » ; E2 ; édition d'un lien existant ; curseur avant un « . » final.
 
 ## Commandes essentielles
 
@@ -94,22 +92,17 @@ rustup, à la racine comme dans `src-tauri`.
 ```bash
 pnpm install --frozen-lockfile
 pnpm tauri dev                                    # lancer l'application
-pnpm check                                        # typecheck, lint, format, tests TS, chargement différé
+pnpm check                                        # typecheck, lint, format, tests TS, check-bundle (450 Ko)
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 cargo clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings
-pnpm notices                                      # régénérer THIRD-PARTY-NOTICES.md (après un changement de dépendances)
-pnpm tauri icon assets/brand/icon-1024.png        # regénérer les icônes (supprimer ensuite icons/android et icons/ios)
-UPDATE_FIXTURES=1 pnpm vitest run tests/export-html.test.ts   # pages de référence de l'export
-# Installateur NSIS sous Linux (contrôle seulement ; apt install nsis) : placer un fichier à
-# src-tauri/target/x86_64-pc-windows-msvc/release/velin.exe, puis
-pnpm tauri bundle --bundles nsis --target x86_64-pc-windows-msvc
+pnpm build && node scripts/measure-bundle.mjs      # composition du paquet initial
+dbus-run-session -- node scripts/measure-startup.mjs <binaire> --runs 10   # sous Xvfb (DISPLAY)
+pnpm notices                                      # régénérer THIRD-PARTY-NOTICES.md
 ```
 
-Captures du README : application compilée (`pnpm tauri build --debug --no-bundle`),
-Xvfb 1400 × 900, `tauri-driver`, `HOME` vide, `LANG=en_US.UTF-8`, réglages
-`{theme, defaultMode: "rich", language: "en"}` dans `velin.settings`, `docs/demo.md` et
-`docs/images/` copiés dans un dossier de travail, capture WebDriver
-(`/session/{id}/screenshot`), puis réencodage sans métadonnées.
+Mesures de l'étape : binaires de release construits avec un `CARGO_TARGET_DIR` vide
+chacun (compilation complète), avant (`git worktree` de `ae0751c`) et après ; profils
+comparés avec `CARGO_PROFILE_RELEASE_*` (défaut, `opt-level = "z"`).
 
 Les tests de lecture seule sont sautés en root : lancer le binaire de test `velin_lib`
 avec un utilisateur normal. L'instance unique sous Linux demande un bus D-Bus de session
@@ -120,6 +113,7 @@ avec un utilisateur normal. L'instance unique sous Linux demande un bus D-Bus de
 
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, Git.
 - `CONTRIBUTING.md` : la même méthode, en anglais, pour les contributeurs.
-- `ARCHITECTURE.md` : arborescence (documentation, licences) et « Pièges connus »
-  (licences des composants tiers, `docs/demo.md`, captures).
-- `ROADMAP.md` : phase 7 (étape 3, limites, plan 7.4).
+- `ARCHITECTURE.md` : « Phase 7, étape 4 » (démarrage, parties à la demande, mesures,
+  plantage) et « Pièges connus » (imports statiques interdits, `main()` synchrone,
+  langage du mode brut dans les tests, bruit des mesures).
+- `ROADMAP.md` : phase 7 (étape 4 : mesures avant / après, limites ; plan 7.4).

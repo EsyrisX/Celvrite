@@ -19,15 +19,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
 22/12/2026, étiquette `phase-6-validated` sur `a895002` ; phase 7, étapes 1 et 1 bis
 validées par la recette ; étapes 2 et 2 bis (langue de l'interface) validées par la
-recette, `origin/main` = `1a874d7` ; étape 3 (D1 à D5 : documentation et mentions
-légales) livrée le 22/12/2026, en attente de revue, de CI et de recette) :
+recette ; étape 3 (documentation) validée par la recette, `origin/main` = `ae0751c` ;
+étape 4 (P1 à P4 : paquet initial et démarrage) livrée le 22/12/2026, en attente de
+revue, de CI et de recette) :
 
 | Niveau                                       | Statut                                                                                         |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 125 TS + 1 mesure ignorée, 135 Rust, clippy Linux et Windows, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étape 3 : non exécuté                                                                 |
-| Compilation (CI, 3 systèmes)                 | phase 7, étape 3 : non exécuté (compilation Linux locale réussie)                              |
-| Recette manuelle Windows                     | phase 7, étapes 1 à 2 bis : faite ; étape 3 : non faite                                        |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 141 TS + 1 mesure ignorée, 138 Rust, clippy Linux et Windows, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étape 4 : non exécuté                                                                 |
+| Compilation (CI, 3 systèmes)                 | phase 7, étape 4 : non exécuté (compilation Linux locale réussie)                              |
+| Recette manuelle Windows                     | phase 7, étapes 1 à 3 : faite ; étape 4 : non faite                                            |
 
 ## Recette manuelle
 
@@ -1358,7 +1359,7 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 - [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
       seconde ligne (identique dans les deux modes).
 
-## Phase 7 : finitions et publication [~] étapes 1 à 2 bis validées, étape 3 livrée (documentation)
+## Phase 7 : finitions et publication [~] étapes 1 à 3 validées, étape 4 livrée (paquet initial)
 
 Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1, puis (étape 1 bis validée par la
 recette, `main` = `634cddd`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
@@ -1369,9 +1370,10 @@ vers `github.com/EsyrisX/MarkLite` restent valables.
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré ; le
 rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7.4) :
 
-- [ ] Réduire la taille du JavaScript initial (aujourd'hui 653 Ko non compressé, 223 Ko
-      gzip ; 540 Ko et 186 Ko gzip à la fin de la phase 2) : étape 4
-- [ ] Optimisation du démarrage et du binaire : étape 4
+- [x] Réduire la taille du JavaScript initial (431 Ko non compressé, 137 Ko gzip à
+      l'étape 4 ; 654 Ko avant ; 540 Ko et 186 Ko gzip à la fin de la phase 2) : étape 4
+- [x] Optimisation du démarrage et du binaire : étape 4 (mesuré ; démarrage inchangé à
+      la mesure, voir ses limites)
 - [x] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 3
 - [x] `ci.yml` : lint et tests TS + Rust sur chaque push et pull request (en place depuis
       la phase 2, Rust figé depuis la phase 6)
@@ -1663,16 +1665,69 @@ fichier ou l'enregistrement.
 Mesures (Linux, binaire de release ; les installateurs Windows se mesurent sur les
 artefacts de la CI) :
 
-| Mesure                                          | Avant (`ae0751c`)          | Après (fin d'étape 4) |
-| ----------------------------------------------- | -------------------------- | --------------------- |
-| Paquet initial, non compressé                   | 654 Ko                     | à mesurer             |
-| Paquet initial, gzip                            | 220 Ko                     | à mesurer             |
-| Fenêtre utilisable (médiane, min-max)           | 509 ms (473-607)           | à mesurer             |
-| Mémoire au repos, PSS (médiane)                 | 357 Mo                     | à mesurer             |
-| Binaire `velin` (release)                       | 9 181 408 octets (8,76 Mo) | à mesurer             |
-| Paquet `.deb` / `.rpm`                          | 5,34 Mo / 5,34 Mo          | à mesurer             |
-| AppImage                                        | 80,33 Mo                   | à mesurer             |
-| Compilation release complète (`cargo`, 2 cœurs) | 5 min 47 s                 | à mesurer             |
+| Mesure                                                                 | Avant (`ae0751c`)                  | Après (fin d'étape 4)                |
+| ---------------------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
+| Paquet initial, non compressé                                          | 654 Ko                             | **431 Ko** (objectif : 450 Ko)       |
+| Paquet initial, gzip                                                   | 220 Ko                             | **137 Ko**                           |
+| Fenêtre utilisable (médiane, min-max)                                  | 509 ms (473-607) ; 2e série 529 ms | 495 ms (427-637) ; 2e série 521 ms   |
+| Mémoire au repos, PSS (médiane)                                        | 357 Mo ; 2e série 356 Mo           | 356 Mo ; 2e série 355 Mo             |
+| Binaire `velin` (release)                                              | 9 181 408 octets                   | 9 171 808 octets (-9,6 Ko)           |
+| Paquet `.deb` / `.rpm`                                                 | 5 594 186 / 5 596 156 octets       | 5 582 862 / 5 584 971 octets         |
+| AppImage                                                               | 84 232 696 octets                  | 84 224 504 octets                    |
+| Compilation release complète (`cargo`, 2 cœurs)                        | 5 min 47 s                         | 6 min 09 s (bruit : profil inchangé) |
+| Première ouverture : recherche / lien / paramètres (release, 3 séries) | 6-7 / 7-9 / 27-38 ms               | 9-18 / 12-21 / 26-30 ms              |
+| Export HTML jusqu'au premier dialogue natif                            | 0,13-0,18 s                        | 0,09-0,12 s                          |
+
+Lecture : le paquet initial passe sous l'objectif, mais **le démarrage et la mémoire ne
+changent pas de façon mesurable** (écarts dans le bruit des séries, environ ±40 ms) : le
+langage du mode brut (P4), la plus grosse part retirée, est toujours chargé avant
+l'affichage de la fenêtre, dans un fichier à part. Les premières ouvertures prennent
+au plus une dizaine de millisecondes de plus (mesuré dans la page, de l'appui à
+l'élément visible), loin des 100 ms acceptées. Binaire : -9,6 Ko (rapport de
+composition retiré de `dist/`, P1).
+
+- [x] **P4 CodeMirror.** Chargé au démarrage : `@codemirror/view`, `state`, `commands`,
+      `language`, `@lezer/common` et `highlight` (tous utilisés : historique, sélection,
+      ligne active, parenthèses, caractères spéciaux, recherche). Inutile au paquet
+      initial : `@codemirror/lang-markdown`, qui importe **statiquement**
+      `@codemirror/lang-html`, donc les langages CSS et JavaScript, `@lezer/lr` et
+      `@codemirror/autocomplete` (227 Ko). Ils servent à analyser le HTML écrit dans le
+      Markdown (balises, `<style>`, `<script>`) ; les retirer changerait l'analyse du
+      HTML et sa couleur : gardés, mais dans un fichier à part
+      (`src/editor/raw-language.ts`), **chargé avant la création des éditeurs**
+      (`startInterface` attend `loadRawLanguage`, fenêtre encore masquée) : coloration
+      et raccourcis Markdown identiques dès la première frappe. Échec : message, éditeur
+      sans coloration mais utilisable. Test : arbre de syntaxe identique à
+      `lang-markdown` utilisé directement, HTML et tableaux compris. Constat : les
+      jetons CSS et JavaScript n'ont aucune couleur en mode brut (la feuille de
+      coloration ne les vise pas) ; seule l'analyse HTML change l'affichage.
+- [x] **P2 Chargement à la demande** (`src/ui/lazy.ts`, `src/ui/lazy-ui.ts`) :
+      paramètres (premier clic), dialogues d'insertion (premier lien, image, bloc de
+      code, tableau, Ctrl+K compris), recherche et remplacement (premier Ctrl+F, Ctrl+H
+      ou bouton ; le panneau prend la place réservée au-dessus de l'éditeur),
+      contrôleur d'export et cadre d'impression (premier choix d'un format). Pendant un
+      chargement, un nouvel appui n'ouvre rien de plus (Ctrl+F puis Ctrl+H : une seule
+      ouverture, avec « Remplacer ») ; échec : message (fr, en), journal, application
+      utilisable, nouvel essai possible ; boutons de la barre inchangés.
+      `check-bundle` : 450 Ko au plus, et liste des parties qui doivent rester à part.
+      Restent au démarrage : le menu d'export (1,7 Ko : son bouton garde sa place et
+      s'ouvre sans attente) et le second dictionnaire (17 Ko, 6 Ko gzip : il faudrait
+      rendre asynchrones tous les textes du démarrage ; l'objectif est atteint sans).
+- [x] **P3 Binaire Rust.** Le profil release demandé était déjà en place depuis la
+      phase 1 (`lto`, `opt-level = "s"`, `codegen-units = 1`, `strip`). Mesuré sur le
+      binaire Linux (compilation complète, 2 cœurs) : profil par défaut 25,6 Mo (495 s),
+      profil actuel 9,18 Mo (428 s), `opt-level = "z"` 8,58 Mo (459 s) mais démarrage
+      médian 544 ms contre 487 ms : `"s"` gardé. `panic` non modifié (`unwind`).
+      **Vérification demandée : le message de plantage n'était PAS dans le journal**
+      (seulement sur la sortie d'erreur, inexistante sous Windows sans console) :
+      crochet `src-tauri/src/panic_log.rs`, installé au démarrage, qui l'écrit dans
+      `velin.log` (message, fil, emplacement ; passages cités entre accents graves
+      masqués : jamais de texte de document), puis comportement par défaut. Tests Rust.
+- Vérifié dans l'application compilée (release et debug, Linux, WebDriver) : coloration
+  du mode brut présente, aucun message ; Ctrl+F, Ctrl+F, Ctrl+H en rafale : un panneau,
+  avec « Remplacer » ; Ctrl+K deux fois : un dialogue ; deux clics sur ⚙ : un panneau ;
+  export HTML : question des pertes (document avec HTML), puis dialogue « Exporter en
+  HTML ».
 
 Composition du paquet initial avant l'étape (45 premiers modules ou paquets) :
 
@@ -1725,6 +1780,54 @@ Composition du paquet initial avant l'étape (45 premiers modules ou paquets) :
 | src/editor/find.ts                |       1 |          1.4 |       0.7 |
 | (39 autres)                       |      39 |         22.5 |      12.4 |
 | **Fichier réel (paquet initial)** |         |    **654.5** | **219.8** |
+
+Composition après l'étape (25 premiers) :
+
+| Module ou paquet                  | Modules | Ko (minifié) | Ko (gzip) |
+| --------------------------------- | ------: | -----------: | --------: |
+| @codemirror/view                  |       1 |        176.8 |      54.1 |
+| @codemirror/state                 |       1 |         49.3 |      15.2 |
+| @lezer/common                     |       1 |         29.3 |       9.4 |
+| @codemirror/commands              |       1 |         27.9 |       8.2 |
+| @tauri-apps/api                   |       7 |         22.9 |       6.1 |
+| @codemirror/language              |       1 |         21.9 |       7.5 |
+| src/i18n/fr.ts                    |       1 |         18.6 |       7.1 |
+| src/i18n/en.ts                    |       1 |         16.6 |       6.4 |
+| src/main.ts                       |       1 |          9.3 |       3.6 |
+| src/editor/raw-commands.ts        |       1 |          7.7 |       2.7 |
+| @lezer/highlight                  |       1 |          7.6 |       2.7 |
+| src/ui/format-toolbar.ts          |       1 |          6.6 |       2.4 |
+| src/editor/raw.ts                 |       1 |          5.4 |       2.5 |
+| src/state/workspace.ts            |       1 |          4.4 |       1.7 |
+| src/state/session.ts              |       1 |          4.3 |       1.4 |
+| src/ui/dialog.ts                  |       1 |          3.9 |       1.5 |
+| src/commands/mode.ts              |       1 |          3.7 |       1.4 |
+| src/state/file-watch.ts           |       1 |          3.6 |       1.3 |
+| src/ipc/index.ts                  |       1 |          3.1 |       1.2 |
+| src/commands/file.ts              |       1 |          3.1 |       1.0 |
+| src/ui/tab-bar.ts                 |       1 |          2.9 |       1.2 |
+| src/editor/raw-search.ts          |       1 |          2.7 |       1.1 |
+| @marijn/find-cluster-break        |       1 |          2.6 |       1.3 |
+| style-mod                         |       1 |          2.5 |       1.3 |
+| src/state/recovery.ts             |       1 |          2.4 |       1.0 |
+| (45 autres)                       |      45 |         30.7 |      16.3 |
+| **Fichier réel (paquet initial)** |         |    **431.2** | **136.8** |
+
+### Limites connues de l'étape 4 (phase 7)
+
+- [ ] Démarrage et mémoire inchangés à la mesure : le langage du mode brut est retiré
+      du paquet initial mais toujours chargé avant l'affichage. Le différer après
+      l'affichage changerait la coloration et les raccourcis Markdown pendant les
+      premières dizaines de millisecondes : non fait (décision « aucun changement de
+      comportement »).
+- [ ] Mesures faites sous Linux (Xvfb, WebKitGTK, 2 cœurs), bruit d'environ ±40 ms sur
+      le démarrage ; Windows (WebView2) et macOS non mesurés ; tailles des installateurs
+      Windows à relever sur les artefacts de la CI.
+- [ ] Un plantage avant l'initialisation de Tauri (avant `setup`) n'est pas écrit dans
+      le journal (crochet pas encore installé).
+- [ ] La toute première ouverture de la recherche, d'un dialogue d'insertion, des
+      paramètres ou de l'export attend son fichier (une dizaine de millisecondes
+      mesurées ; plus sur un disque lent).
 
 ### 7.4 Plan du reste de la phase 7
 
