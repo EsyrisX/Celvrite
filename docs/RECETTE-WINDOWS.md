@@ -485,6 +485,18 @@ section) :
 Set-ItemProperty .\lecture-seule.md IsReadOnly $true
 ````
 
+Deux commandes servent plus loin ; les copier depuis ces blocs (pas depuis le tableau) :
+
+````powershell
+# Pour 6.26 : réécrire autre.md avec un front matter (quatre lignes)
+Set-Content .\autre.md "---`ntitre: X`n---`n`n# Autre"
+````
+
+````powershell
+# Pour 6.28 : recréer autre.md en UTF-8 (il est en ANSI après 6.27)
+[IO.File]::WriteAllText("$PWD\autre.md", "# Autre`n`nTexte.`n")
+````
+
 Pour modifier un fichier « par un autre programme » : `Add-Content .\surveille.md "Ligne externe"`.
 Pour voir le contenu réel du fichier : `Get-Content .\surveille.md`.
 
@@ -503,7 +515,7 @@ Pour voir le contenu réel du fichier : `Get-Content .\surveille.md`.
 | 6.23 | Dans MarkLite, taper un mot puis Ctrl+S, **dix fois de suite** rapidement | Jamais de question « modifié par un autre programme » ni de message « rechargé » (nos propres enregistrements ne comptent pas) |
 | 6.24 | `Remove-Item .\surveille.md` | Message « … supprimé ou renommé … Le texte est gardé … » ; l'onglet a un ● ; Ctrl+S recrée le fichier (`Get-Content` le montre) |
 | 6.25 | `Rename-Item .\surveille.md surveille2.md` | Même message ; Ctrl+S recrée `surveille.md` (les deux fichiers existent ensuite) |
-| 6.26 | Mode par défaut « Formaté » ; ouvrir `autre.md` (formaté, sans modification) ; `Set-Content .\autre.md "---`ntitre: X`n---`n`n# Autre"` | Rechargé, et repassé en **brut** avec le message du front matter |
+| 6.26 | Mode par défaut « Formaté » ; ouvrir `autre.md` (formaté, sans modification) ; lancer la commande « Pour 6.26 » de la préparation | Rechargé, et repassé en **brut** : les lignes `---` et `titre: X` sont visibles telles quelles, la barre d'état indique « Brut ». (Le message affiché peut être celui du rechargement : un seul message à la fois.) |
 | 6.27 | `autre.md` sans modification ; `[IO.File]::WriteAllBytes("$PWD\autre.md", [byte[]](0x23,0x20,0xE9,0x0A))` (é en ANSI) | Pas de rechargement : message « … n'a pas pu être rechargé ; votre texte est gardé … » |
 
 ### Récupération après plantage
@@ -513,7 +525,7 @@ MarkLite est tué).
 
 | # | Cas | Attendu |
 |---|---|---|
-| 6.28 | Recréer `autre.md` en UTF-8 (il est en ANSI après 6.27) : `[IO.File]::WriteAllText("$PWD\autre.md", "# Autre`n`nTexte.`n")`. L'ouvrir et y taper « à récupérer » ; Ctrl+N et taper « sans titre à récupérer » ; attendre **5 s** ; `Stop-Process -Name marklite -Force` ; relancer MarkLite | Une question « Récupération après un arrêt inattendu » par document, avec la date de la copie. « Récupérer » pour les deux : deux onglets marqués ●, textes retrouvés |
+| 6.28 | Lancer la commande « Pour 6.28 » de la préparation. L'ouvrir et y taper « à récupérer » ; Ctrl+N et taper « sans titre à récupérer » ; attendre **5 s** ; `Stop-Process -Name marklite -Force` ; relancer MarkLite | Une question « Récupération après un arrêt inattendu » par document, avec la date de la copie. « Récupérer » pour les deux : deux onglets marqués ●, textes retrouvés |
 | 6.29 | Après 6.28, Ctrl+S dans l'onglet `autre.md` ; `Get-Content .\autre.md` | Le fichier contient « à récupérer » (l'onglet était bien rattaché au fichier) |
 | 6.30 | Refaire une modification non enregistrée, attendre 5 s, tuer MarkLite, relancer ; répondre « Ignorer » ; fermer normalement, relancer | Plus aucune question au deuxième lancement (la copie est effacée) |
 | 6.31 | Même chose avec « Plus tard » ; relancer encore une fois | La question revient au lancement suivant |
