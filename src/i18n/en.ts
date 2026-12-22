@@ -172,6 +172,10 @@ export const en: Messages = {
     failed: (what: string) =>
       `Could not load ${what}. Your documents are not affected; try again, or restart Velin.`,
     rawLanguage: "source mode highlighting",
+    settings: "the settings panel",
+    find: "search",
+    insert: "the insert dialog",
+    export: "export",
   },
 
   appMenu: {

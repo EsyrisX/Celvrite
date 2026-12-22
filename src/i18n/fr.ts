@@ -177,6 +177,10 @@ export const fr = {
     failed: (what: string) =>
       `Impossible de charger ${what}. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Velin.`,
     rawLanguage: "la coloration du mode brut",
+    settings: "le panneau de paramètres",
+    find: "la recherche",
+    insert: "le dialogue d'insertion",
+    export: "l'export",
   },
 
   /** 6.4 : menu de l'application (macOS seulement). */
