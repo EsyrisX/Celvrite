@@ -11,6 +11,16 @@
 //!   copiés : une copie sans verrou vivant est proposée au démarrage (comme après un
 //!   plantage), ce qui est voulu ici.
 //!
+//! **Une seule fois par installation (B1).** L'ancien dossier n'est jamais vidé : sans
+//! garde, une copie migrée puis effacée par Velin (« Ignorer », ou récupérée puis
+//! enregistrée) serait recopiée à chaque démarrage, et une version ancienne pourrait
+//! écraser un fichier plus récent. Après une migration terminée SANS erreur, le
+//! marqueur `migration-marklite.done` est écrit dans le dossier de données de Velin
+//! (écriture atomique) ; s'il existe, rien n'est fait. En cas d'erreur : pas de
+//! marqueur, erreur journalisée, nouvel essai au lancement suivant (si une partie des
+//! copies a déjà été copiée, le dossier n'est plus vide : le reste n'est pas copié ;
+//! les originaux restent dans l'ancien dossier).
+//!
 //! Écriture : atomique (`fs_ops::write_atomic`). Une erreur n'empêche jamais le
 //! démarrage : elle est journalisée, l'ancien dossier reste intact.
 //!
@@ -24,6 +34,9 @@ use std::path::{Path, PathBuf};
 
 /// Identifiant de l'application avant le changement de nom.
 pub const LEGACY_IDENTIFIER: &str = "io.github.marklite";
+
+/// B1 : marqueur « migration faite », dans le dossier de données de Velin.
+pub const MARKER: &str = "migration-marklite.done";
 
 /// Ce qui a été copié (journal, tests).
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -70,6 +83,16 @@ fn copy_file(from: &Path, to: &Path) -> Result<(), String> {
 /// NOUVEL identifiant (ceux de Tauri), `None` si inconnus.
 pub fn migrate(config_dir: Option<&Path>, data_dir: Option<&Path>, identifier: &str) -> Migrated {
     let mut done = Migrated::default();
+    // B1 : une seule migration par installation. Sans dossier de données, pas de
+    // marqueur possible : on ne migre pas (sinon la migration serait rejouée).
+    let Some(data) = data_dir else {
+        return done;
+    };
+    let marker = data.join(MARKER);
+    if marker.exists() {
+        return done;
+    }
+    let mut errors = 0usize;
 
     if let Some(config) = config_dir {
         let target = config.join("recent.json");
@@ -77,26 +100,33 @@ pub fn migrate(config_dir: Option<&Path>, data_dir: Option<&Path>, identifier: &
             if !target.exists() && old.is_file() {
                 match copy_file(&old, &target) {
                     Ok(()) => done.recent = true,
-                    Err(err) => log::warn!("migration : recent.json non copié ({err})"),
+                    Err(err) => {
+                        errors += 1;
+                        log::warn!("migration : recent.json non copié ({err})");
+                    }
                 }
             }
         }
     }
 
-    if let Some(data) = data_dir {
-        let target = data.join("recovery");
-        if let Some(old) = legacy_dir(data, identifier).map(|d| d.join("recovery")) {
-            if copies_in(&target).is_empty() {
-                for file in copies_in(&old) {
-                    let Some(name) = file.file_name() else {
-                        continue;
-                    };
-                    match copy_file(&file, &target.join(name)) {
-                        Ok(()) => done.copies += 1,
-                        Err(err) => {
-                            log::warn!("migration : copie de récupération non copiée ({err})")
-                        }
-                    }
+    let target = data.join("recovery");
+    // Règle de 7.1 gardée : seulement si Velin n'a encore aucune copie. Elle protège
+    // aussi une installation antérieure au marqueur dont les copies migrées ont déjà
+    // été ignorées ou récupérées (leurs copies Velin éventuelles bloquent la recopie).
+    if let Some(old) = legacy_dir(data, identifier)
+        .map(|d| d.join("recovery"))
+        .filter(|_| copies_in(&target).is_empty())
+    {
+        for file in copies_in(&old) {
+            let Some(name) = file.file_name() else {
+                continue;
+            };
+            let to = target.join(name);
+            match copy_file(&file, &to) {
+                Ok(()) => done.copies += 1,
+                Err(err) => {
+                    errors += 1;
+                    log::warn!("migration : copie de récupération non copiée ({err})");
                 }
             }
         }
@@ -108,6 +138,20 @@ pub fn migrate(config_dir: Option<&Path>, data_dir: Option<&Path>, identifier: &
             if done.recent { "copié" } else { "non" },
             done.copies
         );
+    }
+    if errors > 0 {
+        // Pas de marqueur : nouvel essai au prochain lancement.
+        log::warn!("migration : {errors} erreur(s), nouvel essai au prochain lancement");
+        return done;
+    }
+    let written = fs::create_dir_all(data)
+        .map_err(|e| e.to_string())
+        .and_then(|()| {
+            fs_ops::write_atomic(&marker, LEGACY_IDENTIFIER.as_bytes())
+                .map_err(|e| format!("{e:?}"))
+        });
+    if let Err(err) = written {
+        log::warn!("migration : marqueur non écrit ({err}), nouvel essai au prochain lancement");
     }
     done
 }
@@ -231,6 +275,50 @@ mod tests {
             }
         );
         assert_eq!(run(&d), Migrated::default());
+    }
+
+    /// B1 : une copie migrée puis effacée par Velin (« Ignorer », ou récupérée puis
+    /// enregistrée) ne doit jamais être recopiée au lancement suivant.
+    #[test]
+    fn a_migrated_copy_deleted_by_velin_is_not_copied_again() {
+        let d = dirs();
+        write(
+            &d.old_data.join("recovery/copy-s1-1.json"),
+            "ancienne copie",
+        );
+        assert_eq!(run(&d).copies, 1);
+        fs::remove_file(d.data.join("recovery/copy-s1-1.json")).unwrap();
+        assert_eq!(run(&d), Migrated::default());
+        assert!(!d.data.join("recovery/copy-s1-1.json").exists());
+        // L'ancien dossier reste intact.
+        assert!(d.old_data.join("recovery/copy-s1-1.json").is_file());
+    }
+
+    /// B1 : même chose pour recent.json (effacé ou vidé côté Velin).
+    #[test]
+    fn a_migrated_recent_list_deleted_by_velin_is_not_copied_again() {
+        let d = dirs();
+        write(&d.old_config.join("recent.json"), "ancien");
+        assert!(run(&d).recent);
+        fs::remove_file(d.config.join("recent.json")).unwrap();
+        assert_eq!(run(&d), Migrated::default());
+        assert!(!d.config.join("recent.json").exists());
+    }
+
+    /// B1 : erreur pendant la migration → pas de marqueur, nouvel essai au lancement
+    /// suivant (qui réussit une fois la cause levée).
+    #[test]
+    fn an_error_during_migration_writes_no_marker_and_is_retried() {
+        let d = dirs();
+        write(&d.old_data.join("recovery/copy-s1-1.json"), "copie");
+        // `recovery` est un fichier : impossible d'y créer la copie.
+        write(&d.data.join("recovery"), "pas un dossier");
+        assert_eq!(run(&d).copies, 0);
+        assert!(!d.data.join(MARKER).exists());
+        // Cause levée : le lancement suivant migre, puis écrit le marqueur.
+        fs::remove_file(d.data.join("recovery")).unwrap();
+        assert_eq!(run(&d).copies, 1);
+        assert!(d.data.join(MARKER).is_file());
     }
 
     #[test]
