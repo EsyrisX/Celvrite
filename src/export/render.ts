@@ -467,7 +467,7 @@ export async function renderHtml(
     `<meta http-equiv="Content-Security-Policy" content="${exportCsp(options.fontSrc)}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',
-    '<meta name="generator" content="MarkLite">',
+    '<meta name="generator" content="Velin">',
     `<title>${escapeHtml(pageTitle(source.name))}</title>`,
     `<style>\n${EXPORT_CSS}\n${PRINT_CSS}\n${math}</style>`,
     "</head>",

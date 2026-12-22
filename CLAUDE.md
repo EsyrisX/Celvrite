@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-Instructions permanentes pour toute IA (ou tout contributeur) qui travaille sur MarkLite.
+Instructions permanentes pour toute IA (ou tout contributeur) qui travaille sur Velin.
 À lire avant chaque session. Voir aussi `ARCHITECTURE.md` (organisation technique) et
 `ROADMAP.md` (avancement).
 
 ## Le projet
 
-MarkLite est un éditeur Markdown de bureau léger, open source (MIT), construit avec
+Velin est un éditeur Markdown de bureau léger, open source (MIT), construit avec
 Tauri 2 (Rust) et TypeScript sans framework. Deux modes d'édition : brut (CodeMirror 6)
 et formaté (Milkdown, à partir de la phase 2). Le fichier enregistré est toujours du
 Markdown standard (CommonMark + GFM).
@@ -108,7 +108,7 @@ Toute modification qui touche à l'un de ces points doit être accompagnée d'un
 - Le développeur ne fait jamais de `git push` et ne réécrit jamais les commits déjà
   présents sur `origin/main` (pas de `rebase`, `amend` ni `push --force` sur ces commits).
 - Bundle de fin d'étape :
-  `git bundle create marklite-etape-<X>-<hash court>.bundle origin/main..main`, puis
+  `git bundle create velin-etape-<X>-<hash court>.bundle origin/main..main`, puis
   `git bundle verify` sur ce fichier.
 - Identité des commits : `git config user.name "EsyrisX"` et
   `git config user.email "168106942+EsyrisX@users.noreply.github.com"`.

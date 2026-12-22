@@ -140,7 +140,7 @@ describe("4.12 : démarrage sans flash", () => {
   });
 
   it("theme-boot pose le thème enregistré à son évaluation", async () => {
-    localStorage.setItem("marklite.settings", JSON.stringify({ theme: "dark" }));
+    localStorage.setItem("velin.settings", JSON.stringify({ theme: "dark" }));
     vi.resetModules();
     await import("../src/theme-boot");
     expect(document.documentElement.dataset.theme).toBe("dark");
