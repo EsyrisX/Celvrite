@@ -63,6 +63,7 @@ src/
   export/html.ts, export/pdf.ts  6.12 / 6.13 : les deux formats
   export/print-frame.ts  6.13 : impression dans un cadre isolé (sandbox, sans navigation)
   ui/export-menu.ts    6.11 : menu « Exporter »
+  ui/brand.ts          7.3 : symbole de la barre, « À propos de Velin », version (package.json)
   markdown/image-target.ts  nature d'une cible d'image (distante, locale...), partagée mode formaté / export
   editor/katex-options.ts   options de KaTeX (sécurité), partagées mode formaté / export
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
@@ -118,10 +119,12 @@ src-tauri/src/
   recovery.rs          6.8 : copies de récupération, verrou de session, plantage reconnu
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   export.rs            6.11 : formats écrits par Rust, extension, écriture d'un export (jamais le document)
+  migrate.rs           7.1 : premier lancement de Velin : copie depuis l'ancien identifiant (MarkLite)
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
+assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons)
 scripts/check-bundle.mjs  vérifie que le paquet initial ne contient pas Milkdown
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
@@ -684,6 +687,49 @@ dans le registre), changée à chaque lecture ou écriture de Velin (`register_k
 avant de lire le disque ; `compare_at` ne compare, sous verrou, que si elle n'a pas
 changé (sinon rien n'est signalé : une vérification suivante tranchera).
 
+## Phase 7, étape 1 : Velin (nom, identifiant, identité)
+
+**Nom et identifiant (7.1).** Produit « Velin », identifiant `io.github.esyrisx.velin`,
+binaire `velin`, bibliothèque `velin_lib`. Règle : on renomme ce qui est visible par
+l'utilisateur ou persisté (textes, titre, installateurs, association `Velin.Markdown`,
+journal `velin.log`, clé de réglages `velin.settings`, fichier temporaire `.velin-tmp`,
+méta `generator` de l'export) ; les noms internes restent (`ml-`, `marklite://…`,
+`marklite_dollar`, clés ProseMirror, commentaires).
+
+**Migration (`migrate.rs`).** Tauri range la configuration et les données dans un
+dossier nommé d'après l'identifiant ; changer d'identifiant « perd » donc tout. Au
+premier lancement, dans `setup`, AVANT `RecentFiles::load` et `RecoveryStore::open` :
+
+```
+dossier de l'ancien identifiant = même parent, dernier élément « io.github.marklite »
+  recent.json      → copié si le nouveau dossier de configuration n'en a pas
+  recovery/copy-*  → copiées si le nouveau dossier recovery n'a aucune copie
+                     (jamais les verrous session-*.lock : sans verrou vivant, la copie
+                     est proposée au démarrage, comme après un plantage)
+```
+
+Copie seulement (l'ancien dossier n'est jamais modifié), écriture atomique, erreurs
+journalisées sans bloquer le démarrage. Windows et macOS : configuration et données
+dans le même dossier, même règle. Non migrés : les réglages (`localStorage`, dans le
+dossier de la WebView, propre à l'identifiant : décision d'EsyrisX, ils repartent de
+zéro une fois) et l'ancien journal.
+
+**Identité (7.2, 7.3).**
+
+- Icônes : toutes générées depuis `assets/brand/icon-1024.png` (`pnpm tauri icon`).
+- Couleurs : variables de `main.css` (voir son en-tête), mesurées par
+  `theme-contrast.test.ts` ; accent bleu électrique en clair, vert menthe en sombre,
+  jamais l'inverse. `WINDOW_BACKGROUND` = `--ml-bg` de chaque thème.
+- Diagrammes : `DiagramTheme` = `light` / `dark` (couleurs de Velin,
+  `BRAND_DIAGRAM_COLORS`, thème « base » de Mermaid, contrastes testés) ou `neutral`
+  (« default » de Mermaid, réservé à l'export).
+- Le HTML exporté est le document de l'utilisateur : ni logo ni couleurs de Velin
+  (testé : `src/export/` ne contient aucune couleur de Velin).
+- SVG de l'interface importés en `?url&no-inline` : fichiers servis par l'application
+  (`img-src 'self'`), jamais intégrés en `data:` ; CSP inchangée (testé).
+- « À propos » : version lue dans `package.json` (import JSON, seule la valeur est
+  gardée par Vite), testée égale à `Cargo.toml` et `tauri.conf.json`.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -802,6 +848,16 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`?inline`, chaînes écrites dans le fichier) ; l'application ne les charge jamais
   comme police. L'impression utilise les adresses servies par l'application (`?url`).
   (`src/export/katex-fonts.ts`)
+- **Changer l'identifiant de l'application** déplace configuration, données, journal ET
+  dossier de la WebView (`localStorage`) : prévoir une migration (`migrate.rs`) avant
+  toute lecture. (`src-tauri/src/migrate.rs`, `src-tauri/src/lib.rs`)
+- **`user-select` sous WebKitGTK** : seule la forme préfixée `-webkit-user-select` est
+  lue ; écrire les deux. (`src/styles/main.css`)
+- **Hauteur des dialogues** : sans `max-height` et défilement, un dialogue plus haut que
+  la fenêtre cache ses boutons (constaté avec « À propos » dans une fenêtre de 720 px).
+  (`src/styles/main.css`, `.ml-dialog`)
+- **Petits SVG et Vite** : sous 4 Ko, Vite les intègre en `data:` ; `?url&no-inline`
+  pour garder un vrai fichier. (`src/ui/brand.ts`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
