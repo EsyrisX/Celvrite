@@ -31,9 +31,9 @@ import {
   tauriWatchApi,
 } from "./ipc";
 import { handleDrop } from "./commands/drop";
-import { ExportController } from "./commands/export";
+import type { ExportController } from "./commands/export";
+import type { ExportFormatId } from "./export/types";
 import { EXPORT_FORMATS, loadExportFormat } from "./export/formats";
-import { printHtml } from "./export/print-frame";
 import { createBrandMark } from "./ui/brand";
 import { createExportMenu } from "./ui/export-menu";
 import { displayName } from "./ui/title";
@@ -53,16 +53,15 @@ import { t } from "./i18n";
 import { windowTitle } from "./ui/title";
 import { createNotifier } from "./ui/notify";
 import { createFormatToolbar } from "./ui/format-toolbar";
-import { createInsertDialogs } from "./ui/insert-dialogs";
 import { isDialogOpen } from "./ui/dialog";
 import { createZoom } from "./ui/zoom";
 import { browserStorage, saveSettings, type Settings } from "./settings";
 import { applyEditorAppearance } from "./ui/appearance";
-import { openSettingsPanel } from "./ui/settings-panel";
 import { createTabBar } from "./ui/tab-bar";
 import { createRecentMenu } from "./ui/recent-menu";
 import { createStatusBar } from "./ui/status-bar";
-import { createFindPanel } from "./ui/find-panel";
+import { createLazyFindPanel, createLazyInsertDialogs } from "./ui/lazy-ui";
+import { lazyModule } from "./ui/lazy";
 import { revealWindow, syncNativeTheme, type NativeWindow } from "./ui/native-window";
 import { createFocusMode, installEscapeHandler } from "./ui/focus-mode";
 import "./styles/main.css";
@@ -170,6 +169,13 @@ async function startInterface(): Promise<void> {
   const notifyError = (message: string): void => {
     notify(message, "error");
   };
+  /** P2 : échec du chargement d'une partie de l'interface : message et journal. */
+  const loadFailed =
+    (what: string) =>
+    (error: unknown): void => {
+      tauriLogger("chargement.échec", { module: what, détail: String(error) });
+      notifyError(t.loading.failed(what));
+    };
 
   // Dialogues natifs un à la fois, quel que soit l'onglet qui les demande.
   const queue = new DialogQueue();
@@ -290,27 +296,47 @@ async function startInterface(): Promise<void> {
 
   // 6.11 : export (HTML, PDF). Lecture seule du document de l'onglet actif ; le
   // rendu n'est chargé qu'au premier export.
-  const exporter = new ExportController({
-    document: () => {
-      const tab = active();
-      return {
-        markdown: () => tab.session.getMarkdown(),
-        name: () => displayName(tab.store.state),
-        docId: () => tab.store.state.docId,
-      };
-    },
-    loadFormat: loadExportFormat,
-    services: { readImage: (docId, target) => tauriImageApi.readImage(docId, target) },
-    api: tauriExportApi,
-    confirm: (text) => dialogApi.confirm(text),
-    print: (html) => printHtml(html),
-    notify,
-    log: tauriLogger,
-  });
+  // P2 : le contrôleur d'export et le cadre d'impression sont chargés au premier choix
+  // d'un format. Le menu reste dans le paquet initial : son bouton garde sa place dans
+  // la barre et s'ouvre sans attente.
+  const exportModules = lazyModule(
+    () => Promise.all([import("./commands/export"), import("./export/print-frame")]),
+    loadFailed(t.loading.export),
+  );
+  let exporter: ExportController | null = null;
+  let exportLoading = false;
+  const runExport = async (id: ExportFormatId): Promise<void> => {
+    // Un second choix pendant le chargement ne lance pas un second export (une fois
+    // chargé, le contrôleur n'en lance qu'un à la fois).
+    if (exportLoading) return;
+    exportLoading = true;
+    const loaded = await exportModules.load();
+    exportLoading = false;
+    if (!loaded) return;
+    const [{ ExportController: Controller }, { printHtml }] = loaded;
+    exporter ??= new Controller({
+      document: () => {
+        const tab = active();
+        return {
+          markdown: () => tab.session.getMarkdown(),
+          name: () => displayName(tab.store.state),
+          docId: () => tab.store.state.docId,
+        };
+      },
+      loadFormat: loadExportFormat,
+      services: { readImage: (docId, target) => tauriImageApi.readImage(docId, target) },
+      api: tauriExportApi,
+      confirm: (text) => dialogApi.confirm(text),
+      print: (html) => printHtml(html),
+      notify,
+      log: tauriLogger,
+    });
+    await exporter.run(id);
+  };
   const exportMenu = createExportMenu({
     formats: EXPORT_FORMATS,
     onChoose: (id) => {
-      void exporter.run(id).then(() => {
+      void runExport(id).then(() => {
         target.focus();
       });
     },
@@ -342,19 +368,28 @@ async function startInterface(): Promise<void> {
   });
   root.insertBefore(tabBar.element, editorHost);
 
-  const findPanel = createFindPanel({
-    target: () => active().session.search,
-    scope: () => active(),
-    onTargetChange: (listener) => {
-      workspace.onChange(listener);
-      // Changement de mode (même onglet) : signalé comme un changement de sélection.
-      target.onSelectionChange(listener);
+  // P2 : la recherche est chargée au premier Ctrl+F / Ctrl+H (ou bouton) ; son
+  // panneau prend alors la place réservée ici, au-dessus de l'éditeur.
+  const findSlot = document.createComment("recherche");
+  root.insertBefore(findSlot, editorHost);
+  const findPanel = createLazyFindPanel(
+    {
+      target: () => active().session.search,
+      scope: () => active(),
+      onTargetChange: (listener) => {
+        workspace.onChange(listener);
+        // Changement de mode (même onglet) : signalé comme un changement de sélection.
+        target.onSelectionChange(listener);
+      },
+      focusEditor: () => {
+        target.focus();
+      },
     },
-    focusEditor: () => {
-      target.focus();
+    (element) => {
+      findSlot.replaceWith(element);
     },
-  });
-  root.insertBefore(findPanel.element, editorHost);
+    loadFailed(t.loading.find),
+  );
   root.append(createStatusBar(workspace).element);
 
   // 4.13 : mode concentration. Les barres sont masquées par CSS (classe sur #app) :
@@ -376,12 +411,16 @@ async function startInterface(): Promise<void> {
   // Milkdown). Le choix d'une image se fait pour le document de l'onglet actif
   // (chemin relatif à son dossier, calculé par Rust).
   const formatToolbar = createFormatToolbar(target, {
-    dialogs: createInsertDialogs({
-      chooseImage: () => tauriImageApi.chooseImage(active().store.state.docId),
-      restoreFocus: () => {
-        target.focus();
+    // P2 : dialogues d'insertion chargés au premier lien, image, bloc de code ou tableau.
+    dialogs: createLazyInsertDialogs(
+      {
+        chooseImage: () => tauriImageApi.chooseImage(active().store.state.docId),
+        restoreFocus: () => {
+          target.focus();
+        },
       },
-    }),
+      loadFailed(t.loading.insert),
+    ),
   });
 
   const zoomStatus = document.createElement("span");
@@ -417,19 +456,35 @@ async function startInterface(): Promise<void> {
     // CodeMirror remesure ses lignes (police ou taille changée).
     window.dispatchEvent(new Event("resize"));
   };
+  // P2 : panneau de paramètres chargé à la première ouverture ; un second clic pendant
+  // le chargement ou pendant que le panneau est ouvert ne fait rien de plus.
+  const settingsModule = lazyModule(
+    () => import("./ui/settings-panel"),
+    loadFailed(t.loading.settings),
+  );
+  let settingsOpen = false;
   const openSettings = (): void => {
-    void openSettingsPanel({
-      current: () => settings,
-      apply: applySettings,
-      save: (next) => saveSettings(browserStorage(), next),
-      notifyError,
-      notifyInfo: (message) => {
-        notify(message, "info");
-      },
-      restoreFocus: () => {
-        target.focus();
-      },
-    });
+    if (settingsOpen) return;
+    settingsOpen = true;
+    void settingsModule
+      .load()
+      .then((loaded) =>
+        loaded?.openSettingsPanel({
+          current: () => settings,
+          apply: applySettings,
+          save: (next) => saveSettings(browserStorage(), next),
+          notifyError,
+          notifyInfo: (message) => {
+            notify(message, "info");
+          },
+          restoreFocus: () => {
+            target.focus();
+          },
+        }),
+      )
+      .finally(() => {
+        settingsOpen = false;
+      });
   };
   // `passive: false` : sans cela, `preventDefault` est ignoré et la page entière zoomerait.
   window.addEventListener(

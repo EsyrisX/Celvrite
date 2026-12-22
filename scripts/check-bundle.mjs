@@ -56,6 +56,15 @@ const lazySize = lazy.reduce((sum, c) => sum + c.size, 0);
 console.log(`Paquet initial : ${initial.size} fichier(s), ${kb(initialSize)} (non compressé)`);
 console.log(`Chargé à la demande : ${lazy.length} fichier(s), ${kb(lazySize)}`);
 
+// P2 : objectif décidé par EsyrisX (phase 7, étape 4).
+const INITIAL_LIMIT = 450 * 1024;
+if (initialSize > INITIAL_LIMIT) {
+  console.error(
+    `ERREUR : paquet initial de ${kb(initialSize)}, au-delà de ${kb(INITIAL_LIMIT)} (phase 7, étape 4).`,
+  );
+  process.exit(1);
+}
+
 if (leaks.length > 0) {
   console.error("ERREUR : le mode formaté est présent dans le paquet initial :");
   for (const leak of leaks.slice(0, 20)) console.error(`  ${leak}`);
@@ -156,6 +165,16 @@ const MUST_BE_LAZY = [
       /src[\\/]editor[\\/]raw-language\.ts|[\\/]@codemirror[\\/]lang-(?:markdown|html|css|javascript)[\\/]|[\\/]@lezer[\\/](?:markdown|html|css|javascript)[\\/]/,
     entry: /src[\\/]editor[\\/]raw-language\.ts/,
   },
+  ...[
+    ["panneau de paramètres (P2)", "ui[\\\\/]settings-panel"],
+    ["dialogues d'insertion (P2)", "ui[\\\\/]insert-dialogs"],
+    ["recherche et remplacement (P2)", "ui[\\\\/]find-panel"],
+    ["contrôleur d'export (P2)", "commands[\\\\/]export"],
+    ["cadre d'impression (P2)", "export[\\\\/]print-frame"],
+  ].map(([name, path]) => {
+    const pattern = new RegExp(`src[\\\\/]${path}\\.ts$`);
+    return { name, pattern, entry: pattern };
+  }),
 ];
 for (const part of MUST_BE_LAZY) {
   const inInitial = [...initial].flatMap((file) =>
