@@ -36,8 +36,14 @@ export const fr = {
   settings: {
     button: "Paramètres",
     icon: "⚙",
-    buttonTitle: "Paramètres : thème, police, taille, zoom, mode par défaut",
+    buttonTitle: "Paramètres : langue, thème, police, taille, zoom, mode par défaut",
     title: "Paramètres",
+    /** L3 : langue de l'interface, appliquée au démarrage suivant. */
+    language: "Langue",
+    languageHint: "Appliquée au prochain démarrage de Velin.",
+    /** Noms des langues écrits dans leur propre langue (identiques dans `en.ts`). */
+    languages: { system: "Comme le système", fr: "Français", en: "English" },
+    languageRestart: "La nouvelle langue sera appliquée au prochain démarrage de Velin.",
     theme: "Thème",
     themes: { system: "Comme le système", light: "Clair", dark: "Sombre" },
     font: "Police des éditeurs",

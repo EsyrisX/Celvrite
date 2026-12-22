@@ -44,7 +44,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { remarkMarkliteMath } from "../editor/math-markdown";
 import { LANGUAGE_LOADERS, languageId } from "../editor/code-languages";
-import { t } from "../i18n";
+import { activeLanguage, t } from "../i18n";
 import { imageFailure } from "../state/images";
 import { classifyImageTarget } from "../markdown/image-target";
 import { KATEX_OPTIONS } from "../editor/katex-options";
@@ -462,7 +462,9 @@ export async function renderHtml(
   const math = prepared.katex === null ? "" : await katexCss(katexClasses, options.fonts);
   const html = [
     "<!DOCTYPE html>",
-    "<html>",
+    // L3 : langue de l'interface (celle des rares textes ajoutés par l'export : notes,
+    // retour au texte, images absentes). Rien d'autre ne dépend de la langue.
+    `<html lang="${activeLanguage}">`,
     "<head>",
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${exportCsp(options.fontSrc)}">`,

@@ -11,9 +11,18 @@
  *   aussitôt, enregistrées seulement avec « Enregistrer »).
  * - Sauvegarde automatique (6.9) : désactivée par défaut ; « Activée » enregistre
  *   les documents qui ont un fichier après quelques secondes sans frappe.
+ * - Langue (L3) : la seule valeur qui n'est PAS appliquée en direct ; elle vaut au
+ *   prochain démarrage. Choisir une langue différente de la langue active l'annonce
+ *   aussitôt dans le panneau, et après l'enregistrement, dans la langue choisie.
  */
 import { createAboutSection } from "./brand";
-import { t } from "../i18n";
+import { activeLanguage, currentSystemLanguage, messagesFor, t } from "../i18n";
+import {
+  LANGUAGE_CHOICES,
+  isLanguageChoice,
+  resolveLanguage,
+  type Language,
+} from "../i18n/language";
 import {
   DEFAULT_SETTINGS,
   EDITOR_FONTS,
@@ -49,8 +58,9 @@ export function parseSettings(values: Values): DialogResult<Settings> {
       field: "zoom",
     };
   }
-  const { defaultMode, theme, font, autoSave } = values;
+  const { defaultMode, theme, font, autoSave, language } = values;
   if (
+    !isLanguageChoice(language) ||
     !isMode(defaultMode) ||
     !isThemeChoice(theme) ||
     !isEditorFont(font) ||
@@ -60,13 +70,21 @@ export function parseSettings(values: Values): DialogResult<Settings> {
   }
   return {
     ok: true,
-    value: { defaultMode, theme, font, fontSize, zoom, autoSave: autoSave === "on" },
+    value: { defaultMode, theme, font, fontSize, zoom, autoSave: autoSave === "on", language },
   };
 }
 
 function fields(current: Settings): DialogField[] {
   const s = t.settings;
   return [
+    {
+      name: "language",
+      label: s.language,
+      type: "select",
+      value: current.language,
+      hint: s.languageHint,
+      options: LANGUAGE_CHOICES.map((value) => ({ value, label: s.languages[value] })),
+    },
     {
       name: "theme",
       label: s.theme,
@@ -134,6 +152,10 @@ export interface SettingsPanelDeps {
   /** Enregistre ; `false` si le stockage est indisponible ou plein. */
   save(settings: Settings): boolean;
   notifyError(message: string): void;
+  /** L3 : message d'information après l'enregistrement (changement de langue). */
+  notifyInfo?(message: string): void;
+  /** L3 : langue de l'interface en cours et langue du système (tests). */
+  readonly languages?: { readonly active: Language; readonly system: Language };
   restoreFocus(): void;
   /** Parent du dialogue (tests). */
   readonly parent?: HTMLElement;
@@ -143,6 +165,17 @@ export interface SettingsPanelDeps {
 export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settings | null> {
   const initial = deps.current();
   let applied = initial;
+  const languages = deps.languages ?? {
+    active: activeLanguage,
+    system: currentSystemLanguage(),
+  };
+  /** Message « au prochain démarrage », dans la langue choisie ; `null` si rien ne change. */
+  const restartMessage = (choice: string | undefined): string | null => {
+    if (!isLanguageChoice(choice)) return null;
+    const next = resolveLanguage(choice, languages.system);
+    return next === languages.active ? null : messagesFor(next).settings.languageRestart;
+  };
+  let languageShown: string | undefined = initial.language;
   const applyIfValid = (values: Values): void => {
     const parsed = parseSettings(values);
     // Valeur en cours de saisie (« 1 » avant « 18 ») : rien n'est appliqué.
@@ -161,6 +194,7 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
       extra: {
         label: t.settings.reset,
         run: (form) => {
+          form.setValue("language", DEFAULT_SETTINGS.language);
           form.setValue("theme", DEFAULT_SETTINGS.theme);
           form.setValue("font", DEFAULT_SETTINGS.font);
           form.setValue("fontSize", String(DEFAULT_SETTINGS.fontSize));
@@ -171,7 +205,14 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
           return Promise.resolve();
         },
       },
-      onChange: applyIfValid,
+      onChange: (values, form) => {
+        applyIfValid(values);
+        if (values.language !== languageShown) {
+          languageShown = values.language;
+          // Retour à la langue active : le message ne vaut plus, il est effacé.
+          form.setMessage(restartMessage(values.language) ?? "", "info");
+        }
+      },
       validate: parseSettings,
     },
     {
@@ -188,5 +229,9 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
   }
   deps.apply(result);
   if (!deps.save(result)) deps.notifyError(t.settings.saveFailed);
+  else {
+    const message = restartMessage(result.language);
+    if (message !== null) deps.notifyInfo?.(message);
+  }
   return result;
 }

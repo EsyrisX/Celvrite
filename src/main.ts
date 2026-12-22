@@ -407,6 +407,9 @@ function main(): void {
       apply: applySettings,
       save: (next) => saveSettings(browserStorage(), next),
       notifyError,
+      notifyInfo: (message) => {
+        notify(message, "info");
+      },
       restoreFocus: () => {
         target.focus();
       },
