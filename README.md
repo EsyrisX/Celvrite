@@ -35,6 +35,33 @@ pnpm tauri build    # binaire et installeurs dans src-tauri/target/release
 - Chaque enregistrement est **atomique** : le fichier contient toujours soit
   l'ancienne version, soit la nouvelle, même en cas de plantage pendant l'écriture.
 
+## Identité visuelle
+
+Le pack d'identité de Velin a été fourni par EsyrisX pour le projet (22/12/2026). Il est
+gardé dans [`assets/brand/`](assets/brand/) :
+
+| Fichier         | Contenu                                                         |
+| --------------- | --------------------------------------------------------------- |
+| `icon.svg`      | Symbole seul (les deux formes, sans le mot)                     |
+| `logo.svg`      | Logo complet pour fond clair (symbole et mot « Velin »)         |
+| `logo-dark.svg` | Logo complet pour fond sombre                                   |
+| `favicon.svg`   | Symbole sur un carré bleu nuit arrondi                          |
+| `icon-1024.png` | Icône 1024 × 1024, source de toutes les icônes de l'application |
+
+Les icônes de `src-tauri/icons/` (fenêtre, barre des tâches, `.exe`, installateurs NSIS
+et MSI, macOS, Linux) sont générées à partir de `icon-1024.png` :
+
+```bash
+pnpm tauri icon assets/brand/icon-1024.png
+```
+
+(La commande crée aussi des icônes Android et iOS, inutiles ici : supprimer les dossiers
+`src-tauri/icons/android` et `src-tauri/icons/ios`.)
+
+Couleurs : bleu électrique `#3044EF`, vert menthe `#3DE7AB`, bleu nuit `#0C1930`, texte
+sombre `#111827`. Le mot « Velin » des fichiers `logo*.svg` est du texte SVG dans une
+police du système (DejaVu Sans, sinon Arial).
+
 ## Licence
 
 MIT
