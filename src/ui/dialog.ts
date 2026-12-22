@@ -59,9 +59,10 @@ export interface DialogSpec<T> {
   readonly cancelLabel?: string;
   /**
    * Appelé à chaque modification d'un champ (saisie, choix, ou `setValue`) :
-   * application en direct des paramètres (4.14).
+   * application en direct des paramètres (4.14). `form` permet d'afficher un
+   * message (L3 : langue appliquée au prochain démarrage).
    */
-  onChange?(values: Readonly<Record<string, string>>): void;
+  onChange?(values: Readonly<Record<string, string>>, form: DialogForm): void;
   validate(values: Readonly<Record<string, string>>): DialogResult<T>;
 }
 
@@ -108,7 +109,7 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
     return result;
   };
   const changed = (): void => {
-    spec.onChange?.(values());
+    spec.onChange?.(values(), formApi);
   };
   for (const field of spec.fields) {
     const row = document.createElement("div");

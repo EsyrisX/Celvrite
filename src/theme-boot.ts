@@ -10,6 +10,7 @@
 import { browserStorage, loadSettings } from "./settings";
 import { createThemeController, systemDarkQuery } from "./ui/theme";
 import { applyEditorAppearance } from "./ui/appearance";
+import { activeLanguage } from "./i18n";
 
 export const bootSettings = loadSettings(browserStorage());
 
@@ -17,6 +18,9 @@ export const theme = createThemeController(
   { root: document.documentElement, media: systemDarkQuery(window) },
   bootSettings.theme,
 );
+
+// L3 : langue de la page (lecteurs d'écran, césure, correcteur), choisie au démarrage.
+document.documentElement.lang = activeLanguage;
 
 // Police et taille (4.14) : posées aussi avant l'interface.
 applyEditorAppearance(document.documentElement, bootSettings);

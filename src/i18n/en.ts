@@ -43,8 +43,12 @@ export const en: Messages = {
   settings: {
     button: "Settings",
     icon: "⚙",
-    buttonTitle: "Settings: theme, font, size, zoom, default mode",
+    buttonTitle: "Settings: language, theme, font, size, zoom, default mode",
     title: "Settings",
+    language: "Language",
+    languageHint: "Applied the next time Velin starts.",
+    languages: { system: "Same as the system", fr: "Français", en: "English" },
+    languageRestart: "The new language will be applied the next time Velin starts.",
     theme: "Theme",
     themes: { system: "Same as the system", light: "Light", dark: "Dark" },
     font: "Editor font",

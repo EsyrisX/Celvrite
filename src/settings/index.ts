@@ -2,7 +2,8 @@
  * Réglages de l'application, persistés dans le stockage local de la WebView.
  *
  * Mode d'édition par défaut (phase 2), thème (4.12), police, taille du texte et
- * zoom par défaut (4.14), sauvegarde automatique (6.9). Le panneau de paramètres (`ui/settings-panel.ts`) les
+ * zoom par défaut (4.14), sauvegarde automatique (6.9), langue (L3, appliquée au
+ * démarrage suivant). Le panneau de paramètres (`ui/settings-panel.ts`) les
  * modifie. Ce sont des réglages d'interface sans chemin de fichier : le stockage
  * local suffit (décision confirmée à la revue du 15/12/2026).
  *
@@ -11,6 +12,7 @@
  * séparément et remplacée par sa valeur par défaut si besoin, sans jamais planter.
  */
 import type { EditorMode } from "../editor/types";
+import { isLanguageChoice, type LanguageChoice } from "../i18n/language";
 import { isThemeChoice, type ThemeChoice } from "../ui/theme";
 import { ZOOM_DEFAULT, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "../ui/zoom";
 
@@ -34,6 +36,8 @@ export interface Settings {
   readonly zoom: number;
   /** 6.9 : sauvegarde automatique dans le fichier (désactivée par défaut). */
   readonly autoSave: boolean;
+  /** L3 : langue de l'interface (« system » : celle de la WebView), lue au démarrage. */
+  readonly language: LanguageChoice;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: FONT_SIZE_DEFAULT,
   zoom: ZOOM_DEFAULT,
   autoSave: false,
+  language: "system",
 };
 
 export const SETTINGS_KEY = "velin.settings";
@@ -89,6 +94,7 @@ export function normalizeSettings(raw: unknown): Settings {
     zoom: isZoom(value.zoom) ? value.zoom : DEFAULT_SETTINGS.zoom,
     // Seul `true` l'active : une valeur inattendue laisse la sauvegarde désactivée.
     autoSave: value.autoSave === true,
+    language: isLanguageChoice(value.language) ? value.language : DEFAULT_SETTINGS.language,
   };
 }
 

@@ -34,7 +34,7 @@ describe("réglages", () => {
       ),
     ).toBe(true);
     expect(saved[SETTINGS_KEY]).toBe(
-      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false}',
+      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false,"language":"system"}',
     );
     const full = {
       setItem: () => {

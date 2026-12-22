@@ -95,12 +95,13 @@ describe("4.14 : panneau de paramètres", () => {
     expect(
       document.getElementById(dialog?.getAttribute("aria-labelledby") ?? "")?.textContent,
     ).toBe(t.settings.title);
-    expect(document.activeElement).toBe(select("theme"));
-    for (const name of ["theme", "font", "fontSize", "zoom", "defaultMode"]) {
+    // L3 : le premier champ est désormais « Langue ».
+    expect(document.activeElement).toBe(select("language"));
+    for (const name of ["language", "theme", "font", "fontSize", "zoom", "defaultMode"]) {
       const el = document.querySelector<HTMLElement>(`[name="${name}"]`);
       expect(document.querySelector(`label[for="${el?.id ?? ""}"]`)?.textContent).toBeTruthy();
     }
-    key(select("theme"), "Escape");
+    key(select("language"), "Escape");
     expect(await result).toBeNull();
     expect(isDialogOpen()).toBe(false);
     expect(p.deps.restoreFocus).toHaveBeenCalled();
@@ -112,8 +113,8 @@ describe("4.14 : panneau de paramètres", () => {
     const save = buttonNamed(t.settings.save);
     save.focus();
     key(save, "Tab");
-    expect(document.activeElement).toBe(select("theme"));
-    key(select("theme"), "Tab", { shiftKey: true });
+    expect(document.activeElement).toBe(select("language"));
+    key(select("language"), "Tab", { shiftKey: true });
     expect(document.activeElement).toBe(save);
     expect(reset).toBeTruthy();
     key(save, "Escape");
@@ -140,6 +141,7 @@ describe("4.14 : panneau de paramètres", () => {
       zoom: 120,
       defaultMode: "rich",
       autoSave: false,
+      language: "system",
     });
     expect(p.saved).toEqual([value]);
   });
@@ -182,6 +184,7 @@ describe("4.14 : panneau de paramètres", () => {
       fontSize: 22,
       zoom: 150,
       autoSave: true,
+      language: "en",
     });
     const result = p.open();
     buttonNamed(t.settings.reset).click();
@@ -207,7 +210,15 @@ describe("4.14 : panneau de paramètres", () => {
     const p = panel();
     const result = p.open();
     const names = [...document.querySelectorAll("[name]")].map((el) => el.getAttribute("name"));
-    expect(names).toEqual(["theme", "font", "fontSize", "zoom", "defaultMode", "autoSave"]);
+    expect(names).toEqual([
+      "language",
+      "theme",
+      "font",
+      "fontSize",
+      "zoom",
+      "defaultMode",
+      "autoSave",
+    ]);
     expect(DEFAULT_SETTINGS.autoSave).toBe(false);
     expect(select("autoSave").value).toBe("off");
     choose("autoSave", "on");
@@ -218,6 +229,7 @@ describe("4.14 : panneau de paramètres", () => {
 
   it("parseSettings : bornes de la taille et du zoom, comme le zoom actuel", () => {
     const base = {
+      language: "system",
       theme: "system",
       font: "system",
       fontSize: "16",
