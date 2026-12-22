@@ -6,3 +6,5 @@ pnpm-lock.yaml
 tests/fixtures
 # Recette rédigée par la supervision, copiée telle quelle : ne pas reformater.
 docs/RECETTE-WINDOWS.md
+# D3 : document de démonstration, écrit sous la forme canonique du mode formaté (octets exacts testés)
+docs/demo.md
