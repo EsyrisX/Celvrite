@@ -1,67 +1,235 @@
-# Velin
+<p align="center">
+  <img src="assets/brand/logo.svg" alt="Velin" width="280">
+</p>
 
-Éditeur Markdown de bureau léger, construit avec Tauri 2 (Rust) et TypeScript.
-Anciennement « MarkLite » (nom de travail jusqu'à la phase 6).
+**Velin** is a lightweight desktop Markdown editor for Windows, Linux and macOS,
+built with [Tauri 2](https://tauri.app) (Rust) and TypeScript. It edits plain
+Markdown files (CommonMark and GitHub Flavored Markdown) in two modes: a **source
+mode** that shows the Markdown itself, and a **formatted mode** where you edit the
+rendered document. Whatever the mode, the file on disk stays standard Markdown, and
+switching modes without editing never changes a single byte of it.
 
-> Projet en cours de développement (phase 1 sur 7). Le README complet arrive en phase 7.
+Velin was called “MarkLite” during its development.
 
-## Prérequis
+## Screenshots
 
-- [Rust](https://rustup.rs) stable
-- Node.js 20+ et [pnpm](https://pnpm.io) 10
-- Dépendances système de Tauri : voir <https://tauri.app/start/prerequisites/>
-  (sous Debian/Ubuntu : `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`,
-  `libayatana-appindicator3-dev`)
+The screenshots show [`docs/demo.md`](docs/demo.md), a document that uses all the
+supported syntax.
 
-## Développement
+| Formatted mode, light theme                                            | Source mode, light theme                                         |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| ![Formatted mode, light theme](assets/screenshots/light-formatted.png) | ![Source mode, light theme](assets/screenshots/light-source.png) |
+
+| Formatted mode, dark theme (code and formulas)                       | Source mode, dark theme                                        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| ![Formatted mode, dark theme](assets/screenshots/dark-formatted.png) | ![Source mode, dark theme](assets/screenshots/dark-source.png) |
+
+| Diagram and local image                                                      | Exported HTML page, opened in a browser                   |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| ![Mermaid diagram and local image](assets/screenshots/diagram-and-image.png) | ![Exported HTML page](assets/screenshots/export-html.png) |
+
+## Features
+
+- **Two editing modes**, switched with Ctrl+E: source mode (CodeMirror 6, with
+  Markdown highlighting) and formatted mode (Milkdown, loaded the first time you use
+  it). The cursor keeps its place when you switch.
+- **Faithful files**: switching modes without editing never changes the file. Before
+  entering formatted mode, Velin warns you if the document contains elements that it
+  would not preserve after an edit (front matter, reference links, wiki links, raw
+  HTML).
+- **Formatting toolbar** working in both modes: headings, bold, italic,
+  strikethrough, inline code, lists, task lists, quotes, code blocks with a language,
+  horizontal rules, links, images, tables (rows, columns and alignment in formatted
+  mode), formulas and Mermaid diagrams. Each button keeps its place; a command that
+  is not available in the current mode is disabled, with an explanation.
+- **Rich content in formatted mode**: syntax highlighting for about thirty languages,
+  KaTeX formulas (`$...$` and `$$...$$`), Mermaid diagrams, local images. Remote
+  images are never loaded.
+- **Tabs**, recent files, find and replace (case, whole word, regular expressions in
+  source mode), status bar (words, characters, line and column, encoding, line
+  endings, mode), focus mode, zoom.
+- **Themes**: light, dark or same as the system.
+- **Export** to a standalone HTML page (formulas, diagrams, highlighted code and
+  local images included, no remote resources, no scripts) and to PDF through the
+  print dialog.
+- **Your work is protected**: atomic saves, recovery after a crash, detection of
+  changes made by other programs (reload or keep your version), optional auto save
+  (off by default), and a question before closing anything that is not saved.
+- **System integration**: `.md` and `.markdown` file associations, a single instance
+  (files opened from the file manager open in a new tab), drag and drop of images
+  and Markdown files.
+- **Interface in English or French** (see below).
+
+## Installation
+
+No release has been published yet: the first one, `v0.1.0`, is in preparation. Until
+then, you can [build Velin from source](#building-from-source). The installers will
+be attached to each release on the GitHub Releases page.
+
+### Windows
+
+Two kinds of installers:
+
+- **`Velin_<version>_x64-setup.exe`** (NSIS, recommended): a single installer whose
+  language follows the language of Windows (French on a French Windows, English
+  otherwise).
+- **MSI installers**, one per language: `Velin_<version>_x64_en-US.msi` (English) and
+  `Velin_<version>_x64_fr-FR.msi` (French).
+
+The installer can associate `.md` and `.markdown` files with Velin. If you already
+chose another program for these files, Windows keeps your choice.
+
+#### Windows SmartScreen warning
+
+The installers are **not signed yet**. When you run one, Windows SmartScreen may
+show “Windows protected your PC”. To install Velin anyway, click **More info**, then
+**Run anyway**. The publisher is shown as unknown.
+
+Signing through the [SignPath Foundation](https://signpath.org) program for open
+source projects is planned after the first release. Even signed installers build
+their reputation over time, so the warning may still appear for a while.
+
+### Linux
+
+`.deb` (Debian, Ubuntu), `.rpm` (Fedora, openSUSE) and AppImage packages. The `.deb`
+and `.rpm` packages depend on WebKitGTK 4.1. Velin is listed in “Open with” for
+Markdown files.
+
+### macOS
+
+A `.dmg` disk image. The application is not signed or notarized: the first time
+macOS refuses to open it, go to System Settings > Privacy & Security and click
+**Open Anyway** (on older versions of macOS, right click the application and choose
+**Open**). macOS support is built and checked by the CI but has not been tested by
+hand yet.
+
+## Interface language
+
+The interface is available in **English** and **French**. By default, Velin uses the
+language of your system: French if the system is in French, English for any other
+language. To choose, open **Settings** (⚙) > **Language**: “Same as the system”,
+“Français” or “English”. The new language is applied **the next time Velin starts**.
+
+Dates and numbers follow the chosen language. Exported HTML pages do not declare a
+language for your text, which can be in any language.
+
+## Keyboard shortcuts
+
+On macOS, use Cmd instead of Ctrl.
+
+| Shortcut                                  | Action                                                   |
+| ----------------------------------------- | -------------------------------------------------------- |
+| Ctrl+N, Ctrl+O                            | New document, open a file                                |
+| Ctrl+S, Ctrl+Shift+S                      | Save, save as                                            |
+| Ctrl+E                                    | Switch between source mode and formatted mode            |
+| Ctrl+B, Ctrl+I, Ctrl+K                    | Bold, italic, link                                       |
+| Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z)          | Undo, redo                                               |
+| Ctrl+F, Ctrl+H                            | Find, find and replace                                   |
+| Ctrl+W                                    | Close the tab                                            |
+| Ctrl+Tab, Ctrl+Shift+Tab                  | Next tab, previous tab                                   |
+| Ctrl+Plus, Ctrl+Minus, Ctrl+0, Ctrl+wheel | Zoom in, zoom out, default zoom (50 % to 300 %)          |
+| Ctrl+Shift+F                              | Focus mode (only the text stays visible)                 |
+| Esc                                       | Close a dialog, then the search panel, then focus mode   |
+| Ctrl+Shift+Enter, Ctrl+Shift+Backspace    | In a table (formatted mode): add, delete a row           |
+| Ctrl+Alt+Enter, Ctrl+Alt+Backspace        | In a table (formatted mode): add, delete a column        |
+| Tab in the last cell of a table           | Add a row                                                |
+| Cmd+Q (macOS)                             | Quit, with the usual question if documents are not saved |
+
+F5 and Ctrl+R do nothing: in a web view they would reload the page and lose unsaved
+work.
+
+## Files: encoding and line endings
+
+- Files are read and written in **UTF-8**. A file in another encoding is refused with
+  a message, rather than being opened at the risk of corrupting it.
+- A UTF-8 **BOM**, if any, is kept.
+- **LF** (Linux, macOS) and **CRLF** (Windows) line endings are kept. A file that
+  mixes both is saved with the most common style (the status bar shows “mixed”).
+- **Lone CRs** (classic Mac OS) are converted to LF on the first save; the status bar
+  says so. The text itself does not change.
+- Every save is **atomic**: the file always contains either the old version or the
+  new one, even if the computer stops during the write.
+- Files larger than 20 MB open after a confirmation; formatted mode is offered up to
+  100 KB of text (it becomes slow beyond that).
+
+## Known limitations
+
+- Formatted mode rewrites some Markdown in a canonical form after an edit (for
+  example `---` becomes `***`, tables are realigned); the rendered document is the
+  same. Front matter, reference links and wiki links are not preserved by an edit in
+  formatted mode: Velin warns you first. Raw HTML is kept but shown as code, never
+  rendered.
+- In formatted mode, regular expressions are not available in find and replace, and
+  the undo history of a tab is lost when you switch tabs.
+- Export to PDF uses the print dialog of the system. On Linux and macOS, the web view
+  cannot open it: export to HTML and print the page from a web browser.
+- A catastrophic regular expression cannot be interrupted and may freeze the window
+  for a while (search runs only when you press Enter).
+- The interface language changes at the next start, not immediately.
+- Installers are not signed yet (see above). macOS has not been tested by hand.
+
+The full list, phase by phase, is in [`ROADMAP.md`](ROADMAP.md) (in French).
+
+## Building from source
+
+Prerequisites:
+
+- [Rust](https://rustup.rs): the version is pinned by `rust-toolchain.toml` and
+  installed automatically by rustup.
+- Node.js 20 or later and [pnpm](https://pnpm.io) 10.
+- The system dependencies of Tauri 2: see <https://tauri.app/start/prerequisites/>
+  (on Debian or Ubuntu: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`,
+  `libayatana-appindicator3-dev`).
 
 ```bash
-pnpm install
-pnpm tauri dev      # lance l'application avec rechargement à chaud
-pnpm check          # typecheck + lint + format + tests TypeScript
-cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
-pnpm tauri build    # binaire et installeurs dans src-tauri/target/release
+pnpm install --frozen-lockfile
+pnpm tauri dev      # run with hot reload
+pnpm check          # typecheck, lint, format, TypeScript tests, bundle check
+cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
+pnpm tauri build    # binaries and installers in src-tauri/target/release/bundle
+pnpm notices        # regenerate THIRD-PARTY-NOTICES.md after a dependency change
 ```
 
-## Fichiers : encodage et fins de ligne
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the development method, the data safety
+rules and the conventions, and [`ARCHITECTURE.md`](ARCHITECTURE.md) for the design
+(in French).
 
-- Les fichiers sont lus et écrits en **UTF-8**. Un fichier dans un autre encodage est
-  refusé avec un message, plutôt que d'être ouvert et risquer d'être corrompu.
-- Le **BOM** UTF-8 éventuel est conservé.
-- Les fins de ligne **LF** (Linux, macOS) et **CRLF** (Windows) sont conservées. Un
-  fichier qui mélange les deux est réenregistré avec le style majoritaire.
-- Les **CR isolés** (ancien format Mac OS classique) sont convertis en LF au premier
-  enregistrement. Le texte lui-même ne change pas.
-- Chaque enregistrement est **atomique** : le fichier contient toujours soit
-  l'ancienne version, soit la nouvelle, même en cas de plantage pendant l'écriture.
+## Visual identity
 
-## Identité visuelle
+The Velin identity pack is kept in [`assets/brand/`](assets/brand/):
 
-Le pack d'identité de Velin a été fourni par EsyrisX pour le projet (22/12/2026). Il est
-gardé dans [`assets/brand/`](assets/brand/) :
+| File            | Content                                                       |
+| --------------- | ------------------------------------------------------------- |
+| `icon.svg`      | Symbol alone (the two shapes, without the word)               |
+| `logo.svg`      | Full logo for light backgrounds (symbol and the word “Velin”) |
+| `logo-dark.svg` | Full logo for dark backgrounds                                |
+| `favicon.svg`   | Symbol on a rounded night-blue square                         |
+| `icon-1024.png` | 1024 × 1024 icon, source of every icon of the application     |
 
-| Fichier         | Contenu                                                         |
-| --------------- | --------------------------------------------------------------- |
-| `icon.svg`      | Symbole seul (les deux formes, sans le mot)                     |
-| `logo.svg`      | Logo complet pour fond clair (symbole et mot « Velin »)         |
-| `logo-dark.svg` | Logo complet pour fond sombre                                   |
-| `favicon.svg`   | Symbole sur un carré bleu nuit arrondi                          |
-| `icon-1024.png` | Icône 1024 × 1024, source de toutes les icônes de l'application |
-
-Les icônes de `src-tauri/icons/` (fenêtre, barre des tâches, `.exe`, installateurs NSIS
-et MSI, macOS, Linux) sont générées à partir de `icon-1024.png` :
+The icons of `src-tauri/icons/` (window, taskbar, `.exe`, NSIS and MSI installers,
+macOS, Linux) are generated from `icon-1024.png`:
 
 ```bash
 pnpm tauri icon assets/brand/icon-1024.png
 ```
 
-(La commande crée aussi des icônes Android et iOS, inutiles ici : supprimer les dossiers
-`src-tauri/icons/android` et `src-tauri/icons/ios`.)
+(The command also creates Android and iOS icons, not used here: delete
+`src-tauri/icons/android` and `src-tauri/icons/ios`.)
 
-Couleurs : bleu électrique `#3044EF`, vert menthe `#3DE7AB`, bleu nuit `#0C1930`, texte
-sombre `#111827`. Le mot « Velin » des fichiers `logo*.svg` est du texte SVG dans une
-police du système (DejaVu Sans, sinon Arial).
+Colors: electric blue `#3044EF`, mint green `#3DE7AB`, night blue `#0C1930`, dark
+text `#111827`. The word “Velin” in `logo*.svg` is SVG text in a system font (DejaVu
+Sans, otherwise Arial).
 
-## Licence
+## License
 
-MIT
+The source code of Velin is released under the [MIT License](LICENSE).
+
+The name **“Velin”** and its logos, symbol and icons are **reserved** and are not
+covered by the MIT License: see [`assets/brand/TRADEMARKS.md`](assets/brand/TRADEMARKS.md).
+In short, you may refer to the project by its name and redistribute the official
+releases; a modified version (fork) must use another name and other icons.
+
+Velin includes third-party software (Tauri, CodeMirror, Milkdown, KaTeX and its
+fonts, Mermaid, highlight.js and many Rust crates and JavaScript packages). Their
+licenses are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), a file
+that is also installed with Velin.
