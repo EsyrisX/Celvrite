@@ -374,6 +374,17 @@ body {
   cursor: pointer;
 }
 
+/* 6.13 : cadre d'impression (page exportée), hors de la vue, jamais interactif. */
+.ml-print-frame {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+  pointer-events: none;
+}
+
 /* --- Zoom ------------------------------------------------------------------ */
 
 .ml-zoom {
