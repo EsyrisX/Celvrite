@@ -1,155 +1,148 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 ter de la
-phase 6 (un test Rust échouait sous Windows), le 21/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 3 de la phase 6
+(exports HTML et PDF, barre d'outils fixe), le 22/12/2026.
 
 ## État actuel
 
-- Base : `origin/revue` = `c33c6fa` (étape 2 bis : K1, K2). CI de `c33c6fa` : Rust
-  1.100.1 figé et vérifié ; Linux et macOS verts ; Windows : 1 test Rust en échec
-  (`fingerprint_file_matches_the_bytes_read_and_reports_missing_files`, `fs_ops.rs:297`).
-  `origin/main` = `ef8981f` (étape 1 validée).
-- **Phase 6, étape 2 ter** livrée :
-  - `fix(K3)` : `fingerprint_file` vérifie le type du chemin avant de l'ouvrir. Sous
-    Windows, `File::open` sur un dossier échoue (« Accès refusé ») : un document
-    remplacé par un dossier passait pour « illisible pour le moment » au lieu de
-    « supprimé ». Dans la même revue : `NotADirectory` traité comme absent (Linux) et
-    tube nommé jamais ouvert (Unix). Tests ajoutés (surveillance, récupération).
-  - `docs(phase 6, étape 2 ter)` : revue des autres ouvertures et fichier verrouillé
-    dans `ROADMAP.md` (étape 2 ter et ses limites), piège dans `ARCHITECTURE.md`.
-- **Ne pas commencer l'étape 3** (exports HTML et PDF) sans la validation d'EsyrisX.
-- Livraison : `marklite-phase6-etape-2ter-<hash>.bundle` (`origin/revue..main`). Le
+- Base : `origin/main` = `0bb3aab` (phase 6, étapes 1, 2, 2 bis et 2 ter validées par la
+  recette Windows du 22/12/2026, cas 6.1 à 6.40 ; Rust 1.100.1 figé par
+  `rust-toolchain.toml`).
+- **Phase 6, étape 3** livrée (dernière étape de la phase 6 : **phase terminée côté
+  développement**), en attente de revue, de CI et de recette :
+  - `fix(6.15)` : course de `disk_state` (version relevée avant la lecture) ; un seul
+    message quand un rechargement fait repasser en brut ;
+  - `feat(6.14)` : barre d'outils à position fixe (boutons désactivés avec leur
+    explication, jamais masqués selon le mode ; groupes dans un ordre fixe) ;
+  - `feat(6.11, 6.12)` : base commune d'export (un commit : la base n'est utilisable
+    qu'à travers un premier format) et export HTML autonome ;
+  - `feat(6.13)` : export PDF par l'impression de la WebView, page dans un cadre isolé ;
+  - `docs(phase 6, étape 3)` : documents, et 6.16 (aucune version 13.0.x corrective de
+    Mermaid au 22/12/2026 : rester en 13.0.0).
+- **Ne pas commencer la phase 7** sans la validation d'EsyrisX.
+- Livraison : `marklite-phase6-etape-3-<hash>.bundle` (`origin/main..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
-- Rust : 1.100.1, figé par `rust-toolchain.toml` (étape 2 bis).
 
 ## Validation
 
-Étape 2 ter, contrôles faits avec Rust 1.100.1 :
+| Niveau                                       | Statut                                                                                                                                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 056 tests TS + 1 mesure ignorée, 127 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (étape 3)                                                                                                                                                                                     |
+| Compilation (CI, 3 systèmes)                 | non exécuté (étape 3) ; compilation Linux locale réussie                                                                                                                                                  |
+| Recette manuelle Windows                     | non faite (étape 3)                                                                                                                                                                                       |
 
-| Niveau                                       | Statut                                                                                                                                                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : 997 tests TS + 1 mesure ignorée, 122 tests Rust (aussi exécutés hors root : tests du fichier illisible et du tube nommé réellement exécutés), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | `c33c6fa` : Linux et macOS réussis, Windows en échec (K3) ; étape 2 ter : non exécuté (le test qui échouait sous Windows doit passer)                                                                                                                   |
-| Compilation (CI, 3 systèmes)                 | non vérifié ici pour `c33c6fa` ; étape 2 ter : non exécuté                                                                                                                                                                                              |
-| Recette manuelle Windows                     | non faite (K3 : seul changement visible, document remplacé par un dossier signalé « supprimé »)                                                                                                                                                         |
+Vérifié dans l'application compilée sous Linux (WebDriver, Xvfb, xdotool ; pas une
+recette) :
 
-Rappel de l'étape 2 (avant la recette) :
+- 6.14 : mêmes boutons, aux mêmes positions au pixel, en brut et en formaté ; boutons de
+  tableau désactivés hors tableau dans les deux modes.
+- 6.12 : menu « Exporter » → « Exporter en HTML… » → vrai dialogue GTK « Exporter en
+  HTML » → fichier écrit (233 Ko avec formules, image, diagramme), message « Exporté :
+  … », titre de la fenêtre inchangé (document toujours « enregistré »). Ce fichier
+  imprimé en PDF par Chrome (moteur de WebView2) : correct.
+- 6.13 : la page à imprimer est complète dans le cadre (texte, image, diagramme, cinq
+  polices KaTeX chargées), la page de l'application est intacte. **Défauts trouvés
+  ainsi et corrigés avant le commit** : la garde de navigation 5.6 refusait
+  `about:srcdoc` (cadre vide) → page écrite dans le document vide du cadre, sans
+  navigation ; `print()` est sans effet sous WebKitGTK (même la page principale) → le
+  message « fenêtre d'impression ouverte » aurait été faux → impression considérée
+  lancée seulement sur `beforeprint`, sinon message qui propose l'export HTML (vu).
+- **Non vérifié** : le dialogue d'impression de WebView2 (Windows) et l'impression du
+  cadre seul ; macOS.
 
-Vérifié dans l'application compilée sous Linux (WebDriver, Xvfb, xdotool, D-Bus de
-session ; pas une recette) :
+## Ce que l'étape 3 a ajouté
 
-- 6.7 : fichier modifié par un autre programme, onglet sans modification : rechargé avec
-  message ; onglet modifié : question ; Entrée : version gardée (message) ; Échap :
-  décision reportée, rien rechargé, pas de nouvelle question au retour du focus ;
-  fichier supprimé : onglet « modifié » et message ; Ctrl+S après « Garder » : écrit
-  notre version, aucune question.
-- 6.8 : frappe dans un document sans titre et dans un document dont le fichier a
-  disparu ; copies écrites après 2 s ; `kill -9` ; relance : question « Récupération »,
-  Entrée : texte récupéré, onglet « ● », message ; copie reprise par la nouvelle
-  session.
-- **Défaut trouvé ainsi et corrigé** (`fix(6.7)`) : avec deux boutons, Échap
-  choisissait « Recharger » sous GTK.
-- **Non vérifié dans l'application** : « Recharger » choisi par un clic (le focus GTK
-  n'a pas pu être amené sur ce bouton au clavier sous Xvfb ; couvert par les tests TS) ;
-  l'effacement des copies à la fermeture normale (WebDriver arrête l'application ;
-  couvert par un test Rust) ; la sauvegarde automatique (tests TS seulement) ; macOS.
-
-## Ce que l'étape 2 a ajouté
-
-- Rust : `document::Fingerprint` (SHA-256, forme hexadécimale) ;
-  `DocumentRegistry` : empreinte connue, écritures en cours, état signalé
-  (`register_known`, `rebind_known`, `write_known`, `compare`, `report`,
-  `set_changed_hook`) ; `fs_ops::read_document_known`, `fingerprint_file` ;
-  `watch.rs` (fil `marklite-watch`, regroupement, dossiers surveillés) ;
-  `recovery.rs` (`RecoveryStore`, verrou de session, copies) ; commandes
-  `file_status`, `reload_file`, `confirm_reload`, `ask_choice` (trois boutons),
-  `recovery_save`, `recovery_clear`, `recovery_pending`, `recovery_restore`,
-  `recovery_discard` ; `RunEvent::Exit` efface les copies de la session.
-  Dépendances : `notify` 9.0.1 (CC0-1.0), `sha2` 0.11 (déjà présente) ;
-  `rust-version` 1.91.
-- Front : `state/file-watch.ts` (`FileWatcher`), `state/recovery.ts`
-  (`RecoveryWriter`, `restoreAfterCrash`), `state/auto-save.ts` (`AutoSaver`) ;
-  `FileController.reload`, `adoptRecovered`, `saveQuietly`, `busy`, `onSaved` ;
-  `DocumentSession.setDiverged` ; `Workspace.whenNoClosing`, `closing`,
-  `onRemove`, `openRecovered` ; `WatchApi`, `ChoiceApi` (file des dialogues),
-  `RecoveryApi` ; réglage `autoSave` (panneau de paramètres) ; textes `watch`,
-  `recovery`, `autoSave`.
-- Tests : `file-watch-dom`, `recovery-dom`, `auto-save-dom`, contrat IPC ; Rust dans
-  `registry.rs`, `watch.rs` (dont le vrai observateur inotify), `recovery.rs` (dont
-  un vrai plantage : le test relance son exécutable, qui écrit une copie puis
-  `abort()`), `commands.rs`, `fs_ops.rs`, `document.rs`. Adaptés, voulus :
-  `settings-panel-dom` et `settings` (réglage au lieu de la mention « à venir »),
-  `helpers/clock.ts` (horloge manuelle partagée), `single-instance` (récupération
-  traitée après les greffons).
+- Rust : `export.rs` (formats écrits par Rust, extension, écriture sans toucher au
+  document) ; commande `export_file` ; `DocumentRegistry::version` et `compare_at`
+  (6.15). Aucune permission ajoutée, CSP de l'application inchangée.
+- Front : `src/export/` (types, formats, rendu, nettoyage, styles, polices, HTML, PDF,
+  cadre d'impression), `commands/export.ts` (`ExportController`), `ui/export-menu.ts`,
+  `ExportApi` (`src/ipc`) ; `markdown/image-target.ts` et `editor/katex-options.ts`
+  (partagés avec le mode formaté) ; barre : groupes, `aria-disabled` + explications ;
+  `FileController.reload(…, { notice })` et `ModeController.documentLoaded(lead)`
+  (6.15).
+- Dépendances : `remark-parse` 11.0.0, `remark-gfm` 4.0.1, `mdast-util-to-hast` 13.2.2,
+  `hast-util-to-html` 9.0.7 (MIT). Rendu de l'export : 63 Ko à part ; paquet initial
+  635 Ko.
+- Tests : `export-html.test.ts` (pages de référence `tests/fixtures/export/` : tout le
+  corpus et `trapped.md`), `export-controller-dom.test.ts`, barre (`format-toolbar-dom`),
+  surveillance (`watch.rs`, `registry.rs`, `file-watch-dom`), frontières d'imports
+  (seconde zone `src/export/`), contrat IPC, Rust (`export.rs`).
 
 ## Journal de diagnostic et copies de récupération
 
 - **Journal, Windows** : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`. Linux :
   `~/.local/share/io.github.marklite/logs/` ; macOS : `~/Library/Logs/io.github.marklite/`.
-  Jamais de texte de document. Lignes utiles : `surveillance : n document(s) à
-vérifier`, `surveillance.modifié.rechargement`, `surveillance.modifié.question`,
-  `surveillance.modifié.réponse choice=…`, `surveillance.disparu`, `récupération.copie`,
-  `récupération : session précédente non terminée`, `récupération.proposée`,
-  `sauvegarde-auto.enregistré`, `sauvegarde-auto.suspendue`.
+  Jamais de texte de document. Lignes de l'étape 3 : `export.produit format=… pertes=n`,
+  `export : écrit (html)`, `export.écrit`, `export.échec` ; sous Linux, à chaque PDF,
+  `navigation refusée : about` (document vide du cadre, sans effet). Et
+  `surveillance : lu ou écrit par MarkLite pendant la vérification, ignoré` (6.15).
 - **Copies de récupération** (elles contiennent le texte) : Windows
   `%APPDATA%\io.github.marklite\recovery\`, Linux `~/.local/share/io.github.marklite/recovery/`,
   macOS `~/Library/Application Support/io.github.marklite/recovery/`.
-  `copy-<session>-<onglet>.json` et `session-<id>.lock` (verrou de l'instance en cours).
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- **Modifié ailleurs, sans modification** : ouvrir `a.md`, le modifier et
-  l'enregistrer dans le Bloc-notes : MarkLite recharge, message, pas de « ● ».
-- **Modifié ailleurs, avec modifications** : taper dans MarkLite, modifier le fichier
-  dans le Bloc-notes : question ; Entrée = « Garder ma version » ; refaire, cliquer
-  « Recharger » ; refaire, Échap = reporté (pas de nouvelle question en revenant à la
-  fenêtre ; elle revient en changeant d'onglet puis en revenant).
-- Même chose avec l'onglet **en arrière-plan** (question à l'activation), et avec
-  MarkLite **réduit** (question au retour du focus).
-- **Supprimé / renommé** dans l'Explorateur : onglet « ● », message ; Ctrl+S recrée le
-  fichier ; remettre le fichier identique (Ctrl+Z dans l'Explorateur) : plus de « ● ».
-- Enregistrement par MarkLite (Ctrl+S, plusieurs fois de suite) : **jamais** de
-  rechargement ni de question.
-- Fichier rendu non UTF-8 (enregistré en « ANSI » par le Bloc-notes) : pas de
-  rechargement, texte gardé, message.
-- Fichier sur un **lecteur réseau** : modification depuis un autre poste ; si rien ne
-  se passe, cliquer ailleurs puis revenir à MarkLite (vérification au focus).
-- **Plantage simulé sous Windows** : taper dans deux onglets (un sans titre, un
-  fichier), attendre 3 s, puis dans un terminal `taskkill /F /IM marklite.exe` (ou le
-  Gestionnaire des tâches, « Fin de tâche » sur MarkLite). Relancer : une question par
-  document ; « Récupérer » (Entrée), « Ignorer » (copie effacée), « Plus tard »
-  (Échap : proposée au lancement suivant). Vérifier le dossier
-  `%APPDATA%\io.github.marklite\recovery\` : vide après une fermeture normale.
-- Récupération d'un fichier **modifié depuis la copie** (le modifier dans le
-  Bloc-notes avant de relancer) : avertissement dans la question et dans le message.
-- **Sauvegarde automatique** (paramètres) : désactivée par défaut ; activée, le
-  fichier est écrit 5 s après la dernière frappe ; jamais pour « Sans titre » ; fichier
-  en lecture seule : un seul message, puis plus rien jusqu'à un Ctrl+S réussi.
+- **Barre fixe (6.14)** : ouvrir un document, basculer brut / formaté plusieurs fois
+  (Ctrl+E) : aucun bouton ne bouge, la seconde ligne de la barre est la même ; en brut,
+  les boutons de tableau sont grisés, infobulle « Disponible en mode formaté » ; en
+  formaté hors tableau, « Placez le curseur dans un tableau » ; Tab atteint un bouton
+  grisé, Entrée ne fait rien ; Ctrl+B sur une commande grisée ne fait rien.
+- **Export HTML** : document avec titre, liste, tableau aligné, bloc de code `js`,
+  formule `$\mathbb{R}^2$` et `$$\frac{1}{2}$$`, diagramme Mermaid, image locale
+  relative : « Exporter » → « Exporter en HTML… » : le dialogue s'ouvre dans le dossier
+  du document, nom proposé `doc.html` ; ouvrir le fichier dans Edge **hors ligne** (mode
+  avion) : tout s'affiche (formules, diagramme, image, couleurs du code) ; aucune
+  requête réseau (outils de développement d'Edge, onglet Réseau) ; le titre de MarkLite
+  n'a pas pris de « ● ».
+- **Pertes** : ajouter `<b>x</b>`, `[[Page]]` et `![d](https://exemple.org/a.png)` :
+  question « Export : éléments perdus ou modifiés » avec trois lignes ; « Annuler » :
+  rien n'est écrit ; « Exporter quand même » : `<b>x</b>` est affiché comme du texte,
+  l'image distante est remplacée par `[d]`.
+- **Document piégé** : coller `tests/fixtures/export/trapped.md`, exporter, ouvrir dans
+  Edge : aucune alerte, aucun cadre, les liens « direct », « entité »… sont du texte
+  simple ; Ctrl+U (source) : `Content-Security-Policy` en tête, aucun `<script`.
+- **Nom tapé** : dans « Exporter sous », taper `notes.md` : le fichier écrit est
+  `notes.md.html` (le `.md` existant n'est pas touché) ; choisir le fichier d'un
+  document ouvert dans un onglet (renommé `.html` d'abord) : refusé avec un message.
+- **Document jamais enregistré** avec `![a](a.png)` : export permis, la question cite
+  « Images à chemin relatif (1) ».
+- **Export PDF** : « Exporter en PDF (imprimer)… » : l'aperçu d'impression de WebView2
+  s'ouvre et ne montre QUE le document (pas l'interface de MarkLite) ; choisir
+  « Microsoft Print to PDF » : PDF lisible, marges, formules avec leurs polices,
+  diagramme, aucun bloc de code coupé au milieu quand il tient sur une page ; annuler
+  l'aperçu : MarkLite reste utilisable, rien n'a changé. Si l'aperçu ne s'ouvre pas :
+  le message « Impossible d'ouvrir la fenêtre d'impression… » doit s'afficher (sinon,
+  défaut).
+- **6.15** : document qui déconseille le mode formaté (front matter) ouvert en
+  formaté sans front matter, puis front matter ajouté dans le Bloc-notes : un seul
+  message, qui dit « rechargé » et la raison du passage en brut. Ctrl+S répétés vite
+  pendant que le Bloc-notes a le fichier ouvert : jamais de question « modifié par un
+  autre programme » pour nos propres enregistrements.
 
 ## Décisions en attente d'EsyrisX
 
+- **HTML brut à l'export** : échappé (affiché comme du texte), comme en mode formaté.
+  Alternative possible plus tard : liste blanche de balises avec `rehype-raw` +
+  `rehype-sanitize` (plus fidèle, plus de code et de risques). À confirmer.
+- **PDF sous Linux et macOS** : la WebView n'imprime pas ; aujourd'hui, message et
+  export HTML. Alternative (phase 7 ?) : impression par Rust (`Webview::print` de Tauri)
+  dans une fenêtre dédiée, sans capacité IPC, qui ne charge que la page exportée.
 - **Enregistrer sans relire le disque (K3, limite)** : une modification extérieure pas
-  encore vue (fichier verrouillé, ou dans les 300 ms de regroupement) peut être écrasée
-  par Ctrl+S ou la sauvegarde automatique. Proposition : `save_entry` compare
-  l'empreinte du disque à celle connue juste avant d'écrire et refuse avec un nouveau
-  `kind` (question « Garder ma version » / « Recharger »). Non fait : change le
-  comportement de l'enregistrement, à valider.
-
-- **« Décider plus tard » / « Plus tard »** : troisième bouton ajouté aux deux
-  questions de l'étape (ta décision en prévoyait deux). Raison : sous GTK, Échap active
-  le bouton à la place `CANCEL`, et rfd 0.18 y met le second bouton d'un dialogue à
-  deux boutons personnalisés ; vu dans l'application, Échap rechargeait le fichier.
-  À valider, ou à remplacer par un dialogue de l'application (HTML) à deux boutons.
-- Étape 3 (exports HTML et PDF) : proposition dans le bilan de l'étape 1.
+  encore vue peut être écrasée par Ctrl+S ou la sauvegarde automatique. Proposition :
+  `save_entry` compare l'empreinte du disque à celle connue juste avant d'écrire et
+  refuse avec un nouveau `kind`. Non fait.
+- **« Décider plus tard » / « Plus tard »** (étape 2) : troisième bouton ; à valider ou
+  à remplacer par un dialogue de l'application.
 - Plus anciennes, toujours ouvertes : bouton par défaut de l'avertissement avant le
   mode formaté (E2) ; édition d'un lien existant ; curseur avant un « . » final.
 
 ## Commandes essentielles
 
 Rust : la version de `rust-toolchain.toml` (1.100.1) est choisie automatiquement par
-rustup, à la racine comme dans `src-tauri` (`rustc --version` pour vérifier). Pour passer
-à une nouvelle version : modifier `channel`, puis refaire clippy Linux et cible Windows.
+rustup, à la racine comme dans `src-tauri` (`rustc --version` pour vérifier).
 
 ```bash
 pnpm install --frozen-lockfile
@@ -159,19 +152,21 @@ cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo
 cargo clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings
 CC_aarch64_apple_darwin=clang CFLAGS_aarch64_apple_darwin="--target=arm64-apple-macos11" \
   cargo clippy --target aarch64-apple-darwin --all-targets -- -D warnings   # types macOS seulement
+UPDATE_FIXTURES=1 pnpm vitest run tests/export-html.test.ts   # régénérer les pages de référence de l'export
 RANDOM_SEED=7 RANDOM_OPS=2000 pnpm vitest run tests/workspace-random-dom.test.ts
 CI=1 pnpm test                                    # tests de performance avec la marge de la CI
 ```
 
 Les tests de lecture seule sont sautés en root : lancer le binaire de test
-(`target/debug/deps/marklite_lib-*`) avec un utilisateur normal. L'instance unique
-sous Linux demande un bus D-Bus de session (`dbus-run-session -- ...`). Le test du vrai
-plantage relance le binaire de test lui-même (`recovery::tests::crash_child`).
+`marklite_lib` avec un utilisateur normal. L'instance unique sous Linux demande un bus
+D-Bus de session (`dbus-run-session -- ...`).
 
 ## À lire avant de coder
 
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, Git.
-- `ARCHITECTURE.md` : « Phase 6, étape 1 », « Phase 6, étape 2 » (empreintes, dossier
-  surveillé, rechargement en deux temps, `setDiverged`, questions à trois boutons,
-  copies de récupération : où, quoi, quand elles disparaissent) et « Pièges connus ».
-- `ROADMAP.md` : phase 6 (étapes 1 et 2, limites ; étape 3 à venir).
+- `ARCHITECTURE.md` : « Phase 6, étape 3 » (base d'export, rendu HTML, PDF et cadre
+  isolé, chargement, barre fixe, course de la surveillance), « Contrat des commandes
+  d'édition » (règle 6.14) et « Pièges connus » (impression des WebView, garde et
+  cadres, CSS dans Vitest).
+- `ROADMAP.md` : phase 6, étape 3 et ses limites (PDF selon le système) ; phase 7 à
+  venir.
