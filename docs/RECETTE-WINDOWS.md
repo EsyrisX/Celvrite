@@ -547,6 +547,47 @@ MarkLite est tué).
 À la fin : `Set-ItemProperty .\lecture-seule.md IsReadOnly $false` si besoin pour d'autres
 essais, puis refaire R.1 à R.6.
 
+## Phase 6 : exports HTML et PDF, barre d'outils fixe (étape 3)
+
+Version à installer : artefact Windows du run CI de la révision `af5e221` (ou plus
+récente sur `revue`). Désinstaller la version précédente, installer le `.exe`.
+
+Préparation, dans `C:\recette-marklite` : un document piégé, à copier tel quel :
+
+````powershell
+$t = @'
+# Document piégé
+
+Lien : [cliquer](javascript:alert(1)) et [correct](https://exemple.org).
+
+<script>alert("bloc")</script>
+
+<img src="x" onerror="alert(2)">
+
+Texte <span onclick="alert(3)">gestionnaire</span>.
+'@
+[IO.File]::WriteAllText("$PWD\piege.md", $t)
+````
+
+| # | Cas | Attendu |
+|---|---|---|
+| 6.41 | Ouvrir `formules.md` ; basculer plusieurs fois brut / formaté (Ctrl+E) en regardant la barre d'outils | **Aucun bouton ne bouge** ; le bouton de mode garde la même largeur. En brut, les boutons de tableau et d'alignement sont grisés ; au survol : « Disponible en mode formaté » |
+| 6.42 | En brut, parcourir la barre avec Tab, s'arrêter sur un bouton grisé, Entrée | Le bouton grisé est atteint, rien ne se passe |
+| 6.43 | `formules.md` : bouton **Exporter**, « Exporter en HTML… », enregistrer `formules.html` ; ouvrir le fichier dans Edge | Formules rendues, code coloré, tableau correct, thème clair |
+| 6.44 | Même chose avec `diagrammes.md` | Les diagrammes sont dans la page, **avec leur texte** ; le diagramme invalide apparaît comme du code |
+| 6.45 | `images.md` : Exporter en HTML | Question « Export : éléments perdus ou modifiés » listant notamment les images distantes et les images illisibles ; « Exporter quand même » ; copier le `.html` sur le Bureau et l'ouvrir dans Edge : les photos s'affichent (intégrées au fichier) |
+| 6.46 | Refaire 6.45 mais répondre **Annuler** | Aucun fichier écrit |
+| 6.47 | `Get-FileHash .\formules.md` ; exporter en HTML ; `Get-FileHash .\formules.md` | Empreinte identique ; aucun ● n'apparaît sur l'onglet |
+| 6.48 | Ctrl+N, taper `![a](images/photo.jpg)`, exporter en HTML | La liste des pertes signale l'image à chemin relatif (document jamais enregistré) |
+| 6.49 | Ouvrir `piege.md`, l'exporter en HTML (accepter les pertes), ouvrir le fichier dans Edge ; cliquer sur « cliquer », survoler « gestionnaire » | **Aucune alerte** ; « cliquer » n'est pas un lien ; « correct » est un lien ; le HTML brut apparaît comme du texte |
+| 6.50 | `formules.md` : « Exporter en PDF (imprimer)… » ; imprimante « Microsoft Print to PDF » ; enregistrer ; ouvrir le PDF | Formules, code et tableau corrects ; un bloc de code n'est pas coupé entre deux pages s'il tient sur une page |
+| 6.51 | Taper du texte sans enregistrer, puis lancer l'export PDF et **fermer** la fenêtre d'impression sans imprimer | MarkLite reste en place, le texte tapé est toujours là, le ● aussi |
+| 6.52 | Refaire 6.26 (front matter ajouté de l'extérieur à un document ouvert en formaté) | Passage en brut ; **un seul** message, qui dit à la fois « rechargé » et pourquoi le document est en brut |
+
+## Fin de la phase 6 : passage de non-régression rapide
+
+Refaire : 2.2, 4.10, 5.5, 5.17, 6.2, 6.4, 6.15, 6.23, 6.28, puis R.1 à R.6.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
