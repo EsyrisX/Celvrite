@@ -12,6 +12,7 @@
  * - Sauvegarde automatique (6.9) : désactivée par défaut ; « Activée » enregistre
  *   les documents qui ont un fichier après quelques secondes sans frappe.
  */
+import { createAboutSection } from "./brand";
 import { t } from "../i18n";
 import {
   DEFAULT_SETTINGS,
@@ -153,6 +154,8 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
     {
       title: t.settings.title,
       fields: fields(initial),
+      // 7.3 : « À propos de Velin », après les réglages.
+      content: createAboutSection(),
       okLabel: t.settings.save,
       cancelLabel: t.settings.cancel,
       extra: {

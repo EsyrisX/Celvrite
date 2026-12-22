@@ -51,6 +51,8 @@ export interface DialogSpec<T> {
   readonly fields: readonly DialogField[];
   /** Texte d'information affiché dès l'ouverture. */
   readonly note?: string;
+  /** Contenu affiché après les champs (« À propos de Velin », 7.3), sans saisie. */
+  readonly content?: HTMLElement;
   readonly extra?: { readonly label: string; run(form: DialogForm): Promise<void> };
   /** Libellés des boutons (par défaut « Insérer » et « Annuler »). */
   readonly okLabel?: string;
@@ -142,6 +144,8 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
     inputs.set(field.name, input);
     form.append(row);
   }
+
+  if (spec.content) form.append(spec.content);
 
   const message = document.createElement("p");
   message.className = "ml-dialog__message";

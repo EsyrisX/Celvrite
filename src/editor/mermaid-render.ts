@@ -16,7 +16,55 @@
  */
 import { createMermaid, MermaidError, type Mermaid } from "mermaid";
 
-export type DiagramTheme = "light" | "dark";
+/**
+ * Thème d'un diagramme. `light` / `dark` : couleurs de Velin (7.3), selon le thème de
+ * l'interface. `neutral` : thème « default » de Mermaid, pour le HTML exporté (document
+ * de l'utilisateur : ni logo ni couleurs de Velin).
+ */
+export type DiagramTheme = "light" | "dark" | "neutral";
+
+/**
+ * 7.3 : couleurs de Velin pour le thème « base » de Mermaid (qui en dérive les autres).
+ * Texte : #111827 sur fonds clairs, #f3f5f9 sur fonds sombres. Bleu électrique et vert
+ * menthe seulement en bordures et traits (jamais en texte), chacun sur le fond où il
+ * contraste (bleu sur clair, menthe sur sombre).
+ */
+export const BRAND_DIAGRAM_COLORS: Readonly<
+  Record<"light" | "dark", Readonly<Record<string, string | boolean>>>
+> = {
+  light: {
+    darkMode: false,
+    background: "#ffffff",
+    primaryColor: "#eef0fe",
+    primaryTextColor: "#111827",
+    primaryBorderColor: "#3044ef",
+    secondaryColor: "#e7fbf4",
+    tertiaryColor: "#f5f7fa",
+    lineColor: "#4b5563",
+    textColor: "#111827",
+    mainBkg: "#eef0fe",
+    nodeBorder: "#3044ef",
+    clusterBkg: "#f5f7fa",
+    noteBkgColor: "#f5f7fa",
+    noteTextColor: "#111827",
+  },
+  dark: {
+    darkMode: true,
+    background: "#0c1930",
+    primaryColor: "#1c2e50",
+    primaryTextColor: "#f3f5f9",
+    primaryBorderColor: "#3de7ab",
+    secondaryColor: "#13223e",
+    tertiaryColor: "#13223e",
+    lineColor: "#a3aec2",
+    textColor: "#f3f5f9",
+    mainBkg: "#1c2e50",
+    nodeBorder: "#3de7ab",
+    clusterBkg: "#13223e",
+    noteBkgColor: "#26457e",
+    noteTextColor: "#f3f5f9",
+  },
+};
 
 export type DiagramResult =
   | {
@@ -50,7 +98,9 @@ function instance(theme: DiagramTheme): Mermaid {
   if (existing) return existing;
   const mermaid = createMermaid();
   mermaid.initialize({
-    theme: theme === "dark" ? "dark" : "default",
+    ...(theme === "neutral"
+      ? { theme: "default" as const }
+      : { theme: "base" as const, themeVariables: { ...BRAND_DIAGRAM_COLORS[theme] } }),
     securityLevel: "strict",
     startOnLoad: false,
     // Mesure du texte par les tables de Mermaid, jamais par un canvas : même

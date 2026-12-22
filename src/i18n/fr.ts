@@ -22,6 +22,16 @@ export const fr = {
     viewGroup: "Outils et affichage",
   },
 
+  /** 7.3 : identité dans l'interface. */
+  brand: {
+    aboutTitle: "À propos de Velin",
+    logoAlt: "Velin",
+    version: "Version",
+    license: "Licence",
+    licenseName: "MIT",
+    repository: "Dépôt",
+  },
+
   settings: {
     button: "Paramètres",
     icon: "⚙",
