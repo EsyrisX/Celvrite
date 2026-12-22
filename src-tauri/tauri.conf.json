@@ -50,6 +50,14 @@
         "mimeType": "text/markdown",
         "rank": "Default"
       }
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "languages": ["English", "French"]
+      },
+      "wix": {
+        "language": ["en-US", "fr-FR"]
+      }
+    }
   }
 }
