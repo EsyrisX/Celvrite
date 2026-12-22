@@ -46,7 +46,8 @@ const DROP_WITH_CONTENT = new Set([
 
 /** Attributs permis par balise (`*` : toutes les balises). Noms hast (propriétés). */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
-  "*": ["className", "id", "title", "ariaHidden", "ariaLabel", "ariaDescribedBy"],
+  // `lang` : posé par l'export sur ses propres textes (M1) ; inoffensif.
+  "*": ["className", "id", "title", "lang", "ariaHidden", "ariaLabel", "ariaDescribedBy"],
   a: ["href", "rel", "dataFootnoteRef", "dataFootnoteBackref"],
   img: ["src", "alt", "width", "height"],
   input: ["type", "checked", "disabled"],

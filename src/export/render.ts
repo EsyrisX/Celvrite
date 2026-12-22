@@ -187,7 +187,17 @@ interface Prepared {
   /** Image → source `data:` (lue) ou `null` (remplacée par son texte alternatif). */
   readonly images: Map<Image | ImageReference, string | null>;
   /** Bloc `mermaid` → image du diagramme, ou `null` (invalide : montré comme code). */
-  readonly diagrams: Map<Code, { src: string; alt: string; width: number; height: number } | null>;
+  readonly diagrams: Map<
+    Code,
+    {
+      src: string;
+      alt: string;
+      /** M1 : texte alternatif écrit par Velin (pas de titre `accTitle` dans la source). */
+      altFromInterface: boolean;
+      width: number;
+      height: number;
+    } | null
+  >;
   readonly katex: Katex | null;
   readonly lowlight: Lowlight | null;
 }
@@ -269,6 +279,7 @@ async function prepare(
         diagrams.set(block, {
           src: result.src,
           alt: result.title ?? t.export.diagramAlt(result.type),
+          altFromInterface: result.title === null,
           width: Math.round(result.width),
           height: Math.round(result.height),
         });
@@ -309,10 +320,29 @@ function element(
 
 const text = (value: string): Text & ElementContent => ({ type: "text", value });
 
+/**
+ * M1 : langue des seuls textes ajoutés par l'export (ceux de l'interface). Le
+ * document lui-même n'en porte aucune : sa langue est inconnue (texte de
+ * l'utilisateur, quelle que soit la langue de l'interface).
+ */
+const interfaceLang = (): Element["properties"] => ({ lang: activeLanguage });
+
 function missingImage(alt: string): Element {
-  return element("span", { className: ["ml-missing-image"] }, [
-    text(t.export.missingImage(alt.trim() === "" ? t.export.imageNoAlt : alt)),
+  const own = alt.trim() === "";
+  return element("span", { className: ["ml-missing-image"], ...(own ? interfaceLang() : {}) }, [
+    text(t.export.missingImage(own ? t.export.imageNoAlt : alt)),
   ]);
+}
+
+/** M1 : lien de retour des notes (`aria-label` écrit par Velin) en langue de l'interface. */
+function markFootnoteBackrefs(node: HastRoot | Element): void {
+  for (const child of node.children) {
+    if (child.type !== "element") continue;
+    if (child.tagName === "a" && child.properties.dataFootnoteBackref !== undefined) {
+      Object.assign(child.properties, interfaceLang());
+    }
+    markFootnoteBackrefs(child);
+  }
 }
 
 function handlers(
@@ -357,7 +387,13 @@ function handlers(
       return element("figure", { className: ["ml-diagram"] }, [
         element(
           "img",
-          { src: diagram.src, alt: diagram.alt, width: diagram.width, height: diagram.height },
+          {
+            src: diagram.src,
+            alt: diagram.alt,
+            width: diagram.width,
+            height: diagram.height,
+            ...(diagram.altFromInterface ? interfaceLang() : {}),
+          },
           [],
         ),
       ]);
@@ -414,10 +450,12 @@ function handlers(
   };
 }
 
-/** Texte de `<title>` : nom du document sans extension. */
+/** `<title>` : nom du document sans extension, sinon « Sans titre » (langue de l'interface). */
 function pageTitle(name: string): string {
   const stem = name.replace(/\.(?:md|markdown)$/iu, "").trim();
-  return stem === "" ? t.export.untitled : stem;
+  return stem === ""
+    ? `<title lang="${activeLanguage}">${escapeHtml(t.export.untitled)}</title>`
+    : `<title>${escapeHtml(stem)}</title>`;
 }
 
 const escapeHtml = (value: string): string =>
@@ -451,8 +489,10 @@ export async function renderHtml(
   const hast = toHast(tree, {
     handlers: handlers(prepared, trusted, katexClasses, defs),
     footnoteLabel: t.export.footnotes,
+    footnoteLabelProperties: { className: ["sr-only"], ...interfaceLang() },
     footnoteBackLabel: t.export.footnoteBack,
   }) as HastRoot;
+  markFootnoteBackrefs(hast);
   if (front !== null) {
     hast.children.unshift(
       element("pre", { className: ["ml-front-matter"] }, [element("code", {}, [text(front)])]),
@@ -462,16 +502,16 @@ export async function renderHtml(
   const math = prepared.katex === null ? "" : await katexCss(katexClasses, options.fonts);
   const html = [
     "<!DOCTYPE html>",
-    // L3 : langue de l'interface (celle des rares textes ajoutés par l'export : notes,
-    // retour au texte, images absentes). Rien d'autre ne dépend de la langue.
-    `<html lang="${activeLanguage}">`,
+    // M1 : pas de `lang` : le contenu est le texte de l'utilisateur, de langue inconnue.
+    // Seuls les textes ajoutés par l'export portent la langue de l'interface.
+    "<html>",
     "<head>",
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${exportCsp(options.fontSrc)}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',
     '<meta name="generator" content="Velin">',
-    `<title>${escapeHtml(pageTitle(source.name))}</title>`,
+    pageTitle(source.name),
     `<style>\n${EXPORT_CSS}\n${PRINT_CSS}\n${math}</style>`,
     "</head>",
     "<body>",
