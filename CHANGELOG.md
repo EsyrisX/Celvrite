@@ -22,6 +22,13 @@ attendant, les changements sont regroupés par phase de développement, sous
   affichés selon la langue.
 - Installateur Windows (`.exe`) en français ou en anglais selon la langue de Windows ;
   installateur MSI disponible dans les deux langues (un fichier par langue).
+- « À propos de Velin » indique où trouver les licences des composants tiers :
+  fichier `THIRD-PARTY-NOTICES.md`, désormais installé avec Velin.
+- Documentation en anglais : README complet (captures, installation, avertissement
+  SmartScreen, raccourcis, limites), `CONTRIBUTING.md`, document de démonstration
+  `docs/demo.md`.
+- Le nom et le logo de Velin sont réservés (`assets/brand/TRADEMARKS.md`) ; le code
+  reste sous licence MIT.
 
 #### Modifié
 

@@ -18,16 +18,16 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 
 État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
 22/12/2026, étiquette `phase-6-validated` sur `a895002` ; phase 7, étapes 1 et 1 bis
-validées par la recette, `origin/main` = `634cddd` ; étape 2 (L1 à L4 : langue de
-l'interface, éditeur et langues des installateurs) validée sur le fond par la revue ;
-étape 2 bis (M1, M2) livrée le 22/12/2026, en attente de revue, de CI et de recette) :
+validées par la recette ; étapes 2 et 2 bis (langue de l'interface) validées par la
+recette, `origin/main` = `1a874d7` ; étape 3 (D1 à D5 : documentation et mentions
+légales) livrée le 22/12/2026, en attente de revue, de CI et de recette) :
 
 | Niveau                                       | Statut                                                                                         |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 115 TS + 1 mesure ignorée, 135 Rust, clippy Linux et Windows, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étapes 2 et 2 bis : non exécuté                                                       |
-| Compilation (CI, 3 systèmes)                 | phase 7, étapes 2 et 2 bis : non exécuté (compilation Linux locale réussie)                    |
-| Recette manuelle Windows                     | phase 7, étapes 1 et 1 bis : faite ; étapes 2 et 2 bis : non faites                            |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 125 TS + 1 mesure ignorée, 135 Rust, clippy Linux et Windows, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étape 3 : non exécuté                                                                 |
+| Compilation (CI, 3 systèmes)                 | phase 7, étape 3 : non exécuté (compilation Linux locale réussie)                              |
+| Recette manuelle Windows                     | phase 7, étapes 1 à 2 bis : faite ; étape 3 : non faite                                        |
 
 ## Recette manuelle
 
@@ -1358,7 +1358,7 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 - [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
       seconde ligne (identique dans les deux modes).
 
-## Phase 7 : finitions et publication [~] étapes 1 et 1 bis validées, étape 2 livrée (langue)
+## Phase 7 : finitions et publication [~] étapes 1 à 2 bis validées, étape 3 livrée (documentation)
 
 Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1, puis (étape 1 bis validée par la
 recette, `main` = `634cddd`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
@@ -1372,7 +1372,7 @@ rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7
 - [ ] Réduire la taille du JavaScript initial (aujourd'hui 653 Ko non compressé, 223 Ko
       gzip ; 540 Ko et 186 Ko gzip à la fin de la phase 2) : étape 4
 - [ ] Optimisation du démarrage et du binaire : étape 4
-- [ ] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 3
+- [x] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 3
 - [x] `ci.yml` : lint et tests TS + Rust sur chaque push et pull request (en place depuis
       la phase 2, Rust figé depuis la phase 6)
 - [ ] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS) : étape 5
@@ -1574,38 +1574,75 @@ gagnerait environ 17 Ko (proposé pour l'étape 4, voir `ARCHITECTURE.md`).
 - [ ] Sous Linux, le titre initial n'a jamais été visible (fenêtre masquée) ; non
       vérifié sous Windows et macOS, où la fenêtre est aussi créée masquée.
 
+### Étape 3 : documentation et mentions légales
+
+Feu vert d'EsyrisX le 22/12/2026 (étapes 2 et 2 bis validées par la recette, `main` =
+`1a874d7`). Décisions : README en anglais ; captures faites dans l'application
+compilée (Linux, Xvfb), interface en anglais, remplaçables plus tard par des captures
+Windows ; nom et logo « Velin » réservés (le code reste sous MIT) ; `v0.1.0` publiée
+non signée, puis SignPath.
+
+- [x] **D3 `docs/demo.md`** (anglais) : toute la syntaxe prise en charge (titres, mise
+      en forme, liens, citations, listes et tâches, tableau aligné, code coloré,
+      formules, Mermaid, image locale `docs/images/landscape.svg`, notes de bas de
+      page). Écrit sous la forme canonique du mode formaté. Test
+      (`tests/demo-doc.test.ts`) : couverture, ouverture en mode formaté sans
+      avertissement, règle 3 (0 octet modifié sans édition), et réécriture identique
+      même après une édition. Exclu de Prettier.
+- [x] **D4 `THIRD-PARTY-NOTICES.md`**, généré par `pnpm notices`
+      (`scripts/third-party-notices.mjs`, sans réseau) : dépendances JS de production
+      avec leurs fichiers LICENSE / NOTICE / THIRD_PARTY_NOTICES (Mermaid : d3-sankey,
+      d3-array en BSD-3-Clause, parties ISC), polices de KaTeX (OFL 1.1), crates Rust
+      de `Cargo.lock` pour Windows, Linux et macOS (dépendances normales) ; chaque
+      texte une seule fois. 236 paquets JS, 335 crates, 698 Ko. Inclus dans les
+      installateurs (`bundle.resources`, vérifié dans le NSIS construit sous Linux et
+      dans le `.deb`) ; ligne dans « À propos » (fr, en). Test : textes exigés,
+      dépendances directes présentes.
+- [x] **D5 Nom et logo réservés** : `assets/brand/TRADEMARKS.md` (usages permis et
+      soumis à autorisation) ; `LICENSE` inchangé (testé) ; mention dans le README.
+- [x] **D2 `CONTRIBUTING.md`** (anglais) : lancement, contrôles obligatoires, méthode,
+      règles de sécurité des données, conventions, textes dans `src/i18n/` avec les
+      deux dictionnaires, anonymat des contributions, tests, pull requests.
+- [x] **D1 README** en anglais : présentation, 6 captures (`assets/screenshots/`),
+      fonctionnalités, installation par système (`.exe` NSIS selon la langue de
+      Windows, deux MSI `en-US` et `fr-FR`, « Windows SmartScreen warning »), langue
+      de l'interface, raccourcis, encodage et fins de ligne, limites, compilation,
+      identité visuelle, licence. « phase 1 sur 7 » supprimé. Captures : application
+      compilée sous Linux (Xvfb, WebDriver), dossier personnel vide créé pour
+      l'occasion, page web seule (ni barre de titre ni chemin), aucune notification
+      visible ; métadonnées retirées par réencodage (blocs IHDR, IDAT, IEND seulement,
+      vérifié par un test). Page exportée : vrai dialogue « Export as HTML », affichée
+      par Chrome sans interface.
+
+### Limites connues de l'étape 3 (phase 7)
+
+- [ ] Captures faites sous Linux (polices et rendu de WebKitGTK) : à remplacer par des
+      captures Windows d'EsyrisX si souhaité (mêmes noms de fichiers).
+- [ ] `THIRD-PARTY-NOTICES.md` n'est pas régénéré automatiquement : `pnpm notices`
+      après chaque changement de dépendances (le test vérifie seulement les
+      dépendances directes). Il couvre les crates des trois systèmes à la fois (un
+      installateur Windows liste aussi des crates propres à macOS ou Linux).
+- [ ] 38 crates publiées sans fichier de licence : texte de référence de leur licence
+      (MIT ou BSD avec leurs auteurs, Apache-2.0, MPL-2.0), indiqué dans le fichier.
+- [ ] Inclusion du fichier vérifiée dans l'installateur NSIS (construit sous Linux) et
+      le `.deb` ; MSI, `.rpm`, AppImage et `.dmg` non construits ici (même réglage
+      `bundle.resources`).
+- [ ] `TRADEMARKS.md` décrit une réservation d'usage, sans marque déposée ; ce n'est
+      pas un avis juridique.
+- [ ] Toujours à trancher (limite de l'étape 2) : description de l'association de
+      fichiers (« Document Markdown ») et descriptions de `tauri.conf.json` et
+      `Cargo.toml` (« Éditeur Markdown léger »), en français dans les installateurs et
+      les paquets Linux, quelle que soit la langue ; non modifiées ici (hors du
+      périmètre de l'étape).
+- [ ] Le README annonce des installateurs qui ne seront publiés qu'à l'étape 5
+      (`v0.1.0`) ; d'ici là, il renvoie à la compilation.
+
 ### 7.4 Plan du reste de la phase 7
 
 Ordre décidé par EsyrisX le 22/12/2026 : étape 2 langue de l'interface (ci-dessus) ;
-étape 3 documentation et mentions légales ; étape 4 paquet initial et démarrage ;
+étape 3 documentation et mentions légales (ci-dessus) ; étape 4 paquet initial et démarrage ;
 étape 5 publication automatisée et `v0.1.0` non signée ; étape 6 demande à SignPath
 Foundation. Chaque étape attend la validation d'EsyrisX.
-
-**Étape 3 : documentation et mentions légales.** Décisions : README **en anglais**,
-captures **en anglais faites sous Linux** (application compilée, Xvfb), **nom et logo
-réservés, hors MIT** (le code reste sous MIT).
-
-- README complet : présentation, captures (clair et sombre, brut et formaté, export),
-  installation (installateurs, avertissement SmartScreen tant qu'il n'y a pas de
-  signature ; l'installateur MSI existe en deux fichiers,
-  `Velin_<version>_x64_en-US.msi` et `Velin_<version>_x64_fr-FR.msi`, tandis que
-  l'installateur `.exe` (NSIS) suit la langue de Windows), fonctionnalités, raccourcis, limites connues, compilation, licence et
-  mention « nom et logo réservés ».
-- `CONTRIBUTING.md` : méthode (phases, commits par tâche, contrôles, anonymat des
-  contributions, règles de sécurité des données), lancement et tests.
-- `docs/demo.md` : document de démonstration (toute la syntaxe : tableaux, formules,
-  diagrammes, code, images), utilisé aussi pour les captures.
-- Licence du pack d'identité (`assets/brand/`) : fichier qui réserve le nom et le logo
-  (le reste du dépôt sous MIT).
-- **Mentions des licences** : fichier `THIRD-PARTY-NOTICES.md` (ou équivalent) généré
-  depuis les licences des dépendances JS (`pnpm licenses list`) et Rust
-  (`cargo about` ou `cargo-license`), avec les textes exigés : Mermaid (MIT) et ses
-  parties reprises de d3 (BSD-3-Clause) et deux composants ISC ; highlight.js
-  (BSD-3-Clause) ; polices de KaTeX (SIL OFL 1.1) ; notify (CC0) ; crates Apache-2.0 /
-  MIT. Mention dans « À propos » (une ligne et le nom du fichier) et inclusion dans
-  les installateurs.
-- _À trancher_ : langue de `CONTRIBUTING.md` (anglais proposé, comme le README) ;
-  descriptions des installateurs en anglais (limite de l'étape 2).
 
 **Étape 4 : paquet initial et démarrage.**
 
