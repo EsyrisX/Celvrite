@@ -127,8 +127,15 @@ src-tauri/src/
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
-assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons)
+assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons) ;
+                       TRADEMARKS.md (D5 : nom et logo réservés, hors MIT)
+assets/screenshots/    D1 : captures du README (interface anglaise, sans métadonnées)
+docs/demo.md           D3 : document de démonstration (toute la syntaxe, forme canonique)
+docs/images/           D3 : image locale du document de démonstration
 scripts/check-bundle.mjs  vérifie que le paquet initial ne contient pas Milkdown
+scripts/third-party-notices.mjs  D4 : génère THIRD-PARTY-NOTICES.md (pnpm notices)
+scripts/licenses/      D4 : textes de référence (Apache-2.0, MPL-2.0, OFL-1.1)
+THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Velin (bundle.resources)
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
 ```
@@ -927,6 +934,17 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - **Nouveau texte** : l'ajouter à `fr.ts` ET `en.ts` (le compilateur le rappelle) ; un
   texte avec une valeur est une fonction, et un nombre ou une date passe par
   `toLocaleString` avec la locale du dictionnaire. (`src/i18n/`)
+- **Licences des composants tiers** : après tout ajout, retrait ou mise à jour de
+  dépendance (JS de production ou crate), `pnpm notices` puis relire le diff ; le
+  fichier est installé avec Velin (`bundle.resources`) et cité par « À propos ». Une
+  crate sans fichier de licence reçoit un texte de référence ; une licence sans texte
+  de référence fait échouer le script. (`scripts/third-party-notices.mjs`)
+- **`docs/demo.md`** est écrit sous la forme canonique du mode formaté et exclu de
+  Prettier : le modifier, puis vérifier `tests/demo-doc.test.ts` (réécriture identique
+  après une édition) ; refaire les captures du README s'il change beaucoup.
+- **Captures** : page web seule (WebDriver), dossier personnel vide, interface en
+  anglais, puis réencodage sans métadonnées (blocs IHDR, IDAT, IEND, testé par
+  `tests/readme.test.ts`).
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
