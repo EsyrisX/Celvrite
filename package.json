@@ -32,13 +32,17 @@
     "@milkdown/kit": "^7.25.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-log": "2.10.2",
+    "hast-util-to-html": "9.0.7",
     "highlight.js": "11.11.2",
     "katex": "0.19.1",
     "lowlight": "3.3.0",
     "mdast-util-math": "3.0.0",
+    "mdast-util-to-hast": "13.2.2",
     "mdast-util-to-markdown": "2.2.6",
     "mermaid": "13.0.0",
-    "micromark-extension-math": "3.1.0"
+    "micromark-extension-math": "3.1.0",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

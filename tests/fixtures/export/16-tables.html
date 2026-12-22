@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="generator" content="MarkLite">
+<title>notes</title>
+<style>
+:root { color-scheme: light; }
+html { background: #ffffff; }
+body {
+  margin: 0;
+  color: #1f2328;
+  background: #ffffff;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.ml-export { max-width: 52rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; overflow-wrap: break-word; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.6em 0 0.6em; }
+h1 { font-size: 2em; border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; }
+h2 { font-size: 1.5em; border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; }
+h3 { font-size: 1.25em; }
+h4 { font-size: 1em; }
+h5 { font-size: 0.875em; }
+h6 { font-size: 0.85em; color: #59636e; }
+p, ul, ol, blockquote, pre, table, figure { margin: 0 0 1em; }
+a { color: #0969da; }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+:not(pre) > code { background: #f6f8fa; border-radius: 4px; padding: 0.1em 0.35em; color: #9a3412; }
+pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 0.8em 1em; overflow-x: auto; line-height: 1.45; }
+blockquote { margin-left: 0; padding: 0 1em; color: #59636e; border-left: 4px solid #d0d7de; }
+hr { border: none; border-top: 2px solid #d0d7de; margin: 2em 0; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; display: block; max-width: 100%; overflow-x: auto; }
+th, td { border: 1px solid #d0d7de; padding: 0.35em 0.8em; }
+th { background: #f6f8fa; }
+td[align="center"], th[align="center"] { text-align: center; }
+td[align="right"], th[align="right"] { text-align: right; }
+li > input[type="checkbox"] { margin: 0 0.4em 0 -1.3em; vertical-align: middle; }
+li:has(> input[type="checkbox"]) { list-style: none; }
+.ml-diagram { text-align: center; }
+.ml-math-block { overflow-x: auto; overflow-y: hidden; }
+.ml-missing-image { color: #59636e; font-style: italic; }
+.ml-raw-html, .ml-front-matter { color: #59636e; }
+.ml-math-error { color: #b31d28; }
+.footnotes { font-size: 0.9em; color: #424a53; border-top: 1px solid #d0d7de; margin-top: 3em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+pre .hljs-keyword, pre .hljs-selector-tag, pre .hljs-name, pre .hljs-doctag { color: #cf222e; }
+pre .hljs-string, pre .hljs-regexp, pre .hljs-char, pre .hljs-link { color: #0a3069; }
+pre .hljs-comment, pre .hljs-quote, pre .hljs-meta { color: #59636e; }
+pre .hljs-comment, pre .hljs-quote, pre .hljs-emphasis { font-style: italic; }
+pre .hljs-number, pre .hljs-literal { color: #0550ae; }
+pre .hljs-title, pre .hljs-section { color: #8250df; }
+pre .hljs-type, pre .hljs-built_in, pre .hljs-title.class_ { color: #953800; }
+pre .hljs-attr, pre .hljs-attribute, pre .hljs-variable, pre .hljs-template-variable,
+pre .hljs-property, pre .hljs-params, pre .hljs-symbol, pre .hljs-bullet,
+pre .hljs-selector-class, pre .hljs-selector-id, pre .hljs-selector-attr,
+pre .hljs-selector-pseudo { color: #0550ae; }
+pre .hljs-deletion { color: #82071e; }
+pre .hljs-addition { color: #116329; }
+pre .hljs-strong { font-weight: 600; }
+@page { margin: 18mm 16mm; }
+@media print {
+  html, body { background: #ffffff; }
+  body { font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ml-export { max-width: none; padding: 0; }
+  pre, table, figure, blockquote, .ml-math-block, .katex-display, img, tr { break-inside: avoid; page-break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; }
+  pre { white-space: pre-wrap; overflow: visible; }
+  table { display: table; overflow: visible; }
+  .ml-math-block { overflow: visible; }
+  a { color: inherit; text-decoration: underline; }
+}
+</style>
+</head>
+<body>
+<main class="ml-export">
+<h1>Tableaux</h1>
+<p>Alignements :</p>
+<table>
+<thead>
+<tr>
+<th align="left">Gauche</th>
+<th align="center">Centre</th>
+<th align="right">Droite</th>
+<th>Aucun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">a</td>
+<td align="center">b</td>
+<td align="right">c</td>
+<td>d</td>
+</tr>
+<tr>
+<td align="left">un mot</td>
+<td align="center">deux</td>
+<td align="right">trois</td>
+<td>quatre</td>
+</tr>
+</tbody>
+</table>
+<p>Barres verticales échappées, aussi dans du code en ligne :</p>
+<table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a | b</td>
+<td><code>x | y</code></td>
+</tr>
+<tr>
+<td>|</td>
+<td><code>|</code></td>
+</tr>
+</tbody>
+</table>
+<p>En-tête seul :</p>
+<table>
+<thead>
+<tr>
+<th align="center">Seul</th>
+<th>En-tête</th>
+</tr>
+</thead>
+</table>
+<p>Lignes et cellules vides :</p>
+<table>
+<thead>
+<tr>
+<th>a</th>
+<th>b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>1</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Non aligné dans la source :</p>
+<table>
+<thead>
+<tr>
+<th>x</th>
+<th align="left">y</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td align="left">2</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

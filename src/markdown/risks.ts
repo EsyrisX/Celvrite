@@ -26,7 +26,7 @@ export const RISK_ORDER: readonly RichModeRisk[] = [
 ];
 
 /** Bloc YAML (`---`) ou TOML (`+++`) tout en haut du fichier. */
-const FRONT_MATTER = /^(?:---|\+\+\+)[ \t]*\n[\s\S]*?\n(?:---|\.\.\.|\+\+\+)[ \t]*(?:\n|$)/;
+export const FRONT_MATTER = /^(?:---|\+\+\+)[ \t]*\n[\s\S]*?\n(?:---|\.\.\.|\+\+\+)[ \t]*(?:\n|$)/;
 /** Ouverture / fermeture de bloc de code délimité. */
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 /** Définition de lien de référence `[nom]: url` (pas une note `[^1]:`), éventuellement dans une citation. */
@@ -38,7 +38,7 @@ const REFERENCE_DEFINITION = /^(?:[ \t]*>)*[ \t]{0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:
  * (Les `#tags` en début de ligne deviennent aussi `\#tag`, mais ils sont trop
  * fréquents pour justifier un avertissement : voir tests/fixtures/README.md.)
  */
-const WIKI_LINK = /(?<!\\)\[\[[^[\]\n]+\]\](?!\()/;
+export const WIKI_LINK = /(?<!\\)\[\[[^[\]\n]+\]\](?!\()/;
 /** Balise HTML ouvrante ou fermante, ou commentaire. Exclut `<https://...>` et `\<b>`. */
 const HTML_TAG = /(?<!\\)<(?:\/?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])|!--)/;
 /** Code en ligne, retiré avant l'analyse d'une ligne. */

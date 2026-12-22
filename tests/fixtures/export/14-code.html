@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="generator" content="MarkLite">
+<title>notes</title>
+<style>
+:root { color-scheme: light; }
+html { background: #ffffff; }
+body {
+  margin: 0;
+  color: #1f2328;
+  background: #ffffff;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.ml-export { max-width: 52rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; overflow-wrap: break-word; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.6em 0 0.6em; }
+h1 { font-size: 2em; border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; }
+h2 { font-size: 1.5em; border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; }
+h3 { font-size: 1.25em; }
+h4 { font-size: 1em; }
+h5 { font-size: 0.875em; }
+h6 { font-size: 0.85em; color: #59636e; }
+p, ul, ol, blockquote, pre, table, figure { margin: 0 0 1em; }
+a { color: #0969da; }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+:not(pre) > code { background: #f6f8fa; border-radius: 4px; padding: 0.1em 0.35em; color: #9a3412; }
+pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 0.8em 1em; overflow-x: auto; line-height: 1.45; }
+blockquote { margin-left: 0; padding: 0 1em; color: #59636e; border-left: 4px solid #d0d7de; }
+hr { border: none; border-top: 2px solid #d0d7de; margin: 2em 0; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; display: block; max-width: 100%; overflow-x: auto; }
+th, td { border: 1px solid #d0d7de; padding: 0.35em 0.8em; }
+th { background: #f6f8fa; }
+td[align="center"], th[align="center"] { text-align: center; }
+td[align="right"], th[align="right"] { text-align: right; }
+li > input[type="checkbox"] { margin: 0 0.4em 0 -1.3em; vertical-align: middle; }
+li:has(> input[type="checkbox"]) { list-style: none; }
+.ml-diagram { text-align: center; }
+.ml-math-block { overflow-x: auto; overflow-y: hidden; }
+.ml-missing-image { color: #59636e; font-style: italic; }
+.ml-raw-html, .ml-front-matter { color: #59636e; }
+.ml-math-error { color: #b31d28; }
+.footnotes { font-size: 0.9em; color: #424a53; border-top: 1px solid #d0d7de; margin-top: 3em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+pre .hljs-keyword, pre .hljs-selector-tag, pre .hljs-name, pre .hljs-doctag { color: #cf222e; }
+pre .hljs-string, pre .hljs-regexp, pre .hljs-char, pre .hljs-link { color: #0a3069; }
+pre .hljs-comment, pre .hljs-quote, pre .hljs-meta { color: #59636e; }
+pre .hljs-comment, pre .hljs-quote, pre .hljs-emphasis { font-style: italic; }
+pre .hljs-number, pre .hljs-literal { color: #0550ae; }
+pre .hljs-title, pre .hljs-section { color: #8250df; }
+pre .hljs-type, pre .hljs-built_in, pre .hljs-title.class_ { color: #953800; }
+pre .hljs-attr, pre .hljs-attribute, pre .hljs-variable, pre .hljs-template-variable,
+pre .hljs-property, pre .hljs-params, pre .hljs-symbol, pre .hljs-bullet,
+pre .hljs-selector-class, pre .hljs-selector-id, pre .hljs-selector-attr,
+pre .hljs-selector-pseudo { color: #0550ae; }
+pre .hljs-deletion { color: #82071e; }
+pre .hljs-addition { color: #116329; }
+pre .hljs-strong { font-weight: 600; }
+@page { margin: 18mm 16mm; }
+@media print {
+  html, body { background: #ffffff; }
+  body { font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ml-export { max-width: none; padding: 0; }
+  pre, table, figure, blockquote, .ml-math-block, .katex-display, img, tr { break-inside: avoid; page-break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; }
+  pre { white-space: pre-wrap; overflow: visible; }
+  table { display: table; overflow: visible; }
+  .ml-math-block { overflow: visible; }
+  a { color: inherit; text-decoration: underline; }
+}
+</style>
+</head>
+<body>
+<main class="ml-export">
+<h1>Blocs de code</h1>
+<p>Avec langage :</p>
+<pre><code class="language-javascript"><span class="hljs-keyword">function</span> <span class="hljs-title function_">carre</span>(<span class="hljs-params">x</span>) {
+  <span class="hljs-keyword">return</span> x * x; <span class="hljs-comment">// commentaire</span>
+}</code></pre>
+<pre><code class="language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">carre</span>(<span class="hljs-params">x</span>):
+    <span class="hljs-string">"""Documentation."""</span>
+    <span class="hljs-keyword">return</span> x ** <span class="hljs-number">2</span></code></pre>
+<p>Alias courant :</p>
+<pre><code class="language-ts"><span class="hljs-keyword">const</span> <span class="hljs-attr">n</span>: <span class="hljs-built_in">number</span> = <span class="hljs-number">42</span>;</code></pre>
+<p>Sans langage :</p>
+<pre><code>texte brut, pas de couleurs</code></pre>
+<p>Langage inconnu :</p>
+<pre><code class="language-brainfrak">+++[>++&#x3C;-]</code></pre>
+<p>Info avec attributs :</p>
+<pre><code class="language-json"><span class="hljs-punctuation">{</span> <span class="hljs-attr">"cle"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span></code></pre>
+<p>Code qui ressemble à du HTML dangereux :</p>
+<pre><code class="language-html"><span class="hljs-tag">&#x3C;<span class="hljs-name">script</span>></span><span class="javascript"><span class="hljs-title function_">alert</span>(<span class="hljs-string">"non"</span>)</span><span class="hljs-tag">&#x3C;/<span class="hljs-name">script</span>></span>
+<span class="hljs-tag">&#x3C;<span class="hljs-name">img</span> <span class="hljs-attr">src</span>=<span class="hljs-string">x</span> <span class="hljs-attr">onerror</span>=<span class="hljs-string">"alert(1)"</span>></span></code></pre>
+<p>Bloc à quatre accents graves contenant un bloc à trois :</p>
+<pre><code class="language-markdown"><span class="hljs-code">```js
+console.log("imbriqué");
+```</span></code></pre>
+<p>Code en ligne : <code>x = $y$</code> et un <code>$</code> seul.</p>
+<p>Diagramme (pas de couleurs, rendu en phase 5, étape 2) :</p>
+<figure class="ml-diagram"><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20id%3D%22ml-diagram-1%22%20class%3D%22mermaid%20mermaid-flowchart%22%20viewBox%3D%220%200%20168%20147%22%20width%3D%22100%25%22%20role%3D%22img%22%20aria-roledescription%3D%22flowchart%22%20data-mermaid-version%3D%2213.0.0%22%20style%3D%22max-width%3A168px%22%20font-family%3D%22Arimo%2C%20Arial%2C%20%26quot%3BLiberation%20Sans%26quot%3B%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3E%3Cg%20class%3D%22edgePaths%22%20fill%3D%22none%22%20stroke%3D%22%231f2240%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cg%20class%3D%22edge%20flowchart-link%20edge-thickness-normal%20edge-pattern-solid%22%20data-id%3D%22L_A_B_0%22%20data-ast%3D%22e%3AA%26gt%3BB%22%3E%3Cpath%20d%3D%22M84%2C48.1L84%2C84.6%22%20fill%3D%22none%22%2F%3E%3Cpath%20class%3D%22marker%22%20d%3D%22M84%2C94.1L77.61%2C83.6L90.39%2C83.6Z%22%20fill%3D%22%231f2240%22%20stroke%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20class%3D%22edgeLabels%22%2F%3E%3Cg%20class%3D%22nodes%22%20fill%3D%22%231f2240%22%3E%3Cg%20class%3D%22node%20default%22%20data-id%3D%22A%22%20data-ast%3D%22n%3AA%22%20transform%3D%22translate(84%2C28.05)%22%3E%3Crect%20x%3D%22-76%22%20y%3D%22-20.05%22%20width%3D%22152%22%20height%3D%2240.1%22%20fill%3D%22%23f0f1fe%22%20stroke%3D%22%236a6fdc%22%20stroke-width%3D%222%22%20filter%3D%22drop-shadow(4px%204px%200%20rgb(0%200%200%20%2F%200.06))%22%2F%3E%3Ctext%20x%3D%220%22%20y%3D%224.62%22%20text-anchor%3D%22middle%22%3EA%3C%2Ftext%3E%3C%2Fg%3E%3Cg%20class%3D%22node%20default%22%20data-id%3D%22B%22%20data-ast%3D%22n%3AB%22%20transform%3D%22translate(84%2C118.15)%22%3E%3Crect%20x%3D%22-76%22%20y%3D%22-20.05%22%20width%3D%22152%22%20height%3D%2240.1%22%20fill%3D%22%23f0f1fe%22%20stroke%3D%22%236a6fdc%22%20stroke-width%3D%222%22%20filter%3D%22drop-shadow(4px%204px%200%20rgb(0%200%200%20%2F%200.06))%22%2F%3E%3Ctext%20x%3D%220%22%20y%3D%224.62%22%20text-anchor%3D%22middle%22%3EB%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="Diagramme (flowchart-v2)" width="168" height="147"></figure>
+</main>
+</body>
+</html>

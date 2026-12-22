@@ -14,6 +14,7 @@ mod commands;
 mod document;
 mod drop;
 mod error;
+mod export;
 mod fs_ops;
 mod image;
 mod large;
@@ -232,6 +233,7 @@ pub fn run() {
             commands::open_file_dialog,
             commands::save_file,
             commands::save_file_as,
+            commands::export_file,
             commands::release_document,
             commands::ask_unsaved_changes,
             commands::ask_confirm,

@@ -24,6 +24,16 @@
       "lineEnding": "crlf",
       "hasBom": true
     },
+    "export_file": {
+      "text": {
+        "title": "Exporter en HTML",
+        "filterName": "Page web (HTML)"
+      },
+      "docId": 1,
+      "format": "html",
+      "suggestedName": "notes.md",
+      "content": "<!DOCTYPE html>"
+    },
     "release_document": {
       "docId": 1
     },

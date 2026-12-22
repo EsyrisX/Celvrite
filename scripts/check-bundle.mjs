@@ -10,12 +10,18 @@
 // Phase 5 (5.3) : Mermaid non plus (ni le module `mermaid-render.ts`) : il n'est
 // chargé qu'au premier bloc `mermaid` rendu.
 //
+// Phase 6 (6.11 à 6.13) : le rendu de l'export (remark, mdast/hast, KaTeX, polices
+// intégrées, `src/export/render.ts`...) n'est jamais dans le paquet initial : il est
+// chargé au premier export. Seuls les libellés des formats (`export/formats.ts`),
+// le contrôleur et le cadre d'impression y sont.
+//
 // Usage : pnpm build && node scripts/check-bundle.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const FORBIDDEN =
-  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]/;
+  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|hast-util-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]|src[\\/]export[\\/](?:render|html|pdf|sanitize|styles|katex-fonts)\.ts/;
+const EXPORT_RENDER = /src[\\/]export[\\/]render\.ts/;
 const KATEX = /[\\/]katex[\\/]/;
 const MERMAID = /[\\/](mermaid|@mermaid-js)[\\/]|mermaid-render\.ts/;
 const HIGHLIGHTER = /[\\/](lowlight|highlight\.js)[\\/]/;
@@ -57,8 +63,19 @@ if (!lazyHasMilkdown) {
 }
 console.log("OK : Milkdown n'est chargé qu'à la demande.");
 
-// Phase 5 : le fichier du mode formaté ne contient ni KaTeX ni le surligneur.
-const rich = lazy.filter((c) => c.modules.some((id) => id.includes("@milkdown")));
+// Phase 5 : le mode formaté ne contient ni KaTeX ni le surligneur. 6.12 : « le mode
+// formaté » = les fichiers qui contiennent Milkdown ET tout ce qu'ils importent
+// statiquement hors du paquet initial (Vite peut mettre dans un fichier commun le code
+// partagé avec l'export : remark, micromark).
+const richRoots = lazy.filter((c) => c.modules.some((id) => id.includes("@milkdown")));
+const richFiles = new Set();
+const visitRich = (file) => {
+  if (richFiles.has(file) || initial.has(file)) return;
+  richFiles.add(file);
+  for (const dep of byFile.get(file)?.imports ?? []) visitRich(dep);
+};
+for (const c of richRoots) visitRich(c.fileName);
+const rich = [...richFiles].map((file) => byFile.get(file)).filter(Boolean);
 const inRich = rich.flatMap((c) =>
   c.modules
     .filter((id) => KATEX.test(id) || HIGHLIGHTER.test(id) || MERMAID.test(id))
@@ -111,3 +128,17 @@ if (inlinedFonts.length > 0) {
   process.exit(1);
 }
 console.log("OK : aucune police intégrée en data: (CSP inchangée).");
+
+// 6.11 : le rendu de l'export est chargé à la demande, à part du mode formaté.
+const exportChunks = lazy.filter((c) => c.modules.some((id) => EXPORT_RENDER.test(id)));
+if (exportChunks.length === 0) {
+  console.error(
+    "ERREUR : le rendu de l'export est introuvable dans les fichiers chargés à la demande.",
+  );
+  process.exit(1);
+}
+if (exportChunks.some((c) => c.modules.some((id) => id.includes("@milkdown")))) {
+  console.error("ERREUR : le rendu de l'export embarque Milkdown.");
+  process.exit(1);
+}
+console.log(`OK : export à part : ${size(exportChunks)} (rendu), chargé au premier export.`);

@@ -22,26 +22,16 @@ import type { Node } from "@milkdown/kit/prose/model";
 import { NodeSelection, Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView, NodeView } from "@milkdown/kit/prose/view";
-import type { KatexOptions } from "katex";
 import { t } from "../i18n";
+import { KATEX_OPTIONS } from "./katex-options";
 import { remarkMarkliteMath } from "./math-markdown";
 
 // --- KaTeX, chargé à la demande --------------------------------------------------
 
 type Katex = (typeof import("katex"))["default"];
 
-/** Options de rendu : voir l'en-tête (sécurité, limites). */
-export const KATEX_OPTIONS: Readonly<KatexOptions> = {
-  throwOnError: false,
-  trust: false,
-  strict: "ignore",
-  output: "htmlAndMathml",
-  // Une macro qui s'appelle elle-même s'arrête après ce nombre d'expansions.
-  maxExpand: 1000,
-  // Taille maximale (en em) d'un espace, d'une règle ou d'une boîte.
-  maxSize: 20,
-  errorColor: "var(--ml-danger-fg)",
-};
+/** Options de rendu : voir l'en-tête (sécurité, limites) ; partagées avec l'export. */
+export { KATEX_OPTIONS };
 
 let katexLoad: Promise<Katex> | null = null;
 let katex: Katex | null = null;

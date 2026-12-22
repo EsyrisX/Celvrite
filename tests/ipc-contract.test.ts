@@ -32,6 +32,7 @@ const {
   tauriFileApi,
   tauriDialogApi,
   tauriDropApi,
+  tauriExportApi,
   tauriImageApi,
   tauriLargeFileApi,
   tauriLaunchApi,
@@ -72,6 +73,18 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["save_file", () => tauriFileApi.save(1, req)],
     ["save_file_as", () => tauriFileApi.saveAs(1, "notes.md", req)],
     ["release_document", () => tauriFileApi.release(1)],
+    [
+      "export_file",
+      () =>
+        tauriExportApi.exportFile({
+          docId: 1,
+          format: "html",
+          title: "Exporter en HTML",
+          filterName: "Page web (HTML)",
+          suggestedName: "notes.md",
+          content: "<!DOCTYPE html>",
+        }),
+    ],
     ["ask_unsaved_changes", () => tauriFileApi.askUnsavedChanges("notes.md")],
     [
       "ask_confirm",
@@ -143,6 +156,20 @@ describe("contrat IPC (TS -> Rust)", () => {
       tauriImageApi.readImage(null, "/a.png").catch(() => undefined),
     );
     expect(call).toEqual({ cmd: "read_image", args: { docId: null, target: "/a.png" } });
+  });
+
+  it("6.11 : exporter un document jamais enregistré envoie docId: null", async () => {
+    const call = await lastCallOf(() =>
+      tauriExportApi.exportFile({
+        docId: null,
+        format: "html",
+        title: "t",
+        filterName: "f",
+        suggestedName: "Sans titre",
+        content: "",
+      }),
+    );
+    expect(call.args).toMatchObject({ docId: null, format: "html" });
   });
 
   it("« Choisir une image » d'un document jamais enregistré envoie docId: null", async () => {
