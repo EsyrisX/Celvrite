@@ -103,7 +103,10 @@ src/
   editor/raw-search.ts, editor/rich-search.ts  recherche dans chaque éditeur
   markdown/stats.ts    compteurs de mots et caractères
   editor/empty-lines.ts  lignes vides du mode formaté (F1)
-  i18n/fr.ts           tous les textes de l'interface
+  i18n/fr.ts           tous les textes de l'interface (dictionnaire de référence, type Messages)
+  i18n/en.ts           L2 : les mêmes textes en anglais (type Messages)
+  i18n/language.ts     L3 : choix de la langue (pur) : système, réglage, locale
+  i18n/index.ts        L3 : dictionnaire actif `t`, choisi une fois au démarrage
   styles/main.css      variables de thème et mise en page
 src-tauri/src/
   lib.rs               construction de l'application, enregistrement des commandes
@@ -735,6 +738,51 @@ zéro une fois) et l'ancien journal.
 - « À propos » : version lue dans `package.json` (import JSON, seule la valeur est
   gardée par Vite), testée égale à `Cargo.toml` et `tauri.conf.json`.
 
+## Phase 7, étape 2 : langue de l'interface
+
+```
+démarrage : theme-boot ──► i18n/index.ts (évalué une fois)
+              réglage « language » (stockage local, lecture tolérante)
+              + langue de la WebView (navigator.languages)
+              ──► resolveLanguage ──► activeLanguage (fr | en), activeLocale, t
+            theme-boot pose <html lang>, puis toute l'interface lit `t`
+```
+
+- **Deux dictionnaires de même forme.** `fr.ts` est la référence ; `Messages` en est
+  la forme élargie (chaînes littérales -> `string`, fonctions gardant leurs
+  paramètres). `en.ts` est typé `Messages` : le compilateur refuse une clé manquante,
+  une clé en trop ou une fonction aux paramètres différents. Les textes à paramètres
+  sont des fonctions (pas de gabarits `{name}`) ; un test vérifie que chaque traduction
+  utilise les mêmes paramètres et qu'aucun texte n'est vide.
+- **Choix de la langue** (`language.ts`, pur) : réglage `system` / `fr` / `en` ;
+  `system` suit la première langue de la WebView : `fr*` donne le français, toute autre
+  langue l'anglais. Réglage invalide ou absent : `system` (`normalizeSettings`).
+- **Pas de changement à chaud (décision).** Le dictionnaire est choisi à l'évaluation
+  de `i18n/index.ts` et `t` est une constante. Changer de langue sans redémarrer
+  demanderait de reconstruire toute l'interface déjà affichée : textes, `title` et
+  `aria-label` posés une fois par chaque composant, menus, infobulles des boutons
+  désactivés, messages en cours, décorations des éditeurs (sources de formules,
+  diagrammes), et l'état des deux éditeurs (dont le Milkdown partagé) qu'il ne faut pas
+  perdre. Le risque de laisser des textes dans l'ancienne langue, ou de toucher à un
+  document non enregistré pendant la reconstruction, est hors de proportion avec le
+  besoin (un réglage qu'on change rarement). Le panneau annonce donc « appliquée au
+  prochain démarrage », dans la langue choisie (`messagesFor`).
+- **Ce qui suit la langue** : `lang` de la page (posé par `theme-boot`, avant
+  l'interface) et du HTML exporté ; dates et nombres (`toLocaleString` avec la locale
+  de chaque dictionnaire : `fr-FR`, `en-US`) ; titres, filtres et boutons des dialogues
+  natifs (transmis à Rust par `src/ipc/`) ; libellé « Quitter » du menu macOS. Ce qui
+  ne la suit pas : journal (diagnostic), textes de `tauri.conf.json` (une seule valeur).
+- **Taille.** Les deux dictionnaires sont dans le paquet initial (environ 17 Ko de
+  plus) : `messagesFor` peut ainsi parler dans la langue choisie sans attente. Un
+  chargement à la demande du dictionnaire inutile est possible (étape 4) : `t` devrait
+  alors être choisi avant l'évaluation des modules de l'interface (point d'entrée qui
+  charge le dictionnaire puis l'application par `import()`), ce qui change la
+  structure du démarrage vérifiée par `check-bundle`.
+- **Installateurs (L1, L4).** `bundle.publisher` = « EsyrisX » (sinon « github », tiré
+  de l'identifiant) ; NSIS en anglais et en français, langue de Windows ; WiX : un MSI
+  par langue (`en-US`, `fr-FR`), Tauri ne sachant pas choisir la langue selon Windows
+  dans un seul MSI.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -864,6 +912,17 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`src/styles/main.css`, `.ml-dialog`)
 - **Petits SVG et Vite** : sous 4 Ko, Vite les intègre en `data:` ; `?url&no-inline`
   pour garder un vrai fichier. (`src/ui/brand.ts`)
+- **Langue dans les tests** : sous Node et jsdom, `navigator.language` vaut `en-US` ;
+  `tests/helpers/language-setup.ts` (chargé par `vitest.config.ts`) fixe le système des
+  tests au français. Pour tester l'anglais, poser le réglage dans `vi.hoisted`, avant
+  les imports (`tests/i18n-english-dom.test.ts`), ou `vi.resetModules()` puis
+  `import()` (`tests/i18n-language-dom.test.ts`). (`src/i18n/index.ts`)
+- **Langue du système sous Linux** : WebKitGTK annonce la langue de la locale du
+  processus (`LANG`), seulement si cette locale est installée ; sinon `en-US`.
+  (`src/i18n/language.ts`)
+- **Nouveau texte** : l'ajouter à `fr.ts` ET `en.ts` (le compilateur le rappelle) ; un
+  texte avec une valeur est une fonction, et un nombre ou une date passe par
+  `toLocaleString` avec la locale du dictionnaire. (`src/i18n/`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
@@ -900,7 +959,7 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   `CommandTarget`) ; `check-bundle` échouerait si Milkdown entrait dans le paquet
   initial. (`src/ui/format-toolbar.ts`)
 - Ajouter une commande : l'ajouter à `EditCommand`, à l'ensemble `commands` de chaque
-  éditeur qui l'implémente, à la barre, aux textes (`src/i18n/fr.ts`) et aux tests ;
+  éditeur qui l'implémente, à la barre, aux textes (`src/i18n/fr.ts` et `en.ts`) et aux tests ;
   sans l'ensemble `commands`, la barre ne l'affiche pas. (`src/editor/types.ts`)
 - Adresses de lien et d'image : les navigateurs ignorent tabulations, retours à la ligne
   et espaces dans un schéma (`java\tscript:` s'exécute). `validateUrl` les retire avant

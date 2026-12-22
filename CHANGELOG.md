@@ -16,6 +16,12 @@ attendant, les changements sont regroupés par phase de développement, sous
 - « À propos de Velin » dans les paramètres : logo (suivant le thème), version, licence,
   adresse du dépôt.
 - Symbole et nom de Velin au début de la barre d'outils.
+- Interface en anglais : réglage « Langue » dans les paramètres (« Comme le système »
+  par défaut, Français, English), appliqué au prochain démarrage. « Comme le système »
+  donne le français si le système est en français, l'anglais sinon. Dates et nombres
+  affichés selon la langue.
+- Installateur Windows (`.exe`) en français ou en anglais selon la langue de Windows ;
+  installateur MSI disponible dans les deux langues (un fichier par langue).
 
 #### Modifié
 
@@ -25,6 +31,7 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Nouvelles icônes (fenêtre, barre des tâches, installateurs, macOS, Linux).
 - Le panneau des paramètres défile quand il est plus haut que la fenêtre (ses boutons
   restent visibles).
+- Le HTML exporté déclare sa langue (celle de l'interface).
 
 - L'application s'appelle désormais **Velin** (anciennement « MarkLite ») : nom de la
   fenêtre, des installateurs et du programme (`velin`), identifiant
@@ -38,6 +45,11 @@ attendant, les changements sont regroupés par phase de développement, sous
   automatique) repartent des valeurs par défaut, une fois** : ils sont gardés par la
   WebView dans un dossier propre à l'identifiant de l'application, qui a changé.
   Aucune version n'avait été publiée ; il suffit de les refaire dans les paramètres.
+
+#### Corrigé
+
+- Les installateurs Windows affichaient « github » comme éditeur (Paramètres >
+  Applications) : ils affichent « EsyrisX ».
 
 ### Phase 6 (en cours)
 

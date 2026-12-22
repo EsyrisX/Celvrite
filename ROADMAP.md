@@ -17,16 +17,17 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
 État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
-22/12/2026, étiquette `phase-6-validated` sur `a895002` = `origin/main` ; phase 7, étape 1
-(7.1 à 7.4 : nom Velin, icônes, identité, plan) et étape 1 bis (B1 : migration une seule
-fois) livrées le 22/12/2026, en attente de revue, de CI et de recette) :
+22/12/2026, étiquette `phase-6-validated` sur `a895002` ; phase 7, étapes 1 et 1 bis
+validées par la recette, `origin/main` = `634cddd` ; étape 2 (L1 à L4 : langue de
+l'interface, éditeur et langues des installateurs) livrée le 22/12/2026, en attente de
+revue, de CI et de recette) :
 
-| Niveau                                       | Statut                                                                                                |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 082 TS + 1 mesure ignorée, 135 Rust, clippy Linux, Windows et macOS, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la phase 6 ; phase 7, étape 1 : non exécuté                                            |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à la phase 6 ; phase 7, étape 1 : non exécuté (compilation Linux locale réussie)         |
-| Recette manuelle Windows                     | phase 6 : faite le 22/12/2026 ; phase 7, étape 1 : non faite                                          |
+| Niveau                                       | Statut                                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 114 TS + 1 mesure ignorée, 135 Rust, clippy Linux et Windows, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étape 2 : non exécuté                                                                 |
+| Compilation (CI, 3 systèmes)                 | phase 7, étape 2 : non exécuté (compilation Linux locale réussie)                              |
+| Recette manuelle Windows                     | phase 7, étapes 1 et 1 bis : faite ; étape 2 : non faite                                       |
 
 ## Recette manuelle
 
@@ -1357,27 +1358,28 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 - [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
       seconde ligne (identique dans les deux modes).
 
-## Phase 7 : finitions et publication [~] étape 1 livrée (nom Velin, identité), suite à valider
+## Phase 7 : finitions et publication [~] étapes 1 et 1 bis validées, étape 2 livrée (langue)
 
-Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1 seulement. Décision : le projet
+Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1, puis (étape 1 bis validée par la
+recette, `main` = `634cddd`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
 s'appelle **Velin** (pack d'identité fourni : logos clair et sombre, symbole, icône 1024 ×
 1024). Le dépôt GitHub sera renommé par EsyrisX après la phase 7 ; d'ici là, les liens
 vers `github.com/EsyrisX/MarkLite` restent valables.
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré ; le
-rattachement aux étapes est une proposition, voir 7.4) :
+rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7.4) :
 
-- [ ] Réduire la taille du JavaScript initial (aujourd'hui 636 Ko non compressé ; 540 Ko
-      et 186 Ko gzip à la fin de la phase 2) : étape 3 proposée
-- [ ] Optimisation du démarrage et du binaire : étape 3 proposée
-- [ ] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 2
-      proposée
+- [ ] Réduire la taille du JavaScript initial (aujourd'hui 653 Ko non compressé, 223 Ko
+      gzip ; 540 Ko et 186 Ko gzip à la fin de la phase 2) : étape 4
+- [ ] Optimisation du démarrage et du binaire : étape 4
+- [ ] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 3
 - [x] `ci.yml` : lint et tests TS + Rust sur chaque push et pull request (en place depuis
       la phase 2, Rust figé depuis la phase 6)
-- [ ] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS) : étape 4
-      proposée
+- [ ] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS) : étape 5
 - [x] Tests sur Windows et macOS (via la CI) : en place (`ci.yml`, trois systèmes)
 - [x] Nom et identité visuelle (ajout du 22/12/2026) : étape 1
+- [x] Langue de l'interface, français et anglais (ajout décidé par EsyrisX le
+      22/12/2026) : étape 2
 
 ### Étape 1 : Velin (nom, identité visuelle, icônes)
 
@@ -1469,19 +1471,102 @@ rattachement aux étapes est une proposition, voir 7.4) :
       installations de revue sont concernées (aucune version publiée).
 - [ ] Supprimer le marqueur à la main relance la migration (voulu pour un essai).
 
-### 7.4 Plan du reste de la phase 7 (proposition, à valider)
+### Étape 2 : langue de l'interface (français, anglais)
 
-**Étape 2 : documentation et mentions légales.**
+- [x] **L1 (P2) Éditeur des installateurs.** Sans `publisher`, Tauri prend le 2e
+      élément de l'identifiant : les installateurs affichaient « github » (Manufacturer
+      MSI, Paramètres > Applications). `bundle.publisher` = « EsyrisX » ; test. Vérifié
+      dans un installateur NSIS construit sous Linux (`tauri bundle --bundles nsis
+--target x86_64-pc-windows-msvc`, binaire remplacé par un fichier factice) :
+      `MANUFACTURER "EsyrisX"` et valeur `Publisher` de la clé de désinstallation
+      (« github » sans le réglage, vérifié aussi).
+- [x] **L2 Dictionnaire anglais** (`src/i18n/en.ts`, type `Messages` élargi depuis
+      `fr.ts` : clé manquante, clé en trop ou paramètres différents refusés par le
+      compilateur, vérifié). Termes : « Source mode » (brut), « Formatted mode »
+      (formaté). Tests : mêmes clés, aucune chaîne vide, mêmes paramètres utilisés.
+- [x] **L3 Choix de la langue.**
+  - Réglage « Langue » (premier champ des paramètres) : Comme le système (par défaut),
+    Français, English. Système : langue de la WebView (`navigator.languages`) ; `fr*`
+    donne le français, toute autre langue l'anglais. Réglage invalide ou absent :
+    comme le système.
+  - Appliquée au démarrage suivant (`src/i18n/index.ts`, choix à l'évaluation du
+    module) ; choisir une autre langue l'annonce dans le panneau, puis après
+    l'enregistrement, dans la langue choisie. Pas de changement à chaud (raison dans
+    `ARCHITECTURE.md`).
+  - `lang` de la page et du HTML exporté ; l'export reste neutre (ni logo ni couleurs ;
+    seuls ses textes ajoutés, notes et images absentes, suivent la langue).
+  - Dates et nombres selon la langue (`fr-FR`, `en-US`) : barre d'état, recherche,
+    tailles en Mo, date d'une copie de récupération.
+  - Tests : choix au démarrage (système fr, en, autre ; réglage forcé ; invalide ;
+    stockage illisible) ; aucun texte français visible en anglais (tout le
+    dictionnaire, et les composants principaux : barres, onglets, recherche, menus,
+    paramètres, dialogue d'insertion, messages) ; dialogues natifs transmis à Rust dans
+    les deux langues ; export `lang="en"`.
+  - Tests existants adaptés (ils supposaient la liste des réglages) :
+    `settings-panel-dom` (focus initial, ordre de Tab, liste et valeurs des champs),
+    `settings` (JSON enregistré) ; pages de référence de l'export (seule la ligne
+    `<html lang="fr">` change). Les tests s'exécutent avec un système en français
+    (`tests/helpers/language-setup.ts`).
+  - Vérifié dans l'application compilée (Linux, WebDriver) : système français :
+    interface et `lang` en français ; « English » choisi : message en anglais, rien ne
+    change avant le redémarrage, puis tout en anglais ; « Comme le système » : message
+    en français, retour au français au redémarrage ; système anglais et allemand :
+    anglais.
+- [x] **L4 Installateurs.** NSIS : `languages` = English, French : un seul installateur,
+      langue de Windows, anglais sinon (vérifié dans l'installateur construit : les deux
+      langues et `French.nsh` de Tauri). MSI : `language` = en-US, fr-FR : **un MSI par
+      langue** (limite de Tauri 2 et de WiX : pas de choix selon Windows dans un seul
+      MSI) ; non construit ici (WiX demande Windows).
+
+Paquet initial : 636 Ko (217 Ko gzip) avant, 653 Ko (223 Ko gzip) après : les deux
+dictionnaires sont dans le paquet initial. Charger à la demande celui qui ne sert pas
+gagnerait environ 17 Ko (proposé pour l'étape 4, voir `ARCHITECTURE.md`).
+
+### Limites connues de l'étape 2 (phase 7)
+
+- [ ] Langue appliquée seulement au démarrage suivant (décision).
+- [ ] Linux : WebKitGTK annonce la langue de la locale du processus ; si elle n'est pas
+      installée (par exemple `fr_FR.UTF-8` absente), la WebView annonce `en-US` et
+      « Comme le système » donne l'anglais (constaté ici avant d'installer la locale).
+- [ ] Restent en français quelle que soit la langue (une seule valeur possible dans
+      Tauri) : description de l'association de fichiers « Document Markdown » (colonne
+      Type de l'Explorateur), `shortDescription` et description de `Cargo.toml`
+      (« Éditeur Markdown léger », paquets Linux, propriétés du `.exe`). À trancher :
+      les passer en anglais à l'étape 3 (README en anglais).
+- [ ] MSI : un fichier par langue (suffixes `en-US`, `fr-FR`) ; à trancher pour la
+      publication (les deux, ou un seul).
+- [ ] Non traduits par Velin : boutons standard des dialogues du système et menu par
+      défaut de Tauri sous macOS (Édition, Fenêtre : en anglais, déjà le cas) ; titre
+      initial de la fenêtre dans `tauri.conf.json` (« Sans titre - Velin », jamais
+      visible : fenêtre masquée jusqu'au premier rendu) ; journal `velin.log` (diagnostic,
+      en français) ; détail d'une erreur venant du système d'exploitation (langue du
+      système).
+- [ ] Le `lang` du HTML exporté suit l'interface, pas la langue du document.
+- [ ] Installateur NSIS vérifié par son script et son contenu, construit sous Linux avec
+      un binaire factice : pas installé ; MSI non construit. À vérifier sur les
+      artefacts de la CI et en recette (éditeur « EsyrisX », langue de l'installateur).
+
+### 7.4 Plan du reste de la phase 7
+
+Ordre décidé par EsyrisX le 22/12/2026 : étape 2 langue de l'interface (ci-dessus) ;
+étape 3 documentation et mentions légales ; étape 4 paquet initial et démarrage ;
+étape 5 publication automatisée et `v0.1.0` non signée ; étape 6 demande à SignPath
+Foundation. Chaque étape attend la validation d'EsyrisX.
+
+**Étape 3 : documentation et mentions légales.** Décisions : README **en anglais**,
+captures **en anglais faites sous Linux** (application compilée, Xvfb), **nom et logo
+réservés, hors MIT** (le code reste sous MIT).
 
 - README complet : présentation, captures (clair et sombre, brut et formaté, export),
   installation (installateurs, avertissement SmartScreen tant qu'il n'y a pas de
-  signature), fonctionnalités, raccourcis, limites connues, compilation, licence.
-  Captures faites dans l'application compilée (Linux, Xvfb), puis remplacées par des
-  captures Windows d'EsyrisX si souhaité.
+  signature), fonctionnalités, raccourcis, limites connues, compilation, licence et
+  mention « nom et logo réservés ».
 - `CONTRIBUTING.md` : méthode (phases, commits par tâche, contrôles, anonymat des
   contributions, règles de sécurité des données), lancement et tests.
 - `docs/demo.md` : document de démonstration (toute la syntaxe : tableaux, formules,
   diagrammes, code, images), utilisé aussi pour les captures.
+- Licence du pack d'identité (`assets/brand/`) : fichier qui réserve le nom et le logo
+  (le reste du dépôt sous MIT).
 - **Mentions des licences** : fichier `THIRD-PARTY-NOTICES.md` (ou équivalent) généré
   depuis les licences des dépendances JS (`pnpm licenses list`) et Rust
   (`cargo about` ou `cargo-license`), avec les textes exigés : Mermaid (MIT) et ses
@@ -1489,24 +1574,25 @@ rattachement aux étapes est une proposition, voir 7.4) :
   (BSD-3-Clause) ; polices de KaTeX (SIL OFL 1.1) ; notify (CC0) ; crates Apache-2.0 /
   MIT. Mention dans « À propos » (une ligne et le nom du fichier) et inclusion dans
   les installateurs.
-- _À trancher_ : captures sous Windows ou sous Linux ; anglais ou français pour le
-  README (le code et l'interface sont en français) ; licence du pack d'identité (MIT
-  comme le code, ou réservé : nom et logo non réutilisables).
+- _À trancher_ : langue de `CONTRIBUTING.md` (anglais proposé, comme le README) ;
+  descriptions des installateurs en anglais (limite de l'étape 2).
 
-**Étape 3 : paquet initial et démarrage.**
+**Étape 4 : paquet initial et démarrage.**
 
 - Mesurer d'abord (temps jusqu'à la fenêtre affichée, mémoire, taille de chaque
   module du paquet initial), sous Linux ici et sous Windows en recette.
-- Pistes : charger à la demande le panneau de paramètres, les dialogues d'insertion,
-  la recherche et le menu d'export ; vérifier ce que CodeMirror apporte (langages
-  inutiles) ; binaire : `opt-level`, `lto`, `codegen-units = 1`, `strip`, `panic`
-  laissé tel quel (il faut garder le message de plantage dans le journal).
+- Pistes : charger à la demande le dictionnaire de la langue qui ne sert pas (environ
+  17 Ko), le panneau de paramètres, les dialogues d'insertion, la recherche et le menu
+  d'export ; vérifier ce que CodeMirror apporte (langages inutiles) ; binaire :
+  `opt-level`, `lto`, `codegen-units = 1`, `strip`, `panic` laissé tel quel (il faut
+  garder le message de plantage dans le journal).
 - Critère proposé : paquet initial sous 450 Ko non compressé, sans changer aucun
   comportement (tous les tests, `check-bundle`).
 - _À trancher_ : l'objectif chiffré ; accepter un démarrage un peu plus lent du premier
   dialogue ouvert.
 
-**Étape 4 : publication automatisée.**
+**Étape 5 : publication automatisée, `v0.1.0` non signée.** Décision : la `v0.1.0` est
+publiée sans signature (avertissement SmartScreen documenté dans le README).
 
 - `release.yml` : sur une étiquette `v*`, `tauri-action` construit les installateurs des
   trois systèmes (NSIS et MSI ; `.deb`, `.rpm`, AppImage ; `.dmg`) et les joint à un
@@ -1514,36 +1600,33 @@ rattachement aux étapes est une proposition, voir 7.4) :
   posées par EsyrisX (le développeur ne crée aucune étiquette).
 - Version unique (`package.json`, `Cargo.toml`, `tauri.conf.json` : déjà testée égale)
   et entrée `CHANGELOG.md` de la version.
+- Recette Windows complète sur les installateurs de `release.yml` (non-régression des
+  phases 1 à 7, installation propre et mise à jour depuis MarkLite).
+- Renommage du dépôt par EsyrisX (`MarkLite` → `Velin`) ; adresse de « À propos », du
+  README et des documents mise à jour juste après (GitHub redirige l'ancienne adresse).
+- Étiquette `v0.1.0` posée par EsyrisX, brouillon relu puis publié.
 - _À trancher_ : brouillon relu par EsyrisX avant publication (proposé) ou publication
   directe ; macOS publié non signé (Gatekeeper : ouverture par clic droit) ou pas
-  publié du tout.
+  publié du tout ; MSI dans les deux langues ou une seule ; ordre (renommage avant ou
+  après la `v0.1.0`) ; date.
 
-**Étape 5 : signature des installateurs (Windows SmartScreen).** Constat commun à
-toutes les options : aucune signature ne supprime l'avertissement SmartScreen tout de
-suite ; la réputation se construit avec les téléchargements, y compris en EV depuis 2024.
-Options :
+**Étape 6 : signature des installateurs (Windows SmartScreen).** Décision : demande à
+**SignPath Foundation** (projets open source, gratuit, éditeur affiché « SignPath
+Foundation » : le pseudonyme est préservé) ; **aucun certificat au nom d'EsyrisX**
+(règle d'anonymat). La demande suppose une publication existante (`v0.1.0`). Rappel :
+aucune signature ne supprime l'avertissement SmartScreen tout de suite ; la réputation se
+construit avec les téléchargements, y compris en EV depuis 2024. Options étudiées
+(référence) :
 
 | Option                                    | Coût indicatif        | Éditeur affiché          | Remarques                                                                                                                                                                                      |
 | ----------------------------------------- | --------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pas de signature                          | 0                     | « Éditeur inconnu »      | Avertissement à chaque nouvelle version                                                                                                                                                        |
 | SignPath Foundation (projets open source) | gratuit               | « SignPath Foundation »  | Licence OSI (MIT : oui), construction entièrement automatisée en CI, double authentification, une première publication déjà faite, politique de signature publiée ; **préserve le pseudonyme** |
 | Azure Artifact Signing                    | environ 10 $ par mois | nom de l'entité vérifiée | Particuliers : seulement aux États-Unis et au Canada selon Microsoft ; identité réelle vérifiée                                                                                                |
-| Certificat OV (DigiCert, Sectigo...)      | 150 à 300 $ par an    | nom vérifié du titulaire | Clé sur matériel ou HSM en nuage depuis 2023 ; **affiche un nom réel**                                                                                                                         |
-| Certificat EV                             | 400 $ et plus par an  | nom de l'organisation    | Plus d'avantage SmartScreen depuis 2024                                                                                                                                                        |
+| Certificat OV (DigiCert, Sectigo...)      | 150 à 300 $ par an    | nom vérifié du titulaire | Clé sur matériel ou HSM en nuage depuis 2023 ; **affiche un nom réel** : exclu                                                                                                                 |
+| Certificat EV                             | 400 $ et plus par an  | nom de l'organisation    | Plus d'avantage SmartScreen depuis 2024 : exclu                                                                                                                                                |
 
-- Recommandation : publier la `v0.1.0` non signée (avertissement documenté dans le
-  README), puis demander SignPath Foundation (il faut une publication existante),
-  seule option gratuite qui ne lie pas le projet à une identité réelle.
+- Une fois acceptée : signature dans la CI selon les règles de SignPath (construction
+  entièrement automatisée, politique de signature publiée).
 - macOS : signature et notarisation demandent le programme développeur d'Apple (99 $ par
   an) et affichent le nom du titulaire : non proposé.
-- _À trancher_ : signer ou non ; si oui, SignPath (pseudonyme gardé) ou un certificat à
-  son nom (incompatible avec la règle d'anonymat du dépôt).
-
-**Étape 6 : publication de la `v0.1.0`.**
-
-- Recette Windows complète sur les installateurs de `release.yml` (non-régression des
-  phases 1 à 7, installation propre et mise à jour depuis MarkLite).
-- Renommage du dépôt par EsyrisX (`MarkLite` → `Velin`) ; adresse de « À propos », du
-  README et des documents mise à jour juste après (GitHub redirige l'ancienne adresse).
-- Étiquette `v0.1.0` posée par EsyrisX, brouillon relu puis publié.
-- _À trancher_ : ordre (renommage avant ou après la `v0.1.0`) ; date.

@@ -1,127 +1,113 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la phase 7
-(Velin : nom, identifiant, icônes, identité) puis de l'étape 1 bis (B1), le 22/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la phase 7
+(langue de l'interface, éditeur et langues des installateurs), le 22/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `a895002`, étiquette `phase-6-validated` (phase 6 validée par la
-  recette Windows du 22/12/2026). Rust 1.100.1 figé par `rust-toolchain.toml`.
-- **Le projet s'appelle Velin** (anciennement MarkLite). Le dépôt GitHub garde son nom
-  jusqu'à la fin de la phase 7 (renommage par EsyrisX).
-- **Phase 7, étape 1** livrée, en attente de revue, de CI et de recette :
-  - `feat(7.1)` : nom, identifiant `io.github.esyrisx.velin`, binaire `velin`,
-    migration depuis `io.github.marklite` (`migrate.rs`) ;
-  - `feat(7.2)` : icônes générées depuis `assets/brand/icon-1024.png`, pack dans
-    `assets/brand/` ;
-  - `feat(7.3)` : couleurs de Velin (deux thèmes, contrastes testés), diagrammes,
-    symbole dans la barre, « À propos de Velin » ; dialogues qui défilent ;
-  - `docs(7.4)` : plan du reste de la phase dans `ROADMAP.md` (étapes 2 à 6, points
-    « à trancher »), documents.
-- **Étape 1 bis** (revue de l'étape 1) : `fix(B1)` : la migration depuis MarkLite n'a
-  lieu qu'une fois par installation (marqueur `migration-marklite.done` dans le dossier
-  de données de Velin, écrit seulement sans erreur) ; avant, une copie ignorée ou
-  récupérée revenait à chaque démarrage. Puis `docs(1 bis)`.
-- **Ne pas commencer l'étape 2** : la suite de la phase 7 attend la recette.
-- Livraison : `velin-phase7-etape-1bis-<hash>.bundle` (`origin/main..main` : étapes 1
-  et 1 bis). Le
-  développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
+- Base : `origin/main` = `634cddd` (phase 7, étapes 1 et 1 bis validées par la
+  recette). Dernière étiquette : `phase-6-validated` (`a895002`). Rust 1.100.1 figé par
+  `rust-toolchain.toml`.
+- **Phase 7, étape 2** livrée, en attente de revue, de CI et de recette :
+  - `feat(L1)` : `bundle.publisher` = « EsyrisX » (les installateurs affichaient
+    « github ») ;
+  - `feat(L2)` : dictionnaire anglais `src/i18n/en.ts`, type `Messages` élargi depuis
+    `fr.ts` ;
+  - `feat(L3)` : réglage « Langue » (Comme le système, Français, English), choisi au
+    démarrage, `lang` de la page et de l'export, dates et nombres selon la langue ;
+  - `feat(L4)` : NSIS en anglais et en français (langue de Windows), un MSI par langue ;
+  - `docs(L)` : ROADMAP (étape 2, nouvel ordre de la phase en 7.4), ARCHITECTURE,
+    CHANGELOG, HANDOVER.
+- **Ne pas commencer l'étape 3** sans la validation d'EsyrisX.
+- Livraison : `velin-phase7-etape-2-<hash>.bundle` (`origin/main..main`). Le développeur
+  ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                                    |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 082 tests TS + 1 mesure ignorée, 135 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 1)                                                                                                                                                                            |
-| Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale réussie                                                                                                                                                            |
-| Recette manuelle Windows                     | non faite (phase 7, étape 1)                                                                                                                                                                              |
+| Niveau                                       | Statut                                                                                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 114 tests TS + 1 mesure ignorée, 135 tests Rust (aussi hors root), clippy (Linux, cible Windows, cible macOS en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 2)                                                                                                                                                           |
+| Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale réussie                                                                                                                                           |
+| Recette manuelle Windows                     | non faite (phase 7, étape 2)                                                                                                                                                             |
 
-Vérifié dans l'application compilée sous Linux (WebDriver, Xvfb, xdotool ; pas une
-recette) :
+Vérifié sous Linux (pas une recette) :
 
-- **Migration** : l'ancien MarkLite (binaire de la phase 6) a laissé une copie de
-  récupération par un vrai arrêt brutal (`kill -9`) ; premier lancement de Velin :
-  journal « migration depuis io.github.marklite : recent.json copié, 1 copie(s) de
-  récupération », question « Récupération après un arrêt inattendu », texte récupéré,
-  menu « Récents » identique ; ancien dossier intact ; verrou de session non copié ;
-  `velin.log` dans le nouveau dossier.
-- Titre « Sans titre - Velin » ; symbole et mot « Velin » dans la barre
-  (`aria-hidden`) ; positions de tous les éléments de la barre identiques en brut et en
-  formaté.
-- « À propos » : logo clair en thème clair, logo sombre en thème sombre (mot « Velin »
-  rendu en DejaVu Sans) ; version 0.1.0, MIT, adresse sélectionnable.
-- **B1 (étape 1 bis)** : dossiers de Velin vides, copie de MarkLite présente ; premier
-  lancement : migration, question, « Ignorer », marqueur écrit ; second lancement :
-  aucune question, aucune migration ; ancien dossier intact.
-- **Défauts trouvés ainsi et corrigés** : avec « À propos », le panneau des paramètres
-  dépassait la fenêtre (720 px) et ses boutons étaient hors de l'écran ; le dialogue
-  défile maintenant. Et `user-select` n'était pas lu par WebKitGTK sans préfixe.
-- **Non vérifié** : Windows (icônes de l'installateur et de la barre des tâches, police
-  de repli Arial du logo, association `Velin.Markdown`), macOS.
+- **Application compilée** (WebDriver, Xvfb ; locales `fr_FR`, `en_US`, `de_DE`
+  installées) : système français : interface, titre « Sans titre - Velin » et `lang`
+  en français ; « English » choisi : message « The new language will be applied the
+  next time Velin starts. », rien ne change avant le redémarrage ; redémarrage : tout
+  en anglais (« Untitled - Velin », « New », « 0 words, 0 characters », « Source ») ;
+  retour à « Comme le système » : message en français, français au redémarrage ;
+  système anglais ou allemand : anglais.
+- **Installateur NSIS construit sous Linux** (`pnpm tauri bundle --bundles nsis
+--target x86_64-pc-windows-msvc`, binaire `velin.exe` remplacé par un fichier
+  factice, NSIS 3.09) : script `installer.nsi` avec `MANUFACTURER "EsyrisX"` (« github »
+  sans le réglage, vérifié), valeur `Publisher` de la clé de désinstallation,
+  `MUI_LANGUAGE` English et French, `French.nsh` de Tauri inclus. Pas installé.
+- **Non vérifié** : MSI (WiX demande Windows), installation réelle, Windows (langue de
+  WebView2, dialogues natifs en anglais), macOS.
 
 ## Paquet initial
 
-635 Ko avant l'étape (fin de la phase 6), 636 Ko après (symbole, « À propos »). Rien
-de l'export, du mode formaté, de KaTeX ni de Mermaid n'y est (`check-bundle`).
+636 Ko (217 Ko gzip) avant l'étape, 653 Ko (223 Ko gzip) après : les deux dictionnaires
+y sont. Un chargement à la demande du dictionnaire inutile gagnerait environ 17 Ko ;
+proposé pour l'étape 4 (il change la structure du démarrage, voir `ARCHITECTURE.md`).
 
-## Dossiers et journal (nouvel identifiant)
+## Langue : où regarder
 
-- **Journal** : Windows `%LOCALAPPDATA%\io.github.esyrisx.velin\logs\velin.log` ; Linux
-  `~/.local/share/io.github.esyrisx.velin/logs/velin.log` ; macOS
-  `~/Library/Logs/io.github.esyrisx.velin/`. Ligne de l'étape : « migration depuis
-  io.github.marklite : recent.json copié (ou non), n copie(s) de récupération »
-  (seulement si quelque chose a été copié).
-- **Fichiers récents** : Windows `%APPDATA%\io.github.esyrisx.velin\recent.json` ; Linux
-  `~/.config/io.github.esyrisx.velin/recent.json`.
-- **Copies de récupération** : Windows `%APPDATA%\io.github.esyrisx.velin\recovery\` ;
-  Linux `~/.local/share/io.github.esyrisx.velin/recovery/`.
-- Anciens dossiers (`io.github.marklite`) : jamais modifiés ni effacés.
+- Réglage : clé `language` de `velin.settings` (stockage local de la WebView) :
+  `system`, `fr` ou `en` ; toute autre valeur vaut `system`.
+- Choix : `src/i18n/index.ts` (`activeLanguage`, `activeLocale`, `t`), fonctions pures
+  dans `src/i18n/language.ts`. Journal : aucune ligne nouvelle (le journal reste en
+  français).
+- Tests : `tests/i18n-dictionaries.test.ts` (L2), `tests/i18n-language-dom.test.ts` et
+  `tests/i18n-english-dom.test.ts` (L3). Les tests s'exécutent avec un système en
+  français (`tests/helpers/language-setup.ts`).
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
-- **Migration (Windows)** : avec MarkLite de la phase 6 installé, ouvrir deux fichiers
-  pour remplir les récents ; taper dans un document sans titre, attendre 3 s, puis
-  `taskkill /F /IM marklite.exe`. Installer Velin et le lancer : question
-  « Récupération après un arrêt inattendu » pour le texte tapé, « Récupérer » le rend ;
-  « Récents » montre les deux fichiers ; `%APPDATA%\io.github.esyrisx.velin\migration-marklite.done`
-  existe. Vérifier que `%APPDATA%\io.github.marklite\` existe toujours et n'a pas
-  changé. Relancer Velin : plus aucune migration (journal), aucune question.
-- **B1** : même départ, mais répondre « Ignorer » à la question ; fermer Velin
-  normalement, le relancer : la copie n'est **plus** proposée. Variante : « Récupérer »,
-  enregistrer le document sous un nom, fermer, relancer : rien n'est proposé. Effacer
-  `recent.json` de Velin, relancer : la liste n'est pas recopiée depuis MarkLite.
-- **Réglages** : thème, police, taille choisis dans MarkLite ne sont **pas** repris
-  (attendu, décision) ; les régler dans Velin, relancer : gardés.
-- **Nom et icônes** : titre de la fenêtre, barre des tâches, raccourci du menu
-  Démarrer, `velin.exe` dans le dossier d'installation, programmes installés
-  (« Velin »), icônes nettes à 100 % et 150 % d'affichage ; double-clic sur un `.md` :
-  « Ouvrir avec » propose Velin ; journal `velin.log`.
-- **Thème clair** : liens, onglet actif, bouton enfoncé (Gras dans du gras, mode
-  formaté, concentration) et contour du focus (Tab) en bleu électrique ; aucun vert
-  menthe en texte.
-- **Thème sombre** : fond bleu nuit, barres un peu plus claires, accents en vert menthe ;
-  aucun bleu électrique en texte ; démarrage en sombre sans éclair blanc ni gris.
-- **Lisibilité** : coloration d'un bloc de code (js, python) et surlignage de
-  recherche (Ctrl+F) dans les deux thèmes ; formule et diagramme Mermaid dans les deux
-  thèmes (bordures bleues en clair, menthe en sombre, texte lisible).
-- **Barre** : symbole et « Velin » à gauche, nets ; Ctrl+E plusieurs fois : rien ne
-  bouge ; à la largeur minimale (480 px), passage à la ligne identique dans les deux
-  modes ; Tab ne s'arrête pas sur le symbole.
-- **À propos** : paramètres, faire défiler jusqu'en bas : logo complet (le mot
-  « Velin » doit s'afficher en gras, police de repli Arial), version 0.1.0, MIT,
-  adresse que l'on peut sélectionner et copier (Ctrl+C) ; changer le thème dans le
-  panneau : le logo suit ; fenêtre réduite en hauteur : le panneau défile, les boutons
-  restent accessibles.
-- **Export HTML** : un document avec un diagramme exporté n'a **aucune** couleur de
-  Velin (diagramme aux couleurs habituelles de Mermaid).
+- **Éditeur (L1)** : installer avec le `.exe` (NSIS) puis le MSI : Paramètres >
+  Applications > Velin : éditeur « EsyrisX » (et non « github ») ; MSI : propriété
+  Manufacturer « EsyrisX » (PowerShell, ou propriétés du fichier `.msi`).
+- **Installateurs (L4)** : Windows en français : le `.exe` s'affiche en français ;
+  Windows en anglais (ou autre langue que le français) : en anglais. La CI produit
+  deux MSI (`…_en-US.msi`, `…_fr-FR.msi`), chacun dans sa langue.
+- **Langue du système** : Windows en français, réglage par défaut : interface en
+  français (identique à l'étape 1) ; si possible, un compte ou une machine Windows en
+  anglais : interface en anglais.
+- **Changement de langue** : Paramètres > Langue > English : message en anglais dans le
+  panneau ; Enregistrer : message en anglais, l'interface reste en français ; fermer et
+  relancer Velin : tout en anglais (barre, infobulles, barre d'état, menus « Recent »
+  et « Export », paramètres, « About Velin »). Revenir à « Français » : message en
+  français, français au redémarrage.
+- **Dialogues natifs en anglais** : « Open » (titre « Open a Markdown file », filtre
+  « Markdown files »), « Save As », fermeture avec un document modifié (« Unsaved
+  changes », boutons « Save », « Don't save », « Cancel ») ; les boutons standard du
+  système peuvent rester dans la langue de Windows.
+- **Formats** : en anglais, barre d'état « 1,234 words » ; question d'un fichier de plus
+  de 20 Mo en « MB » ; date d'une copie de récupération au format américain.
+- **Export HTML** en anglais : `<html lang="en">`, notes de bas de page « Notes »,
+  « Back to the text » ; rien d'autre ne change (thème clair, ni logo ni couleurs de
+  Velin).
+- **Non-régression en français** : rien ne doit changer par rapport à l'étape 1 bis
+  (seul ajout : le champ « Langue » en tête des paramètres).
 
 ## Décisions en attente d'EsyrisX
 
-- **Plan du reste de la phase 7** (`ROADMAP.md`, 7.4) : découpage en étapes 2 à 6 et
-  points « à trancher » (langue du README, licence du pack d'identité, objectif du
-  paquet initial, publication en brouillon, signature : SignPath Foundation proposé,
-  seule option gratuite qui garde le pseudonyme ; ordre renommage / `v0.1.0`).
+- **Termes anglais** : « Source mode » (brut) et « Formatted mode » (formaté) proposés à
+  la place de « Raw mode / Rich mode » (termes usuels : Typora, Obsidian disent
+  « Source mode ») ; à valider, une ligne à changer dans `en.ts` sinon.
+- **Textes de `tauri.conf.json` et `Cargo.toml` en français seulement** (« Document
+  Markdown », « Éditeur Markdown léger ») : les passer en anglais à l'étape 3 ?
+- **MSI** : publier les deux langues ou une seule (étape 5).
+- **`CLAUDE.md`** dit encore « Tous les textes affichés sont dans `src/i18n/fr.ts` » :
+  proposition « dans `src/i18n/` (`fr.ts`, et `en.ts` de même forme) » (non modifié :
+  `CLAUDE.md` seulement sur demande explicite).
+- Plan du reste de la phase (`ROADMAP.md`, 7.4) : points « à trancher » restants
+  (langue de `CONTRIBUTING.md`, objectif du paquet initial, brouillon de publication,
+  macOS, ordre renommage / `v0.1.0`).
 - Toujours ouvertes : HTML brut à l'export (échappé aujourd'hui) ; PDF sous Linux et
   macOS ; enregistrement sans relecture du disque (K3) ; « Décider plus tard » ; E2 ;
   édition d'un lien existant ; curseur avant un « . » final.
@@ -141,16 +127,21 @@ CC_aarch64_apple_darwin=clang CFLAGS_aarch64_apple_darwin="--target=arm64-apple-
   cargo clippy --target aarch64-apple-darwin --all-targets -- -D warnings   # types macOS seulement
 pnpm tauri icon assets/brand/icon-1024.png        # regénérer les icônes (supprimer ensuite icons/android et icons/ios)
 UPDATE_FIXTURES=1 pnpm vitest run tests/export-html.test.ts   # pages de référence de l'export
+# Installateur NSIS sous Linux (contrôle du script seulement ; apt install nsis) :
+# placer un fichier à src-tauri/target/x86_64-pc-windows-msvc/release/velin.exe, puis
+pnpm tauri bundle --bundles nsis --target x86_64-pc-windows-msvc
+# -> src-tauri/target/x86_64-pc-windows-msvc/release/nsis/x64/installer.nsi
 ```
 
 Les tests de lecture seule sont sautés en root : lancer le binaire de test `velin_lib`
 avec un utilisateur normal. L'instance unique sous Linux demande un bus D-Bus de session
-(`dbus-run-session -- ...`).
+(`dbus-run-session -- ...`). Pour tester la langue du système sous Linux, la locale
+doit être installée (`locale-gen fr_FR.UTF-8`), puis `LANG=fr_FR.UTF-8`.
 
 ## À lire avant de coder
 
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, Git.
-- `ARCHITECTURE.md` : « Phase 7, étape 1 » (règle de renommage, migration, identité) et
-  « Pièges connus » (identifiant, `user-select` WebKitGTK, hauteur des dialogues, petits
-  SVG).
-- `ROADMAP.md` : phase 7 (étape 1, limites, plan 7.4).
+- `ARCHITECTURE.md` : « Phase 7, étape 2 » (dictionnaires, choix de la langue, pas de
+  changement à chaud, installateurs) et « Pièges connus » (langue dans les tests,
+  WebKitGTK et la locale, nouveau texte dans les deux dictionnaires).
+- `ROADMAP.md` : phase 7 (étape 2, limites, plan 7.4).
