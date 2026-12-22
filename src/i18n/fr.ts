@@ -17,6 +17,9 @@ export const fr = {
     saveAs: "Enregistrer sous",
     richMode: "Mode formaté",
     richModeTitle: "Basculer entre le mode brut et le mode formaté (Ctrl+E)",
+    /** 6.14 : groupes de la barre (noms annoncés par les lecteurs d'écran). */
+    fileGroup: "Fichier",
+    viewGroup: "Outils et affichage",
   },
 
   settings: {
@@ -323,6 +326,27 @@ export const fr = {
     mathInline: "Formule en ligne",
     mathBlock: "Formule en bloc",
     mermaid: "Diagramme Mermaid",
+    /** 6.14 : groupes de boutons, dans l'ordre de la barre. */
+    groups: {
+      history: "Annuler et rétablir",
+      headings: "Titres",
+      text: "Mise en forme du texte",
+      blocks: "Listes et blocs",
+      insert: "Insertions",
+      table: "Commandes de tableau",
+      math: "Formule et diagramme",
+    },
+    /**
+     * 6.14 : pourquoi un bouton est désactivé (infobulle et description lue par les
+     * lecteurs d'écran). Un bouton n'est jamais masqué selon le mode.
+     */
+    unavailable: {
+      onlyRich: "Disponible en mode formaté",
+      onlyRaw: "Disponible en mode brut",
+      nothingToUndo: "Rien à annuler",
+      nothingToRedo: "Rien à rétablir",
+      notInTable: "Placez le curseur dans un tableau",
+    },
     /** Symboles affichés sur les boutons (le nom complet est dans `aria-label`). */
     glyphs: {
       undo: "↶",

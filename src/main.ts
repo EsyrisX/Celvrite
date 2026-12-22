@@ -137,7 +137,7 @@ function main(): void {
   const modeButton = button(t.toolbar.richMode, t.toolbar.richModeTitle, () => {
     run["view.toggleMode"]();
   });
-  modeButton.classList.add("ml-btn--toggle");
+  modeButton.classList.add("ml-btn--toggle", "ml-btn--mode");
 
   const onLoading = (loading: boolean): void => {
     modeButton.disabled = loading;
@@ -457,25 +457,41 @@ function main(): void {
   focusButton.setAttribute("aria-pressed", "false");
   focusButton.classList.add("ml-btn--toggle");
 
+  // 6.14 : groupes dans un ordre fixe (fichier, mise en forme, outils et
+  // affichage). Les messages variables (zoom, chargement) sont DANS l'espace
+  // extensible : leur texte ne déplace jamais un bouton ni le passage à la ligne.
+  const group = (label: string, ...children: HTMLElement[]): HTMLElement => {
+    const el = document.createElement("div");
+    el.className = "ml-group";
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-label", label);
+    el.append(...children);
+    return el;
+  };
   const separator = document.createElement("span");
   separator.className = "ml-toolbar__spacer";
+  separator.append(zoomStatus, status);
 
   toolbar.append(
-    button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
-    button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
-    recentMenu.element,
-    button(t.find.open, t.find.openTitle, () => {
-      findPanel.open(false);
-    }),
-    button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
-    button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
+    group(
+      t.toolbar.fileGroup,
+      button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
+      button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
+      recentMenu.element,
+      button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
+      button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
+    ),
     formatToolbar.element,
     separator,
-    zoomStatus,
-    status,
-    settingsButton,
-    focusButton,
-    modeButton,
+    group(
+      t.toolbar.viewGroup,
+      button(t.find.open, t.find.openTitle, () => {
+        findPanel.open(false);
+      }),
+      settingsButton,
+      focusButton,
+      modeButton,
+    ),
   );
 
   // Phase de capture : le raccourci est intercepté avant que l'éditeur ne le
