@@ -80,8 +80,19 @@ describe("7.1 / 7.3 : nom, identifiant, CSP", () => {
     productName: string;
     identifier: string;
     app: { windows: { title: string }[]; security: { csp: string } };
-    bundle: { fileAssociations: { name: string }[]; publisher?: string };
+    bundle: {
+      fileAssociations: { name: string }[];
+      publisher?: string;
+      windows?: { nsis?: { languages?: string[] }; wix?: { language?: string[] } };
+    };
   };
+
+  it("L4 : installateurs Windows en anglais et en français", () => {
+    // NSIS : un seul installateur, langue de Windows (anglais si ni l'un ni l'autre).
+    expect(conf.bundle.windows?.nsis?.languages).toEqual(["English", "French"]);
+    // WiX : un MSI par langue (Tauri ne sait pas choisir selon Windows dans un seul MSI).
+    expect(conf.bundle.windows?.wix?.language).toEqual(["en-US", "fr-FR"]);
+  });
 
   it("L1 : éditeur des installateurs « EsyrisX » (sinon Tauri afficherait « github », tiré de l'identifiant)", () => {
     expect(conf.bundle.publisher).toBe("EsyrisX");
