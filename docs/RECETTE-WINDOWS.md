@@ -631,6 +631,41 @@ Get-ChildItem "$env:APPDATA\io.github.marklite" -Recurse | Select-Object FullNam
 | 7.15 | Simuler un plantage : modifier `simple.md`, attendre 5 s, `Stop-Process -Name velin -Force`, relancer | Question de récupération comme en 6.28 (le nouveau nom du processus fonctionne) |
 | 7.16 | `Get-ChildItem "$env:LOCALAPPDATA\io.github.esyrisx.velin\logs"` | Un fichier `velin.log` ; il mentionne la migration du premier lancement |
 
+## Phase 7 : langue de l'interface (étapes 2 et 2 bis)
+
+Version à installer : artefact Windows `velin-Windows` du run CI qui suit la révision
+`d14602f` sur la branche `revue`. Il contient un installateur NSIS
+(`Velin_0.1.0_x64-setup.exe`, dans la langue de Windows) et **deux** MSI
+(`…_en-US.msi` et `…_fr-FR.msi`). Désinstaller d'abord la version précédente de Velin,
+puis installer le `.exe`.
+
+Les boutons des fenêtres natives de Windows (« Ouvrir », « Annuler » dans la fenêtre
+d'ouverture de fichier, par exemple) restent dans la langue de Windows : c'est normal.
+Seuls le titre de ces fenêtres et le nom du filtre (« Markdown ») viennent de Velin.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 7.17 | Installation avec le `.exe` sur Windows en français | Installateur en français |
+| 7.18 | Paramètres Windows, Applications : Velin | Éditeur affiché : **EsyrisX** (plus « github ») |
+| 7.19 | Lancer Velin ; Paramètres (⚙) | Interface en français ; nouveau réglage « Langue » en haut, sur « Comme le système », avec l'indication « Appliquée au prochain démarrage de Velin » |
+| 7.20 | « Langue » : English ; fermer le panneau | Message « La nouvelle langue sera appliquée au prochain démarrage » ; l'interface **reste** en français pour l'instant ; les autres réglages (thème, police...) n'ont pas changé |
+| 7.21 | Fermer Velin, le relancer | Toute l'interface en anglais : barre (New, Open, Recent, Save...), infobulles des boutons de mise en forme (survoler 4 ou 5 boutons), barre d'état (« words, characters »), titre de la fenêtre (« Untitled - Velin ») |
+| 7.22 | Ctrl+F, puis Ctrl+H ; Ctrl+K ; Paramètres ; menu Export | Recherche, remplacement, dialogue de lien, paramètres (avec « About Velin ») et menu d'export en anglais ; **aucun** texte français oublié |
+| 7.23 | Ctrl+O | Titre de la fenêtre d'ouverture en anglais (les boutons restent en français, voir plus haut) |
+| 7.24 | Ouvrir `ansi.md` | Message de refus en anglais |
+| 7.25 | Ouvrir `enorme.md` (phase 6) | Question sur le fichier volumineux en anglais, taille en « MB » |
+| 7.26 | Modifier un document, attendre 5 s, `Stop-Process -Name velin -Force`, relancer | Question de récupération en anglais, date au format anglais (mois/jour/année) |
+| 7.27 | Mode formaté sur un document qui a un tableau et une formule | Menus et infobulles du tableau et de la formule en anglais |
+| 7.28 | Exporter `notes.md` en HTML (un fichier avec une note de bas de page : `Texte[^1]` puis `[^1]: Note.`), ouvrir dans le navigateur | Export correct ; le texte du document n'est pas traduit (seul le lien de retour de la note est en anglais) |
+| 7.29 | « Langue » : Comme le système ; relancer | Retour au français partout ; documents et réglages intacts |
+| 7.30 | (Facultatif) Langue de Windows en anglais (ou installer le `…_en-US.msi` à la place du `.exe`) | Velin en anglais avec « Comme le système » ; MSI anglais : installateur en anglais, éditeur EsyrisX |
+
+Préparation pour 7.28, dans `C:\recette-marklite` :
+
+````powershell
+[IO.File]::WriteAllText("$PWD\notes.md", "# Notes`n`nUn texte en français[^1].`n`n[^1]: Une note.`n")
+````
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
