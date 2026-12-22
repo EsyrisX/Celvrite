@@ -79,6 +79,11 @@ export function createAboutSection(): HTMLElement {
   fact(t.brand.license, t.brand.licenseName);
   fact(t.brand.repository, REPOSITORY_URL, "ml-about__url");
 
-  section.append(heading, logo(logoUrl, "light"), logo(logoDarkUrl, "dark"), facts);
+  // D4 : licences des composants tiers (texte seulement, comme l'adresse du dépôt).
+  const notices = document.createElement("p");
+  notices.className = "ml-about__notices";
+  notices.textContent = t.brand.thirdParty;
+
+  section.append(heading, logo(logoUrl, "light"), logo(logoDarkUrl, "dark"), facts, notices);
   return section;
 }

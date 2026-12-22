@@ -8,3 +8,5 @@ tests/fixtures
 docs/RECETTE-WINDOWS.md
 # D3 : document de démonstration, écrit sous la forme canonique du mode formaté (octets exacts testés)
 docs/demo.md
+# D4 : fichier généré (pnpm notices)
+THIRD-PARTY-NOTICES.md

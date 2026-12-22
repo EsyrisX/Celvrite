@@ -38,6 +38,7 @@ export const en: Messages = {
     license: "License",
     licenseName: "MIT",
     repository: "Repository",
+    thirdParty: "Third-party licenses: THIRD-PARTY-NOTICES.md file, installed with Velin.",
   },
 
   settings: {
