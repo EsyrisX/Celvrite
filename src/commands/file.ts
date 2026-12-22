@@ -31,8 +31,12 @@ export interface FileControllerDeps {
     content: string,
     file: { readonly docId: DocId | null; readonly path: string | null },
   ) => Promise<void>;
-  /** Appelé après le chargement d'un fichier (ex. vérifier le mode formaté). */
-  onDocumentLoaded?: () => void;
+  /**
+   * Appelé après le chargement d'un document (ex. vérifier le mode formaté). `notice` (6.15) : message de l'appelant à
+   * afficher pour ce chargement (rechargement), réuni avec celui du mode s'il y en
+   * a un, pour qu'un seul message dise tout.
+   */
+  onDocumentLoaded?: (loaded?: { readonly notice: string }) => void;
 }
 
 /** 6.7 : issue d'un rechargement. */
@@ -105,7 +109,10 @@ export class FileController {
    * avant ET juste après la décision de mode, qui peut attendre) : un rechargement
    * ne perd jamais une modification sans que l'utilisateur l'ait accepté.
    */
-  async reload(file: OpenedFile, options: { force: boolean }): Promise<ReloadResult> {
+  async reload(
+    file: OpenedFile,
+    options: { readonly force: boolean; readonly notice?: string },
+  ): Promise<ReloadResult> {
     const result = await this.#exclusive(async (): Promise<ReloadResult> => {
       const editor = this.#deps.editor;
       if (!options.force && editor.isModified()) return "modified";
@@ -124,7 +131,9 @@ export class FileController {
         loneCr: file.loneCr,
         modified: false,
       });
-      this.#deps.onDocumentLoaded?.();
+      this.#deps.onDocumentLoaded?.(
+        options.notice === undefined ? undefined : { notice: options.notice },
+      );
       return "reloaded";
     });
     return result ?? "busy";

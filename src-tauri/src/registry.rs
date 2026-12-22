@@ -48,11 +48,19 @@ struct Entry {
     writing: u32,
     /// Dernier état signalé au front (6.7) : un même état n'est signalé qu'une fois.
     reported: Option<(DiskState, Option<Fingerprint>)>,
+    /// 6.15 : version de ce que MarkLite sait du fichier, changée (valeur unique dans
+    /// tout le registre) à chaque lecture ou écriture de MarkLite. La surveillance la
+    /// relève AVANT de lire le disque et ne compare que si elle n'a pas changé : un
+    /// enregistrement terminé entre la lecture et la comparaison ne peut pas passer
+    /// pour une modification extérieure.
+    version: u64,
 }
 
 #[derive(Default)]
 pub struct DocumentRegistry {
     next_id: AtomicU64,
+    /// 6.15 : source des versions (`Entry::version`), jamais réutilisées.
+    next_version: AtomicU64,
     paths: Mutex<HashMap<DocId, Entry>>,
     /// 6.7 : prévenu quand l'ensemble des documents change (dossiers à surveiller).
     changed_hook: OnceLock<Box<dyn Fn() + Send + Sync>>,
@@ -101,7 +109,8 @@ impl DocumentRegistry {
     pub fn register_known(&self, path: PathBuf, known: Option<Fingerprint>) -> DocId {
         // Commence à 1 : un 0 côté JS pourrait être confondu avec « faux ».
         let id = DocId(self.next_id.fetch_add(1, Ordering::Relaxed) + 1);
-        self.lock().insert(id, Entry::new(path, known));
+        let entry = Entry::new(path, known, self.bump());
+        self.lock().insert(id, entry);
         self.changed();
         id
     }
@@ -128,9 +137,10 @@ impl DocumentRegistry {
         known: Option<Fingerprint>,
     ) -> DocId {
         if let Some(id) = id {
+            let version = self.bump();
             let mut paths = self.lock();
             if let Some(slot) = paths.get_mut(&id) {
-                *slot = Entry::new(path, known);
+                *slot = Entry::new(path, known, version);
                 drop(paths);
                 self.changed();
                 return id;
@@ -184,7 +194,9 @@ impl DocumentRegistry {
 
     /// MarkLite vient de relire le fichier (rechargement, 6.7).
     pub fn set_known(&self, id: DocId, known: Fingerprint) {
+        let version = self.bump();
         if let Some(e) = self.lock().get_mut(&id) {
+            e.version = version;
             e.known = Some(known);
             e.reported = Some((DiskState::Same, Some(known)));
         }
@@ -203,11 +215,15 @@ impl DocumentRegistry {
         new: Fingerprint,
         write: impl FnOnce() -> Result<T, E>,
     ) -> Result<T, E> {
+        let version = self.bump();
         if let Some(e) = self.lock().get_mut(&id) {
+            e.version = version;
             e.writing += 1;
         }
         let result = write();
+        let version = self.bump();
         if let Some(e) = self.lock().get_mut(&id) {
+            e.version = version;
             e.writing = e.writing.saturating_sub(1);
             if result.is_ok() {
                 e.known = Some(new);
@@ -217,13 +233,29 @@ impl DocumentRegistry {
         result
     }
 
-    /// Compare le disque (`disk` : empreinte actuelle, `None` si le fichier est
-    /// absent) à la référence de `id`. `None` si `id` est inconnu, ou si une
-    /// écriture de MarkLite est en cours (rien à signaler pendant ce temps).
+    /// 6.15 : version actuelle de ce que MarkLite sait de `id`, à relever AVANT de
+    /// lire le disque puis à passer à [`compare_at`](Self::compare_at).
+    pub fn version(&self, id: DocId) -> Option<u64> {
+        self.lock().get(&id).map(|e| e.version)
+    }
+
+    /// Compare le disque à la référence, sans contrôle de version (tests).
+    #[cfg(test)]
     pub fn compare(&self, id: DocId, disk: Option<Fingerprint>) -> Option<DiskState> {
+        let seen = self.version(id)?;
+        self.compare_at(id, disk, seen)
+    }
+
+    /// Compare le disque (`disk` : empreinte lue, `None` si le fichier est absent) à
+    /// la référence de `id`. `None` (rien à signaler) si `id` est inconnu, si une
+    /// écriture de MarkLite est en cours, ou si MarkLite a lu ou écrit le fichier
+    /// depuis `seen` (version relevée avant la lecture du disque, 6.15) : la lecture
+    /// ne correspond peut-être plus à la référence ; une vérification suivante
+    /// tranchera.
+    pub fn compare_at(&self, id: DocId, disk: Option<Fingerprint>, seen: u64) -> Option<DiskState> {
         let paths = self.lock();
         let entry = paths.get(&id)?;
-        if entry.writing > 0 {
+        if entry.writing > 0 || entry.version != seen {
             return None;
         }
         Some(match (disk, entry.known) {
@@ -251,13 +283,21 @@ impl DocumentRegistry {
 }
 
 impl Entry {
-    fn new(path: PathBuf, known: Option<Fingerprint>) -> Self {
+    fn new(path: PathBuf, known: Option<Fingerprint>, version: u64) -> Self {
         Self {
             path,
             known,
             writing: 0,
             reported: known.map(|k| (DiskState::Same, Some(k))),
+            version,
         }
+    }
+}
+
+impl DocumentRegistry {
+    /// 6.15 : nouvelle version, unique dans tout le registre.
+    fn bump(&self) -> u64 {
+        self.next_version.fetch_add(1, Ordering::Relaxed) + 1
     }
 }
 
@@ -414,6 +454,25 @@ mod tests {
             assert!(err.is_err());
             assert_eq!(r.compare(id, Some(fp("v3"))), Some(DiskState::Same));
             assert_eq!(r.compare(DocId(999), None), None);
+            // 6.15 (supervision) : empreinte lue, puis `write_known` terminé, puis
+            // comparaison : la lecture date d'avant notre écriture, rien n'est signalé.
+            let seen = r.version(id).unwrap();
+            let read_before = Some(fp("v3"));
+            r.write_known(id, fp("v4"), || Ok::<(), ()>(())).unwrap();
+            assert_eq!(r.compare_at(id, read_before, seen), None);
+            // Nouvelle vérification (version relevée maintenant) : notre version.
+            let seen = r.version(id).unwrap();
+            assert_eq!(
+                r.compare_at(id, Some(fp("v4")), seen),
+                Some(DiskState::Same)
+            );
+            assert_eq!(
+                r.compare_at(id, Some(fp("v9")), seen),
+                Some(DiskState::Changed)
+            );
+            // Rechargement confirmé entre-temps : même règle.
+            r.set_known(id, fp("v5"));
+            assert_eq!(r.compare_at(id, Some(fp("v4")), seen), None);
         }
 
         #[test]

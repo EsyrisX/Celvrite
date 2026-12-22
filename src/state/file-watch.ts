@@ -297,7 +297,10 @@ export class FileWatcher {
       return;
     }
     if (outcome.kind !== "reloaded" || !this.#same(tab, docId)) return;
-    const result = await tab.files.reload(outcome, { force });
+    // 6.15 : le message du rechargement est affiché par le chargement lui-même,
+    // réuni avec l'explication d'un éventuel passage en brut (un seul message).
+    const notice = force ? t.watch.reloadedOnRequest(name) : t.watch.reloaded(name);
+    const result = await tab.files.reload(outcome, { force, notice });
     if (result !== "reloaded") {
       // Modifié entre-temps (ou opération en cours) : on recommence la
       // vérification, qui posera la question. Rust n'a pas changé sa référence.
@@ -310,6 +313,5 @@ export class FileWatcher {
     st.unreadable = false;
     st.deferred = false;
     this.#log("rechargé", { tab: tab.id, docId });
-    this.#deps.notify(force ? t.watch.reloadedOnRequest(name) : t.watch.reloaded(name), "info");
   }
 }

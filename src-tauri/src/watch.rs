@@ -61,15 +61,30 @@ pub fn disk_status(registry: &DocumentRegistry, id: DocId) -> Option<FileStatus>
 }
 
 fn disk_state(registry: &DocumentRegistry, id: DocId) -> Option<(DiskState, Option<Fingerprint>)> {
+    disk_state_with(registry, id, fs_ops::fingerprint_file)
+}
+
+/// `disk_state`, avec la lecture de l'empreinte injectée (tests de course).
+fn disk_state_with(
+    registry: &DocumentRegistry,
+    id: DocId,
+    fingerprint: impl FnOnce(&Path) -> std::io::Result<Option<Fingerprint>>,
+) -> Option<(DiskState, Option<Fingerprint>)> {
     let path = registry.path_of(id)?;
-    let disk = match fs_ops::fingerprint_file(&path) {
+    // 6.15 : version relevée AVANT la lecture ; la comparaison (sous verrou) n'a lieu
+    // que si MarkLite n'a ni lu ni écrit le fichier entre-temps.
+    let seen = registry.version(id)?;
+    let disk = match fingerprint(&path) {
         Ok(disk) => disk,
         Err(err) => {
             log::warn!("surveillance : fichier illisible pour le moment ({err})");
             return None;
         }
     };
-    let state = registry.compare(id, disk)?;
+    let Some(state) = registry.compare_at(id, disk, seen) else {
+        log::info!("surveillance : lu ou écrit par MarkLite pendant la vérification, ignoré");
+        return None;
+    };
     Some((state, disk))
 }
 
@@ -370,6 +385,31 @@ mod tests {
         );
         sender.join().unwrap();
         assert!(batches >= 2, "au moins un lot pendant le flot ({batches})");
+    }
+
+    /// 6.15 : un enregistrement de MarkLite terminé entre la lecture de l'empreinte et
+    /// la comparaison ne doit pas passer pour une modification extérieure.
+    #[test]
+    fn our_save_finished_between_reading_and_comparing_is_not_an_external_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        std::fs::write(&path, "v1\n").unwrap();
+        let registry = DocumentRegistry::new();
+        let (_, known) = fs_ops::read_document_known(&path).unwrap();
+        let id = registry.register_known(path.clone(), Some(known));
+        let state = disk_state_with(&registry, id, |p| {
+            // Empreinte lue (ancienne version), puis notre enregistrement se termine.
+            let old = fs_ops::fingerprint_file(p);
+            crate::commands::save_entry(&registry, id, "v2\n", LineEnding::Lf, false).unwrap();
+            old
+        });
+        assert_ne!(
+            state.map(|(s, _)| s),
+            Some(DiskState::Changed),
+            "notre propre écriture signalée comme une modification extérieure"
+        );
+        // Ensuite, l'état est bien « identique » (notre version).
+        assert_eq!(disk_status(&registry, id).unwrap().state, DiskState::Same);
     }
 
     #[test]
