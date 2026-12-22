@@ -32,7 +32,8 @@ attendant, les changements sont regroupés par phase de développement, sous
   `velin.log`.
 - Au premier lancement de Velin, les fichiers récents et les copies de récupération de
   MarkLite sont recopiés (jamais effacés) depuis l'ancien dossier, si Velin n'en a pas
-  encore.
+  encore. Cette reprise n'a lieu qu'une fois : une copie ignorée ou déjà récupérée n'est
+  plus jamais proposée (corrigé après la revue : elle revenait à chaque démarrage).
 - **Les réglages (thème, police, taille, zoom, mode par défaut, sauvegarde
   automatique) repartent des valeurs par défaut, une fois** : ils sont gardés par la
   WebView dans un dossier propre à l'identifiant de l'application, qui a changé.

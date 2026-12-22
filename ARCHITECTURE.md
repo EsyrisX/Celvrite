@@ -708,8 +708,13 @@ dossier de l'ancien identifiant = même parent, dernier élément « io.github.m
                      est proposée au démarrage, comme après un plantage)
 ```
 
-Copie seulement (l'ancien dossier n'est jamais modifié), écriture atomique, erreurs
-journalisées sans bloquer le démarrage. Windows et macOS : configuration et données
+**Une seule fois par installation (B1)** : marqueur `migration-marklite.done` dans le
+dossier de données de Velin, écrit (atomique) seulement après une migration sans
+erreur ; présent, rien n'est fait ; erreur : pas de marqueur, nouvel essai au lancement
+suivant. Sans ce marqueur, l'ancien dossier n'étant jamais vidé, une copie ignorée ou
+récupérée par Velin revenait à chaque démarrage. Copie seulement (l'ancien dossier
+n'est jamais modifié), écriture atomique, erreurs journalisées sans bloquer le
+démarrage. Windows et macOS : configuration et données
 dans le même dossier, même règle. Non migrés : les réglages (`localStorage`, dans le
 dossier de la WebView, propre à l'identifiant : décision d'EsyrisX, ils repartent de
 zéro une fois) et l'ancien journal.
@@ -850,7 +855,8 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`src/export/katex-fonts.ts`)
 - **Changer l'identifiant de l'application** déplace configuration, données, journal ET
   dossier de la WebView (`localStorage`) : prévoir une migration (`migrate.rs`) avant
-  toute lecture. (`src-tauri/src/migrate.rs`, `src-tauri/src/lib.rs`)
+  toute lecture, et la faire **une seule fois** (marqueur) : une source jamais vidée
+  serait sinon recopiée à chaque démarrage (B1). (`src-tauri/src/migrate.rs`, `src-tauri/src/lib.rs`)
 - **`user-select` sous WebKitGTK** : seule la forme préfixée `-webkit-user-select` est
   lue ; écrire les deux. (`src/styles/main.css`)
 - **Hauteur des dialogues** : sans `max-height` et défilement, un dialogue plus haut que

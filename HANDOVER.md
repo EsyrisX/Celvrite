@@ -2,7 +2,7 @@
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
 de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la phase 7
-(Velin : nom, identifiant, icônes, identité), le 22/12/2026.
+(Velin : nom, identifiant, icônes, identité) puis de l'étape 1 bis (B1), le 22/12/2026.
 
 ## État actuel
 
@@ -19,15 +19,20 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1
     symbole dans la barre, « À propos de Velin » ; dialogues qui défilent ;
   - `docs(7.4)` : plan du reste de la phase dans `ROADMAP.md` (étapes 2 à 6, points
     « à trancher »), documents.
-- **Ne pas commencer l'étape 2** sans la validation d'EsyrisX.
-- Livraison : `velin-phase7-etape-1-<hash>.bundle` (`origin/main..main`). Le
+- **Étape 1 bis** (revue de l'étape 1) : `fix(B1)` : la migration depuis MarkLite n'a
+  lieu qu'une fois par installation (marqueur `migration-marklite.done` dans le dossier
+  de données de Velin, écrit seulement sans erreur) ; avant, une copie ignorée ou
+  récupérée revenait à chaque démarrage. Puis `docs(1 bis)`.
+- **Ne pas commencer l'étape 2** : la suite de la phase 7 attend la recette.
+- Livraison : `velin-phase7-etape-1bis-<hash>.bundle` (`origin/main..main` : étapes 1
+  et 1 bis). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                                                                    |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 082 tests TS + 1 mesure ignorée, 132 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 082 tests TS + 1 mesure ignorée, 135 tests Rust (aussi exécutés hors root), clippy (Linux, cible Windows, cible macOS aarch64 en vérification de types), fmt, `check-bundle` |
 | Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 1)                                                                                                                                                                            |
 | Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale réussie                                                                                                                                                            |
 | Recette manuelle Windows                     | non faite (phase 7, étape 1)                                                                                                                                                                              |
@@ -46,6 +51,9 @@ recette) :
   formaté.
 - « À propos » : logo clair en thème clair, logo sombre en thème sombre (mot « Velin »
   rendu en DejaVu Sans) ; version 0.1.0, MIT, adresse sélectionnable.
+- **B1 (étape 1 bis)** : dossiers de Velin vides, copie de MarkLite présente ; premier
+  lancement : migration, question, « Ignorer », marqueur écrit ; second lancement :
+  aucune question, aucune migration ; ancien dossier intact.
 - **Défauts trouvés ainsi et corrigés** : avec « À propos », le panneau des paramètres
   dépassait la fenêtre (720 px) et ses boutons étaient hors de l'écran ; le dialogue
   défile maintenant. Et `user-select` n'était pas lu par WebKitGTK sans préfixe.
@@ -76,8 +84,13 @@ de l'export, du mode formaté, de KaTeX ni de Mermaid n'y est (`check-bundle`).
   pour remplir les récents ; taper dans un document sans titre, attendre 3 s, puis
   `taskkill /F /IM marklite.exe`. Installer Velin et le lancer : question
   « Récupération après un arrêt inattendu » pour le texte tapé, « Récupérer » le rend ;
-  « Récents » montre les deux fichiers. Vérifier que `%APPDATA%\io.github.marklite\`
-  existe toujours et n'a pas changé. Relancer Velin : plus aucune migration (journal).
+  « Récents » montre les deux fichiers ; `%APPDATA%\io.github.esyrisx.velin\migration-marklite.done`
+  existe. Vérifier que `%APPDATA%\io.github.marklite\` existe toujours et n'a pas
+  changé. Relancer Velin : plus aucune migration (journal), aucune question.
+- **B1** : même départ, mais répondre « Ignorer » à la question ; fermer Velin
+  normalement, le relancer : la copie n'est **plus** proposée. Variante : « Récupérer »,
+  enregistrer le document sous un nom, fermer, relancer : rien n'est proposé. Effacer
+  `recent.json` de Velin, relancer : la liste n'est pas recopiée depuis MarkLite.
 - **Réglages** : thème, police, taille choisis dans MarkLite ne sont **pas** repris
   (attendu, décision) ; les régler dans Velin, relancer : gardés.
 - **Nom et icônes** : titre de la fenêtre, barre des tâches, raccourci du menu

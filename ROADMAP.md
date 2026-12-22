@@ -18,12 +18,12 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 
 État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
 22/12/2026, étiquette `phase-6-validated` sur `a895002` = `origin/main` ; phase 7, étape 1
-(7.1 à 7.4 : nom Velin, icônes, identité, plan) livrée le 22/12/2026, en attente de revue,
-de CI et de recette) :
+(7.1 à 7.4 : nom Velin, icônes, identité, plan) et étape 1 bis (B1 : migration une seule
+fois) livrées le 22/12/2026, en attente de revue, de CI et de recette) :
 
 | Niveau                                       | Statut                                                                                                |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 082 TS + 1 mesure ignorée, 132 Rust, clippy Linux, Windows et macOS, fmt) |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 082 TS + 1 mesure ignorée, 135 Rust, clippy Linux, Windows et macOS, fmt) |
 | Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à la phase 6 ; phase 7, étape 1 : non exécuté                                            |
 | Compilation (CI, 3 systèmes)                 | réussi jusqu'à la phase 6 ; phase 7, étape 1 : non exécuté (compilation Linux locale réussie)         |
 | Recette manuelle Windows                     | phase 6 : faite le 22/12/2026 ; phase 7, étape 1 : non faite                                          |
@@ -1427,6 +1427,8 @@ rattachement aux étapes est une proposition, voir 7.4) :
 
 - [ ] Réglages perdus une fois (décision) ; le dossier de l'ancien identifiant
       (`io.github.marklite`) n'est jamais effacé : à supprimer à la main si on veut.
+- [x] ~~Migration rejouée à chaque démarrage~~ (B1, revue de l'étape 1) : corrigé à
+      l'étape 1 bis, une seule migration par installation (marqueur).
 - [ ] Migration : si MarkLite tourne encore pendant le premier lancement de Velin, ses
       copies en cours sont aussi recopiées et proposées par Velin (sans verrou vivant
       côté Velin) ; « Ignorer » ou « Plus tard » suffit.
@@ -1441,6 +1443,31 @@ rattachement aux étapes est une proposition, voir 7.4) :
       officiel, décoratif ; comme sur `favicon.svg`).
 - [ ] Le dépôt s'appelle encore `MarkLite` (renommage par EsyrisX après la phase 7) ;
       l'adresse affichée dans « À propos » sera à changer à ce moment.
+
+### Étape 1 bis : migration rejouée à chaque démarrage (revue de l'étape 1)
+
+- [x] **B1 (P1)** : `migrate()` recopiait les copies de récupération dès que le dossier
+      `recovery` de Velin était vide ; l'ancien dossier n'étant jamais vidé, une copie
+      effacée par Velin (« Ignorer », ou récupérée puis enregistrée) revenait au
+      lancement suivant, avec le risque d'enregistrer une version ancienne par-dessus un
+      fichier plus récent (même mécanisme pour `recent.json`). Corrigé : marqueur
+      `migration-marklite.done` dans le dossier de données de Velin, écrit
+      (`fs_ops::write_atomic`) seulement après une migration terminée sans erreur ;
+      présent, `migrate()` ne fait rien ; en cas d'erreur, pas de marqueur, erreur
+      journalisée, nouvel essai au lancement suivant. Ancien dossier toujours intact.
+      Tests écrits d'abord (ils échouaient) ; vérifié dans l'application compilée
+      (copie ignorée, redémarrage : plus proposée).
+
+### Limites connues de l'étape 1 bis
+
+- [ ] Migration interrompue par une erreur après une partie des copies : au lancement
+      suivant, le dossier `recovery` de Velin n'est plus vide, le reste n'est pas copié
+      (règle de 7.1 gardée) ; les originaux restent dans l'ancien dossier.
+- [ ] Installation qui a déjà lancé la version de l'étape 1 (sans marqueur) : au premier
+      lancement de l'étape 1 bis, `recent.json` absent côté Velin serait recopié une
+      dernière fois ; les copies ne le sont que si Velin n'en a aucune. Seules les
+      installations de revue sont concernées (aucune version publiée).
+- [ ] Supprimer le marqueur à la main relance la migration (voulu pour un essai).
 
 ### 7.4 Plan du reste de la phase 7 (proposition, à valider)
 
