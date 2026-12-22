@@ -7,7 +7,7 @@
 #   2. tests     : les mêmes contrôles que ci.yml, sur les trois systèmes ;
 #   3. build     : tauri-action construit les installateurs (sans rien publier) ;
 #   4. assemble  : vérifie la liste exacte des fichiers, calcule SHA256SUMS.txt sur
-#                  ces fichiers et prépare les notes ;
+#                  ces fichiers et prépare les notes (.github/release-notes.md) ;
 #   5. draft     : crée le brouillon « Velin <version> » avec ces fichiers. Rien
 #                  n'est jamais publié automatiquement : EsyrisX fait la recette sur
 #                  les installateurs du brouillon, puis le publie à la main.
@@ -269,7 +269,7 @@ jobs:
       - name: Notes de version
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: echo "Velin $VERSION" > release-notes.md
+        run: node scripts/release-notes.mjs "$VERSION" > release-notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: velin-release
