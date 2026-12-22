@@ -1,15 +1,16 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la phase 7
-(langue de l'interface, éditeur et langues des installateurs), le 22/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 bis de la
+phase 7 (revue de l'étape 2 : langue du HTML exporté, titre initial), le 22/12/2026.
 
 ## État actuel
 
 - Base : `origin/main` = `634cddd` (phase 7, étapes 1 et 1 bis validées par la
   recette). Dernière étiquette : `phase-6-validated` (`a895002`). Rust 1.100.1 figé par
   `rust-toolchain.toml`.
-- **Phase 7, étape 2** livrée, en attente de revue, de CI et de recette :
+- **Phase 7, étape 2** validée sur le fond par la revue (`4369893`, pas encore sur
+  `main`) :
   - `feat(L1)` : `bundle.publisher` = « EsyrisX » (les installateurs affichaient
     « github ») ;
   - `feat(L2)` : dictionnaire anglais `src/i18n/en.ts`, type `Messages` élargi depuis
@@ -19,18 +20,25 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2
   - `feat(L4)` : NSIS en anglais et en français (langue de Windows), un MSI par langue ;
   - `docs(L)` : ROADMAP (étape 2, nouvel ordre de la phase en 7.4), ARCHITECTURE,
     CHANGELOG, HANDOVER.
+- **Étape 2 bis** livrée, en attente de revue, de CI et de recette :
+  - `fix(M1)` : `<html>` exporté sans `lang` (langue du document inconnue) ; `lang`
+    de l'interface sur les seuls textes ajoutés par l'export ;
+  - `fix(M2)` : titre initial de la fenêtre « Velin » dans `tauri.conf.json` ;
+  - `docs(M)` : ROADMAP (étape 2 bis, note MSI et NSIS pour le README de l'étape 3),
+    ARCHITECTURE, CHANGELOG, HANDOVER.
 - **Ne pas commencer l'étape 3** sans la validation d'EsyrisX.
-- Livraison : `velin-phase7-etape-2-<hash>.bundle` (`origin/main..main`). Le développeur
+- Livraison : `velin-phase7-etape-2bis-<hash>.bundle` (`origin/main..main` : étapes 2
+  et 2 bis). Le développeur
   ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 114 tests TS + 1 mesure ignorée, 135 tests Rust (aussi hors root), clippy (Linux, cible Windows, cible macOS en vérification de types), fmt, `check-bundle` |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 2)                                                                                                                                                           |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 115 tests TS + 1 mesure ignorée, 135 tests Rust (aussi hors root), clippy (Linux, cible Windows, cible macOS en vérification de types), fmt, `check-bundle` |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étapes 2 et 2 bis)                                                                                                                                                 |
 | Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale réussie                                                                                                                                           |
-| Recette manuelle Windows                     | non faite (phase 7, étape 2)                                                                                                                                                             |
+| Recette manuelle Windows                     | non faite (phase 7, étapes 2 et 2 bis)                                                                                                                                                   |
 
 Vérifié sous Linux (pas une recette) :
 
@@ -41,6 +49,10 @@ Vérifié sous Linux (pas une recette) :
   en anglais (« Untitled - Velin », « New », « 0 words, 0 characters », « Source ») ;
   retour à « Comme le système » : message en français, français au redémarrage ;
   système anglais ou allemand : anglais.
+- **M2** (application compilée) : nom de la fenêtre native relevé toutes les 100 ms
+  pendant le démarrage : seulement « Sans titre - Velin » (système français) ou
+  « Untitled - Velin » (système anglais), jamais le titre initial (fenêtre masquée
+  jusqu'au premier rendu).
 - **Installateur NSIS construit sous Linux** (`pnpm tauri bundle --bundles nsis
 --target x86_64-pc-windows-msvc`, binaire `velin.exe` remplacé par un fichier
   factice, NSIS 3.09) : script `installer.nsi` avec `MANUFACTURER "EsyrisX"` (« github »
@@ -88,9 +100,13 @@ proposé pour l'étape 4 (il change la structure du démarrage, voir `ARCHITECTU
   système peuvent rester dans la langue de Windows.
 - **Formats** : en anglais, barre d'état « 1,234 words » ; question d'un fichier de plus
   de 20 Mo en « MB » ; date d'une copie de récupération au format américain.
-- **Export HTML** en anglais : `<html lang="en">`, notes de bas de page « Notes »,
-  « Back to the text » ; rien d'autre ne change (thème clair, ni logo ni couleurs de
-  Velin).
+- **Export HTML** en anglais d'un document en français (M1) : `<html>` sans `lang`
+  (code source de la page) ; notes de bas de page « Notes » et lien de retour « Back to
+  the text » avec `lang="en"` ; rien d'autre ne change (thème clair, ni logo ni
+  couleurs de Velin). Lu par un lecteur d'écran (Narrateur), le texte du document ne
+  doit pas être prononcé à l'anglaise.
+- **Titre de la fenêtre** (M2) : au démarrage, en anglais comme en français, aucun
+  titre français ne s'affiche avant « Untitled - Velin » (barre des tâches comprise).
 - **Non-régression en français** : rien ne doit changer par rapport à l'étape 1 bis
   (seul ajout : le champ « Langue » en tête des paramètres).
 

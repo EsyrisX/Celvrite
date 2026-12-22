@@ -31,7 +31,11 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Nouvelles icônes (fenêtre, barre des tâches, installateurs, macOS, Linux).
 - Le panneau des paramètres défile quand il est plus haut que la fenêtre (ses boutons
   restent visibles).
-- Le HTML exporté déclare sa langue (celle de l'interface).
+- Le HTML exporté indique la langue des seuls textes ajoutés par Velin (notes,
+  images absentes) ; la langue du document lui-même n'est pas annoncée (elle est
+  inconnue).
+- Titre de la fenêtre au tout début du démarrage : « Velin » (neutre), remplacé
+  aussitôt par le titre habituel.
 
 - L'application s'appelle désormais **Velin** (anciennement « MarkLite ») : nom de la
   fenêtre, des installateurs et du programme (`velin`), identifiant
