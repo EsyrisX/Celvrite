@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180" role="img" aria-label="Hills under a sun">
+  <rect width="360" height="180" fill="#dbeafe"/>
+  <circle cx="280" cy="52" r="26" fill="#fbbf24"/>
+  <path d="M0 140 L70 78 L130 124 L200 60 L290 132 L360 96 L360 180 L0 180 Z" fill="#60a5fa"/>
+  <path d="M0 160 L90 118 L170 150 L250 112 L360 154 L360 180 L0 180 Z" fill="#2563eb"/>
+</svg>
