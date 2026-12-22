@@ -680,6 +680,28 @@ puis installer le `.exe`.
 | 7.34 | Ouvrir `docs/demo.md` du dépôt (le télécharger depuis GitHub avec l'image `docs/images/landscape.svg` dans un sous-dossier `images`) ; mode formaté, puis retour en mode brut sans rien modifier | Tout s'affiche (tableaux, code, formules, diagramme, image, notes) ; aucun « ● » ; à la fermeture, aucune question |
 | 7.35 | Désinstaller Velin | `THIRD-PARTY-NOTICES.md` est supprimé avec l'application (même commande qu'en 7.33 : rien) |
 
+## Phase 7 : allègement du démarrage (étape 4)
+
+Version à installer : artefact Windows `velin-Windows` du run CI qui suit la révision
+`522f96d` sur la branche `revue`. Désinstaller d'abord la version précédente de Velin,
+puis installer le `.exe`.
+
+Ce qui change : la recherche, les dialogues d'insertion, les paramètres et l'export ne
+sont plus chargés au démarrage, mais à leur première ouverture. Chaque cas ci-dessous
+se fait **juste après un lancement de Velin** (fermer et relancer entre deux cas si
+besoin), pour tester la toute première ouverture.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 7.36 | Lancer Velin trois fois de suite (fermer entre chaque) | La fenêtre s'affiche aussi vite qu'avant (impression générale), déjà prête : la coloration du Markdown en mode brut est là dès le premier texte tapé |
+| 7.37 | Ouvrir `simple.md` en mode brut ; appuyer très vite **Ctrl+F puis Ctrl+H** | Une seule barre de recherche, avec la ligne « Remplacer » ; la recherche fonctionne |
+| 7.38 | Relancer ; appuyer très vite **trois fois Ctrl+K** | Un seul dialogue de lien ; Échap le ferme ; le texte n'a pas changé |
+| 7.39 | Relancer ; boutons image, tableau et bloc de code de la barre (un par lancement ou à la suite) | Chaque dialogue s'ouvre au premier clic, rapidement |
+| 7.40 | Relancer ; double-clic rapide sur ⚙ | Un seul panneau de paramètres |
+| 7.41 | Relancer ; menu « Exporter », HTML puis PDF | Le menu s'ouvre au premier clic ; les deux exports fonctionnent comme avant |
+| 7.42 | Relancer ; Ctrl+E (mode formaté) sur `diagrammes.md` | Comme avant : diagrammes, formules et tableaux affichés |
+| 7.43 | Changer la langue (English), relancer, refaire 7.37 et 7.38 | Même comportement, textes en anglais ; remettre ensuite la langue voulue |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
