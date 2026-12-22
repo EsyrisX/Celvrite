@@ -666,6 +666,20 @@ Préparation pour 7.28, dans `C:\recette-marklite` :
 [IO.File]::WriteAllText("$PWD\notes.md", "# Notes`n`nUn texte en français[^1].`n`n[^1]: Une note.`n")
 ````
 
+## Phase 7 : documentation et mentions légales (étape 3)
+
+Version à installer : artefact Windows `velin-Windows` du run CI qui suit la révision
+`74958af` sur la branche `revue`. Désinstaller d'abord la version précédente de Velin,
+puis installer le `.exe`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 7.31 | Ouvrir <https://github.com/EsyrisX/MarkLite/blob/revue/README.md> | README en anglais lisible : logo, six captures affichées, liens internes (demo, CONTRIBUTING, TRADEMARKS, THIRD-PARTY-NOTICES) qui fonctionnent ; aucune information personnelle |
+| 7.32 | Dans Velin : Paramètres, « À propos de Velin » (en français), puis la même chose en anglais (cas 7.20 et 7.21) | Une ligne mentionne `THIRD-PARTY-NOTICES.md`, installé avec Velin, dans les deux langues |
+| 7.33 | `Get-ChildItem "$env:LOCALAPPDATA\Velin", "$env:ProgramFiles\Velin" -Filter THIRD-PARTY-NOTICES.md -Recurse -ErrorAction SilentlyContinue` | Le fichier est trouvé dans le dossier d'installation ; il s'ouvre dans Velin |
+| 7.34 | Ouvrir `docs/demo.md` du dépôt (le télécharger depuis GitHub avec l'image `docs/images/landscape.svg` dans un sous-dossier `images`) ; mode formaté, puis retour en mode brut sans rien modifier | Tout s'affiche (tableaux, code, formules, diagramme, image, notes) ; aucun « ● » ; à la fermeture, aucune question |
+| 7.35 | Désinstaller Velin | `THIRD-PARTY-NOTICES.md` est supprimé avec l'application (même commande qu'en 7.33 : rien) |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
