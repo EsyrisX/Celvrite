@@ -588,6 +588,49 @@ Texte <span onclick="alert(3)">gestionnaire</span>.
 
 Refaire : 2.2, 4.10, 5.5, 5.17, 6.2, 6.4, 6.15, 6.23, 6.28, puis R.1 à R.6.
 
+## Phase 7 : Velin, nom et identité visuelle (étapes 1 et 1 bis)
+
+Version à installer : artefact Windows `velin-Windows` du run CI de la révision
+`bbf4c6a`. À partir de cette phase, l'application s'appelle **Velin** : processus
+`velin`, journaux dans `%LOCALAPPDATA%\io.github.esyrisx.velin\logs`, données
+(fichiers récents, copies de récupération) dans `%APPDATA%\io.github.esyrisx.velin`.
+Dans les cas des phases précédentes, lire « Velin » à la place de « MarkLite ».
+
+Préparation, **avec MarkLite encore installé**, dans `C:\recette-marklite` :
+
+1. Ouvrir MarkLite, ouvrir `simple.md` puis `autre.md` (ils entrent dans les récents).
+2. Dans `autre.md`, taper « copie de MarkLite » sans enregistrer ; attendre **5 s** ;
+   `Stop-Process -Name marklite -Force`. Ne **pas** relancer MarkLite.
+3. Vérifier que l'ancien dossier contient la copie :
+
+````powershell
+Get-ChildItem "$env:APPDATA\io.github.marklite" -Recurse | Select-Object FullName
+````
+
+   On doit voir `recent.json` et un fichier `recovery\copy-….json`.
+4. Désinstaller MarkLite (Paramètres Windows, Applications). Si le désinstalleur
+   propose de supprimer les données de l'application, **laisser la case décochée**.
+5. Installer Velin avec l'installateur `.exe` (NSIS) de l'artefact.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 7.1 | Menu Démarrer, puis l'installateur dans Paramètres, Applications | « Velin » partout, avec la nouvelle icône (aussi dans la barre des tâches et sur la fenêtre) ; plus aucune trace de « MarkLite » |
+| 7.2 | Premier lancement de Velin | Question « Récupération après un arrêt inattendu » pour `autre.md` ; « Récupérer » : onglet marqué ●, texte « copie de MarkLite » retrouvé |
+| 7.3 | Après 7.2, menu « Récents » | `simple.md` et `autre.md` y sont (repris de MarkLite) |
+| 7.4 | Fermer l'onglet `autre.md` en répondant « Ne pas enregistrer » ; fermer Velin ; relancer | **Aucune** question de récupération (la copie de MarkLite n'est pas recopiée : correction B1) |
+| 7.5 | Fermer Velin. `Get-ChildItem "$env:APPDATA\io.github.marklite" -Recurse` puis `Test-Path "$env:APPDATA\io.github.esyrisx.velin\migration-marklite.done"` | L'ancien dossier est intact (copie toujours là) ; la deuxième commande affiche `True` |
+| 7.6 | Paramètres (⚙) | Réglages par défaut (remis à zéro une fois, c'est prévu) ; tout en bas, « À propos de Velin » : logo, version, licence MIT, adresse du dépôt sélectionnable à la souris |
+| 7.7 | Paramètres : thème « Clair » | Fond blanc, texte foncé, accent **bleu électrique** (onglet actif, bouton « Mode formaté », focus, liens) ; le mot « Velin » du logo s'affiche proprement (police Arial sous Windows) |
+| 7.8 | Thème « Sombre » | Fond **bleu nuit**, accent **vert menthe** ; logo clair dans « À propos » ; textes, coloration du code et résultats de recherche (Ctrl+F) bien lisibles |
+| 7.9 | Thème « Comme le système », puis changer le thème de Windows (Paramètres, Personnalisation, Couleurs) | Velin suit Windows sans redémarrer |
+| 7.10 | Ouvrir `diagrammes.md` en mode formaté, dans les deux thèmes | Diagrammes aux couleurs de Velin, lisibles dans les deux thèmes |
+| 7.11 | Exporter `diagrammes.md` en HTML et l'ouvrir dans le navigateur | Page neutre comme avant : ni logo ni couleurs de Velin |
+| 7.12 | Fenêtre à pleine largeur puis réduite à environ 1000 px ; passer du mode brut au mode formaté | Le symbole et « Velin » restent au début de la barre ; **aucun bouton ne bouge** entre les deux modes |
+| 7.13 | Paramètres dans une petite fenêtre (environ 800 × 600) | Le panneau défile ; ses boutons restent atteignables |
+| 7.14 | Double-clic sur `simple.md` dans l'Explorateur (si Windows demande, choisir Velin) | Velin ouvre le fichier |
+| 7.15 | Simuler un plantage : modifier `simple.md`, attendre 5 s, `Stop-Process -Name velin -Force`, relancer | Question de récupération comme en 6.28 (le nouveau nom du processus fonctionne) |
+| 7.16 | `Get-ChildItem "$env:LOCALAPPDATA\io.github.esyrisx.velin\logs"` | Un fichier `velin.log` ; il mentionne la migration du premier lancement |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
