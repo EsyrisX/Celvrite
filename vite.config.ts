@@ -1,10 +1,19 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
+/** Rapport de composition, HORS de `dist/` : tout `dist/` est intégré au binaire. */
+const BUNDLE_REPORT = join("build-report", "bundle-modules.json");
+
 /**
- * Écrit `dist/.vite/bundle-modules.json` : pour chaque fichier JS produit, ses
- * imports statiques et dynamiques et la liste des modules sources qu'il contient.
+ * Écrit `build-report/bundle-modules.json` : pour chaque fichier JS produit, ses
+ * imports statiques et dynamiques, la liste des modules sources qu'il contient, et
+ * (P1) le code de chaque module, pour mesurer sa taille (`scripts/measure-bundle.mjs`).
  * `scripts/check-bundle.mjs` s'en sert pour vérifier que le paquet chargé au
  * démarrage ne contient pas Milkdown (chargé seulement au premier Ctrl+E).
+ *
+ * P1 : le rapport était écrit dans `dist/.vite/`, donc intégré au binaire par Tauri
+ * (qui embarque tout `frontendDist`, fichiers cachés compris) ; il est désormais à côté.
  */
 function bundleModulesReport(): Plugin {
   return {
@@ -20,12 +29,12 @@ function bundleModulesReport(): Plugin {
           dynamicImports: chunk.dynamicImports,
           size: chunk.code.length,
           modules: chunk.moduleIds,
+          moduleCode: Object.fromEntries(
+            Object.entries(chunk.modules).map(([id, info]) => [id, info.code ?? ""]),
+          ),
         }));
-      this.emitFile({
-        type: "asset",
-        fileName: ".vite/bundle-modules.json",
-        source: JSON.stringify(chunks, null, 2),
-      });
+      mkdirSync("build-report", { recursive: true });
+      writeFileSync(BUNDLE_REPORT, JSON.stringify(chunks));
     },
   };
 }
