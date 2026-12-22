@@ -2,12 +2,73 @@
 
 Toutes les modifications notables de Velin sont consignées ici.
 
-Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas de
-numéro de version : les versions `v0.x.x` sont réservées aux vraies publications. En
-attendant, les changements sont regroupés par phase de développement, sous
-« Non publié ». Chaque entrée est déduite de l'historique Git réel.
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
+numéros de version `v0.x.x` sont réservés aux vraies publications. La première,
+**0.1.0**, résume ce qu'un utilisateur voit ; le détail, phase par phase, suit sous
+« Historique du développement ». Chaque entrée est déduite de l'historique Git réel.
 
-## [Non publié]
+## [0.1.0] - non publiée
+
+Première publication de Velin (anciennement « MarkLite » pendant son développement).
+La date sera posée le jour de la publication.
+
+### Installation
+
+- Windows : installateur `.exe` (recommandé, en français ou en anglais selon Windows)
+  et deux installateurs MSI (anglais, français). Linux : `.deb`, `.rpm`, AppImage.
+  macOS : `.dmg` pour Intel et Apple Silicon, **non testé à la main**.
+- Installateurs **non signés** : avertissement SmartScreen sous Windows (« Informations
+  complémentaires », puis « Exécuter quand même »), Gatekeeper sous macOS. Fichier
+  `SHA256SUMS.txt` joint pour vérifier les téléchargements.
+- Ouverture des fichiers `.md` et `.markdown` par double clic (association faite par
+  l'installateur, sauf si un autre programme a déjà été choisi) ; une seule fenêtre de
+  Velin, les fichiers suivants s'ouvrent dans des onglets.
+
+### Édition
+
+- Deux modes, Ctrl+E pour passer de l'un à l'autre : brut (le Markdown) et formaté (le
+  document rendu). Passer d'un mode à l'autre sans rien modifier ne change aucun octet
+  du fichier ; le fichier enregistré est toujours du Markdown standard (CommonMark +
+  GFM).
+- Barre d'outils de mise en forme dans les deux modes : titres, gras, italique,
+  barré, code, listes, listes de tâches, citations, blocs de code, liens, images,
+  tableaux, formules, diagrammes.
+- Mode formaté : coloration des blocs de code, formules KaTeX, diagrammes Mermaid,
+  tableaux (alignement, Tab, raccourcis), images locales (les images distantes ne
+  sont jamais chargées).
+- Glisser-déposer : une image est insérée, un fichier Markdown s'ouvre dans un onglet.
+- Onglets, fichiers récents, rechercher et remplacer (dans les deux modes), barre
+  d'état (mots, caractères, position), mode concentration, zoom.
+
+### Apparence et réglages
+
+- Thèmes clair et sombre (ou celui du système), police et taille du texte, mode par
+  défaut, sauvegarde automatique facultative.
+- Interface en français ou en anglais (« Comme le système » par défaut).
+- « À propos de Velin » : version, licence MIT, adresse du dépôt, licences des
+  composants tiers (`THIRD-PARTY-NOTICES.md`, installé avec Velin).
+
+### Export
+
+- Page HTML autonome, en un seul fichier (formules, diagrammes, images locales), et
+  PDF par la boîte d'impression.
+
+### Sécurité des données
+
+- Enregistrement atomique : un fichier n'est jamais laissé à moitié écrit.
+- Récupération après un plantage, détection des modifications faites par un autre
+  programme, refus de fermer quand un document n'a pas pu être enregistré, refus
+  d'ouvrir un fichier qui n'est pas en UTF-8 plutôt que de le corrompre.
+
+### Depuis MarkLite
+
+- Au premier lancement, les fichiers récents et les copies de récupération de MarkLite
+  sont repris (jamais effacés). Les réglages repartent des valeurs par défaut.
+  MarkLite peut ensuite être désinstallé.
+
+## Historique du développement
+
+Détail des changements par phase, avant la 0.1.0.
 
 ### Phase 7 (en cours)
 
@@ -37,6 +98,8 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 #### Modifié
 
+- Le dépôt s'appelle désormais `EsyrisX/Velin` : nouvelle adresse dans « À propos
+  de Velin » (<https://github.com/EsyrisX/Velin>) ; l'ancienne redirige.
 - Nouvelles couleurs : thème clair blanc et gris, accent bleu électrique ; thème sombre
   bleu nuit, accent vert menthe (contrastes vérifiés). Les diagrammes suivent ces
   couleurs à l'écran ; le HTML exporté reste neutre.
