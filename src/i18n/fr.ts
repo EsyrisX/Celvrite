@@ -1,9 +1,10 @@
 /**
- * Tous les textes de l'interface, en un seul endroit.
+ * Tous les textes de l'interface, en un seul endroit (dictionnaire de référence).
  *
- * Pour ajouter une langue plus tard : créer `en.ts` exportant un objet du type
- * `Messages` (le compilateur signalera toute clé manquante), puis choisir le
- * dictionnaire au démarrage dans `index.ts`.
+ * Les autres langues (`en.ts`) sont des objets du type `Messages`, déduit de
+ * celui-ci : le compilateur signale toute clé manquante ou en trop, et toute
+ * fonction dont les paramètres diffèrent. Le dictionnaire actif est choisi au
+ * démarrage dans `index.ts`.
  */
 export const fr = {
   appName: "Velin",
@@ -570,5 +571,17 @@ export const fr = {
   },
 } as const;
 
-/** Forme d'un dictionnaire de traduction (les fonctions gardent leurs paramètres). */
-export type Messages = typeof fr;
+/**
+ * Élargit les chaînes littérales (`as const`) en `string`, récursivement ; les
+ * fonctions gardent exactement leurs paramètres.
+ */
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => R
+    : T extends object
+      ? { readonly [K in keyof T]: Widen<T[K]> }
+      : T;
+
+/** Forme d'un dictionnaire de traduction (mêmes clés, mêmes paramètres que `fr`). */
+export type Messages = Widen<typeof fr>;
