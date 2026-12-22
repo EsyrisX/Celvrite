@@ -1,0 +1,551 @@
+/**
+ * English interface texts (L2). Same shape as `fr.ts` (type `Messages`): the
+ * compiler reports any missing or extra key, and any function whose parameters
+ * differ. Tests check that no string is empty and that each function uses the
+ * same parameters as its French counterpart.
+ *
+ * Terms: "Source mode" for the raw Markdown editor (CodeMirror) and "Formatted
+ * mode" for the WYSIWYG editor (Milkdown), as in most Markdown editors.
+ */
+import type { Messages } from "./fr";
+
+const MB = 1024 * 1024;
+const mb = (size: number): string =>
+  (size / MB).toLocaleString("en-US", { maximumFractionDigits: 1 });
+const n = (value: number): string => value.toLocaleString("en-US");
+const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
+
+export const en: Messages = {
+  appName: "Velin",
+  untitled: "Untitled",
+
+  toolbar: {
+    label: "File",
+    newFile: "New",
+    open: "Open",
+    save: "Save",
+    saveAs: "Save As",
+    richMode: "Formatted mode",
+    richModeTitle: "Switch between source mode and formatted mode (Ctrl+E)",
+    fileGroup: "File",
+    viewGroup: "Tools and view",
+  },
+
+  brand: {
+    aboutTitle: "About Velin",
+    logoAlt: "Velin",
+    version: "Version",
+    license: "License",
+    licenseName: "MIT",
+    repository: "Repository",
+  },
+
+  settings: {
+    button: "Settings",
+    icon: "⚙",
+    buttonTitle: "Settings: theme, font, size, zoom, default mode",
+    title: "Settings",
+    theme: "Theme",
+    themes: { system: "Same as the system", light: "Light", dark: "Dark" },
+    font: "Editor font",
+    fontHint: "Fonts installed on this computer; code stays monospaced.",
+    fonts: {
+      system: "Sans serif (system font)",
+      serif: "Serif",
+      mono: "Monospace",
+    },
+    fontSize: "Text size (px)",
+    fontSizeHint: (min: number, max: number) => `From ${String(min)} to ${String(max)} px.`,
+    fontSizeInvalid: (min: number, max: number) =>
+      `The text size must be a whole number from ${String(min)} to ${String(max)}.`,
+    zoom: "Default zoom (%)",
+    zoomHint: (min: number, max: number) =>
+      `From ${String(min)} to ${String(max)}%, applied at startup and by Ctrl+0.`,
+    zoomInvalid: (min: number, max: number, step: number) =>
+      `The zoom must be a multiple of ${String(step)} from ${String(min)} to ${String(max)}.`,
+    defaultMode: "Mode for new documents",
+    defaultModeHint:
+      "A large file, or one that formatted mode would not preserve faithfully, still opens in source mode.",
+    modes: { raw: "Source (Markdown)", rich: "Formatted" },
+    autoSave: "Auto save",
+    autoSaveOff: "Off",
+    autoSaveOn: "On",
+    autoSaveHint:
+      "Saves to the file 5 seconds after the last keystroke. Never for an untitled document, " +
+      "nor when the file was changed or deleted by another program.",
+    invalid: "Unrecognized value.",
+    save: "Save",
+    cancel: "Cancel",
+    reset: "Reset",
+    resetDone: "Default values restored; click “Save” to keep them.",
+    saveFailed:
+      "Settings applied, but they could not be saved: they will be lost when Velin closes.",
+  },
+
+  math: {
+    editHintInline: "Formula: click or press Enter to edit the source",
+    editHintBlock: "Block formula: click or press Enter to edit the source",
+    sourceInline: "Formula source (Enter to confirm, Esc to cancel)",
+    sourceBlock: "Block formula source (Ctrl+Enter to confirm, Esc to cancel)",
+    empty: "Empty formula",
+  },
+
+  largeFile: {
+    title: "Large file",
+    message: (name: string, size: number) =>
+      `“${name}” is ${mb(size)} MB. ` +
+      "Opening it may take a while (about 15 seconds for 100 MB) and use a lot of memory. " +
+      "Velin will stay in source mode. Open it anyway?",
+    confirm: "Open",
+    cancel: "Cancel",
+  },
+
+  watch: {
+    reloaded: (name: string) =>
+      `“${name}” was changed by another program: reloaded (your version had no changes).`,
+    reloadedOnRequest: (name: string) =>
+      `“${name}” reloaded from the file; your changes were discarded.`,
+    conflictTitle: "File changed by another program",
+    conflictMessage: (name: string) =>
+      `The file “${name}” was changed by another program, ` +
+      "and you have unsaved changes in Velin.",
+    keep: "Keep my version",
+    reload: "Reload (lose my changes)",
+    later: "Decide later",
+    deferred: (name: string) =>
+      `“${name}”: decision postponed; you will be asked again when you return to this tab. ` +
+      "No auto save until then.",
+    kept: (name: string) =>
+      `“${name}”: your version is kept. “Save” will replace the file changed by the other program.`,
+    notReloaded: (name: string, reason: string) =>
+      `“${name}” was changed by another program but could not be reloaded; ` +
+      `your text is kept (marked as modified). ${reason}`,
+    largeTitle: "Large file",
+    largeMessage: (name: string, size: number) =>
+      `“${name}” was changed by another program and is now ${mb(size)} MB. ` +
+      "Reloading it may take a while and use a lot of memory. Reload it?",
+    largeConfirm: "Reload",
+    largeCancel: "Keep the displayed text",
+    largeDeclined: (name: string) =>
+      `“${name}” was not reloaded; your text is kept (marked as modified compared with the file).`,
+    missing: (name: string) =>
+      `The file “${name}” was deleted or renamed by another program. The text is kept; ` +
+      "“Save” will create it again at its original location.",
+    reappeared: (name: string) => `The file “${name}” is back, unchanged: nothing to save.`,
+  },
+
+  autoSave: {
+    suspended: (name: string, reason: string) =>
+      `Auto save of “${name}” failed: ${reason} ` +
+      "It is suspended for this document until the next successful manual save (Ctrl+S).",
+  },
+
+  recovery: {
+    title: "Recovery after an unexpected shutdown",
+    message: (
+      name: string,
+      savedAt: number,
+      state: { readonly fileChanged: boolean; readonly fileMissing: boolean },
+    ) =>
+      `Velin stopped before it could save “${name}”. ` +
+      `A copy from ${new Date(savedAt).toLocaleString("en-US")} was kept.` +
+      (state.fileChanged ? " Warning: the file has changed since this copy." : "") +
+      (state.fileMissing ? " The file no longer exists: the copy will open as untitled." : "") +
+      " Recover this copy? “Ignore” deletes it permanently; “Later” keeps it for the next startup.",
+    restore: "Recover",
+    ignore: "Ignore",
+    later: "Later",
+    postponed: (name: string) =>
+      `“${name}”: copy kept; it will be offered the next time Velin starts.`,
+    restored: (name: string) =>
+      `“${name}” recovered: not saved (marked as modified). Check it, then save it.`,
+    restoredChanged: (name: string) =>
+      `“${name}” recovered, but the file has changed since the copy: “Save” would replace it with the copy.`,
+  },
+
+  appMenu: {
+    quit: "Quit Velin",
+  },
+
+  drop: {
+    ignored: (names: readonly string[]) =>
+      `Ignored (only images and Markdown files are accepted): ${names.join(", ")}`,
+    absoluteUnsaved:
+      "This document has never been saved: the image is inserted with its absolute path (file:///…). Save the document first to get a relative path.",
+  },
+
+  image: {
+    loading: "Loading image…",
+    frame: (alt: string, reason: string) => (alt === "" ? reason : `${alt}: ${reason}`),
+    reasons: {
+      remote: "remote image not loaded (no network access)",
+      notSaved: "save the document to display images with a relative path",
+      notFound: "image not found",
+      tooLarge: "image too large (over 20 MB)",
+      notAnImage: "this file is not a recognized image",
+      network: "network path refused",
+      denied: "access denied",
+      notLocal: "unsupported address",
+      decode: "image format not displayed on this system",
+      other: "image cannot be read",
+    },
+  },
+
+  diagram: {
+    editHint: "Diagram: click or press Enter to edit the source",
+    source: "Diagram source (Ctrl+Enter to confirm, Esc to cancel)",
+    loading: "Rendering diagram…",
+    empty: "Empty diagram",
+    alt: (type: string) => `${type} diagram`,
+    types: {
+      "flowchart-v2": "Flowchart",
+      flowchart: "Flowchart",
+      sequence: "Sequence",
+      classDiagram: "Class",
+      stateDiagram: "State",
+      er: "Entity relationship",
+      gantt: "Gantt",
+      pie: "Pie",
+      mindmap: "Mind map",
+      gitGraph: "Git",
+      journey: "User journey",
+      timeline: "Timeline",
+      quadrantChart: "Quadrant",
+      xychart: "XY",
+      requirement: "Requirement",
+      sankey: "Sankey",
+      block: "Block",
+      architecture: "Architecture",
+      kanban: "Kanban",
+      c4: "C4",
+    },
+    error: {
+      syntax: (line: number | null, column: number | null) =>
+        line === null
+          ? "Invalid diagram: syntax error."
+          : `Invalid diagram: syntax error on line ${line}${column === null ? "" : `, column ${column}`}.`,
+      limit: "Diagram too large to display.",
+      unsupported: "Unknown diagram type.",
+      other: "The diagram cannot be displayed.",
+      load: "Could not load the diagram renderer.",
+    },
+  },
+
+  focus: {
+    button: "Focus",
+    title: "Focus mode: only the text stays visible (Ctrl+Shift+F; Esc to exit)",
+    entered: "Focus mode. To exit: Esc or Ctrl+Shift+F.",
+  },
+
+  find: {
+    label: "Find and replace",
+    open: "Find",
+    openTitle: "Find (Ctrl+F); replace: Ctrl+H",
+    find: "Find",
+    findPlaceholder: "Find",
+    replace: "Replace with",
+    replacePlaceholder: "Replace with",
+    caseSensitive: "Match case",
+    wholeWord: "Whole word",
+    wholeWordGlyph: "Word",
+    regex: "Regular expression (search on Enter)",
+    regexUnavailable: "Regular expressions: source mode only",
+    previous: "Previous (Shift+Enter)",
+    next: "Next (Enter)",
+    close: "Close search (Esc)",
+    replaceOne: "Replace",
+    replaceAll: "Replace all",
+    replaceAllTitle: "Replace all (a single undo)",
+    noResult: "No results",
+    pressEnter: "Press Enter to search",
+    unavailable: "Search unavailable",
+    invalidRegex: (detail: string) => `Invalid regular expression: ${detail}`,
+    count: (current: number | null, total: number, capped: boolean) => {
+      const all = capped ? `${n(total)}+` : n(total);
+      if (current !== null) return `${n(current)} of ${all}`;
+      return `${all} ${total === 1 && !capped ? "result" : "results"}`;
+    },
+    replaced: (count: number) =>
+      count === 0
+        ? "No replacements"
+        : `${n(count)} ${plural(count, "replacement", "replacements")}`,
+  },
+
+  status: {
+    label: "Status bar",
+    counts: (words: number, characters: number) =>
+      `${n(words)} ${plural(words, "word", "words")}, ${n(characters)} ${plural(characters, "character", "characters")}`,
+    position: (line: number, column: number) => `Line ${n(line)}, column ${n(column)}`,
+    utf8: "UTF-8",
+    utf8Bom: "UTF-8 with BOM",
+    eolLf: "LF",
+    eolCrlf: "CRLF",
+    eolMixed: "mixed",
+    eolMixedTitle:
+      "The file mixes LF and CRLF: it will be made consistent (most common style) on the next save.",
+    modeRaw: "Source",
+    modeRich: "Formatted",
+    loneCr: "Lone CRs: converted to LF on the next save",
+  },
+
+  recent: {
+    button: "Recent",
+    title: "Recent files",
+    empty: "No recent files",
+  },
+
+  tabs: {
+    label: "Open documents",
+    new: "New tab",
+    close: (name: string) => `Close ${name}`,
+    modified: (name: string) => `${name}, modified`,
+  },
+
+  format: {
+    label: "Formatting",
+    undo: "Undo",
+    redo: "Redo",
+    headingMenu: "Paragraph style",
+    paragraph: "Paragraph",
+    heading: (level: number) => `Heading ${level}`,
+    bold: "Bold",
+    italic: "Italic",
+    strikethrough: "Strikethrough",
+    inlineCode: "Inline code",
+    bulletList: "Bulleted list",
+    orderedList: "Numbered list",
+    taskList: "Task list",
+    blockquote: "Quote",
+    codeBlock: "Code block",
+    horizontalRule: "Horizontal rule",
+    link: "Link",
+    image: "Image",
+    table: "Table",
+    tableAddRow: "Add a row below the current row",
+    tableAddColumn: "Add a column to the right of the current column",
+    tableDeleteRow: "Delete the current row",
+    tableDeleteColumn: "Delete the current column",
+    tableAlignLeft: "Align column left",
+    tableAlignCenter: "Center column",
+    tableAlignRight: "Align column right",
+    mathInline: "Inline formula",
+    mathBlock: "Block formula",
+    mermaid: "Mermaid diagram",
+    groups: {
+      history: "Undo and redo",
+      headings: "Headings",
+      text: "Text formatting",
+      blocks: "Lists and blocks",
+      insert: "Insert",
+      table: "Table commands",
+      math: "Formula and diagram",
+    },
+    unavailable: {
+      onlyRich: "Available in formatted mode",
+      onlyRaw: "Available in source mode",
+      nothingToUndo: "Nothing to undo",
+      nothingToRedo: "Nothing to redo",
+      notInTable: "Place the cursor in a table",
+    },
+    glyphs: {
+      undo: "↶",
+      redo: "↷",
+      bold: "B",
+      italic: "I",
+      strikethrough: "S",
+      inlineCode: "</>",
+      bulletList: "•",
+      orderedList: "1.",
+      taskList: "☑",
+      blockquote: "❝",
+      codeBlock: "{ }",
+      horizontalRule: "―",
+      link: "🔗",
+      image: "🖼",
+      table: "▦",
+      tableAddRow: "+≡",
+      tableAddColumn: "+⫴",
+      tableDeleteRow: "−≡",
+      tableDeleteColumn: "−⫴",
+      tableAlignLeft: "⇤",
+      tableAlignCenter: "⇔",
+      tableAlignRight: "⇥",
+      mathInline: "∑",
+      mathBlock: "∑¶",
+      mermaid: "◇→",
+    },
+    shortcuts: {
+      undo: "Ctrl+Z",
+      redo: "Ctrl+Y",
+      bold: "Ctrl+B",
+      italic: "Ctrl+I",
+      link: "Ctrl+K",
+      tableAddRow: "Ctrl+Shift+Enter",
+      tableDeleteRow: "Ctrl+Shift+Backspace",
+      tableAddColumn: "Ctrl+Alt+Enter",
+      tableDeleteColumn: "Ctrl+Alt+Backspace",
+    },
+  },
+
+  export: {
+    button: "Export",
+    buttonTitle: "Export the document (HTML, PDF)",
+    menuLabel: "Export the document",
+    html: "Export as HTML…",
+    pdf: "Export as PDF (print)…",
+    htmlDialogTitle: "Export as HTML",
+    htmlFilter: "Web page (HTML)",
+    pdfFilter: "PDF document",
+    preparing: "Preparing the export…",
+    done: (path: string) => `Exported: ${path}`,
+    printOpened:
+      "Print window opened: choose “Microsoft Print to PDF” (Windows) or “Print to File” to get a PDF.",
+    printFailed:
+      "The print window cannot be opened on this system. Export as HTML, then print the page from a web browser.",
+    failed: (detail: string) => `Export failed: ${detail}`,
+    lossesTitle: "Export: elements lost or changed",
+    lossesIntro: "In this format, these elements will be lost or changed:",
+    lossesConfirm: "Export anyway",
+    lossesCancel: "Cancel",
+    losses: {
+      rawHtml: (count: number) => `Raw HTML (${count}): shown as text, never interpreted`,
+      frontMatter: "Metadata header (front matter): shown as text",
+      wikiLinks: (count: number) => `Wiki links [[…]] (${count}): plain text, without a link`,
+      remoteImage: (count: number) =>
+        `Remote images (${count}): replaced by their alternative text (no remote resources)`,
+      unsavedImage: (count: number) =>
+        `Images with a relative path (${count}): the document was never saved, replaced by their alternative text`,
+      unreadableImage: (count: number) =>
+        `Unreadable images (${count}): missing, too large, refused or not images; replaced by their alternative text`,
+      unsupportedImage: (count: number) =>
+        `Images with an unsupported kind of address (${count}): replaced by their alternative text`,
+      diagramError: (count: number) => `Invalid diagrams (${count}): exported as source code`,
+      unsafeLink: (count: number) =>
+        `Refused links (${count}): address not allowed (javascript:, data:…), text kept without the link`,
+      relativeLink: (count: number) => `Relative links (${count}): no destination in a PDF`,
+    },
+    imageNoAlt: "image",
+    missingImage: (alt: string) => `[${alt}]`,
+    diagramAlt: (type: string) => `Diagram (${type})`,
+    footnotes: "Notes",
+    footnoteBack: "Back to the text",
+    untitled: "Untitled",
+  },
+
+  insert: {
+    ok: "Insert",
+    cancel: "Cancel",
+    linkTitle: "Insert a link",
+    linkUrl: "Address",
+    linkUrlHint: "https://…, mailto:…, relative path (notes/page.md) or anchor (#heading)",
+    linkText: "Displayed text",
+    linkTextHint: "Optional: if empty, the selected text (or the address) is used",
+    imageTitle: "Insert an image",
+    imageUrl: "Image address or path",
+    imageAlt: "Alternative text",
+    imageAltHint: "Describes the image for screen readers",
+    imageChoose: "Choose a file…",
+    imageAbsolute:
+      "The image is on another drive: its absolute path (file:///…) is used. The document cannot be moved to another computer without breaking this link.",
+    imageLocalNote:
+      "In formatted mode, local images are displayed if the document is saved (relative paths); remote images are never loaded.",
+    codeTitle: "Insert a code block",
+    codeLanguage: "Language",
+    codeLanguageHint: "Optional: pick from the list or type a name (letters, digits, + # . _ -)",
+    tableTitle: "Insert a table",
+    tableRows: "Rows (below the header)",
+    tableColumns: "Columns",
+    errors: {
+      empty: "Enter an address.",
+      forbiddenScheme:
+        "Address refused: javascript:, vbscript: and data: links can run code once the document is converted to HTML.",
+      unknownScheme:
+        "Address refused: only http:, https:, mailto:, relative paths and anchors (#…) are accepted. For a local image, use “Choose a file…”.",
+      invalidCharacters: "The address contains forbidden characters (< > or a line break).",
+      unverifiableEncoding:
+        "Address refused: before the scheme, it contains an HTML entity (&name;) that Velin cannot check. Write the address in plain text.",
+      invalidLanguage:
+        "Invalid language name: only letters, digits and + # . _ - are allowed (a backtick or a space would break the block).",
+      rows: (min: number, max: number) => `Number of rows: a whole number from ${min} to ${max}.`,
+      columns: (min: number, max: number) =>
+        `Number of columns: a whole number from ${min} to ${max}.`,
+    },
+  },
+
+  zoom: {
+    level: (percent: number) => `Zoom: ${percent}%`,
+  },
+
+  mode: {
+    loading: "Loading formatted mode…",
+    loadFailed: "Could not load formatted mode. The document stays in source mode.",
+    warningTitle: "Switch to formatted mode?",
+    warningIntro:
+      "This document contains elements that formatted mode does not preserve faithfully if you edit it:",
+    warningOutro:
+      "As long as you change nothing in formatted mode, the file stays exactly the same.",
+    continue: "Switch to formatted mode",
+    stayRaw: "Stay in source mode",
+    openedInRaw:
+      "Document opened in source mode, because formatted mode is not recommended for it:",
+    tooLarge: (sizeKb: number) =>
+      `the document is large (${n(sizeKb)} KB of text): formatted mode may be slow above 100 KB of text (102,400 characters; the size on disk may be a little larger)`,
+    risks: {
+      frontMatter: "the metadata header (front matter) would be destroyed",
+      referenceLinks:
+        "reference links would be converted to regular links and their definitions removed",
+      wikiLinks:
+        "wiki links [[...]] (Obsidian, etc.) would be escaped as \\[\\[...]] and would no longer work",
+      rawHtml: "raw HTML is kept but shown as code, without formatting",
+    },
+  },
+
+  editor: {
+    rawLabel: "Markdown editor (source mode)",
+    richLabel: "Markdown editor (formatted mode)",
+  },
+
+  dialogs: {
+    openTitle: "Open a Markdown file",
+    saveAsTitle: "Save As",
+    markdownFilter: "Markdown files",
+    unsavedTitle: "Unsaved changes",
+    unsavedMessage: (fileName: string) => `Do you want to save the changes made to “${fileName}”?`,
+    unsavedSave: "Save",
+    unsavedDiscard: "Don't save",
+    unsavedCancel: "Cancel",
+    unsavedManyMessage: (fileNames: readonly string[]) =>
+      `${String(fileNames.length)} documents have unsaved changes:\n${fileNames.map((name) => `• ${name}`).join("\n")}\n\nSave them before closing?`,
+    unsavedSaveAll: "Save all",
+    unsavedDiscardAll: "Don't save any",
+    chooseImageTitle: "Choose an image",
+    imageFilter: "Images",
+  },
+
+  errors: {
+    notFound: (path: string) => `File not found: ${path}`,
+    permissionDenied: (path: string) => `Access denied: ${path}`,
+    invalidEncoding: (path: string) =>
+      `This file is not UTF-8 encoded and cannot be opened without risking corrupting it: ${path}`,
+    invalidPath: (path: string) => `Invalid path: ${path}`,
+    unknownDocument:
+      "This document is no longer linked to a file. Use “Save As” to choose where to save it.",
+    recentMissing: (path: string) =>
+      path === ""
+        ? "This recent file is no longer in the list. Open the “Recent” menu again."
+        : `The file no longer exists: ${path}\nIt was removed from the recent files.`,
+    openInAnotherTab: (path: string) =>
+      `This file is already open in another tab: ${path}\nClose that tab, or choose another name.`,
+    documentNotSaved: "Save the document first: the image path is written relative to its folder.",
+    imageTooLarge: (path: string) => `Image too large (over 20 MB): ${path}`,
+    notAnImage: (path: string) => `This file is not a recognized image: ${path}`,
+    networkPathRefused: (path: string) =>
+      `Network path refused (an image must not cause network access): ${path}`,
+    imageNotLocal: (path: string) => `This is not a local image: ${path}`,
+    unknownDrop: "This dropped item is no longer available. Drop it again.",
+    unknownPendingOpen: "This open request is no longer available. Open the file again.",
+    io: (path: string, detail: string) => `Read/write error on ${path} (${detail})`,
+    unknown: (detail: string) => `Unexpected error: ${detail}`,
+    dismiss: "Close the message",
+  },
+};
