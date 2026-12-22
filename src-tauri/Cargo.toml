@@ -34,6 +34,11 @@ notify = "9.0.1"
 # 6.7 / 6.8 : empreinte du contenu (déjà présente dans les dépendances de Tauri).
 sha2 = "0.11.3"
 
+# Profil release (en place depuis la phase 1, mesuré en P3, phase 7) : binaire Linux de
+# 9,18 Mo, contre 25,6 Mo avec le profil par défaut (opt-level 3, sans LTO, 16 unités,
+# symboles gardés). opt-level = "z" donnerait 8,58 Mo (-0,6 Mo) mais un démarrage
+# mesuré plus lent (544 ms contre 487 ms, médiane) : "s" est gardé. `panic` n'est pas
+# modifié (unwind) : le crochet de panic_log.rs écrit le message dans le journal.
 [profile.release]
 lto = true
 opt-level = "s"

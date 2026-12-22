@@ -21,6 +21,7 @@ mod large;
 mod launch;
 mod menu;
 mod migrate;
+mod panic_log;
 mod paths;
 mod recent;
 mod recovery;
@@ -186,6 +187,9 @@ pub fn run() {
         // (absent ou illisible : liste vide).
         .setup(|app| {
             use tauri::Manager;
+            // P3 : un plantage écrit son message dans le journal (sous Windows,
+            // l'application compilée n'a pas de console pour la sortie d'erreur).
+            panic_log::install();
             log::info!(
                 "démarrage : Velin {} ({})",
                 env!("CARGO_PKG_VERSION"),
