@@ -27,13 +27,13 @@ import {
   ensureSyntaxTree,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { tags } from "@lezer/highlight";
 import type { Tree } from "@lezer/common";
 import { BlockSignature, isWordStart } from "./cursor";
 import { rawActiveState, rawCommand } from "./raw-commands";
 import { t } from "../i18n";
 import { createRawSearch, rawSearchExtension } from "./raw-search";
+import { currentRawLanguage } from "./raw-language-loader";
 import {
   Listeners,
   isModifiedAgainst,
@@ -249,8 +249,10 @@ export function createRawEditor(
         highlightActiveLine(),
         bracketMatching(),
         EditorView.lineWrapping,
-        // `markdownLanguage` = CommonMark + extensions GFM (tableaux, barré, tâches...).
-        markdown({ base: markdownLanguage }),
+        // P4 : langage Markdown chargé par `loadRawLanguage` avant la création des
+        // éditeurs (`raw-language.ts`) ; sans lui (échec du chargement), texte sans
+        // coloration, l'éditeur reste utilisable.
+        currentRawLanguage() ?? [],
         syntaxHighlighting(markdownHighlight),
         rawSearchExtension,
         baseTheme,
