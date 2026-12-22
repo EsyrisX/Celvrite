@@ -37,6 +37,23 @@ attendant, les changements sont regroupés par phase de développement, sous
   après la dernière frappe, pour les documents qui ont déjà un fichier ; suspendue
   après une erreur d'écriture jusqu'au prochain Ctrl+S réussi.
 
+- Exporter en HTML (menu « Exporter ») : une page web autonome, en un seul fichier,
+  avec les formules, les diagrammes, la coloration du code et les images locales ;
+  aucune ressource distante, aucun script. Le HTML écrit dans le document est affiché
+  comme du texte. Thème clair, lisible à l'impression.
+- Exporter en PDF : impression de la même page (sous Windows, choisir « Microsoft
+  Print to PDF ») ; sous Linux et macOS, où la fenêtre d'impression ne s'ouvre pas,
+  MarkLite le dit et propose l'export HTML.
+- Avant un export, si des éléments seront perdus ou modifiés (HTML écrit dans le
+  document, images distantes ou introuvables, liens refusés...), une question en
+  donne la liste. L'export ne modifie jamais le document.
+
+#### Modifié
+
+- Barre d'outils : chaque bouton garde toujours la même place ; une commande
+  indisponible dans le mode actif est grisée, avec son explication, au lieu d'être
+  masquée. Boutons rangés par groupes.
+
 #### Corrigé
 
 - macOS : Cmd+Q (menu MarkLite > Quitter) pose la question « Enregistrer les
@@ -52,6 +69,10 @@ attendant, les changements sont regroupés par phase de développement, sous
 - Surveillance du fichier : un chemin dont un dossier a été remplacé par un fichier
   est signalé comme supprimé ; un tube nommé (Linux, macOS) à la place du document ne
   bloque plus la surveillance.
+- Un fichier rechargé qui repasse en mode brut n'affiche plus qu'un message, qui dit
+  les deux.
+- Surveillance du fichier : un enregistrement de MarkLite terminé au mauvais moment
+  pouvait passer pour une modification par un autre programme.
 
 #### Développement
 

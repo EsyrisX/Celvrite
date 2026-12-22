@@ -16,17 +16,17 @@ confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 2 à 5 validées ; phase 6, étape 1 validée par la recette Windows du
-21/12/2026, cas 6.1 à 6.14, `origin/main` = `ef8981f` ; étape 2 (6.7 à 6.10) recettée
-par la supervision ; étape 2 bis (K1, K2) : CI de `c33c6fa` verte sous Linux et macOS ;
-étape 2 ter (K3 : un test Rust en échec sous Windows) livrée le 21/12/2026) :
+État actuel (phases 2 à 5 validées ; phase 6, étapes 1, 2, 2 bis et 2 ter validées par la
+recette Windows du 22/12/2026, cas 6.15 à 6.40, `origin/main` = `0bb3aab` ; étape 3
+(6.11 à 6.16, exports et barre fixe) livrée le 22/12/2026 : phase 6 terminée côté
+développement, en attente de revue, de CI et de recette) :
 
-| Niveau                                       | Statut                                                                                              |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (997 TS + 1 mesure ignorée, 122 Rust, clippy Linux, Windows et macOS, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | `c33c6fa` : Linux et macOS réussis, Windows en échec (1 test, K3) ; étape 2 ter : non exécuté       |
-| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 1 de la phase 6 ; étapes 2 bis et 2 ter : non vérifié ici                    |
-| Recette manuelle Windows                     | phase 6, étape 1 : faite le 21/12/2026 ; étape 2 : recettée par la supervision                      |
+| Niveau                                       | Statut                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 056 TS + 1 mesure ignorée, 127 Rust, clippy Linux, Windows et macOS, fmt) |
+| Tests automatisés (CI Linux, Windows, macOS) | réussi jusqu'à l'étape 2 ter (`0bb3aab`) ; étape 3 : non exécuté                                      |
+| Compilation (CI, 3 systèmes)                 | réussi jusqu'à l'étape 2 ter ; étape 3 : non exécuté (compilation Linux locale réussie)               |
+| Recette manuelle Windows                     | phase 6, étapes 1 à 2 ter : faite le 22/12/2026 (cas 6.1 à 6.40) ; étape 3 : non faite                |
 
 ## Recette manuelle
 
@@ -933,11 +933,11 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [~] étapes 1 (validée), 2 (recettée), 2 bis et 2 ter (livrées)
+## Phase 6 : intégration système et sécurité des données [~] terminée côté développement (étape 3 livrée, recette à faire)
 
-Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Feu vert d'EsyrisX
-pour l'étape 2 le 21/12/2026, avec ses décisions (ci-dessous) ; l'étape 3 attend sa
-validation.
+Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Étapes 2, 2 bis et
+2 ter validées (recette Windows du 22/12/2026, cas 6.15 à 6.40). Feu vert d'EsyrisX
+pour l'étape 3 le 22/12/2026 (dernière étape de la phase).
 
 Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 
@@ -950,7 +950,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
       étape 2 (6.7)
 - [x] Sauvegarde automatique optionnelle et récupération après plantage : étape 2
       (6.8, 6.9)
-- [ ] Export HTML autonome et export PDF : étape 3
+- [x] Export HTML autonome et export PDF : étape 3 (6.11 à 6.13)
 
 ### Étape 1 : intégration système
 
@@ -1233,6 +1233,129 @@ Windows, donc le contrôle `is_file()` qui suivait n'était jamais atteint. Base
       verrou Windows simulé dans les tests).
 - [ ] Ouvrir un dossier reçu en argument : message différent selon le système (voir
       plus haut).
+
+### Étape 3 : exports HTML et PDF, base commune d'export, barre d'outils fixe
+
+Décisions d'EsyrisX (22/12/2026) : base d'export prête pour d'autres formats (un futur
+export PMD, après la fin du projet, sans aucun code ni dépendance PMD maintenant) ;
+avertissement avant l'export si quelque chose est perdu ; PDF par l'impression de la
+WebView ; chaque bouton de la barre garde toujours la même place.
+
+- [x] **6.11 Base commune d'export.** Interface `ExportFormat` (`src/export/types.ts` :
+      identifiant, extension, filtre et titre du dialogue, `losses(source)`,
+      `produce`) ; HTML et PDF sont les deux implémentations ; ajouter un format = une
+      implémentation et une ligne dans `src/export/formats.ts` (et, s'il est écrit par
+      MarkLite, une variante de `ExportFormat` dans `src-tauri/src/export.rs`).
+  - Contrôleur commun (`src/commands/export.ts`) : texte lu en lecture seule ; la
+    liste des pertes (Markdown, plus celles du rendu : image illisible, diagramme
+    invalide) est montrée par une question AVANT toute écriture ; « Annuler » : rien
+    n'est écrit ; un export à la fois.
+  - **L'export ne modifie jamais le document** ni son état « enregistré » : testé avec
+    les vrais éditeurs, dans les deux modes, document modifié ou non (contenu,
+    « modifié », métadonnées, historique) ; vérifié dans l'application compilée
+    (titre inchangé après l'export).
+  - Écriture : commande Rust `export_file` : « Exporter sous » ouvert par Rust (dossier
+    du document, filtre du format), extension du format ajoutée si le nom n'en a pas
+    une acceptée (`notes.md` devient `notes.md.html` : jamais par-dessus un autre
+    fichier), écriture atomique (`fs_ops`), refus si le fichier choisi est ouvert dans
+    un onglet ; ni registre ni récents modifiés. Contrat IPC.
+  - Images locales : `read_image` seulement (même contrôle qu'à l'écran), une lecture
+    par cible ; document jamais enregistré : export permis, ses images relatives
+    dans les pertes (Rust n'est pas appelé pour elles).
+  - Menu « Exporter » (groupe Fichier) : « Exporter en HTML… », « Exporter en PDF
+    (imprimer)… ».
+- [x] **6.12 Export HTML autonome** (un seul fichier).
+  - Rendu chargé au premier export (61 à 63 Ko, plus KaTeX, grammaires et Mermaid selon
+    le document) : remark + GFM + règle des formules de MarkLite ; formules KaTeX
+    (`trust: false`, mêmes options qu'à l'écran) avec les seules polices utilisées
+    intégrées en `data:` (woff2) ; diagrammes Mermaid comme à l'écran (thème clair,
+    image `data:`) ; coloration (lowlight, arbre de jetons) ; images locales en
+    `data:`.
+  - **Aucune ressource distante** : images distantes remplacées par leur texte
+    alternatif (pertes).
+  - **HTML brut du Markdown : échappé** (affiché comme du texte, jamais interprété).
+    Raisons : même choix que le mode formaté (« fidèle mais non rendu ») ; aucune
+    analyse HTML, donc aucun écart possible entre ce que verrait un filtre et ce que
+    lirait un navigateur (la source des contournements de listes blanches) ; aucune
+    bibliothèque de plus. Listé dans les pertes. (Une liste blanche, par exemple
+    `rehype-raw` + `rehype-sanitize`, reste possible plus tard si EsyrisX le demande.)
+  - **Sécurité du fichier** (décision 7) : `sanitize.ts` en dernier (liste blanche de
+    balises et d'attributs ; `href` vérifié après décodage par `validateUrl` ; `src`
+    `data:image` seulement ; aucun `on…`, `iframe`, `script` ; HTML déjà formé gardé
+    seulement s'il vient de KaTeX). Lien refusé : texte gardé, sans adresse. CSP dans
+    le fichier : `default-src 'none'; img-src data:; style-src 'unsafe-inline';
+font-src data:; base-uri 'none'; form-action 'none'`.
+  - Thème clair, feuille d'impression. Pages de référence : `tests/fixtures/export/`
+    (tout le corpus et un document piégé : `javascript:` sous toutes ses formes,
+    entités, `onerror`, `<script>`, `<iframe>`, SVG piégé, `\href` dans une formule,
+    `click` Mermaid).
+  - Dépendances ajoutées (MIT, versions vérifiées le 22/12/2026) : `remark-parse`
+    11.0.0, `remark-gfm` 4.0.1 (déjà présentes par Milkdown), `mdast-util-to-hast`
+    13.2.2, `hast-util-to-html` 9.0.7.
+  - Vérifié dans l'application compilée (Linux) : vrai dialogue « Exporter sous »,
+    fichier de 233 Ko écrit, message ; page imprimée par Chrome (moteur de WebView2)
+    correcte (formules, image, diagramme, marges).
+- [x] **6.13 Export PDF** par l'impression de la WebView, à partir du même HTML et de sa
+      feuille d'impression (marges, sauts évités dans les blocs de code, tableaux,
+      formules, diagrammes, citations ; code replié à la ligne ; couleurs gardées).
+  - Isolement : page écrite dans un cadre caché (`iframe`), `sandbox="allow-same-origin
+allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin`
+    sert seulement à écrire la page et appeler `print()`), **sans navigation** (ni
+    `src` ni `srcdoc` : la garde 5.6, qui sous WebKitGTK voit aussi les cadres, a
+    refusé `about:srcdoc` dans l'application compilée ; elle reste inchangée). CSP de
+    l'application héritée plus celle de la page ; polices servies par l'application.
+    Cadre retiré après l'impression.
+  - Le PDF est écrit par le dialogue d'impression (Windows : « Microsoft Print to
+    PDF ») : MarkLite n'écrit rien. Impression considérée lancée seulement si le cadre
+    reçoit `beforeprint` ; sinon, message qui propose l'export HTML.
+- [x] **6.14 Barre d'outils à position fixe** (remarque de la recette du 22/12/2026) :
+      tous les boutons présents dans les deux modes, par groupes dans un ordre fixe ;
+      commande indisponible désactivée (`aria-disabled`, atteignable au clavier,
+      explication en infobulle et `aria-describedby`), jamais masquée ; ne s'exécute
+      ni au clic ni au raccourci ; bascule de mode et menu des titres de largeur fixe ;
+      messages variables dans l'espace extensible. Vérifié dans l'application compilée :
+      mêmes boutons aux mêmes positions (au pixel) dans les deux modes.
+- [x] **6.15 (P3) Deux points des revues.** Course de `disk_state` : version de ce que
+      MarkLite sait du fichier relevée avant la lecture, comparée sous verrou
+      (`compare_at`) ; test qui reproduisait la course (`Changed`). Message masqué :
+      « rechargé » et l'explication du passage en brut réunis en un seul message
+      (test : deux messages avant).
+- [x] **6.16 Mermaid** : toujours aucune version 13.0.x corrective (registre npm le
+      22/12/2026 : `latest` = 13.0.0, publiée le 16/12/2026). Rester en 13.0.0 ;
+      aucune mise à jour proposée.
+
+### Limites connues de l'étape 3 (phase 6)
+
+- [ ] **PDF selon le système** :
+  - **Windows (WebView2)** : impression du cadre par l'aperçu d'impression de WebView2,
+    « Microsoft Print to PDF » ou « Enregistrer au format PDF » ; non vérifié ici (pas
+    de Windows) : à vérifier en recette (la page imprimée par Chrome, même moteur, est
+    correcte).
+  - **Linux (WebKitGTK)** : `print()` est sans effet dans la WebView (constaté dans
+    l'application compilée, page principale comprise) ; MarkLite le détecte et propose
+    l'export HTML, à imprimer depuis un navigateur.
+  - **macOS (WKWebView)** : non vérifié (pas de Mac) ; WKWebView n'imprime pas non
+    plus depuis la page : même message attendu.
+  - Le dialogue d'impression ne connaît pas le nom du document : l'utilisateur nomme
+    le PDF lui-même.
+  - Sous Linux, la garde de navigation journalise « navigation refusée : about » à la
+    création du cadre (son document vide initial) : sans effet, la page y est écrite
+    ensuite.
+- [ ] Liens relatifs (`autre.md`) : gardés dans le fichier HTML (relatifs à son dossier),
+      sans destination dans un PDF (pertes du PDF).
+- [ ] HTML brut : jamais rendu (texte) ; compté par balise dans les pertes (`<i>x</i>`
+      compte deux).
+- [ ] Taille du fichier HTML : les polices de KaTeX utilisées y sont intégrées (environ
+      200 Ko dès qu'il y a une formule), et chaque image locale en `data:` (jusqu'à
+      20 Mo par image).
+- [ ] Un bloc (code, tableau) plus haut qu'une page est quand même coupé à l'impression.
+- [ ] Notes de bas de page : identifiants `user-content-fn-…` (préfixe anti-collision
+      de `mdast-util-to-hast`), titre de section « Notes » masqué visuellement.
+- [ ] Paquet initial : 610 Ko à la fin de la phase 5, 635 Ko maintenant (phase 6 :
+      surveillance, récupération, sauvegarde automatique, groupes de la barre, menu et
+      contrôleur d'export) ; le rendu de l'export n'y est pas.
+- [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
+      seconde ligne (identique dans les deux modes).
 
 ## Phase 7 : finitions et publication [ ]
 

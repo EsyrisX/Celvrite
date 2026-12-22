@@ -53,6 +53,18 @@ src/
   state/file-watch.ts  6.7 : fichier modifié / supprimé ailleurs : rechargement, question, onglet « modifié »
   state/recovery.ts    6.8 : copies de récupération (écriture, effacement), question au démarrage
   state/auto-save.ts   6.9 : sauvegarde automatique dans le fichier (réglage, désactivée par défaut)
+  commands/export.ts   6.11 : commande « Exporter » commune à tous les formats (question des pertes)
+  export/types.ts      6.11 : interface ExportFormat, pertes (dans le paquet initial : types seulement)
+  export/formats.ts    6.11 : formats proposés (libellés + import() par format)
+  export/render.ts     6.12 : Markdown → page HTML autonome (import() seulement, avec ce qui suit)
+  export/sanitize.ts   6.12 : liste blanche finale (balises, attributs, adresses après décodage)
+  export/styles.ts     6.12 : feuille de la page (thème clair), feuille d'impression, CSS de KaTeX utile
+  export/katex-fonts.ts  6.12 / 6.13 : polices de KaTeX (data: pour le fichier, adresses pour l'impression)
+  export/html.ts, export/pdf.ts  6.12 / 6.13 : les deux formats
+  export/print-frame.ts  6.13 : impression dans un cadre isolé (sandbox, sans navigation)
+  ui/export-menu.ts    6.11 : menu « Exporter »
+  markdown/image-target.ts  nature d'une cible d'image (distante, locale...), partagée mode formaté / export
+  editor/katex-options.ts   options de KaTeX (sécurité), partagées mode formaté / export
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
   editor/code-languages.ts  grammaires disponibles et alias, une par import() (5.1)
   editor/lowlight-core.ts   noyau lowlight sans grammaires groupées (import() seulement)
@@ -105,6 +117,7 @@ src-tauri/src/
   watch.rs             6.7 : surveillance des dossiers (notify), regroupement, état du disque
   recovery.rs          6.8 : copies de récupération, verrou de session, plantage reconnu
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
+  export.rs            6.11 : formats écrits par Rust, extension, écriture d'un export (jamais le document)
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
@@ -116,19 +129,21 @@ tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.ri
 
 ## Responsabilités
 
-| Module            | Rôle                                                                        | Ne doit pas                             |
-| ----------------- | --------------------------------------------------------------------------- | --------------------------------------- |
-| `document.rs`     | Octets <-> texte, BOM, LF / CRLF                                            | Faire des E/S                           |
-| `fs_ops.rs`       | Lire, écrire de façon atomique                                              | Connaître Tauri                         |
-| `commands.rs`     | Dialogues natifs, validation, délégation                                    | Contenir de la logique métier           |
-| `registry.rs`     | Associer un `DocId` aux chemins obtenus par Rust                            | Accepter un chemin venant du front      |
-| `ipc/`            | Typage et appel des commandes Rust                                          | Être contourné par un `invoke` ailleurs |
-| `Workspace`       | Onglets, onglet actif, ouverture, fermetures (onglet, fenêtre)              | Comparer ou renvoyer un chemin          |
-| `FileController`  | Opérations fichier d'un onglet, confirmations, verrou par onglet            | Connaître CodeMirror ou Milkdown        |
-| `ModeController`  | Bascule de mode, avertissements (risques, taille), indicateur de chargement | Toucher au contenu du document          |
-| `DocumentSession` | Coordonner les deux éditeurs, référence « enregistré » commune              | Importer Milkdown (reçu par injection)  |
-| `EditorAdapter`   | Contenu, historique, révision, curseur d'un éditeur                         | Faire des appels IPC                    |
-| `DocumentStore`   | Métadonnées observables du document                                         | Stocker le texte complet                |
+| Module             | Rôle                                                                        | Ne doit pas                             |
+| ------------------ | --------------------------------------------------------------------------- | --------------------------------------- |
+| `document.rs`      | Octets <-> texte, BOM, LF / CRLF                                            | Faire des E/S                           |
+| `fs_ops.rs`        | Lire, écrire de façon atomique                                              | Connaître Tauri                         |
+| `commands.rs`      | Dialogues natifs, validation, délégation                                    | Contenir de la logique métier           |
+| `registry.rs`      | Associer un `DocId` aux chemins obtenus par Rust                            | Accepter un chemin venant du front      |
+| `ipc/`             | Typage et appel des commandes Rust                                          | Être contourné par un `invoke` ailleurs |
+| `Workspace`        | Onglets, onglet actif, ouverture, fermetures (onglet, fenêtre)              | Comparer ou renvoyer un chemin          |
+| `FileController`   | Opérations fichier d'un onglet, confirmations, verrou par onglet            | Connaître CodeMirror ou Milkdown        |
+| `ModeController`   | Bascule de mode, avertissements (risques, taille), indicateur de chargement | Toucher au contenu du document          |
+| `DocumentSession`  | Coordonner les deux éditeurs, référence « enregistré » commune              | Importer Milkdown (reçu par injection)  |
+| `EditorAdapter`    | Contenu, historique, révision, curseur d'un éditeur                         | Faire des appels IPC                    |
+| `DocumentStore`    | Métadonnées observables du document                                         | Stocker le texte complet                |
+| `ExportController` | Exporter (tous formats) : pertes, question, écriture ou impression          | Modifier le document ou son état        |
+| `src/export/`      | Rendu d'un format (HTML, PDF), nettoyage, polices                           | Importer CodeMirror ou Milkdown         |
 
 ## Flux principaux
 
@@ -317,7 +332,8 @@ illisible : liste vide, aucune erreur bloquante. Mise à jour après « Ouvrir �
    `validateUrl` à l'insertion protège seulement contre une erreur de saisie : le
    fichier peut venir d'ailleurs ou être modifié en mode brut. L'export HTML nettoie
    donc lui-même chaque URL au rendu (après décodage, liste blanche de schémas), sans
-   jamais compter sur cette vérification.
+   jamais compter sur cette vérification. **Réalisé en 6.12** : `export/sanitize.ts`
+   (voir « Phase 6, étape 3 »).
 8. **Rechargement de la page interdit (R1).** Dans une WebView, F5 ou Ctrl+R
    rechargent la page : l'application repart de zéro et perd tout ce qui n'est pas
    enregistré, sans question (constaté en recette sous Windows). Trois protections :
@@ -597,6 +613,77 @@ missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié
   `FileWatcher.blocksAutoSave` (question en attente, « plus tard », fichier disparu,
   illisible, vérification en cours) et par une fermeture en cours.
 
+## Phase 6, étape 3 : export (6.11 à 6.13), barre fixe (6.14)
+
+**Base commune (6.11).** Un format = une implémentation de `ExportFormat`
+(`src/export/types.ts`) : `id`, `extension`, `filterLabel`, `dialogTitle`,
+`losses(source)` (analyse pure du Markdown) et `produce(source, services)` (résultat
+et pertes du rendu). Deux sortes de résultat : `file` (contenu écrit par Rust dans un
+format qu'il connaît, `WrittenFormatId`) ou `print` (page à imprimer). Le contrôleur
+(`commands/export.ts`) ne connaît que cette interface :
+
+```
+texte de l'onglet (lecture seule) → format.produce → pertes ? question (Annuler = rien)
+  → file : export_file (Rust : « Exporter sous », extension, écriture atomique)
+  → print : printHtml (cadre isolé) → dialogue d'impression du système
+```
+
+- Ajouter un format (par exemple un futur PMD) : une implémentation, une ligne dans
+  `formats.ts`, et s'il est écrit par MarkLite une variante de `ExportFormat` dans
+  `export.rs` (extension, extensions acceptées). Rien d'autre ne change.
+- Rust écrit l'export sans toucher au document : ni registre, ni empreinte connue, ni
+  récents. Un nom sans extension acceptée reçoit celle du format (`notes.md` →
+  `notes.md.html`) : un export ne remplace jamais un fichier dont on a tapé le nom. Un
+  fichier ouvert dans un onglet est refusé (`openInAnotherTab`).
+- Images locales : uniquement `read_image` (contrôles de 5.5), une lecture par cible.
+
+**Rendu HTML (6.12).** `render.ts`, chargé au premier export :
+
+1. front matter (règle de `risks.ts`) mis à part, affiché comme du texte ;
+2. analyse : `remark-parse` + `remark-gfm` + `remarkMarkliteMath` (règle des `$` de
+   l'écran) ;
+3. préparation asynchrone : images (`read_image` → `data:`), diagrammes
+   (`renderDiagram(source, "light")`, comme à l'écran), grammaires (lowlight) ;
+4. `mdast-util-to-hast` avec nos gestionnaires : HTML brut → texte (bloc : `pre`),
+   formules → KaTeX (`renderToString`, `KATEX_OPTIONS`), code → jetons lowlight (ou
+   diagramme), images → `data:` ou texte alternatif, liens et liens par référence
+   refusés → texte sans adresse ;
+5. `sanitize.ts` (liste blanche finale, indépendante des étapes précédentes), puis
+   `hast-util-to-html` ; page complète : CSP, `<title>`, feuille de style (thème clair),
+   feuille d'impression, CSS de KaTeX avec les `@font-face` des seules familles
+   utilisées (une règle compte si toutes ses classes sont présentes dans les formules).
+
+Le seul HTML déjà formé admis est celui de KaTeX, reconnu par l'identité du nœud
+(`WeakSet`), jamais par son contenu. Le HTML brut du Markdown n'est jamais analysé :
+aucun écart possible entre un filtre et un navigateur.
+
+**PDF (6.13).** Même HTML, polices servies par l'application (la CSP de l'application,
+héritée par le cadre, refuse `font-src data:`). Impression dans un `iframe` caché,
+`sandbox="allow-same-origin allow-modals"` (pas de scripts, pas de navigation de la
+page), dont le document vide initial reçoit la page par `document.open / write /
+close` : aucune navigation (la garde 5.6 voit aussi les cadres sous WebKitGTK), et
+`<!DOCTYPE html>` donné au document (mode standard, exigé par KaTeX). L'impression
+n'est considérée lancée que si le cadre reçoit `beforeprint` ; sinon (WebKitGTK,
+WKWebView) message et proposition de l'export HTML.
+
+**Chargement.** Dans le paquet initial : `export/types.ts`, `export/formats.ts`,
+`export/print-frame.ts`, le contrôleur et le menu. Tout le rendu par `import()`
+(`check-bundle`). Seconde zone d'imports (`tests/import-boundaries.test.ts`) :
+`src/export/` peut importer KaTeX, remark, mdast / hast, unified et le surligneur,
+jamais CodeMirror ni Milkdown ; son rendu n'est importé statiquement que par
+`src/export/`. Vite met le code partagé avec le mode formaté (remark, micromark) dans
+un fichier commun : `check-bundle` compte le mode formaté avec ses imports statiques.
+
+**Barre fixe (6.14).** Voir « Contrat des commandes d'édition » : boutons toujours
+présents, désactivés avec leur explication, groupes dans un ordre fixe, largeurs
+constantes.
+
+**Course de la surveillance (6.15).** Chaque document porte une version (valeur unique
+dans le registre), changée à chaque lecture ou écriture de MarkLite (`register_known`,
+`rebind_known`, `set_known`, début et fin de `write_known`). `disk_state` la relève
+avant de lire le disque ; `compare_at` ne compare, sous verrou, que si elle n'a pas
+changé (sinon rien n'est signalé : une vérification suivante tranchera).
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
@@ -697,6 +784,24 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   ne retient rien, et la modification est vue à la vérification suivante où le fichier
   est lisible (événement du dossier, activation de l'onglet, retour du focus). Pas de
   nouvelle tentative programmée. (`src-tauri/src/watch.rs`, `disk_state`)
+- **Impression depuis la WebView** : WebKitGTK (Linux) ne fait rien sur `window.print()`
+  (page ou cadre, constaté dans l'application compilée) ; WKWebView (macOS) non plus.
+  Ne jamais annoncer une impression sans `beforeprint`. (`src/export/print-frame.ts`)
+- **Garde de navigation et cadres** : sous WebKitGTK, la garde 5.6 voit aussi les
+  navigations des `iframe` (refus de `about:srcdoc`, journal « navigation refusée :
+  about ») : écrire dans le document vide du cadre plutôt que de le faire naviguer.
+  (`src-tauri/src/drop.rs`, `src/export/print-frame.ts`)
+- **CSS en texte dans Vitest** : Vitest vide les fichiers CSS ; la feuille de KaTeX lue
+  par l'export (`?raw`) est listée dans `vitest.config.ts` (`test.css.include`), sinon
+  l'export de test n'a pas de styles de formules. (`vitest.config.ts`)
+- **Types de mdast** : `mdast-util-to-hast` ajoute des champs optionnels au type `Data`
+  de mdast ; les champs propres à MarkLite sur les formules sont déclarés
+  (`declare module "mdast-util-math"`) sinon TypeScript refuse les propriétés en trop.
+  (`src/editor/math-markdown.ts`)
+- **Export : polices et CSP** : le fichier exporté intègre ses polices en `data:`
+  (`?inline`, chaînes écrites dans le fichier) ; l'application ne les charge jamais
+  comme police. L'impression utilise les adresses servies par l'application (`?url`).
+  (`src/export/katex-fonts.ts`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local
   et par la CI : une nouvelle règle clippy n'arrive qu'en changeant ce fichier, à
   vérifier alors avec clippy Linux et cible Windows (K2). (`rust-toolchain.toml`,
