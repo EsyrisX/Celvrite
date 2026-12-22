@@ -39,6 +39,7 @@ import { openSettingsPanel } from "../src/ui/settings-panel";
 import { createInsertDialogs } from "../src/ui/insert-dialogs";
 import { createNotifier } from "../src/ui/notify";
 import { errorMessage } from "../src/ui/errors";
+import { windowTitle } from "../src/ui/title";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { EXPORT_FORMATS } from "../src/export/formats";
 import { renderHtml } from "../src/export/render";
@@ -98,6 +99,10 @@ describe("L3 : Velin démarré en anglais", () => {
   it('langue de la page : lang="en" posé au démarrage', async () => {
     await import("../src/theme-boot");
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("M2 : titre posé par l'interface en anglais (le titre initial de tauri.conf.json est « Velin »)", () => {
+    expect(windowTitle({ path: null, modified: false })).toBe("Untitled - Velin");
   });
 
   it("aucun texte du dictionnaire anglais n'est en français", () => {

@@ -103,7 +103,8 @@ describe("7.1 / 7.3 : nom, identifiant, CSP", () => {
   it("Velin, io.github.esyrisx.velin, Velin.Markdown", () => {
     expect(conf.productName).toBe("Velin");
     expect(conf.identifier).toBe("io.github.esyrisx.velin");
-    expect(conf.app.windows[0]?.title).toBe(`${t.untitled} - Velin`);
+    // M2 : titre initial neutre (aucune langue), remplacé par l'interface (title.ts).
+    expect(conf.app.windows[0]?.title).toBe("Velin");
     expect(conf.bundle.fileAssociations[0]?.name).toBe("Velin.Markdown");
     expect(t.appName).toBe("Velin");
     expect(read("index.html")).toContain("<title>Velin</title>");
