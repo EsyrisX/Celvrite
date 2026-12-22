@@ -55,6 +55,46 @@ describe("7.3 : « À propos de Velin »", () => {
     expect(REPOSITORY_URL).toBe("https://github.com/EsyrisX/MarkLite");
   });
 
+  it("D4 : une ligne mentionne THIRD-PARTY-NOTICES.md, fichier inclus dans les installateurs", () => {
+    const about = createAboutSection();
+    const line = about.querySelector(".ml-about__notices");
+    expect(line?.textContent).toBe(t.brand.thirdParty);
+    expect(line?.textContent).toContain("THIRD-PARTY-NOTICES.md");
+    const conf = JSON.parse(read("src-tauri", "tauri.conf.json")) as {
+      bundle: { resources?: Record<string, string> };
+    };
+    expect(conf.bundle.resources).toEqual({
+      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md",
+    });
+    const notices = read("THIRD-PARTY-NOTICES.md");
+    // Textes exigés : Mermaid et ses parties d3 (BSD-3-Clause, ISC), highlight.js,
+    // polices de KaTeX (OFL 1.1), notify (CC0), crates Apache-2.0 et MIT.
+    for (const needle of [
+      "| mermaid |",
+      "d3-sankey",
+      "BSD 3-Clause",
+      "ISC License",
+      "| highlight.js |",
+      "SIL OPEN FONT LICENSE",
+      "Reserved Font Names KaTeX_AMS",
+      "| notify | 9.0.1 | CC0-1.0 |",
+      "Creative Commons",
+      "Apache License",
+      "MIT License",
+    ]) {
+      expect(notices, needle).toContain(needle);
+    }
+    // Chaque dépendance directe y figure (fichier à régénérer : pnpm notices).
+    const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
+    for (const name of Object.keys(pkg.dependencies))
+      expect(notices, name).toContain(`| ${name} |`);
+    const cargo = read("src-tauri", "Cargo.toml");
+    const deps = /\[dependencies\]\n([\s\S]*?)(?:\n\[|$)/u.exec(cargo)?.[1] ?? "";
+    for (const m of deps.matchAll(/^([a-z0-9_-]+)\s*=/gmu)) {
+      expect(notices, m[1]).toContain(`| ${m[1] ?? ""} |`);
+    }
+  });
+
   it("le logo suit le thème (règles CSS des deux thèmes et du système)", () => {
     const css = read("src", "styles", "main.css");
     expect(css).toMatch(/:root\[data-theme="dark"\] \.ml-about__logo--light/u);

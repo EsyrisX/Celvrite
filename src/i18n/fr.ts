@@ -31,6 +31,9 @@ export const fr = {
     license: "Licence",
     licenseName: "MIT",
     repository: "Dépôt",
+    /** D4 : licences des composants tiers (fichier installé avec l'application). */
+    thirdParty:
+      "Licences des composants tiers : fichier THIRD-PARTY-NOTICES.md, installé avec Velin.",
   },
 
   settings: {
