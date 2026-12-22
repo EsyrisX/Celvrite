@@ -1,0 +1,196 @@
+// R2 (phase 7, étape 5) : propriétés du workflow de publication et des scripts
+// qu'il appelle. Le workflow ne peut pas être
+// exécuté ici : ces tests en vérifient les règles de sécurité et de publication.
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { checkRelease, readVersions } from "../scripts/check-release-version.mjs";
+import { checkFiles, expectedFiles, SUMS_FILE, sums } from "../scripts/release-files.mjs";
+
+const root = process.cwd();
+const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+
+/** Le texte sans les lignes de commentaire (« # ... »). */
+function code(text: string): string {
+  return text
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n");
+}
+
+/** Texte d'un job (de « <nom>: » au job suivant), indentation de deux espaces. */
+function job(text: string, name: string): string {
+  const start = text.indexOf(`\n  ${name}:\n`);
+  expect(start, `job ${name}`).toBeGreaterThan(0);
+  const rest = text.slice(start + 1);
+  const next = rest.slice(1).search(/\n {2}[a-z-]+:\n/u);
+  return next < 0 ? rest : rest.slice(0, next + 1);
+}
+
+describe("release.yml : déclenchement", () => {
+  const on = release.slice(release.indexOf("\non:\n"), release.indexOf("\npermissions:"));
+
+  it("uniquement une étiquette v* poussée ou un lancement manuel", () => {
+    expect(on).toMatch(/push:\n {4}tags:\n {6}- "v\*"\n/u);
+    expect(on).toContain("workflow_dispatch:");
+    expect(on).not.toMatch(/pull_request|branches|schedule|release:/u);
+  });
+});
+
+describe("release.yml : sécurité", () => {
+  it("toutes les actions sont épinglées par empreinte de commit, version en commentaire", () => {
+    const uses = [...release.matchAll(/uses: (\S+)(.*)/gu)];
+    expect(uses.length).toBeGreaterThan(5);
+    for (const [, action, rest] of uses) {
+      expect(action, action).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/u);
+      expect(rest, action).toMatch(/^ # v\d+\.\d+\.\d+$/u);
+    }
+  });
+
+  it("une même action est épinglée sur la même empreinte partout", () => {
+    const pins = new Map<string, Set<string>>();
+    for (const [, name, sha] of release.matchAll(/uses: ([^@\s]+)@([0-9a-f]{40})/gu)) {
+      if (name === undefined || sha === undefined) continue;
+      pins.set(name, (pins.get(name) ?? new Set()).add(sha));
+    }
+    for (const [name, shas] of pins) expect(shas.size, name).toBe(1);
+  });
+
+  it("lecture seule partout, écriture seulement pour le job du brouillon", () => {
+    expect(release).toMatch(/\npermissions:\n {2}contents: read\n/u);
+    expect(code(release).match(/contents: write/gu)).toHaveLength(1);
+    expect(job(release, "draft")).toMatch(/permissions:\n {6}contents: write\n/u);
+    expect(release).not.toMatch(/write-all|id-token|packages: write/u);
+  });
+
+  it("aucun secret autre que GITHUB_TOKEN", () => {
+    const secrets = [...release.matchAll(/secrets\.(\w+)/gu)].map((m) => m[1]);
+    expect(secrets.length).toBeGreaterThan(0);
+    expect(new Set(secrets)).toEqual(new Set(["GITHUB_TOKEN"]));
+  });
+
+  it("les valeurs de l'événement ne sont jamais insérées directement dans un script", () => {
+    // Elles passent par `env:` ; une ligne `run:` d'une seule commande ne contient
+    // aucune expression ${{ ... }}.
+    for (const [, line] of release.matchAll(/run: (.+)/gu)) {
+      expect(line).not.toContain("${{");
+    }
+    const blocks = release.split(/run: \|\n/u).slice(1);
+    for (const block of blocks) {
+      const body = block.split(/\n {0,6}\S/u)[0] ?? "";
+      expect(body).not.toContain("${{");
+    }
+  });
+
+  it("pas de cache dans la publication, pas d'identifiants git conservés", () => {
+    expect(release).not.toMatch(/rust-cache|cache: pnpm|actions\/cache/u);
+    const checkouts = release.match(
+      /uses: actions\/checkout@.*\n\s+with:\n\s+persist-credentials: false/gu,
+    );
+    expect(checkouts).toHaveLength((release.match(/actions\/checkout@/gu) ?? []).length);
+  });
+});
+
+describe("release.yml : ordre des jobs et publication", () => {
+  it("version, puis tests, puis construction, puis assemblage, puis brouillon", () => {
+    expect(job(release, "tests")).toContain("needs: version");
+    expect(job(release, "build")).toContain("needs: [version, tests]");
+    expect(job(release, "assemble")).toContain("needs: [version, build]");
+    expect(job(release, "draft")).toContain("needs: [version, assemble]");
+    expect(job(release, "version")).toContain('node scripts/check-release-version.mjs "$REF_NAME"');
+  });
+
+  it("les tests sont ceux de ci.yml, à l'identique", () => {
+    const from = "      - name: Installation des dépendances JS";
+    const ciTests = job(ci, "tests");
+    const relTests = job(release, "tests");
+    const tail = (t: string): string => t.slice(t.indexOf(from)).trimEnd();
+    expect(tail(relTests)).toBe(tail(ciTests));
+    expect(relTests).toContain(
+      "matrix:\n        os: [ubuntu-latest, windows-latest, macos-latest]",
+    );
+  });
+
+  it("tauri-action construit sans publier, sur les trois systèmes", () => {
+    const build = job(release, "build");
+    expect(build).toContain("uses: tauri-apps/tauri-action@");
+    expect(code(build)).not.toMatch(/tagName|releaseName|releaseId|GITHUB_TOKEN/u);
+    for (const os of ["windows-latest", "ubuntu-latest", "macos-latest"]) {
+      expect(build).toContain(`- os: ${os}`);
+    }
+    for (const ext of [
+      "nsis/*.exe",
+      "msi/*.msi",
+      "deb/*.deb",
+      "rpm/*.rpm",
+      "appimage/*.AppImage",
+      "dmg/*.dmg",
+    ]) {
+      expect(build).toContain(ext);
+    }
+    expect(build).toContain("--target universal-apple-darwin");
+  });
+
+  it("brouillon uniquement, pour une étiquette poussée, nommé « Velin <version> »", () => {
+    const draft = job(release, "draft");
+    expect(draft).toContain("if: github.event_name == 'push' && github.ref_type == 'tag'");
+    expect(draft).toContain('gh release create "$TAG" --draft --verify-tag');
+    expect(draft).toContain('--title "Velin $VERSION"');
+    expect(draft).toContain("--notes-file ../release-notes.md");
+    expect(draft).toContain("SHA256SUMS.txt");
+    expect(release).not.toMatch(/--draft=false|draft: false|gh release edit|--latest/u);
+  });
+
+  it("SHA256SUMS.txt est calculé puis revérifié sur les fichiers joints", () => {
+    expect(job(release, "assemble")).toContain('node scripts/release-files.mjs "$VERSION" release');
+    expect(job(release, "draft")).toContain("sha256sum --check SHA256SUMS.txt");
+  });
+});
+
+describe("scripts de publication", () => {
+  it("la version du dépôt est la même dans les trois fichiers", () => {
+    expect(checkRelease(readVersions(root))).toBeNull();
+  });
+
+  it("l'étiquette doit être « v » + la version", () => {
+    const ok = { a: "0.1.0", b: "0.1.0", c: "0.1.0" };
+    expect(checkRelease(ok, "v0.1.0")).toBeNull();
+    expect(checkRelease(ok, "v0.1.1")).toMatch(/ne correspond pas/u);
+    expect(checkRelease(ok, "0.1.0")).toMatch(/ne correspond pas/u);
+    expect(checkRelease({ a: "0.1.0", b: "0.2.0", c: "0.1.0" }, "v0.1.0")).toMatch(/différentes/u);
+    expect(checkRelease({ a: "0.1.0", b: undefined, c: "0.1.0" })).toMatch(/absente/u);
+  });
+
+  it("liste exacte des fichiers : ni manquant, ni en trop", () => {
+    const files = expectedFiles("0.1.0");
+    expect(files).toEqual([
+      "Velin_0.1.0_x64-setup.exe",
+      "Velin_0.1.0_x64_en-US.msi",
+      "Velin_0.1.0_x64_fr-FR.msi",
+      "Velin_0.1.0_amd64.deb",
+      "Velin-0.1.0-1.x86_64.rpm",
+      "Velin_0.1.0_amd64.AppImage",
+      "Velin_0.1.0_universal.dmg",
+    ]);
+    expect(checkFiles("0.1.0", [...files, SUMS_FILE])).toEqual([]);
+    expect(checkFiles("0.1.0", files.slice(1))).toEqual([
+      "fichier manquant : Velin_0.1.0_x64-setup.exe",
+    ]);
+    expect(checkFiles("0.1.0", [...files, "Velin_universal.app.tar.gz"])).toEqual([
+      "fichier inattendu : Velin_universal.app.tar.gz",
+    ]);
+  });
+
+  it("SHA256SUMS.txt au format de sha256sum, sur le contenu réel", () => {
+    const dir = mkdtempSync(join(tmpdir(), "velin-release-"));
+    for (const name of expectedFiles("0.1.0")) writeFileSync(join(dir, name), "abc");
+    const lines = sums("0.1.0", dir).trimEnd().split("\n");
+    expect(lines).toHaveLength(7);
+    // SHA-256 de « abc » (FIPS 180-2).
+    expect(lines[0]).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Velin_0.1.0_x64-setup.exe",
+    );
+  });
+});
