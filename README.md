@@ -64,7 +64,8 @@ supported syntax.
 
 No release has been published yet: the first one, `v0.1.0`, is in preparation. Until
 then, you can [build Velin from source](#building-from-source). The installers will
-be attached to each release on the GitHub Releases page.
+be attached to each release on the
+[Releases page](https://github.com/EsyrisX/Velin/releases).
 
 ### Windows
 

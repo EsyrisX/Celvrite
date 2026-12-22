@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Éditeur Markdown de bureau léger"
 authors = ["EsyrisX"]
 license = "MIT"
+repository = "https://github.com/EsyrisX/Velin"
+homepage = "https://github.com/EsyrisX/Velin"
 edition = "2021"
 # 6.7 : notify 9 demande Rust 1.91 ; 6.8 : verrou de fichier de la bibliothèque standard (1.89).
 rust-version = "1.91"

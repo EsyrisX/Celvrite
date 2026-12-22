@@ -33,7 +33,8 @@ the name and logo to be used.
 - Using the name or logo for another product, or in a way that suggests that
   EsyrisX endorses it.
 
-To ask for permission, open an issue on the repository.
+To ask for permission, open an issue on the repository:
+<https://github.com/EsyrisX/Velin/issues>.
 
 ## Third-party software
 

@@ -22,7 +22,7 @@ import logoDarkUrl from "../../assets/brand/logo-dark.svg?url&no-inline";
 import { t } from "../i18n";
 
 /** Adresse du dépôt (le dépôt sera renommé après la phase 7 ; d'ici là, valable). */
-export const REPOSITORY_URL = "https://github.com/EsyrisX/MarkLite";
+export const REPOSITORY_URL = "https://github.com/EsyrisX/Velin";
 
 /** Version de l'application (celle de `package.json`, testée égale à Cargo et Tauri). */
 export const APP_VERSION: string = version;

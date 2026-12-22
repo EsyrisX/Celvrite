@@ -1,5 +1,7 @@
 # Contributing to Velin
 
+Repository: <https://github.com/EsyrisX/Velin>.
+
 Thank you for your interest in Velin. This guide explains how the project is
 built, the checks every change must pass, and the rules that protect users'
 documents. The technical design is described in [`ARCHITECTURE.md`](ARCHITECTURE.md)
