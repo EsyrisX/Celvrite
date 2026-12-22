@@ -269,24 +269,29 @@ export class ModeController {
    * risque), ou, filet de sécurité, repasse en brut si l'on est en mode formaté
    * avec un document qui le déconseille.
    */
-  async documentLoaded(): Promise<void> {
+  async documentLoaded(lead?: string): Promise<void> {
     this.#acknowledged = false;
     this.#generation++;
     const pending = this.#pendingNotice;
     this.#pendingNotice = null;
     this.#trace("documentLoaded", { notice: pending !== null, richAfterLoad: this.#richAfterLoad });
+    // 6.15 : `lead` (message du rechargement) et l'explication du passage en brut
+    // forment UN message ; sans passage en brut, `lead` est affiché seul.
     if (pending) {
-      this.#notifyOpenedInRaw(pending);
+      this.#notifyOpenedInRaw(pending, lead);
       return;
     }
     if (this.#richAfterLoad) {
       this.#richAfterLoad = false;
+      if (lead !== undefined) this.#deps.notify(lead, "info");
       // La bascule annulée a pu ne pas être terminée (Milkdown en chargement).
       await this.#settle();
       await this.switchTo("rich");
       return;
     }
-    await this.#leaveRichIfDiscouraged();
+    if (!(await this.#leaveRichIfDiscouraged(lead)) && lead !== undefined) {
+      this.#deps.notify(lead, "info");
+    }
   }
 
   /**
@@ -311,22 +316,23 @@ export class ModeController {
     await this.switchTo("rich");
   }
 
-  #notifyOpenedInRaw(lines: string[]): void {
+  #notifyOpenedInRaw(lines: string[], lead?: string): void {
     this.#trace("message.ouvert-en-brut");
-    this.#deps.notify(`${t.mode.openedInRaw}\n${lines.join("\n")}`, "info");
+    const reason = `${t.mode.openedInRaw}\n${lines.join("\n")}`;
+    this.#deps.notify(lead === undefined ? reason : `${lead}\n${reason}`, "info");
   }
 
   /**
    * En mode formaté avec un document qui le déconseille : repasse en brut et
    * l'explique. Renvoie `true` si on est repassé en brut.
    */
-  async #leaveRichIfDiscouraged(): Promise<boolean> {
+  async #leaveRichIfDiscouraged(lead?: string): Promise<boolean> {
     const { session } = this.#deps;
     if (session.mode !== "rich") return false;
     const lines = concernLines(session.getMarkdown());
     if (lines.length === 0) return false;
     if (!(await this.#switch("raw"))) return false;
-    this.#notifyOpenedInRaw(lines);
+    this.#notifyOpenedInRaw(lines, lead);
     return true;
   }
   async #confirmRich(): Promise<boolean> {

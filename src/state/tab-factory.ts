@@ -75,11 +75,12 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
         images.clear();
         return modes.prepareForContent(content);
       },
-      onDocumentLoaded: () => {
+      onDocumentLoaded: (loaded) => {
         // Le message du document précédent ne vaut plus (G3) ; documentLoaded
-        // affiche ensuite celui du nouveau document, s'il y en a un.
+        // affiche ensuite celui du nouveau document, s'il y en a un (réuni avec
+        // celui du rechargement, 6.15).
         deps.clearInfo();
-        void modes.documentLoaded();
+        void modes.documentLoaded(loaded?.notice);
       },
     });
     return {

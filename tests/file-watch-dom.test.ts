@@ -194,6 +194,35 @@ describe("6.7 : fichier modifié par un autre programme, onglet sans modificatio
     expect(seen.some((md) => md.includes("secret"))).toBe(false);
   });
 
+  it("6.15 : rechargé ET repassé en brut : un seul message dit les deux", async () => {
+    const s = setup({ defaultMode: "rich" });
+    const tab = await s.open(1, "# Simple\n");
+    await tab.modes.applyDefaultMode("rich");
+    await settle();
+    expect(tab.session.mode).toBe("rich");
+    s.rust.external(1, "---\ntitle: x\n---\n\nTexte\n");
+    s.watcher.onChanged([1]);
+    await settle(40);
+    expect(tab.session.mode).toBe("raw");
+    const infos = s.fx.infoMessages();
+    expect(infos).toHaveLength(1);
+    expect(infos[0]).toContain(t.watch.reloaded("doc1.md"));
+    expect(infos[0]).toContain(t.mode.openedInRaw);
+    expect(infos[0]).toMatch(/front matter/i);
+  });
+
+  it("6.15 : rechargé sans changement de mode : le seul message est « rechargé »", async () => {
+    const s = setup({ defaultMode: "rich" });
+    const tab = await s.open(1, "# Simple\n");
+    await tab.modes.applyDefaultMode("rich");
+    await settle();
+    s.rust.external(1, "# Simple, modifié\n");
+    s.watcher.onChanged([1]);
+    await settle(40);
+    expect(tab.session.mode).toBe("rich");
+    expect(s.fx.infoMessages()).toEqual([t.watch.reloaded("doc1.md")]);
+  });
+
   it("plus en UTF-8 : rien n'est rechargé, texte gardé et marqué modifié, un seul message", async () => {
     const s = setup();
     const tab = await s.open(1, "v1\n");
