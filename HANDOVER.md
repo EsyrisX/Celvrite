@@ -73,15 +73,15 @@ recette) :
 
 ## Journal de diagnostic et copies de récupération
 
-- **Journal, Windows** : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`. Linux :
-  `~/.local/share/io.github.marklite/logs/` ; macOS : `~/Library/Logs/io.github.marklite/`.
+- **Journal, Windows** : `%LOCALAPPDATA%\io.github.esyrisx.velin\logs\velin.log`. Linux :
+  `~/.local/share/io.github.esyrisx.velin/logs/` ; macOS : `~/Library/Logs/io.github.esyrisx.velin/`.
   Jamais de texte de document. Lignes de l'étape 3 : `export.produit format=… pertes=n`,
   `export : écrit (html)`, `export.écrit`, `export.échec` ; sous Linux, à chaque PDF,
   `navigation refusée : about` (document vide du cadre, sans effet). Et
-  `surveillance : lu ou écrit par MarkLite pendant la vérification, ignoré` (6.15).
+  `surveillance : lu ou écrit par Velin pendant la vérification, ignoré` (6.15).
 - **Copies de récupération** (elles contiennent le texte) : Windows
-  `%APPDATA%\io.github.marklite\recovery\`, Linux `~/.local/share/io.github.marklite/recovery/`,
-  macOS `~/Library/Application Support/io.github.marklite/recovery/`.
+  `%APPDATA%\io.github.esyrisx.velin\recovery\`, Linux `~/.local/share/io.github.esyrisx.velin/recovery/`,
+  macOS `~/Library/Application Support/io.github.esyrisx.velin/recovery/`.
 
 ## Points à vérifier en recette (suggestions pour la supervision)
 
@@ -95,7 +95,7 @@ recette) :
   relative : « Exporter » → « Exporter en HTML… » : le dialogue s'ouvre dans le dossier
   du document, nom proposé `doc.html` ; ouvrir le fichier dans Edge **hors ligne** (mode
   avion) : tout s'affiche (formules, diagramme, image, couleurs du code) ; aucune
-  requête réseau (outils de développement d'Edge, onglet Réseau) ; le titre de MarkLite
+  requête réseau (outils de développement d'Edge, onglet Réseau) ; le titre de Velin
   n'a pas pris de « ● ».
 - **Pertes** : ajouter `<b>x</b>`, `[[Page]]` et `![d](https://exemple.org/a.png)` :
   question « Export : éléments perdus ou modifiés » avec trois lignes ; « Annuler » :
@@ -110,10 +110,10 @@ recette) :
 - **Document jamais enregistré** avec `![a](a.png)` : export permis, la question cite
   « Images à chemin relatif (1) ».
 - **Export PDF** : « Exporter en PDF (imprimer)… » : l'aperçu d'impression de WebView2
-  s'ouvre et ne montre QUE le document (pas l'interface de MarkLite) ; choisir
+  s'ouvre et ne montre QUE le document (pas l'interface de Velin) ; choisir
   « Microsoft Print to PDF » : PDF lisible, marges, formules avec leurs polices,
   diagramme, aucun bloc de code coupé au milieu quand il tient sur une page ; annuler
-  l'aperçu : MarkLite reste utilisable, rien n'a changé. Si l'aperçu ne s'ouvre pas :
+  l'aperçu : Velin reste utilisable, rien n'a changé. Si l'aperçu ne s'ouvre pas :
   le message « Impossible d'ouvrir la fenêtre d'impression… » doit s'afficher (sinon,
   défaut).
 - **6.15** : document qui déconseille le mode formaté (front matter) ouvert en
@@ -158,7 +158,7 @@ CI=1 pnpm test                                    # tests de performance avec la
 ```
 
 Les tests de lecture seule sont sautés en root : lancer le binaire de test
-`marklite_lib` avec un utilisateur normal. L'instance unique sous Linux demande un bus
+`velin_lib` avec un utilisateur normal. L'instance unique sous Linux demande un bus
 D-Bus de session (`dbus-run-session -- ...`).
 
 ## À lire avant de coder

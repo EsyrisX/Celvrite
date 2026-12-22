@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-Organisation technique de MarkLite. Les éléments marqués **(prévu)** n'existent pas
+Organisation technique de Velin. Les éléments marqués **(prévu)** n'existent pas
 encore dans le code : ils décrivent la cible validée pour les phases suivantes.
 
 ## Vue d'ensemble
@@ -378,7 +378,7 @@ main.ts ──import()──► rich.ts (Milkdown, syntaxe des formules, greffon
   (`escaped`) qui retient s'il était écrit `\$` dans la source (alignement texte /
   source par positions) ; à l'écriture, une passe par paragraphe (règle `root`
   enveloppée) garde l'écriture de l'auteur et n'échappe un `$` tapé (sans marque)
-  que s'il ouvrirait une formule selon Pandoc ou selon la relecture de MarkLite. Affichage : nœuds atomiques et vues
+  que s'il ouvrirait une formule selon Pandoc ou selon la relecture de Velin. Affichage : nœuds atomiques et vues
   (`rich-math.ts`) ; KaTeX construit son DOM lui-même (`katex.render`, aucun HTML
   analysé), `trust: false`, `throwOnError: false`, `maxExpand` 1000, `maxSize` 20 ;
   rendu par lots de 8 ms après l'ouverture.
@@ -529,7 +529,7 @@ Ouvrir / Récents / dépôt / fichier reçu ──► open_path ──► taille
   raccourci) qui appelle `window.close()`, donc la question habituelle. Libellé
   fourni par le front (`install_app_menu`), installé après l'écoute de la fermeture.
 - **Association de fichiers (6.1).** `bundle.fileAssociations` : extensions `md` et
-  `markdown`, classe Windows `MarkLite.Markdown` (nom propre à MarkLite : le
+  `markdown`, classe Windows `Velin.Markdown` (nom propre à Velin : le
   désinstalleur NSIS supprime cette classe, un nom générique comme `Markdown`
   pourrait appartenir à un autre éditeur), `text/markdown` (Linux, `Exec=... %F`),
   rôle `Editor` et rang `Default` (macOS, extensions seulement).
@@ -539,7 +539,7 @@ Ouvrir / Récents / dépôt / fichier reçu ──► open_path ──► taille
 ```
 notify (dossier de chaque document) ──► fil marklite-watch : 300 ms de silence (1 s max)
    └──► pour chaque document concerné : empreinte SHA-256 du disque
-          comparée à DocumentRegistry.known (ce que MarkLite a lu ou écrit)
+          comparée à DocumentRegistry.known (ce que Velin a lu ou écrit)
           └──► état nouveau ? ──► marklite://file-changed [docId…]
                                     └──► FileWatcher (front) ──► file_status(docId)
 activation d'un onglet, retour du focus ───────────────────────┘
@@ -550,12 +550,12 @@ missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié
 ```
 
 - **Empreinte, jamais la date.** `DocumentRegistry` retient pour chaque document
-  l'empreinte SHA-256 de ce que MarkLite a lu (`register_known`, ouverture) ou écrit
+  l'empreinte SHA-256 de ce que Velin a lu (`register_known`, ouverture) ou écrit
   (`write_known` : empreinte posée AVANT l'écriture, `writing` compté pendant,
   référence après une écriture réussie seulement). Pendant une écriture, `compare`
   ne dit rien ; après, notre propre renommage trouve un contenu identique. Une
   écriture échouée ne change pas la référence.
-- **Le dossier, pas le fichier.** L'écriture atomique (MarkLite et d'autres éditeurs)
+- **Le dossier, pas le fichier.** L'écriture atomique (Velin et d'autres éditeurs)
   remplace le fichier : une surveillance du fichier perdrait sa cible. Un événement
   concerne un document si le nom correspond (casse ignorée), si un dossier parent est
   touché, ou si le système a perdu des événements (tout est revérifié).
@@ -581,9 +581,9 @@ missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié
   (`FileController.whenIdle`) ; une question n'est posée que pour l'onglet actif et
   si la fenêtre a le focus.
 - **Copies de récupération (6.8).** Où : dossier de données de l'application,
-  sous-dossier `recovery/` (Windows : `%APPDATA%\io.github.marklite\recovery`,
-  Linux : `~/.local/share/io.github.marklite/recovery`, macOS :
-  `~/Library/Application Support/io.github.marklite/recovery`). Quoi :
+  sous-dossier `recovery/` (Windows : `%APPDATA%\io.github.esyrisx.velin\recovery`,
+  Linux : `~/.local/share/io.github.esyrisx.velin/recovery`, macOS :
+  `~/Library/Application Support/io.github.esyrisx.velin/recovery`). Quoi :
   `copy-<session>-<clé d'onglet>.json` avec **le texte du document** (le journal,
   lui, n'en contient jamais), le nom, le chemin (fourni par le registre : le front
   n'envoie que `docId`), fin de ligne, BOM, mode, date, empreinte du fichier
@@ -629,7 +629,7 @@ texte de l'onglet (lecture seule) → format.produce → pertes ? question (Annu
 ```
 
 - Ajouter un format (par exemple un futur PMD) : une implémentation, une ligne dans
-  `formats.ts`, et s'il est écrit par MarkLite une variante de `ExportFormat` dans
+  `formats.ts`, et s'il est écrit par Velin une variante de `ExportFormat` dans
   `export.rs` (extension, extensions acceptées). Rien d'autre ne change.
 - Rust écrit l'export sans toucher au document : ni registre, ni empreinte connue, ni
   récents. Un nom sans extension acceptée reçoit celle du format (`notes.md` →
@@ -679,7 +679,7 @@ présents, désactivés avec leur explication, groupes dans un ordre fixe, large
 constantes.
 
 **Course de la surveillance (6.15).** Chaque document porte une version (valeur unique
-dans le registre), changée à chaque lecture ou écriture de MarkLite (`register_known`,
+dans le registre), changée à chaque lecture ou écriture de Velin (`register_known`,
 `rebind_known`, `set_known`, début et fin de `write_known`). `disk_state` la relève
 avant de lire le disque ; `compare_at` ne compare, sous verrou, que si elle n'a pas
 changé (sinon rien n'est signalé : une vérification suivante tranchera).
@@ -719,7 +719,7 @@ du mode concentration : tous les raccourcis y restent actifs.
 champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà traité
 (`defaultPrevented`) est ignoré.
 
-| Touche                                   | MarkLite                                                                         | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                                                                                                  | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
+| Touche                                   | Velin                                                                            | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                                                                                                  | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
 | ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------------- |
 | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S       | fichier                                                                          | —                                                                                                                                                                              | —                                                         | —                                                               |
 | Ctrl+E                                   | bascule de mode                                                                  | —                                                                                                                                                                              | code en ligne (remplacé)                                  | —                                                               |
@@ -737,7 +737,7 @@ champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà
 | Ctrl+Maj+F                               | mode concentration (entrée / sortie, 4.13)                                       | —                                                                                                                                                                              | —                                                         | — (pas un raccourci du navigateur ; touche transmise à la page) |
 | Échap                                    | fermer, dans l'ordre : dialogue, panneau de recherche, mode concentration (4.13) | réduit la sélection (`simplifySelection` : sélection multiple ou non vide, par exemple le résultat courant d'une recherche) : traité d'abord, l'Échap suivant passe à la suite | —                                                         | —                                                               |
 
-Autres raccourcis des éditeurs, laissés tels quels (non utilisés par MarkLite) : en
+Autres raccourcis des éditeurs, laissés tels quels (non utilisés par Velin) : en
 mode brut, Alt+↑ / ↓ (déplacer la ligne), Ctrl+[ / ] (indentation), Ctrl+Maj+K
 (supprimer la ligne), Ctrl+Entrée (ligne vide), Ctrl+M (mode Tab) ; en mode formaté,
 Ctrl+Alt+0 à 6 (paragraphe, titres), Ctrl+Alt+7 / 8 (listes), Ctrl+Alt+C (bloc de
@@ -795,7 +795,7 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   par l'export (`?raw`) est listée dans `vitest.config.ts` (`test.css.include`), sinon
   l'export de test n'a pas de styles de formules. (`vitest.config.ts`)
 - **Types de mdast** : `mdast-util-to-hast` ajoute des champs optionnels au type `Data`
-  de mdast ; les champs propres à MarkLite sur les formules sont déclarés
+  de mdast ; les champs propres à Velin sur les formules sont déclarés
   (`declare module "mdast-util-math"`) sinon TypeScript refuse les propriétés en trop.
   (`src/editor/math-markdown.ts`)
 - **Export : polices et CSP** : le fichier exporté intègre ses polices en `data:`
@@ -851,7 +851,7 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   réutilisable tel quel dans le `src` de l'export HTML). Les tests Windows sont en
   `#[cfg(windows)]` : exécutés seulement par la CI Windows. (`src-tauri/src/paths.rs`)
 - Mode formaté, tableau : `insertTableCommand` de Milkdown coupe le paragraphe du curseur
-  en deux et donne aux cellules l'alignement par défaut du schéma (`:-`) ; MarkLite
+  en deux et donne aux cellules l'alignement par défaut du schéma (`:-`) ; Velin
   construit le tableau lui-même, l'insère après le bloc et met `alignment: null`. Même
   chose pour l'ajout de colonne (`addColumn` puis alignement retiré). Le schéma exige
   une ligne de données : la dernière ne se supprime pas. (`src/editor/rich-commands.ts`)

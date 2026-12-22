@@ -1,6 +1,6 @@
 # Journal des modifications
 
-Toutes les modifications notables de MarkLite sont consignées ici.
+Toutes les modifications notables de Velin sont consignées ici.
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas de
 numéro de version : les versions `v0.x.x` sont réservées aux vraies publications. En
@@ -9,30 +9,46 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 ## [Non publié]
 
+### Phase 7 (en cours)
+
+#### Modifié
+
+- L'application s'appelle désormais **Velin** (anciennement « MarkLite ») : nom de la
+  fenêtre, des installateurs et du programme (`velin`), identifiant
+  `io.github.esyrisx.velin`, association des fichiers `Velin.Markdown`, journal
+  `velin.log`.
+- Au premier lancement de Velin, les fichiers récents et les copies de récupération de
+  MarkLite sont recopiés (jamais effacés) depuis l'ancien dossier, si Velin n'en a pas
+  encore.
+- **Les réglages (thème, police, taille, zoom, mode par défaut, sauvegarde
+  automatique) repartent des valeurs par défaut, une fois** : ils sont gardés par la
+  WebView dans un dossier propre à l'identifiant de l'application, qui a changé.
+  Aucune version n'avait été publiée ; il suffit de les refaire dans les paramètres.
+
 ### Phase 6 (en cours)
 
 #### Ajouté
 
-- Les fichiers `.md` et `.markdown` peuvent être associés à MarkLite par
+- Les fichiers `.md` et `.markdown` peuvent être associés à Velin par
   l'installateur : un double-clic les ouvre (Windows et Linux ; macOS non vérifié).
   Si un autre programme est déjà choisi par l'utilisateur, il le reste.
 - Ligne de commande : `marklite notes.md autre.md` ouvre chaque fichier dans un onglet ;
   un fichier introuvable ou illisible est signalé et les autres s'ouvrent.
-- Instance unique : ouvrir un fichier alors que MarkLite est déjà lancé l'ouvre dans
+- Instance unique : ouvrir un fichier alors que Velin est déjà lancé l'ouvre dans
   un onglet de la fenêtre existante, qui passe au premier plan. Pendant la question
   « Enregistrer les modifications ? », le fichier attend la réponse.
-- Avant d'ouvrir un fichier de plus de 20 Mo, MarkLite demande confirmation (ouverture
+- Avant d'ouvrir un fichier de plus de 20 Mo, Velin demande confirmation (ouverture
   lente et gourmande en mémoire), quel que soit le moyen d'ouverture.
-- Fichier modifié par un autre programme : s'il n'a pas de modification dans MarkLite,
-  il est rechargé automatiquement (avec un message) ; sinon, MarkLite demande
+- Fichier modifié par un autre programme : s'il n'a pas de modification dans Velin,
+  il est rechargé automatiquement (avec un message) ; sinon, Velin demande
   « Garder ma version » / « Recharger (perdre mes modifications) » / « Décider plus
   tard », sans jamais recharger sans réponse. La question attend que l'onglet soit
   affiché et que la fenêtre ait le focus.
 - Fichier supprimé ou renommé par un autre programme : le texte est gardé, l'onglet
   est marqué modifié, et « Enregistrer » recrée le fichier à son emplacement.
 - Récupération après plantage : les documents modifiés (même sans titre) sont copiés
-  régulièrement dans le dossier de données de MarkLite ; après un arrêt inattendu,
-  MarkLite propose de les récupérer au démarrage suivant.
+  régulièrement dans le dossier de données de Velin ; après un arrêt inattendu,
+  Velin propose de les récupérer au démarrage suivant.
 - Sauvegarde automatique dans le fichier (paramètres, désactivée par défaut) : 5 s
   après la dernière frappe, pour les documents qui ont déjà un fichier ; suspendue
   après une erreur d'écriture jusqu'au prochain Ctrl+S réussi.
@@ -43,7 +59,7 @@ attendant, les changements sont regroupés par phase de développement, sous
   comme du texte. Thème clair, lisible à l'impression.
 - Exporter en PDF : impression de la même page (sous Windows, choisir « Microsoft
   Print to PDF ») ; sous Linux et macOS, où la fenêtre d'impression ne s'ouvre pas,
-  MarkLite le dit et propose l'export HTML.
+  Velin le dit et propose l'export HTML.
 - Avant un export, si des éléments seront perdus ou modifiés (HTML écrit dans le
   document, images distantes ou introuvables, liens refusés...), une question en
   donne la liste. L'export ne modifie jamais le document.
@@ -56,7 +72,7 @@ attendant, les changements sont regroupés par phase de développement, sous
 
 #### Corrigé
 
-- macOS : Cmd+Q (menu MarkLite > Quitter) pose la question « Enregistrer les
+- macOS : Cmd+Q (menu Velin > Quitter) pose la question « Enregistrer les
   modifications ? » au lieu de fermer sans rien demander (non vérifié sur un Mac).
 - Une image dont le chemin commence par `\??\` ou `/??/` est refusée comme un chemin
   réseau, avant tout accès au disque.
@@ -71,7 +87,7 @@ attendant, les changements sont regroupés par phase de développement, sous
   bloque plus la surveillance.
 - Un fichier rechargé qui repasse en mode brut n'affiche plus qu'un message, qui dit
   les deux.
-- Surveillance du fichier : un enregistrement de MarkLite terminé au mauvais moment
+- Surveillance du fichier : un enregistrement de Velin terminé au mauvais moment
   pouvait passer pour une modification par un autre programme.
 
 #### Développement
@@ -154,7 +170,7 @@ attendant, les changements sont regroupés par phase de développement, sous
   (Ctrl+0 y revient), mode des nouveaux documents ; appliqués aussitôt, « Annuler »
   rétablit, « Réinitialiser » revient aux valeurs par défaut.
 - Journal de diagnostic local, sans le texte des documents (Windows :
-  `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`), pour enquêter sur un
+  `%LOCALAPPDATA%\io.github.esyrisx.velin\logs\velin.log`), pour enquêter sur un
   comportement inattendu.
 
 #### Corrigé

@@ -1,6 +1,7 @@
-# MarkLite
+# Velin
 
 Éditeur Markdown de bureau léger, construit avec Tauri 2 (Rust) et TypeScript.
+Anciennement « MarkLite » (nom de travail jusqu'à la phase 6).
 
 > Projet en cours de développement (phase 1 sur 7). Le README complet arrive en phase 7.
 

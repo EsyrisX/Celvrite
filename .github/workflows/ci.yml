@@ -1,4 +1,4 @@
-# Intégration continue de MarkLite.
+# Intégration continue de Velin.
 #
 # Deux jobs indépendants, à ne pas confondre :
 # - « Tests automatisés » : vérifie le comportement (tests TS et Rust, lint,
@@ -172,7 +172,7 @@ jobs:
       - name: Publication des binaires en artefacts du workflow
         uses: actions/upload-artifact@v7
         with:
-          name: marklite-${{ runner.os }}
+          name: velin-${{ runner.os }}
           path: src-tauri/target/release/bundle/
           if-no-files-found: error
           retention-days: 14

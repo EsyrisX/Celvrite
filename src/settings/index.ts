@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSave: false,
 };
 
-export const SETTINGS_KEY = "marklite.settings";
+export const SETTINGS_KEY = "velin.settings";
 
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "setItem">;

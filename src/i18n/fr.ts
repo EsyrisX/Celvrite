@@ -6,7 +6,7 @@
  * dictionnaire au démarrage dans `index.ts`.
  */
 export const fr = {
-  appName: "MarkLite",
+  appName: "Velin",
   untitled: "Sans titre",
 
   toolbar: {
@@ -79,7 +79,7 @@ export const fr = {
     message: (name: string, size: number) =>
       `« ${name} » fait ${(size / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo. ` +
       "L'ouvrir peut prendre du temps (environ 15 secondes pour 100 Mo) et beaucoup de mémoire. " +
-      "MarkLite restera en mode brut. L'ouvrir quand même ?",
+      "Velin restera en mode brut. L'ouvrir quand même ?",
     confirm: "Ouvrir",
     cancel: "Annuler",
   },
@@ -93,7 +93,7 @@ export const fr = {
     conflictTitle: "Fichier modifié par un autre programme",
     conflictMessage: (name: string) =>
       `Le fichier « ${name} » a été modifié par un autre programme, ` +
-      "et vous avez des modifications non enregistrées dans MarkLite.",
+      "et vous avez des modifications non enregistrées dans Velin.",
     keep: "Garder ma version",
     reload: "Recharger (perdre mes modifications)",
     later: "Décider plus tard",
@@ -136,7 +136,7 @@ export const fr = {
       savedAt: number,
       state: { readonly fileChanged: boolean; readonly fileMissing: boolean },
     ) =>
-      `MarkLite s'est arrêté sans pouvoir enregistrer « ${name} ». ` +
+      `Velin s'est arrêté sans pouvoir enregistrer « ${name} ». ` +
       `Une copie du ${new Date(savedAt).toLocaleString("fr-FR")} a été gardée.` +
       (state.fileChanged ? " Attention : le fichier a changé depuis cette copie." : "") +
       (state.fileMissing ? " Le fichier n'existe plus : la copie s'ouvrira sans titre." : "") +
@@ -145,7 +145,7 @@ export const fr = {
     ignore: "Ignorer",
     later: "Plus tard",
     postponed: (name: string) =>
-      `« ${name} » : copie gardée ; elle vous sera proposée au prochain démarrage de MarkLite.`,
+      `« ${name} » : copie gardée ; elle vous sera proposée au prochain démarrage de Velin.`,
     restored: (name: string) =>
       `« ${name} » récupéré : non enregistré (marqué comme modifié). Vérifiez-le puis enregistrez-le.`,
     restoredChanged: (name: string) =>
@@ -154,7 +154,7 @@ export const fr = {
 
   /** 6.4 : menu de l'application (macOS seulement). */
   appMenu: {
-    quit: "Quitter MarkLite",
+    quit: "Quitter Velin",
   },
 
   /** Glisser-déposer (5.6). */
@@ -473,7 +473,7 @@ export const fr = {
         "Adresse refusée : seuls http:, https:, mailto:, les chemins relatifs et les ancres (#…) sont acceptés. Pour une image locale, utilisez « Choisir un fichier… ».",
       invalidCharacters: "L'adresse contient des caractères interdits (< > ou retour à la ligne).",
       unverifiableEncoding:
-        "Adresse refusée : avant le schéma, elle contient une entité HTML (&nom;) que MarkLite ne sait pas vérifier. Écrivez l'adresse en clair.",
+        "Adresse refusée : avant le schéma, elle contient une entité HTML (&nom;) que Velin ne sait pas vérifier. Écrivez l'adresse en clair.",
       invalidLanguage:
         "Nom de langage invalide : seuls les lettres, chiffres et + # . _ - sont permis (un accent grave ou un espace casserait le bloc).",
       rows: (min: number, max: number) => `Nombre de lignes : un entier de ${min} à ${max}.`,

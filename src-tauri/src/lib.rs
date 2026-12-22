@@ -20,6 +20,7 @@ mod image;
 mod large;
 mod launch;
 mod menu;
+mod migrate;
 mod paths;
 mod recent;
 mod recovery;
@@ -42,7 +43,7 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri_plugin_log::Builder::new()
         .clear_targets()
         .target(Target::new(TargetKind::LogDir {
-            file_name: Some("marklite".into()),
+            file_name: Some("velin".into()),
         }))
         .target(Target::new(TargetKind::Stdout))
         .level(log::LevelFilter::Info)
@@ -186,9 +187,17 @@ pub fn run() {
         .setup(|app| {
             use tauri::Manager;
             log::info!(
-                "démarrage : MarkLite {} ({})",
+                "démarrage : Velin {} ({})",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS
+            );
+            // 7.1 : copie depuis l'ancien identifiant (MarkLite), AVANT toute lecture.
+            let config_dir = app.path().app_config_dir().ok();
+            let data_dir = app.path().app_data_dir().ok();
+            migrate::migrate(
+                config_dir.as_deref(),
+                data_dir.as_deref(),
+                &app.config().identifier,
             );
             let file = app
                 .path()

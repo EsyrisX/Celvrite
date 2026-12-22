@@ -1,6 +1,6 @@
 # ROADMAP
 
-Avancement de MarkLite. Légende : [x] fait, [ ] à faire, [~] partiel.
+Avancement de Velin. Légende : [x] fait, [ ] à faire, [~] partiel.
 Toute fonctionnalité du cahier des charges initial figure ici et ne doit pas être retirée.
 
 ## Niveaux de validation
@@ -601,7 +601,7 @@ Livrée le 16/12/2026 (dernière étape de la phase 4). Revue correcte (CI verte
 ### Limites connues de l'étape 3 (phase 4)
 
 - [ ] Dialogues natifs (questions d'enregistrement, « Ouvrir », « Enregistrer sous ») :
-      ils suivent le thème du système, pas celui choisi dans MarkLite (dialogues du
+      ils suivent le thème du système, pas celui choisi dans Velin (dialogues du
       système d'exploitation). La barre de titre, elle, suit le choix (`setTheme`).
 - [ ] Le flash constaté en recette de la phase 2 n'a pas pu être reproduit ici (Linux,
       Xvfb) ; les causes probables sont traitées (fond blanc par défaut de WebView2,
@@ -621,13 +621,13 @@ Livrée le 16/12/2026 (dernière étape de la phase 4). Revue correcte (CI verte
 
 ### Étape G : défaut 4.42 (P1, Windows), journal de diagnostic
 
-Recette 4.42 : mode des nouveaux documents « Formaté », MarkLite relancé, puis
+Recette 4.42 : mode des nouveaux documents « Formaté », Velin relancé, puis
 « Ouvrir » `front-matter.md` et `gros.md` : ouverts en mode formaté, sans message
 (attendu : brut et message, critère A2). Non reproduit par la supervision (jsdom,
 application complète dans Chrome avec les commandes simulées).
 
 - [x] **G1 Journal de diagnostic** : `tauri-plugin-log` 2.10.2, dossier des journaux
-      de l'application (Windows : `%LOCALAPPDATA%\io.github.marklite\logs\marklite.log`),
+      de l'application (Windows : `%LOCALAPPDATA%\io.github.esyrisx.velin\logs\velin.log`),
       info, 1 Mo par fichier, 3 fichiers gardés. Démarrage (version, réglages), chaque
       décision de mode, ouvertures (onglet réutilisé ou nouveau, déjà ouvert),
       affichage de la fenêtre et filet Rust. Jamais de texte de document (testé).
@@ -655,7 +655,7 @@ application complète dans Chrome avec les commandes simulées).
 ### Limites connues de l'étape G
 
 - [x] ~~Cause du défaut 4.42 non établie~~ : **établie par le journal de la recette
-      (17/12/2026) : ce n'était pas un défaut de MarkLite**, les deux fichiers de test
+      (17/12/2026) : ce n'était pas un défaut de Velin**, les deux fichiers de test
       étaient faux. `front-matter.md` avait été échappé par le Bloc-notes (première
       ligne `\---`, 38 caractères, `risks=[]`) ; `gros.md` faisait 102 672 octets sur le
       disque mais 99 540 caractères une fois les CRLF convertis (`tooLarge=false`, sous
@@ -751,7 +751,7 @@ polices, aucune violation de CSP, coloration en clair et en sombre.
       texte porte une marque invisible (`marklite_dollar`) qui retient s'il était
       écrit `\$` (d'après sa position dans la source). À l'écriture, l'écriture de
       l'auteur est gardée ; un `$` tapé n'est écrit `\$` que s'il ouvrirait une
-      formule selon Pandoc ou selon la relecture de MarkLite (ouvrant seulement).
+      formule selon Pandoc ou selon la relecture de Velin (ouvrant seulement).
       Les trois constats de la revue, `\$a et b$` et `$\$5$` restent identiques ;
       « 5 $ et 10 $ » et « $5 and $10 and $15 » restent sans `\` ; stable
       (`tests/dollar-escapes-dom.test.ts`, qui échouait sur 12 cas avant). Fixture
@@ -768,7 +768,7 @@ polices, aucune violation de CSP, coloration en clair et en sombre.
       texte (`\[$]\(<u>) et $x$`). Aucun `\$` touché ; sortie figée par un test ; à
       décider.
 - [ ] Un `$` dont l'auteur n'avait pas mis de `\` mais qu'une modification ailleurs
-      dans le paragraphe ferait lire comme une formule par MarkLite est alors écrit
+      dans le paragraphe ferait lire comme une formule par Velin est alors écrit
       `\$` (nécessaire pour ne pas créer de formule).
 
 ### Étape 2 : diagrammes Mermaid et tableaux
@@ -839,7 +839,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
 - [ ] Diagramme : la recherche (Ctrl+F) trouve le texte de sa source, mais le
       surlignage n'est pas visible (la source n'est pas affichée) ; le bloc est
       sélectionné.
-- [ ] Un en-tête `config: theme:` dans la source l'emporte sur le thème de MarkLite
+- [ ] Un en-tête `config: theme:` dans la source l'emporte sur le thème de Velin
       (choix de l'auteur du diagramme).
 - [ ] Une source vidée retire le bloc (comme une formule vidée).
 - [ ] Clôtures `~~~` et ` ```` ` inutile ramenées à ` ``` ` après une édition (règle
@@ -955,23 +955,23 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 ### Étape 1 : intégration système
 
 - [x] **6.1 Association `.md` / `.markdown` et fichiers reçus du système.**
-  - `bundle.fileAssociations` : `ext` `md`, `markdown` ; `name` `MarkLite.Markdown`
-    (classe Windows propre à MarkLite) ; `description` « Document Markdown » (colonne
+  - `bundle.fileAssociations` : `ext` `md`, `markdown` ; `name` `Velin.Markdown`
+    (classe Windows propre à Velin) ; `description` « Document Markdown » (colonne
     Type de l'Explorateur) ; `mimeType` `text/markdown` (Linux) ; `role` `Editor`,
     `rank` `Default` (macOS).
   - Ce que fait chaque installateur (lu dans les modèles de tauri-bundler 2.11.1,
     utilisé par la CLI 2.13.1) :
-    - **NSIS (Windows)** : écrit `Classes\.md` = `MarkLite.Markdown` (ancienne valeur
+    - **NSIS (Windows)** : écrit `Classes\.md` = `Velin.Markdown` (ancienne valeur
       gardée pour le désinstalleur) et la commande `"marklite.exe" "%1"`.
-      MarkLite devient le programme **par défaut seulement si l'utilisateur n'en a
+      Velin devient le programme **par défaut seulement si l'utilisateur n'en a
       pas déjà choisi un** : sous Windows 10 et 11, un choix existant (« Toujours
-      ouvrir avec ») reste prioritaire ; Windows peut alors proposer MarkLite au
+      ouvrir avec ») reste prioritaire ; Windows peut alors proposer Velin au
       prochain double-clic. Désinstallation : ancienne valeur rétablie, classe
       supprimée.
-    - **MSI (WiX, Windows)** : `ProgId` `MarkLite.md` / `MarkLite.markdown` annoncés,
+    - **MSI (WiX, Windows)** : `ProgId` `Velin.md` / `Velin.markdown` annoncés,
       verbe « open » `"%1"` ; même règle de priorité du choix de l'utilisateur.
     - **macOS (.app, .dmg)** : `CFBundleDocumentTypes` (extensions, rôle Editor,
-      rang Default) : MarkLite figure dans « Ouvrir avec » ; le Finder ne le prend
+      rang Default) : Velin figure dans « Ouvrir avec » ; le Finder ne le prend
       par défaut que si aucune autre application n'a la priorité.
     - **Linux (.deb, .rpm, AppImage)** : `MimeType=text/markdown` et `Exec=marklite %F`
       dans le `.desktop` : proposé dans « Ouvrir avec », par défaut selon le bureau.
@@ -1062,7 +1062,7 @@ automatique dans le fichier désactivée par défaut.
     sous-dossiers), resynchronisé à chaque ouverture, « Enregistrer sous » ou
     fermeture (`DocumentRegistry::set_changed_hook`, fil `marklite-watch`).
   - Comparaison par **empreinte SHA-256 du contenu**, jamais par la date : le registre
-    retient l'empreinte de ce que MarkLite a lu ou écrit. Nos écritures : empreinte
+    retient l'empreinte de ce que Velin a lu ou écrit. Nos écritures : empreinte
     connue avant d'écrire, rien n'est signalé pendant l'écriture, puis c'est la
     référence (`write_known`) : un événement qui arrive pendant ou après notre
     renommage ne déclenche rien (testé, aussi avec le vrai inotify). Événements
@@ -1130,7 +1130,7 @@ automatique dans le fichier désactivée par défaut.
       vérification se fait alors à l'activation de l'onglet et au retour du focus.
       Un dossier qu'on ne peut pas surveiller est journalisé, sans message.
 - [ ] Le renommage n'est pas suivi : l'onglet garde le chemin d'origine (décision).
-- [ ] Fichier modifié ailleurs puis remis à l'identique pendant que MarkLite n'a pas
+- [ ] Fichier modifié ailleurs puis remis à l'identique pendant que Velin n'a pas
       le focus : aucune question (rien à signaler).
 - [ ] Copies de récupération : elles contiennent le texte des documents, en clair,
       dans le dossier de données de l'utilisateur ; un document modifié puis fermé
@@ -1220,7 +1220,7 @@ Windows, donc le contrôle `is_file()` qui suivait n'était jamais atteint. Base
     est levé sans nouvel événement et sans activation ni retour du focus, rien n'est vu
     jusque-là ;
   - **risque** : pendant ce délai, un Ctrl+S ou la sauvegarde automatique écrit la
-    version de MarkLite par-dessus la modification extérieure, sans question
+    version de Velin par-dessus la modification extérieure, sans question
     (l'enregistrement ne relit pas le disque ; même fenêtre que les 300 ms de
     regroupement des événements). Sous Windows, si l'autre programme garde le fichier
     ouvert sans partage de suppression, le renommage de l'écriture atomique échoue :
@@ -1245,7 +1245,7 @@ WebView ; chaque bouton de la barre garde toujours la même place.
       identifiant, extension, filtre et titre du dialogue, `losses(source)`,
       `produce`) ; HTML et PDF sont les deux implémentations ; ajouter un format = une
       implémentation et une ligne dans `src/export/formats.ts` (et, s'il est écrit par
-      MarkLite, une variante de `ExportFormat` dans `src-tauri/src/export.rs`).
+      Velin, une variante de `ExportFormat` dans `src-tauri/src/export.rs`).
   - Contrôleur commun (`src/commands/export.ts`) : texte lu en lecture seule ; la
     liste des pertes (Markdown, plus celles du rendu : image illisible, diagramme
     invalide) est montrée par une question AVANT toute écriture ; « Annuler » : rien
@@ -1266,7 +1266,7 @@ WebView ; chaque bouton de la barre garde toujours la même place.
     (imprimer)… ».
 - [x] **6.12 Export HTML autonome** (un seul fichier).
   - Rendu chargé au premier export (61 à 63 Ko, plus KaTeX, grammaires et Mermaid selon
-    le document) : remark + GFM + règle des formules de MarkLite ; formules KaTeX
+    le document) : remark + GFM + règle des formules de Velin ; formules KaTeX
     (`trust: false`, mêmes options qu'à l'écran) avec les seules polices utilisées
     intégrées en `data:` (woff2) ; diagrammes Mermaid comme à l'écran (thème clair,
     image `data:`) ; coloration (lowlight, arbre de jetons) ; images locales en
@@ -1306,7 +1306,7 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
     l'application héritée plus celle de la page ; polices servies par l'application.
     Cadre retiré après l'impression.
   - Le PDF est écrit par le dialogue d'impression (Windows : « Microsoft Print to
-    PDF ») : MarkLite n'écrit rien. Impression considérée lancée seulement si le cadre
+    PDF ») : Velin n'écrit rien. Impression considérée lancée seulement si le cadre
     reçoit `beforeprint` ; sinon, message qui propose l'export HTML.
 - [x] **6.14 Barre d'outils à position fixe** (remarque de la recette du 22/12/2026) :
       tous les boutons présents dans les deux modes, par groupes dans un ordre fixe ;
@@ -1316,7 +1316,7 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
       messages variables dans l'espace extensible. Vérifié dans l'application compilée :
       mêmes boutons aux mêmes positions (au pixel) dans les deux modes.
 - [x] **6.15 (P3) Deux points des revues.** Course de `disk_state` : version de ce que
-      MarkLite sait du fichier relevée avant la lecture, comparée sous verrou
+      Velin sait du fichier relevée avant la lecture, comparée sous verrou
       (`compare_at`) ; test qui reproduisait la course (`Changed`). Message masqué :
       « rechargé » et l'explication du passage en brut réunis en un seul message
       (test : deux messages avant).
@@ -1332,7 +1332,7 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
     de Windows) : à vérifier en recette (la page imprimée par Chrome, même moteur, est
     correcte).
   - **Linux (WebKitGTK)** : `print()` est sans effet dans la WebView (constaté dans
-    l'application compilée, page principale comprise) ; MarkLite le détecte et propose
+    l'application compilée, page principale comprise) ; Velin le détecte et propose
     l'export HTML, à imprimer depuis un navigateur.
   - **macOS (WKWebView)** : non vérifié (pas de Mac) ; WKWebView n'imprime pas non
     plus depuis la page : même message attendu.

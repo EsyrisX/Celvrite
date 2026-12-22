@@ -130,7 +130,7 @@ fn write_atomic_with_hook(
     let original_permissions = fs::metadata(&target).ok().map(|m| m.permissions());
 
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".").suffix(".marklite-tmp");
+    builder.prefix(".").suffix(".velin-tmp");
     // Unix : `tempfile` crée par défaut en 0600. On demande plutôt les droits du
     // fichier d'origine (ou 0666 pour un nouveau fichier) : le système applique
     // alors le umask, comme pour un fichier créé normalement par un éditeur.
@@ -431,7 +431,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let victim = dir.path().join("victime.txt");
         fs::write(&victim, "ne pas toucher").unwrap();
-        let trap = dir.path().join(".note.md.marklite-tmp");
+        let trap = dir.path().join(".note.md.velin-tmp");
         std::os::unix::fs::symlink(&victim, &trap).unwrap();
 
         let target = dir.path().join("note.md");
