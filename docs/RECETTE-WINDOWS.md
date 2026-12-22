@@ -674,7 +674,7 @@ puis installer le `.exe`.
 
 | # | Cas | Attendu |
 |---|---|---|
-| 7.31 | Ouvrir <https://github.com/EsyrisX/MarkLite/blob/revue/README.md> | README en anglais lisible : logo, six captures affichées, liens internes (demo, CONTRIBUTING, TRADEMARKS, THIRD-PARTY-NOTICES) qui fonctionnent ; aucune information personnelle |
+| 7.31 | Ouvrir <https://github.com/EsyrisX/Velin/blob/revue/README.md> | README en anglais lisible : logo, six captures affichées, liens internes (demo, CONTRIBUTING, TRADEMARKS, THIRD-PARTY-NOTICES) qui fonctionnent ; aucune information personnelle |
 | 7.32 | Dans Velin : Paramètres, « À propos de Velin » (en français), puis la même chose en anglais (cas 7.20 et 7.21) | Une ligne mentionne `THIRD-PARTY-NOTICES.md`, installé avec Velin, dans les deux langues |
 | 7.33 | `Get-ChildItem "$env:LOCALAPPDATA\Velin", "$env:ProgramFiles\Velin" -Filter THIRD-PARTY-NOTICES.md -Recurse -ErrorAction SilentlyContinue` | Le fichier est trouvé dans le dossier d'installation ; il s'ouvre dans Velin |
 | 7.34 | Ouvrir `docs/demo.md` du dépôt (le télécharger depuis GitHub avec l'image `docs/images/landscape.svg` dans un sous-dossier `images`) ; mode formaté, puis retour en mode brut sans rien modifier | Tout s'affiche (tableaux, code, formules, diagramme, image, notes) ; aucun « ● » ; à la fermeture, aucune question |
@@ -701,6 +701,38 @@ besoin), pour tester la toute première ouverture.
 | 7.41 | Relancer ; menu « Exporter », HTML puis PDF | Le menu s'ouvre au premier clic ; les deux exports fonctionnent comme avant |
 | 7.42 | Relancer ; Ctrl+E (mode formaté) sur `diagrammes.md` | Comme avant : diagrammes, formules et tableaux affichés |
 | 7.43 | Changer la langue (English), relancer, refaire 7.37 et 7.38 | Même comportement, textes en anglais ; remettre ensuite la langue voulue |
+
+## Phase 7 : publication de la v0.1.0 (étape 5) et fin de la phase 7
+
+Cette recette se fait sur les installateurs **du brouillon de release** créé par
+`release.yml` après la pose de l'étiquette `v0.1.0` (page Releases du dépôt, brouillon
+« Velin 0.1.0 », visible seulement par EsyrisX). Ne publier le brouillon qu'une fois
+tous les cas OK.
+
+Préparation : télécharger dans un dossier vide le `.exe`, les deux `.msi` et
+`SHA256SUMS.txt` du brouillon, puis dans ce dossier :
+
+````powershell
+$sums = Get-Content .\SHA256SUMS.txt | ForEach-Object { $h, $n = $_ -split '\s+', 2; [pscustomobject]@{ Name = $n; Hash = $h.ToUpper() } }
+Get-ChildItem -File | Where-Object Name -ne SHA256SUMS.txt | ForEach-Object {
+  $attendu = ($sums | Where-Object Name -eq $_.Name).Hash
+  "{0} : {1}" -f $_.Name, ($(if ((Get-FileHash $_.FullName -Algorithm SHA256).Hash -eq $attendu) { "OK" } else { "DIFFÉRENT" }))
+}
+````
+
+| # | Cas | Attendu |
+|---|---|---|
+| 7.44 | Commande de la préparation | Chaque fichier téléchargé affiche « OK » |
+| 7.45 | Page du brouillon | Titre « Velin 0.1.0 » ; 7 installateurs et `SHA256SUMS.txt` ; notes en anglais (fichier à télécharger, SmartScreen, Gatekeeper, vérification SHA-256) ; liens vers CHANGELOG et README qui pointent vers `EsyrisX/Velin` |
+| 7.46 | Désinstaller toute version de Velin ; installer le `.exe` du brouillon | Avertissement SmartScreen « éditeur inconnu » (attendu, installateur non signé) ; « Informations complémentaires », « Exécuter quand même » : installation normale |
+| 7.47 | Paramètres Windows, Applications | « Velin », version 0.1.0, éditeur EsyrisX |
+| 7.48 | Paramètres de Velin, « À propos de Velin » | Version 0.1.0 ; adresse du dépôt `https://github.com/EsyrisX/Velin` |
+| 7.49 | Passage de non-régression : 1.1 à 1.4, 2.2, 3.14, 4.10, 4.19, 5.5, 5.17, 6.2, 6.4, 6.15, 6.23, 6.28, 6.41, 7.7, 7.8, 7.21 (anglais) puis retour au français, 7.37, 7.38, puis R.1 à R.6 | Tous OK |
+| 7.50 | (Facultatif) Désinstaller, installer `Velin_0.1.0_x64_fr-FR.msi`, lancer, ouvrir `simple.md` | Installation et ouverture normales |
+
+Après la recette : sur la page du brouillon, « Publish release ». Prévenir la
+supervision, qui fera la vérification finale et donnera la commande de l'étiquette
+`phase-7-validated`.
 
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
