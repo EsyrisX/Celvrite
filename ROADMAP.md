@@ -21,15 +21,16 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 23/12/2026 ; **Velin 0.1.0 publiée** le 23/12/2026
 (<https://github.com/EsyrisX/Velin/releases/tag/v0.1.0>, étiquettes `v0.1.0` et
 `phase-7-validated` sur `853e27c`, `main` = `853e27c`). En cours : **0.1.1**
-(maintenance), branche `version/0.1.1` ; étape 1 (E1 à E3) livrée le 23/12/2026, en
-attente de revue, de CI et de recette :
+(maintenance), branche `version/0.1.1` ; étapes 1 et 1 bis validées par la revue ;
+étape 2 (S1 à S4, préparation de la sortie) livrée le 23/12/2026, en attente de revue,
+de CI et de recette :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.1.1, étape 1 : non exécuté                                                                       |
-| Compilation (CI, 3 systèmes)                 | 0.1.1, étape 1 : non exécuté (`release.yml` modifié, non exécuté)                                  |
-| Recette manuelle Windows                     | v0.1.0 : faite le 23/12/2026 ; 0.1.1, étape 1 : non faite                                          |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.1.1, étape 1 bis : réussi (`version/0.1.1` = `e30f3b0`) ; étape 2 : non exécuté                  |
+| Compilation (CI, 3 systèmes)                 | 0.1.1, étape 1 bis : essai à blanc de `release.yml` réussi ; étape 2 : non exécuté                 |
+| Recette manuelle Windows                     | v0.1.0 : faite le 23/12/2026 ; 0.1.1 : non faite                                                   |
 
 ## Recette manuelle
 
@@ -1944,8 +1945,14 @@ Git ») ; `main` est toujours la dernière version publiée.
       l'état de cette release.
 - [~] **0.1.1 : maintenance** (cette version, branche `version/0.1.1`). Étape 1 :
   règles Git par version (E1), documents après la sortie (E2), paquets Linux
-  compatibles avec plus de distributions (E3). Le numéro passera à 0.1.1 à l'étape
-  de sortie.
+  compatibles avec plus de distributions (E3) ; étape 1 bis : test sauté qui
+  plantait sous Windows (F1) ; validées par la revue (`e30f3b0`, CI et essai à
+  blanc de `release.yml` réussis ; glibc mesurée 2.34 pour `.deb` et `.rpm`, 2.35
+  pour l'AppImage). Étape 2, préparation de la sortie : version 0.1.1 (S1),
+  entrée du CHANGELOG (S2), notes de version génériques avec nouveautés par
+  version dans `.github/whats-new/` (S3), configuration Linux minimale exacte
+  dans le README et les notes (S4). Restent à EsyrisX : étiquette `v0.1.1`,
+  recette sur le brouillon, publication ; puis la date dans le CHANGELOG.
 - [ ] **0.2.0 : export PMD (Portable Markdown)**, dans une branche `feature/pmd`, en
       commençant par une **spécification du format écrite et validée avant tout code**.
       Objectif : être l'un des premiers logiciels à créer des fichiers `.pmd`. La base
