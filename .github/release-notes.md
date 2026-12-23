@@ -27,7 +27,8 @@ WebKitGTK. Ubuntu 22.04, Debian 12 and later versions meet both.
 
 The installers are **not signed yet**. Windows SmartScreen may show “Windows
 protected your PC”: click **More info**, then **Run anyway**. Signing through the
-SignPath Foundation program for open source projects is planned.
+SignPath Foundation program for open source projects is planned (see the Code
+signing policy below).
 
 ## macOS: Gatekeeper
 
@@ -35,6 +36,13 @@ The application is **not signed and not notarized**, and macOS support has **not
 been tested by hand yet**. The first time macOS refuses to open it, go to System
 Settings > Privacy & Security and click **Open Anyway** (on older versions of macOS,
 right click the application and choose **Open**).
+
+## Code signing policy
+
+Signing of the Windows installers through the SignPath Foundation program is
+**planned**; the installers of this release are **not signed**. Team roles, approval
+of each signature and privacy: see the
+[Code signing policy](https://github.com/EsyrisX/Velin#code-signing-policy).
 
 ## Check your download (SHA-256)
 

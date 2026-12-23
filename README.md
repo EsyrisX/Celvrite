@@ -65,10 +65,9 @@ supported syntax.
 
 ## Installation
 
-No release has been published yet: the first one, `v0.1.0`, is in preparation. Until
-then, you can [build Velin from source](#building-from-source). The installers will
-be attached to each release on the
-[Releases page](https://github.com/EsyrisX/Velin/releases).
+The installers are attached to each release on the
+[Releases page](https://github.com/EsyrisX/Velin/releases), with a `SHA256SUMS.txt`
+file to check them. You can also [build Velin from source](#building-from-source).
 
 ### Windows
 
@@ -90,8 +89,9 @@ show “Windows protected your PC”. To install Velin anyway, click **More info
 **Run anyway**. The publisher is shown as unknown.
 
 Signing through the [SignPath Foundation](https://signpath.org) program for open
-source projects is planned after the first release. Even signed installers build
-their reputation over time, so the warning may still appear for a while.
+source projects is planned: see the [Code signing policy](#code-signing-policy). Even
+signed installers build their reputation over time, so the warning may still appear
+for a while.
 
 ### Linux
 
@@ -111,6 +111,34 @@ macOS refuses to open it, go to System Settings > Privacy & Security and click
 **Open Anyway** (on older versions of macOS, right click the application and choose
 **Open**). macOS support is built and checked by the CI but has not been tested by
 hand yet.
+
+## Code signing policy
+
+**Status: planned.** Velin is preparing an application to the
+[SignPath Foundation](https://signpath.org) program for open source projects, to sign
+its Windows installers. **The installers published so far are not signed.** Once the
+application is accepted and signing is active, this applies:
+
+> Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
+([SignPath.io](https://signpath.io), [SignPath Foundation](https://signpath.org))
+
+Team roles:
+
+| Role                 | Members                               |
+| -------------------- | ------------------------------------- |
+| Authors (committers) | [EsyrisX](https://github.com/EsyrisX) |
+| Reviewers            | [EsyrisX](https://github.com/EsyrisX) |
+| Approvers            | [EsyrisX](https://github.com/EsyrisX) |
+
+- Authors modify the source code; reviewers check every change proposed by people
+  who are not committers (pull requests); approvers approve each signing request.
+- Every signing request is **approved manually** by EsyrisX.
+- Signed binaries are built only by the release workflow of this repository
+  ([`.github/workflows/release.yml`](.github/workflows/release.yml)), on
+  GitHub-hosted runners, from the source of this repository. No binary built on a
+  personal computer is ever signed.
+- Privacy: see [Privacy](#privacy).
 
 ## Interface language
 
