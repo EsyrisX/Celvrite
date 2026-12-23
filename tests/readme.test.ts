@@ -68,33 +68,42 @@ describe("D1 : README", () => {
   });
 });
 
-describe("S5 (0.1.1), puis N3 (0.2.0) : en-tête du README", () => {
+describe("S5 (0.1.1), puis P3 (0.2.0) : logo du README selon le thème du visiteur", () => {
   const readme = readFileSync(join(root, "README.md"), "utf8");
 
-  // N3 : les logos logo.svg / logo-dark.svg dessinent encore l'ancien nom ; en
-  // attendant le nouveau pack (étape 2), l'en-tête montre le symbole (lisible sur les
-  // deux thèmes de GitHub) et le nom en texte. À l'étape 2, le bloc <picture> de S5
-  // (variante sombre et claire) revient avec les nouveaux logos.
-  it("symbole et nom « Celvrite » en texte, aucun logo dessiné", () => {
+  it("en tête, <picture> : logo-dark.svg en thème sombre, logo.svg en clair et en repli", () => {
     expect(
       readme.startsWith(
         [
           '<p align="center">',
-          '  <img src="assets/brand/icon.svg" alt="" width="96">',
+          "  <picture>",
+          '    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">',
+          '    <img src="assets/brand/logo.svg" alt="Celvrite" width="280">',
+          "  </picture>",
           "</p>",
-          '<h1 align="center">Celvrite</h1>',
           "",
         ].join("\n"),
       ),
     ).toBe(true);
-    expect(readme).not.toMatch(/assets\/brand\/logo(-dark)?\.svg/u);
   });
 
-  it("le symbole n'a pas de texte et a ses propres couleurs (lisible sur les deux thèmes)", () => {
-    const icon = readFileSync(join(root, "assets", "brand", "icon.svg"), "utf8");
-    expect(icon).not.toMatch(/<text/u);
-    expect(icon).toMatch(/fill="#3044EF"/u);
-    expect(icon).toMatch(/fill="#3DE7AB"/u);
+  it("les deux variantes : mot en tracés, sombre (#111827) pour le clair, blanc pour le sombre", () => {
+    const light = readFileSync(join(root, "assets", "brand", "logo.svg"), "utf8");
+    const dark = readFileSync(join(root, "assets", "brand", "logo-dark.svg"), "utf8");
+    for (const svg of [light, dark]) {
+      expect(svg).not.toMatch(/<text|<script|href=|<image|<foreignObject/iu);
+      expect(svg).toMatch(/fill="#3044EF"/u);
+      expect(svg).toMatch(/fill="#3DE7AB"/u);
+    }
+    expect(light).toMatch(/fill="#111827"/u);
+    expect(dark).toMatch(/fill="#FFFFFF"/iu);
+  });
+
+  it("aucune autre image du logo sans sa variante (pas d'<img> du logo hors <picture>)", () => {
+    const logos = [...readme.matchAll(/(?:src|srcset)="assets\/brand\/(logo[^"]*\.svg)"/gu)].map(
+      (m) => m[1],
+    );
+    expect(logos).toEqual(["logo-dark.svg", "logo.svg"]);
   });
 });
 

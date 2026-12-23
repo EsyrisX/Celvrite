@@ -36,20 +36,18 @@ describe("7.3 : symbole dans la barre d'outils", () => {
 });
 
 describe("7.3 : « À propos de Celvrite »", () => {
-  it("titre, symbole et nom en texte (N3), version, licence, dépôt en texte", () => {
+  it("titre, deux logos (clair et sombre, alternative « Celvrite »), version, licence, dépôt en texte", () => {
     const about = createAboutSection();
     expect(about.querySelector("h3")?.textContent).toBe(t.brand.aboutTitle);
     expect(about.getAttribute("aria-labelledby")).toBe(about.querySelector("h3")?.id);
-    // N3 (0.2.0) : plus de logo dessiné (il porte encore l'ancien nom) ; le symbole
-    // et le nom en texte, décoratifs (le titre dit déjà le nom).
-    const mark = about.querySelector(".ml-about__mark");
-    expect(mark?.getAttribute("aria-hidden")).toBe("true");
-    const images = [...about.querySelectorAll("img")];
-    expect(images).toHaveLength(1);
-    expect(images[0]?.getAttribute("src")).toMatch(/icon\.svg/u);
-    expect(images[0]?.alt).toBe("");
-    expect(about.querySelector(".ml-about__name")?.textContent).toBe("Celvrite");
-    expect(about.innerHTML).not.toMatch(/logo(-dark)?\.svg/u);
+    const logos = [...about.querySelectorAll("img")];
+    expect(logos.map((l) => l.className)).toEqual([
+      "ml-about__logo ml-about__logo--light",
+      "ml-about__logo ml-about__logo--dark",
+    ]);
+    expect(logos[0]?.getAttribute("src")).toMatch(/logo\.svg/u);
+    expect(logos[1]?.getAttribute("src")).toMatch(/logo-dark\.svg/u);
+    for (const logo of logos) expect(logo.alt).toBe("Celvrite");
     const facts = [...about.querySelectorAll("dd")].map((d) => d.textContent);
     expect(facts).toEqual([APP_VERSION, "MIT", REPOSITORY_URL]);
     // Aucun lien : l'adresse est seulement affichée (aucune permission ajoutée).
@@ -97,10 +95,11 @@ describe("7.3 : « À propos de Celvrite »", () => {
     }
   });
 
-  it("CSS : symbole et nom de « À propos », adresse sélectionnable, panneau qui défile", () => {
+  it("le logo suit le thème (règles CSS des deux thèmes et du système)", () => {
     const css = read("src", "styles", "main.css");
-    expect(css).toMatch(/\.ml-about__mark \{[^}]*display: flex/u);
-    expect(css).not.toMatch(/ml-about__logo/u);
+    expect(css).toMatch(/:root\[data-theme="dark"\] \.ml-about__logo--light/u);
+    expect(css).toMatch(/:root\[data-theme="dark"\] \.ml-about__logo--dark \{\s*display: block;/u);
+    expect(css).toMatch(/:root:not\(\[data-theme\]\) \.ml-about__logo--dark \{\s*display: block;/u);
     expect(read("src", "styles", "main.css")).toMatch(/\.ml-about__url \{[^}]*user-select: text/u);
     // Le panneau, plus haut avec « À propos », défile au lieu de cacher ses boutons.
     expect(/\.ml-dialog \{([^}]*)\}/u.exec(css)?.[1]).toMatch(
