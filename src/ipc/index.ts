@@ -61,6 +61,11 @@ export type AppError =
   | { kind: "networkPathRefused"; path: string }
   /** 5.5 : cible qui n'est pas un fichier local (`http:`, `data:`...). */
   | { kind: "imageNotLocal"; path: string }
+  /**
+   * R1 (0.3.0) : contenu d'export qui n'a pas la forme du format (PMD : première ligne
+   * `%PMD-0.1`, dernière `%PMD:end`). Rien n'est écrit. `detail` : extension du format.
+   */
+  | { kind: "invalidExportContent"; path: string; detail: string }
   /** 5.6 : élément déposé inconnu ou déjà utilisé (identifiant à usage unique). */
   | { kind: "unknownDrop"; path: string }
   /** 6.3 : jeton d'ouverture d'un gros fichier inconnu ou déjà utilisé. */
@@ -191,6 +196,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "notAnImage",
   "networkPathRefused",
   "imageNotLocal",
+  "invalidExportContent",
   "unknownDrop",
   "unknownPendingOpen",
   "io",
@@ -219,8 +225,8 @@ export const tauriImageApi: ImageApi = {
     parseImageResponse(await invoke<ArrayBuffer>("read_image", { docId, target })),
 };
 
-/** 6.11 : formats écrits par Rust (`export.rs`). */
-export type WrittenFormatId = "html";
+/** Formats écrits par Rust (`export.rs`) ; `pmd` depuis R1 (0.3.0). */
+export type WrittenFormatId = "html" | "pmd";
 
 /** 6.11 : écriture d'un export (le dialogue « Exporter sous » est ouvert par Rust). */
 export interface ExportApi {

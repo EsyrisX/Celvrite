@@ -19,19 +19,27 @@ use crate::registry::{DocId, DocumentRegistry};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// Formats écrits par MarkLite.
+/// Formats écrits par Celvrite.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ExportFormat {
     /// HTML autonome (6.12).
     Html,
+    /// R1 (0.3.0) : Portable Markdown, PMD 0.1 (brouillon), produit par
+    /// `src/export/pmd-writer.ts`. Écrit tel que reçu (UTF-8, LF : aucune conversion).
+    Pmd,
 }
+
+/// Première et dernière lignes d'un fichier PMD 0.1 (`SPEC.md` 2).
+const PMD_FIRST_LINE: &str = "%PMD-0.1\n";
+const PMD_LAST_LINE: &str = "%PMD:end\n";
 
 impl ExportFormat {
     /// Extension ajoutée au nom choisi si besoin (sans point).
     pub fn extension(self) -> &'static str {
         match self {
             Self::Html => "html",
+            Self::Pmd => "pmd",
         }
     }
 
@@ -39,6 +47,29 @@ impl ExportFormat {
     pub fn accepted(self) -> &'static [&'static str] {
         match self {
             Self::Html => &["html", "htm"],
+            Self::Pmd => &["pmd"],
+        }
+    }
+
+    /// Le contenu a-t-il la forme du format ? Vérification de forme seulement (le
+    /// contenu complet est produit et testé côté TS) : un fichier PMD commence par
+    /// `%PMD-0.1\n` et finit par `%PMD:end\n`. HTML : pas de contrôle (inchangé).
+    pub fn accepts_content(self, content: &str) -> bool {
+        match self {
+            Self::Html => true,
+            Self::Pmd => content.starts_with(PMD_FIRST_LINE) && content.ends_with(PMD_LAST_LINE),
+        }
+    }
+
+    /// Erreur pour un contenu refusé (rien n'est écrit).
+    pub fn check_content(self, path: &str, content: &str) -> AppResult<()> {
+        if self.accepts_content(content) {
+            Ok(())
+        } else {
+            Err(AppError::InvalidExportContent {
+                path: path.to_string(),
+                detail: self.extension().to_string(),
+            })
         }
     }
 }
@@ -73,9 +104,16 @@ pub fn suggested_name(document_name: &str, format: ExportFormat) -> String {
     format!("{stem}.{}", format.extension())
 }
 
-/// Écrit l'export (écriture atomique de `fs_ops`). Refusé si le fichier choisi est
-/// ouvert dans un onglet : l'export remplacerait le fichier d'un document ouvert.
-pub fn write_export(registry: &DocumentRegistry, path: &Path, content: &str) -> AppResult<()> {
+/// Écrit l'export (écriture atomique de `fs_ops`), octets tels que reçus. Refusé,
+/// sans rien écrire, si le contenu n'a pas la forme du format (R1) ou si le fichier
+/// choisi est ouvert dans un onglet (l'export remplacerait un document ouvert).
+pub fn write_export(
+    registry: &DocumentRegistry,
+    path: &Path,
+    format: ExportFormat,
+    content: &str,
+) -> AppResult<()> {
+    format.check_content(&path.display().to_string(), content)?;
     if registry.find_same_file(path, None).is_some() {
         return Err(AppError::OpenInAnotherTab {
             path: path.display().to_string(),
@@ -133,10 +171,86 @@ mod tests {
     }
 
     #[test]
+    fn pmd_extension_is_added_unless_already_there() {
+        let f = ExportFormat::Pmd;
+        assert_eq!(
+            ensure_extension("a/notes".into(), f),
+            PathBuf::from("a/notes.pmd")
+        );
+        assert_eq!(
+            ensure_extension("a/notes.pmd".into(), f),
+            PathBuf::from("a/notes.pmd")
+        );
+        assert_eq!(
+            ensure_extension("a/NOTES.PMD".into(), f),
+            PathBuf::from("a/NOTES.PMD")
+        );
+        assert_eq!(
+            ensure_extension("a/notes.md".into(), f),
+            PathBuf::from("a/notes.md.pmd")
+        );
+        assert_eq!(
+            ensure_extension("a/notes.html".into(), f),
+            PathBuf::from("a/notes.html.pmd")
+        );
+        assert_eq!(suggested_name("notes.md", f), "notes.pmd");
+    }
+
+    #[test]
+    fn pmd_content_must_start_and_end_like_a_pmd_file() {
+        let f = ExportFormat::Pmd;
+        assert!(f.accepts_content("%PMD-0.1\n%PMD:meta\n%PMD:body\n%PMD:end\n"));
+        for bad in [
+            "",
+            "%PMD-0.1\n%PMD:end",           // pas de saut de ligne final
+            "%PMD-0.2\n%PMD:end\n",         // autre version
+            "\u{feff}%PMD-0.1\n%PMD:end\n", // BOM
+            "%PMD-0.1\r\n%PMD:end\r\n",     // CRLF
+            "<!DOCTYPE html>",
+        ] {
+            assert!(!f.accepts_content(bad), "{bad:?}");
+            assert_eq!(
+                f.check_content("/x.pmd", bad),
+                Err(AppError::InvalidExportContent {
+                    path: "/x.pmd".into(),
+                    detail: "pmd".into(),
+                })
+            );
+        }
+        // HTML : pas de contrôle de forme (inchangé depuis 6.12).
+        assert!(ExportFormat::Html.accepts_content(""));
+    }
+
+    #[test]
+    fn pmd_is_written_atomically_as_received_and_nothing_on_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let registry = DocumentRegistry::new();
+        let out = dir.path().join("notes.pmd");
+        // Octets tels que reçus : UTF-8, LF, aucune conversion.
+        let content = "%PMD-0.1\n%PMD:meta\ntitle: Été\n%PMD:body\nœ\n%PMD:end\n";
+        write_export(&registry, &out, ExportFormat::Pmd, content).unwrap();
+        assert_eq!(fs::read(&out).unwrap(), content.as_bytes());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+
+        // Contenu refusé : erreur typée, fichier existant intact, aucun temporaire.
+        let err = write_export(&registry, &out, ExportFormat::Pmd, "pas du PMD").unwrap_err();
+        assert!(matches!(err, AppError::InvalidExportContent { .. }));
+        assert_eq!(fs::read(&out).unwrap(), content.as_bytes());
+        let fresh = dir.path().join("neuf.pmd");
+        assert!(write_export(&registry, &fresh, ExportFormat::Pmd, "%PMD-0.1\n").is_err());
+        assert!(!fresh.exists());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
     fn the_format_comes_from_the_front_as_a_known_identifier_only() {
         assert_eq!(
             serde_json::from_str::<ExportFormat>("\"html\"").unwrap(),
             ExportFormat::Html
+        );
+        assert_eq!(
+            serde_json::from_str::<ExportFormat>("\"pmd\"").unwrap(),
+            ExportFormat::Pmd
         );
         assert!(serde_json::from_str::<ExportFormat>("\"exe\"").is_err());
     }
@@ -150,7 +264,7 @@ mod tests {
         let (_, known) = fs_ops::read_document_known(&doc).unwrap();
         let id = registry.register_known(doc.clone(), Some(known));
         let out = dir.path().join("notes.html");
-        write_export(&registry, &out, "<!DOCTYPE html>é").unwrap();
+        write_export(&registry, &out, ExportFormat::Html, "<!DOCTYPE html>é").unwrap();
         assert_eq!(fs::read_to_string(&out).unwrap(), "<!DOCTYPE html>é");
         // Rien d'autre dans le dossier (pas de temporaire laissé).
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
@@ -164,7 +278,7 @@ mod tests {
         );
         assert_eq!(start_dir(&registry, None), None);
         // Fichier ouvert dans un onglet : refusé, fichier intact.
-        let err = write_export(&registry, &doc, "<html>").unwrap_err();
+        let err = write_export(&registry, &doc, ExportFormat::Html, "<html>").unwrap_err();
         assert!(matches!(err, AppError::OpenInAnotherTab { .. }));
         assert_eq!(fs::read_to_string(&doc).unwrap(), "# Notes\n");
     }

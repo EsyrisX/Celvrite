@@ -71,6 +71,13 @@ pub enum AppError {
     #[error("unknown pending open")]
     UnknownPendingOpen { path: String },
 
+    /// R1 (0.3.0) : contenu d'export qui n'a pas la forme du format (un fichier PMD
+    /// doit commencer par `%PMD-0.1\n` et finir par `%PMD:end\n`). Rien n'est écrit.
+    /// `path` : fichier visé (vide si le dialogue n'est pas encore ouvert) ; `detail` :
+    /// extension du format.
+    #[error("invalid export content ({detail}): {path}")]
+    InvalidExportContent { path: String, detail: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -200,6 +207,13 @@ mod tests {
                     path: "https://x/a.png".into(),
                 },
                 "imageNotLocal",
+            ),
+            (
+                AppError::InvalidExportContent {
+                    path: "/a.pmd".into(),
+                    detail: "pmd".into(),
+                },
+                "invalidExportContent",
             ),
         ];
         for (err, kind) in cases {

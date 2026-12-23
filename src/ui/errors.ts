@@ -29,6 +29,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.networkPathRefused(err.path);
       case "imageNotLocal":
         return t.errors.imageNotLocal(err.path);
+      case "invalidExportContent":
+        return t.errors.invalidExportContent(err.detail);
       case "unknownDrop":
         return t.errors.unknownDrop;
       case "unknownPendingOpen":

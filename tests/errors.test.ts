@@ -25,4 +25,13 @@ describe("erreurs venant de Rust", () => {
       "déjà ouvert dans un autre onglet : /a.md",
     );
   });
+
+  // R1 (0.3.0) : nouveau kind, aussi dans error.rs (test image_errors_keep_common_shape).
+  it("contenu d'export refusé par Rust : invalidExportContent", () => {
+    const err = { kind: "invalidExportContent", path: "/a.pmd", detail: "pmd" };
+    expect(isAppError(err)).toBe(true);
+    expect(errorMessage(err)).toBe(
+      "Export annulé : le contenu produit n'a pas la forme d'un fichier PMD. Rien n'a été écrit.",
+    );
+  });
 });

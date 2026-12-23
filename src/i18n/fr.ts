@@ -608,6 +608,8 @@ export const fr = {
     networkPathRefused: (path: string) =>
       `Chemin réseau refusé (une image ne doit pas déclencher d'accès réseau) : ${path}`,
     imageNotLocal: (path: string) => `Ce n'est pas une image locale : ${path}`,
+    invalidExportContent: (format: string) =>
+      `Export annulé : le contenu produit n'a pas la forme d'un fichier ${format.toUpperCase()}. Rien n'a été écrit.`,
     unknownDrop: "Cet élément déposé n'est plus disponible. Déposez-le de nouveau.",
     unknownPendingOpen: "Cette ouverture n'est plus disponible. Ouvrez le fichier de nouveau.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
