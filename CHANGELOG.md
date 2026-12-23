@@ -19,13 +19,15 @@ fait partie de la 0.2.0. La date sera posée après la publication.
 ### Modifié
 
 - Nouveau nom partout : fenêtre, « À propos de Celvrite », installateurs
-  (`Celvrite_<version>_…`), paquets Linux `celvrite`, programme, dépôt
-  <https://github.com/EsyrisX/Celvrite>, identifiant `io.github.esyrisx.celvrite`,
-  association des fichiers `Celvrite.Markdown`, journal `celvrite.log`.
-- Celvrite s'installe comme une nouvelle application, à côté de Velin. Au premier
-  lancement, les fichiers récents et les copies de récupération de Velin sont
-  recopiés (jamais effacés ; ceux de MarkLite si Velin n'a jamais été installé). Cette
-  reprise n'a lieu qu'une fois. Velin peut ensuite être désinstallé (paquet `velin`).
+  (`Celvrite_0.2.0_…`), paquets Linux `celvrite`, programme, dépôt
+  <https://github.com/EsyrisX/Celvrite> (les anciennes adresses redirigent),
+  identifiant `io.github.esyrisx.celvrite`, association des fichiers
+  `Celvrite.Markdown`, journal `celvrite.log`.
+- Celvrite s'installe comme une nouvelle application, à côté de Velin (son
+  installateur ne remplace pas Velin). Au premier lancement, les fichiers récents et
+  les copies de récupération de Velin sont recopiés, jamais effacés ; ceux de
+  MarkLite si Velin n'a jamais été installé. Cette reprise n'a lieu qu'une fois.
+  Velin peut ensuite être désinstallé (paquet `velin`).
 - **Les réglages (thème, police, taille, zoom, mode par défaut, sauvegarde
   automatique, langue) repartent des valeurs par défaut, une fois** : ils sont gardés
   par la WebView dans un dossier propre à l'identifiant, qui a changé.
@@ -46,16 +48,19 @@ fait partie de la 0.2.0. La date sera posée après la publication.
   aucun système en réseau ; seule exception, l'installateur Windows télécharge le
   runtime WebView2 chez Microsoft s'il manque.
 - README : désinstallation sur chaque système et dossiers de données à supprimer pour
-  tout effacer (« Uninstalling »), y compris ceux de Velin et de MarkLite ; nom du
-  paquet `.rpm` corrigé (en minuscules) ; le paragraphe « aucune version publiée » de
-  l'installation est remplacé.
+  tout effacer (« Uninstalling »), y compris ceux de Velin et de MarkLite ; le
+  paragraphe « aucune version publiée » de l'installation est remplacé.
 - Notes de version : section « Code signing policy » qui renvoie à celle du README.
 
-### Corrigé
+### Développement
 
-- Publication : les scripts de `release.yml` ne faisaient rien sous Windows (test
-  « lancé en ligne de commande » faux), sans erreur ; ils fonctionnent sur les trois
-  systèmes.
+- La publication est refusée tant qu'une image d'identité ou une icône contient
+  encore l'ancien nom.
+- Les scripts de publication fonctionnent aussi lancés sous Windows (ils ne s'y
+  exécutaient pas, sans erreur ; aucune publication touchée : `release.yml` les lance
+  sous Linux).
+- Notes de version : une version peut remplacer la section générique de mise à jour
+  par la sienne (« Upgrading from Velin » pour la 0.2.0).
 
 ## [0.1.1] - 2026-12-23
 
