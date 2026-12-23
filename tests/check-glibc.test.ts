@@ -1,10 +1,14 @@
 // E3 (0.1.1) : scripts/check-glibc.sh, appelé par release.yml sur les paquets Linux.
 // Exécuté seulement sous Linux avec readelf (les autres systèmes de la CI le sautent).
+//
+// F1 (étape 1 bis) : le corps d'un `describe` est exécuté à la collecte, même quand
+// `describe.runIf` saute le bloc. Toute préparation (fichiers, dossiers) va donc dans
+// `beforeAll`, le nettoyage dans `afterAll` : rien ne s'exécute hors Linux.
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 function has(tool: string): boolean {
   return spawnSync("sh", ["-c", `command -v ${tool}`]).status === 0;
@@ -15,8 +19,16 @@ const script = join(process.cwd(), "scripts/check-glibc.sh");
 
 describe.runIf(usable)("scripts/check-glibc.sh", () => {
   // Un programme du système, lié à glibc, comme exemple d'ELF.
-  const dir = mkdtempSync(join(tmpdir(), "velin-glibc-"));
-  copyFileSync("/bin/ls", join(dir, "ls"));
+  let dir = "";
+  let empty = "";
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "velin-glibc-"));
+    copyFileSync("/bin/ls", join(dir, "ls"));
+    empty = mkdtempSync(join(tmpdir(), "velin-glibc-empty-"));
+  });
+  afterAll(() => {
+    for (const d of [dir, empty]) if (d !== "") rmSync(d, { recursive: true, force: true });
+  });
 
   it("donne la glibc minimale d'un dossier et accepte une limite suffisante", () => {
     const out = execFileSync("sh", [script, "99.0", dir], { encoding: "utf8" });
@@ -31,7 +43,6 @@ describe.runIf(usable)("scripts/check-glibc.sh", () => {
   });
 
   it("échoue sans fichier ELF, et sans arguments", () => {
-    const empty = mkdtempSync(join(tmpdir(), "velin-glibc-empty-"));
     expect(spawnSync("sh", [script, "2.35", empty]).status).toBe(1);
     expect(spawnSync("sh", [script]).status).toBe(2);
   });
