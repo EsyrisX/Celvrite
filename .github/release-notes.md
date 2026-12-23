@@ -66,11 +66,15 @@ macOS:
 shasum -a 256 --check --ignore-missing SHA256SUMS.txt
 ```
 
+<!-- upgrading:start -->
+
 ## Upgrading from an earlier version
 
 Install the new version over the previous one, with the same kind of installer
 (`.exe`, `.msi`, `.deb` or `.rpm`; for the AppImage, replace the file): no need to
 uninstall first. Your settings, recent files and recovery copies are kept.
+
+<!-- upgrading:end -->
 
 ## Known limitations
 

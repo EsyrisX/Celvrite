@@ -22,7 +22,7 @@ const WHOLE_FILES = new Map<string, string>([
   ["docs/RECETTE-WINDOWS.md", "recettes passées (rédigées par la supervision)"],
   [".github/whats-new/0.1.0.md", "notes de la v0.1.0, publiée sous le nom Velin"],
   [".github/whats-new/0.1.1.md", "notes de la v0.1.1, publiée sous le nom Velin"],
-  [".github/whats-new/0.1.2.md", "notes du renommage (Velin → Celvrite), futures 0.2.0.md"],
+  [".github/whats-new/0.2.0.md", "notes du renommage (Velin → Celvrite)"],
   ["tests/release-notes.test.ts", "vérifie ces notes du renommage, donc les cite"],
   ["tests/name.test.ts", "ce test : la liste blanche nomme les anciennes versions"],
   ["scripts/check-brand-name.mjs", "garde-fou N3 : son message nomme l'ancien nom à retirer"],
