@@ -70,3 +70,17 @@ Image locale : ![paysage](landscape.svg), GIF : ![animé](anim.gif), distante : 
 Une note[^1] et un lien wiki [[Page]].
 
 [^1]: Texte de la note.
+
+## Été à l'école
+
+## Cœur d'Œuvre
+
+## ?!
+
+## ?!
+
+## 2026 : bilan
+
+## Été à l'école
+
+Liens Q1 : [école](#été-à-lécole), [œuvre](#cœur-dœuvre), [ponctuation](#-1), [bilan](#2026--bilan), [double](#été-à-lécole-1).

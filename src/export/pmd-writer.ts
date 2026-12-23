@@ -202,21 +202,87 @@ function plainText(node: Nodes): string {
   return "";
 }
 
+/** Identifiant d'un titre à la manière de GitHub, sans le suffixe des doublons. */
+export function githubBase(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
+    .replace(/ /gu, "-");
+}
+
 /**
  * Identifiant d'un titre, à la manière de GitHub (et de `pmd compile`) : minuscules,
- * ponctuation retirée, espaces en tirets ; doublons suffixés `-1`, `-2`…
+ * ponctuation retirée, espaces en tirets ; doublons suffixés `-1`, `-2`… C'est celui
+ * que vise un lien `#ancre` (comme à l'écran) ; l'identifiant ÉCRIT dans le fichier
+ * est sa forme ASCII (`asciiId`, Q1).
  */
 export function slugger(): (text: string) => string {
   const seen = new Map<string, number>();
   return (text) => {
-    const base = text
-      .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
-      .replace(/ /gu, "-");
+    const base = githubBase(text);
     const count = seen.get(base);
     seen.set(base, (count ?? 0) + 1);
     return count === undefined ? base : `${base}-${count}`;
   };
+}
+
+/** Lettres que la décomposition Unicode ne ramène pas à l'ASCII. */
+const ASCII_LETTERS: Record<string, string> = {
+  œ: "oe",
+  æ: "ae",
+  ß: "ss",
+  ø: "o",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  þ: "th",
+  ı: "i",
+  ŀ: "l",
+  ŉ: "n",
+  ŋ: "ng",
+  ĸ: "k",
+  ſ: "s",
+  ħ: "h",
+  ŧ: "t",
+};
+
+/**
+ * Q1 : forme ASCII d'un identifiant. `pmd` (d2d8b89, `pmd-parser/src/attrs.rs`,
+ * `is_name`) n'accepte dans `{#id}` que les lettres et chiffres ASCII, `-`, `_` et `:`
+ * ; la spécification ne le dit pas. Celvrite écrit seulement lettres sans accents,
+ * chiffres et `-` : accents retirés (é → e), œ → oe..., `_` → `-`, autres caractères
+ * retirés, tirets répétés réduits, aucun en début ni en fin.
+ */
+export function asciiId(id: string): string {
+  return id
+    .toLowerCase()
+    .replace(/[œæßøłđðþıŀŉŋĸſħŧ]/gu, (c) => ASCII_LETTERS[c] ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/_/gu, "-")
+    .replace(/[^a-z0-9-]/gu, "")
+    .replace(/-+/gu, "-")
+    .replace(/^-|-$/gu, "");
+}
+
+/**
+ * Identifiants écrits pour les titres visés par un lien, dans l'ordre du document :
+ * forme ASCII du texte du titre ; vide → `section-<rang du titre>` ; ne commence pas
+ * par une lettre → `section-<forme ASCII>` ; doublons suffixés `-1`, `-2`…
+ */
+function writtenIds(headings: readonly { heading: Heading; rank: number }[]): Map<Heading, string> {
+  const used = new Set<string>();
+  const out = new Map<Heading, string>();
+  for (const { heading, rank } of headings) {
+    const ascii = asciiId(githubBase(plainText(heading)));
+    const base =
+      ascii === "" ? `section-${rank}` : /^[a-z]/u.test(ascii) ? ascii : `section-${ascii}`;
+    let id = base;
+    for (let n = 1; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    out.set(heading, id);
+  }
+  return out;
 }
 
 /** Image en attente de lecture : nœud remplacé plus tard par l'asset ou par son texte. */
@@ -274,6 +340,7 @@ function analyze(source: ExportSource): Analysis {
     if (id !== "" && !headingIds.has(id)) headingIds.set(id, node);
   });
 
+  const anchored: { link: Link; heading: Heading }[] = [];
   const wiki = new RegExp(WIKI_LINK.source, "gu");
   const images: PendingImage[] = [];
   let footnoteDefinitions = 0;
@@ -315,8 +382,8 @@ function analyze(source: ExportSource): Analysis {
               : null;
           const heading = key === null ? undefined : headingIds.get(key);
           if (key !== null && heading) {
-            heading.data = { ...heading.data, pmdId: key } as Heading["data"];
             keep = { type: "link", url: `#${key}`, title, children: node.children };
+            anchored.push({ link: keep, heading });
           } else addLoss(losses, "unknownAnchor");
         } else if (trimmed === "" || !/^[a-z][a-z0-9+.-]*:/iu.test(trimmed)) {
           addLoss(losses, "relativeLink");
@@ -412,6 +479,20 @@ function analyze(source: ExportSource): Analysis {
     }
   }
   addLoss(losses, "footnotes", footnoteDefinitions > 0 ? footnoteDefinitions : footnoteReferences);
+
+  // Q1 : identifiants ÉCRITS en ASCII (pmd refuse `{#été}`) ; chaque lien, déjà relié
+  // à son titre par l'identifiant à la GitHub, est réécrit vers celui-ci.
+  const targets = new Set(anchored.map((a) => a.heading));
+  const ranked: { heading: Heading; rank: number }[] = [];
+  let rank = 0;
+  walk(tree, (node) => {
+    if (node.type !== "heading") return;
+    rank++;
+    if (targets.has(node)) ranked.push({ heading: node, rank });
+  });
+  const ids = writtenIds(ranked);
+  for (const [heading, id] of ids) heading.data = { ...heading.data, pmdId: id } as Heading["data"];
+  for (const { link, heading } of anchored) link.url = `#${ids.get(heading) ?? ""}`;
 
   // Images : pertes connues sans lecture (type d'adresse, extension refusée).
   for (const image of images) {

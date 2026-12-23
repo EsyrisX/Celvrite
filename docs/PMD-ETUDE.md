@@ -416,6 +416,18 @@ layout` ou `pmd pdf` (section 6), éventuellement par `pmd-parser` dans l'applic
   perte annoncée) ; export sans modification du document (règle 1 et état « modifié ») ;
   côté Rust, extension `.pmd` et, avec A2, refus d'un fichier non valide.
 
+## 6 bis. Constats de l'implémentation (étape 2 bis, 23/12/2026)
+
+- **Caractères d'un identifiant `{#id}`** : la spécification ne les donne pas ([S] 3.2
+  dit seulement qu'une valeur sans guillemets n'a ni espaces, ni guillemets, ni
+  accolades). L'outil de référence ([R], `crates/pmd-parser/src/attrs.rs`, fonction
+  `is_name`) n'accepte qu'un identifiant non vide fait de lettres et chiffres ASCII, de
+  `-`, `_` et `:` ; `{#été}` n'est pas lu comme un bloc d'attributs, il reste dans le
+  texte du titre, et un lien `#été` devient `unknown-id`. **Question à poser au projet
+  PMD** : un identifiant peut-il contenir des lettres non ASCII ? Celvrite écrit en
+  attendant des identifiants ASCII (lettres sans accents, chiffres, `-`) et réécrit les
+  liens (voir `ARCHITECTURE.md`, « Format PMD »).
+
 ## 7. Risques
 
 - **Brouillon** : tout peut changer avant 1.0 ([S], [W]) ; le style suit une
