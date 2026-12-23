@@ -9,6 +9,8 @@ import {
   frontMatterMeta,
   isPmdDate,
   missingGlyphsMessage,
+  PMD_MAX_DEPTH,
+  pmdRefusalMessage,
   pmdLosses,
   producePmd,
   slugger,
@@ -18,6 +20,7 @@ import {
   type PmdServices,
 } from "../src/export/pmd-writer";
 import { loadPmdFace } from "../src/export/pmd-fonts";
+import { pmdTool } from "./helpers/pmd";
 import type { LossKind } from "../src/export/types";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -57,7 +60,7 @@ async function run(
     },
     services(options.images),
   );
-  if (result.kind !== "file") throw new Error(`refusé : ${result.missing.join(",")}`);
+  if (result.kind !== "file") throw new Error(`refusé : ${JSON.stringify(result)}`);
   const { content } = result;
   const body = content.slice(content.indexOf("%PMD:body\n") + 10, content.indexOf("%PMD:style\n"));
   const meta = content.slice(content.indexOf("%PMD:meta\n") + 10, content.indexOf("%PMD:body\n"));
@@ -456,7 +459,12 @@ describe("caractères sans glyphe : export refusé", () => {
       { markdown: "Grec α, émoji 🎉, encore α, chinois 中文, `code β`.", name: "n.md", docId: 1 },
       services(),
     );
-    expect(result).toEqual({ kind: "refused", missing: [0x3b1, 0x1f389, 0x4e2d, 0x6587, 0x3b2] });
+    // Q2 : le refus porte désormais sa raison (glyphes manquants ou profondeur).
+    expect(result).toEqual({
+      kind: "refused",
+      reason: "missingGlyphs",
+      missing: [0x3b1, 0x1f389, 0x4e2d, 0x6587, 0x3b2],
+    });
   });
 
   it("fixture 01-basics (émoji, chinois) refusée", async () => {
@@ -466,7 +474,9 @@ describe("caractères sans glyphe : export refusé", () => {
       services(),
     );
     expect(result.kind).toBe("refused");
-    if (result.kind === "refused") expect(result.missing).toEqual([0x1f389, 0x4e2d, 0x6587]);
+    if (result.kind === "refused" && result.reason === "missingGlyphs") {
+      expect(result.missing).toEqual([0x1f389, 0x4e2d, 0x6587]);
+    } else expect.unreachable("refus attendu pour glyphes manquants");
   });
 
   it("caractères couverts (œ, U+202F, U+2009, €, guillemets, tirets) acceptés", async () => {
@@ -507,5 +517,88 @@ describe("textes des pertes PMD dans les deux langues", () => {
       }
     }
     expect(en.export.pmdMissingGlyphs("α (U+03B1)", 2)).toContain("and 2 others");
+  });
+});
+
+// Q2 (revue de l'étape 2) : 40 citations ou une liste de 40 niveaux donnaient un
+// fichier invalide (`too-deep`). PMD limite à 32 les blocs qui contiennent des blocs
+// (SPEC.md 5) ; `pmd` compte chaque citation, chaque élément de liste et chaque
+// directive de bloc (`block.rs`, `hold`). Au-delà : refus avant toute écriture.
+const quotes = (n: number): string => `${">".repeat(n)} x\n`;
+const list = (n: number): string =>
+  Array.from({ length: n }, (_, i) => `${"  ".repeat(i)}- a`).join("\n");
+/** n - 1 éléments de liste imbriqués, le dernier contenant une citation : n niveaux. */
+const mixed = (n: number): string => `${list(n - 2)}\n${"  ".repeat(n - 2)}- > q`;
+
+describe("Q2 : imbrication au plus 32 niveaux", () => {
+  it.each([
+    ["citations", quotes],
+    ["liste", list],
+    ["liste et citation", mixed],
+  ] as const)("%s : 32 accepté, 33 et 40 refusés", async (_name, make) => {
+    expect(PMD_MAX_DEPTH).toBe(32);
+    const ok = await producePmd({ markdown: make(32), name: "n.md", docId: 1 }, services());
+    expect(ok.kind).toBe("file");
+    for (const n of [33, 40]) {
+      const refused = await producePmd({ markdown: make(n), name: "n.md", docId: 1 }, services());
+      expect(refused).toEqual({ kind: "refused", reason: "tooDeep", depth: n, limit: 32 });
+    }
+  });
+
+  it("refus sans lire d'image ni de police", async () => {
+    const calls: string[] = [];
+    const result = await producePmd(
+      { markdown: `![i](a.png)\n\n${quotes(33)}`, name: "n.md", docId: 1 },
+      {
+        readImage: (_d, target) => {
+          calls.push(target);
+          return Promise.reject(new Error("lu"));
+        },
+        loadFont: (face) => {
+          calls.push(face);
+          return loadPmdFace(face);
+        },
+      },
+    );
+    expect(result.kind).toBe("refused");
+    expect(calls).toEqual([]);
+  });
+
+  it("message : la limite de PMD (fr et en)", async () => {
+    const msg = pmdRefusalMessage({ kind: "refused", reason: "tooDeep", depth: 40, limit: 32 });
+    expect(msg).toContain("32");
+    expect(msg).toContain("40");
+    expect(pmdRefusalMessage({ kind: "refused", reason: "missingGlyphs", missing: [0x3b1] })).toBe(
+      missingGlyphsMessage([0x3b1]),
+    );
+    const { en } = await import("../src/i18n/en");
+    expect(en.export.pmdTooDeep(40, 32)).toContain("32 levels");
+  });
+});
+
+const tool = pmdTool();
+
+describe.skipIf(tool === null)("Q2 : 32 niveaux validés par pmd check et pmd pdf", () => {
+  it.each([
+    ["citations", quotes],
+    ["liste", list],
+    ["liste et citation", mixed],
+  ] as const)("%s", async (name, make) => {
+    const result = await producePmd({ markdown: make(32), name: "n.md", docId: 1 }, services());
+    if (result.kind !== "file") throw new Error("refusé");
+    const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { spawnSync } = await import("node:child_process");
+    const dir = mkdtempSync(join(tmpdir(), "celvrite-q2-"));
+    try {
+      const file = join(dir, `${name}.pmd`);
+      writeFileSync(file, result.content);
+      const check = spawnSync(tool ?? "pmd", ["check", file], { encoding: "utf8" });
+      expect(check.stdout + check.stderr).toContain(": ok");
+      const pdf = spawnSync(tool ?? "pmd", ["pdf", file, join(dir, "x.pdf")], { encoding: "utf8" });
+      expect(pdf.status, pdf.stdout + pdf.stderr).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

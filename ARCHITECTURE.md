@@ -1039,6 +1039,10 @@ source Markdown (lecture seule)
   caractères `[A-Za-z0-9_:-]` (non vide) ; la spécification ne le précise pas
   (question au projet PMD, `docs/PMD-ETUDE.md`, 6 bis). La correspondance se fait
   avant la conversion, puis chaque lien est réécrit.
+- **Profondeur (Q2)** : au plus 32 blocs contenant des blocs imbriqués (citations et
+  éléments de liste ; une liste n'est pas un niveau, chacun de ses éléments l'est),
+  compté comme `pmd` (`block.rs`, `hold`). Au-delà, export **refusé** avant toute
+  écriture (`{ kind: "refused", reason: "tooDeep" }`), comme pour un glyphe manquant.
 - **Règles de sûreté propres à PMD** (`PMD_UNSAFE`) : `%PMD:` en début de ligne, `::`
   en début de ligne, `:nom[` ou `:nom{`, `{` dans un titre, en plus de celles de
   CommonMark et GFM. Dans un bloc de code, une ligne `\…%PMD:` reçoit une barre de plus
