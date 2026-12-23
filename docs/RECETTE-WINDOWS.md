@@ -734,6 +734,32 @@ Après la recette : sur la page du brouillon, « Publish release ». Prévenir l
 supervision, qui fera la vérification finale et donnera la commande de l'étiquette
 `phase-7-validated`.
 
+## Version 0.1.1 (maintenance) : recette du brouillon de release
+
+Cette recette se fait sur les installateurs **du brouillon** « Velin 0.1.1 », créé par
+`release.yml` après la pose de l'étiquette `v0.1.1`. L'application elle-même ne change
+pas : on vérifie surtout la mise à jour depuis la 0.1.0 et les nouveaux documents.
+
+Préparation : Velin **0.1.0** installé (celui de la release publiée), avec au moins
+deux fichiers dans les récents et un réglage changé (par exemple le thème « Sombre »).
+Télécharger le `.exe`, les deux `.msi` et `SHA256SUMS.txt` du brouillon dans un dossier
+vide, puis lancer la commande de vérification de la préparation des cas 7.44 à 7.50.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 11.1 | Commande de vérification des sommes | Chaque fichier téléchargé affiche « OK » |
+| 11.2 | Page du brouillon | Titre « Velin 0.1.1 » ; 7 installateurs et `SHA256SUMS.txt` ; notes en anglais : « What's new in 0.1.1 » (version de maintenance, paquets Linux), configuration Linux minimale, « Upgrading from an earlier version » ; plus de texte « first public release » ni « Upgrading from MarkLite » |
+| 11.3 | **Sans désinstaller la 0.1.0**, lancer `Velin_0.1.1_x64-setup.exe` (SmartScreen : « Exécuter quand même ») | L'installateur met à jour la version installée, sans erreur |
+| 11.4 | Paramètres Windows, Applications | **Une seule** entrée Velin, version 0.1.1, éditeur EsyrisX |
+| 11.5 | Lancer Velin | Thème et autres réglages conservés ; fichiers récents conservés ; « À propos de Velin » : version 0.1.1 |
+| 11.6 | Ouvrir `simple.md`, le modifier, Ctrl+S, fermer, rouvrir | Enregistrement et réouverture normaux |
+| 11.7 | Passage rapide : 2.2, 4.10, 5.17, 6.28, 7.37, puis R.1 à R.6 | Tous OK |
+| 11.8 | Ouvrir <https://github.com/EsyrisX/Velin/tree/version/0.1.1> en thème GitHub sombre, puis clair (Settings, Appearance) | Logo du README lisible dans les deux thèmes (logo clair sur fond sombre, logo foncé sur fond clair) |
+| 11.9 | (Facultatif) Désinstaller, installer `Velin_0.1.1_x64_fr-FR.msi`, lancer | Installation et lancement normaux |
+
+Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
+supervision.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
