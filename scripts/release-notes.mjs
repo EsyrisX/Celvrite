@@ -11,6 +11,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 /** Chemin de la section « What's new » d'une version, depuis la racine du dépôt. */
 export function whatsNewPath(version) {
@@ -27,7 +28,9 @@ export function renderNotes(template, version, whatsNew) {
   return text;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// F1 (0.2.0) : lancé en ligne de commande ? Comparaison portable : sous Windows,
+// argv[1] vaut « D:\…\x.mjs » et import.meta.url « file:///D:/…/x.mjs ».
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const version = process.argv[2];
   if (!version) {
     console.error("usage : node scripts/release-notes.mjs <version>");

@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const SUMS_FILE = "SHA256SUMS.txt";
 
@@ -51,7 +52,9 @@ export function sums(version, dir) {
     .join("");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// F1 (0.2.0) : lancé en ligne de commande ? Comparaison portable : sous Windows,
+// argv[1] vaut « D:\…\x.mjs » et import.meta.url « file:///D:/…/x.mjs ».
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [version, dir] = process.argv.slice(2);
   if (!version || !dir) {
     console.error("usage : node scripts/release-files.mjs <version> <dossier>");
