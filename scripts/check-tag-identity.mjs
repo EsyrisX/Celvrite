@@ -19,15 +19,22 @@ import { pathToFileURL } from "node:url";
 export const TAGGER_NAME = "EsyrisX";
 export const TAGGER_EMAIL = "168106942+EsyrisX@users.noreply.github.com";
 
-/** Commande qui recrée l'étiquette sur le même commit, avec le même message. */
-export function recreateCommand(tag) {
+/**
+ * Commandes qui recréent l'étiquette sur le même commit, avec le même message : une
+ * par ligne, sans syntaxe propre à bash (P5, 0.3.0 : ni `&&` ni `$(…)`, absents de
+ * Windows PowerShell 5.1). Elles marchent telles quelles dans bash, zsh et
+ * PowerShell. La troisième affiche le message de l'étiquette actuelle, à recopier
+ * dans la quatrième.
+ */
+export function recreateCommands(tag) {
   const t = tag === undefined || tag === "" ? "<étiquette>" : tag;
   return [
     `git config user.name "${TAGGER_NAME}"`,
     `git config user.email "${TAGGER_EMAIL}"`,
-    `git tag -f -a ${t} "${t}^{commit}" -m "$(git tag -l --format='%(contents)' ${t})"`,
+    `git tag -l --format="%(contents)" ${t}`,
+    `git tag -f -a ${t} "${t}^{commit}" -m "<message affiché par la commande précédente>"`,
     `git push --force origin refs/tags/${t}`,
-  ].join(" && ");
+  ];
 }
 
 /**
@@ -35,13 +42,16 @@ export function recreateCommand(tag) {
  * `email` peut être donné avec ou sans chevrons (`%(taggeremail)` les ajoute).
  */
 export function checkTagIdentity({ type, name, email }, tag) {
-  const fix = `Recréer l'étiquette avec l'identité EsyrisX, dans le clone : ${recreateCommand(tag)}`;
+  const fix = [
+    "Recréer l'étiquette avec l'identité EsyrisX, dans le clone, une commande par ligne (bash ou PowerShell) :",
+    ...recreateCommands(tag),
+  ].join("\n");
   if (type !== "tag") {
-    return `l'étiquette doit être annotée (étiquette simple refusée). ${fix}`;
+    return `l'étiquette doit être annotée (étiquette simple refusée).\n${fix}`;
   }
   const address = (email ?? "").trim().replace(/^<(.*)>$/u, "$1");
   if ((name ?? "").trim() !== TAGGER_NAME || address !== TAGGER_EMAIL) {
-    return `signataire différent d'EsyrisX. ${fix}`;
+    return `signataire différent d'EsyrisX.\n${fix}`;
   }
   return null;
 }
@@ -52,8 +62,10 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const [type, name, email, tag] = process.argv.slice(2);
   const error = checkTagIdentity({ type, name, email }, tag);
   if (error !== null) {
-    // Commande de workflow GitHub : « % » s'écrit %25 (sinon pris pour un échappement).
-    console.error(`::error::${error.replaceAll("%", "%25")}`);
+    // Commande de workflow GitHub : « % » s'écrit %25 (sinon pris pour un échappement),
+    // un saut de ligne %0A (le message tient alors sur plusieurs lignes).
+    const encoded = error.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+    console.error(`::error::${encoded}`);
     process.exit(1);
   }
   console.log("Étiquette annotée, signataire EsyrisX.");

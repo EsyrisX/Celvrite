@@ -1962,11 +1962,13 @@ Git ») ; `main` est toujours la dernière version publiée.
       `src/export/`) est prévue pour ce format. Voir « 0.3.0 : export PMD » plus bas.
       (Correction du 23/12/2026 : il était écrit « spécification du format écrite et
       validée avant tout code », ce qui était inexact.)
-- [ ] **Site web de Celvrite** (ancien nom prévu : site de Velin) :
-      <https://celvrite.github.io>, dépôt `celvrite/celvrite.github.io` de
-      l'organisation GitHub « celvrite », avec un chat développeur dédié plus tard dans
-      le même projet Claude. **Après la 0.3.0** (décision d'EsyrisX du 23/12/2026),
-      pour présenter toutes les fonctionnalités, export PMD compris.
+- [~] **Site web de Celvrite** (ancien nom prévu : site de Velin) :
+  <https://celvrite.github.io>, dépôt `celvrite/celvrite.github.io` de
+  l'organisation GitHub « celvrite ». **Partie 1 lancée par EsyrisX le
+  23/12/2026** (page d'accueil bilingue), avec un chat développeur dédié du même
+  projet Claude ; **la suite du site viendra après la 0.3.0**, pour présenter toutes
+  les fonctionnalités, export PMD compris. (Correction de la revue de l'étape 1 de
+  la 0.3.0 : il était écrit « après la 0.3.0 » pour tout le site.)
 - [ ] **Demande à SignPath Foundation : plus tard**, une fois que le projet aura un
       peu de visibilité (décision d'EsyrisX du 23/12/2026, qui remplace « après la
       publication de la 0.2.0 ») ; préparation dans `docs/SIGNPATH.md`.
@@ -2166,8 +2168,8 @@ Décisions d'EsyrisX (23/12/2026) :
   exporte vers lui, il n'invente pas de format ;
 - branche `feature/pmd` créée par la supervision ;
 - étape 1 : étude et préparation, **sans code d'export PMD ni dépendance nouvelle** ;
-- le site web se fait après la 0.3.0 ; la demande à SignPath plus tard (voir « Après la
-  v0.1.0 »).
+- site web : partie 1 (page d'accueil bilingue) lancée le 23/12/2026, la suite après
+  la 0.3.0 ; la demande à SignPath plus tard (voir « Après la v0.1.0 »).
 
 ### Étape 1 : étude du format existant et préparation
 
