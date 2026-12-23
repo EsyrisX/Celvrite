@@ -11,10 +11,10 @@ describe("fileNameFromPath", () => {
 
 describe("windowTitle", () => {
   it("affiche « Sans titre » pour un nouveau document", () => {
-    expect(windowTitle({ path: null, modified: false })).toBe("Sans titre - Velin");
+    expect(windowTitle({ path: null, modified: false })).toBe("Sans titre - Celvrite");
   });
 
   it("ajoute ● quand le document est modifié", () => {
-    expect(windowTitle({ path: "/a/b.md", modified: true })).toBe("● b.md - Velin");
+    expect(windowTitle({ path: "/a/b.md", modified: true })).toBe("● b.md - Celvrite");
   });
 });

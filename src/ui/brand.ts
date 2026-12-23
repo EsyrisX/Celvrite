@@ -1,18 +1,18 @@
 /**
- * 7.3 : identité de Velin dans l'interface.
+ * 7.3 : identité de Celvrite dans l'interface.
  *
  * - Barre d'outils : le symbole (les deux formes du logo, sans le mot) et le mot
- *   « Velin » écrit avec la police de l'application. Décoratif (`aria-hidden` : le
+ *   « Celvrite » écrit avec la police de l'application. Décoratif (`aria-hidden` : le
  *   titre de la fenêtre dit déjà le nom), largeur fixe, identique dans les deux
  *   modes : ne décale aucun bouton (6.14).
- * - « À propos de Velin » (panneau des paramètres) : logo complet qui suit le thème
+ * - « À propos de Celvrite » (panneau des paramètres) : logo complet qui suit le thème
  *   (`logo.svg` en clair, `logo-dark.svg` en sombre, par la feuille de style), version,
  *   licence, adresse du dépôt en texte sélectionnable. Aucun lien cliquable : ouvrir
  *   une adresse demanderait une permission (refusé par la décision d'EsyrisX).
  *
  * Les SVG sont servis comme fichiers de l'application (`?url&no-inline` : jamais en
  * `data:`), donc couverts par `img-src 'self'` : la CSP ne change pas. Les fichiers
- * `logo*.svg` écrivent « Velin » en texte SVG avec une police du système : utilisés
+ * `logo*.svg` écrivent « Celvrite » en texte SVG avec une police du système : utilisés
  * seulement ici, jamais dans la barre.
  */
 import { version } from "../../package.json";
@@ -22,7 +22,7 @@ import logoDarkUrl from "../../assets/brand/logo-dark.svg?url&no-inline";
 import { t } from "../i18n";
 
 /** Adresse du dépôt (le dépôt sera renommé après la phase 7 ; d'ici là, valable). */
-export const REPOSITORY_URL = "https://github.com/EsyrisX/Velin";
+export const REPOSITORY_URL = "https://github.com/EsyrisX/Celvrite";
 
 /** Version de l'application (celle de `package.json`, testée égale à Cargo et Tauri). */
 export const APP_VERSION: string = version;
@@ -44,7 +44,7 @@ export function createBrandMark(): HTMLElement {
   return mark;
 }
 
-/** Section « À propos de Velin » du panneau des paramètres. */
+/** Section « À propos de Celvrite » du panneau des paramètres. */
 export function createAboutSection(): HTMLElement {
   const section = document.createElement("section");
   section.className = "ml-about";

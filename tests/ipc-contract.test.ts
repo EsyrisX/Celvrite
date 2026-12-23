@@ -101,7 +101,7 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["open_large", () => tauriLargeFileApi.open(5)],
     ["pending_launch_files", () => tauriLaunchApi.pending()],
     ["open_launched", () => tauriLaunchApi.open(4)],
-    ["install_app_menu", () => tauriAppMenuApi.install("Quitter Velin")],
+    ["install_app_menu", () => tauriAppMenuApi.install("Quitter Celvrite")],
     ["file_status", () => tauriWatchApi.status(1)],
     [
       "recovery_save",

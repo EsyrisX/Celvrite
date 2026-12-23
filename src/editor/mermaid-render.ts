@@ -17,14 +17,14 @@
 import { createMermaid, MermaidError, type Mermaid } from "mermaid";
 
 /**
- * Thème d'un diagramme. `light` / `dark` : couleurs de Velin (7.3), selon le thème de
+ * Thème d'un diagramme. `light` / `dark` : couleurs de Celvrite (7.3), selon le thème de
  * l'interface. `neutral` : thème « default » de Mermaid, pour le HTML exporté (document
- * de l'utilisateur : ni logo ni couleurs de Velin).
+ * de l'utilisateur : ni logo ni couleurs de Celvrite).
  */
 export type DiagramTheme = "light" | "dark" | "neutral";
 
 /**
- * 7.3 : couleurs de Velin pour le thème « base » de Mermaid (qui en dérive les autres).
+ * 7.3 : couleurs de Celvrite pour le thème « base » de Mermaid (qui en dérive les autres).
  * Texte : #111827 sur fonds clairs, #f3f5f9 sur fonds sombres. Bleu électrique et vert
  * menthe seulement en bordures et traits (jamais en texte), chacun sur le fond où il
  * contraste (bleu sur clair, menthe sur sombre).

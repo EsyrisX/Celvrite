@@ -17,13 +17,13 @@ export const SUMS_FILE = "SHA256SUMS.txt";
 /** Noms des fichiers produits par Tauri pour une version (Windows, Linux, macOS). */
 export function expectedFiles(version) {
   return [
-    `Velin_${version}_x64-setup.exe`, // NSIS (recommandé), langue de Windows
-    `Velin_${version}_x64_en-US.msi`,
-    `Velin_${version}_x64_fr-FR.msi`,
-    `Velin_${version}_amd64.deb`,
-    `Velin-${version}-1.x86_64.rpm`,
-    `Velin_${version}_amd64.AppImage`,
-    `Velin_${version}_universal.dmg`, // macOS, Intel et Apple Silicon
+    `Celvrite_${version}_x64-setup.exe`, // NSIS (recommandé), langue de Windows
+    `Celvrite_${version}_x64_en-US.msi`,
+    `Celvrite_${version}_x64_fr-FR.msi`,
+    `Celvrite_${version}_amd64.deb`,
+    `Celvrite-${version}-1.x86_64.rpm`,
+    `Celvrite_${version}_amd64.AppImage`,
+    `Celvrite_${version}_universal.dmg`, // macOS, Intel et Apple Silicon
   ];
 }
 

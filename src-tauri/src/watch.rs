@@ -82,7 +82,7 @@ fn disk_state_with(
         }
     };
     let Some(state) = registry.compare_at(id, disk, seen) else {
-        log::info!("surveillance : lu ou écrit par Velin pendant la vérification, ignoré");
+        log::info!("surveillance : lu ou écrit par Celvrite pendant la vérification, ignoré");
         return None;
     };
     Some((state, disk))
@@ -326,7 +326,7 @@ mod tests {
         let dir = std::env::temp_dir();
         tx.send(event(&[&dir.join("a.md")])).unwrap();
         tx.send(Msg::Sync).unwrap();
-        tx.send(event(&[&dir.join(".x.velin-tmp"), &dir.join("B.md")]))
+        tx.send(event(&[&dir.join(".x.celvrite-tmp"), &dir.join("B.md")]))
             .unwrap();
         drop(tx);
         let mut syncs = 0;

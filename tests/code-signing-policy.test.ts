@@ -68,7 +68,7 @@ describe("G2 : Code signing policy (notes de version)", () => {
   it("section au titre exact, qui renvoie à la politique du README", () => {
     expect(notes).toContain("\n## Code signing policy\n");
     const part = section(notes, "Code signing policy");
-    expect(part).toContain("(https://github.com/EsyrisX/Velin#code-signing-policy)");
+    expect(part).toContain("(https://github.com/EsyrisX/Celvrite#code-signing-policy)");
     if (!/signpath/iu.test(release)) expect(flat(part)).toContain("are not signed");
   });
 });

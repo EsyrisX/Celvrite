@@ -243,10 +243,10 @@ describe("P2 : câblage dans main.ts", () => {
 
   it("messages d'échec dans les deux langues", () => {
     expect(fr.loading.failed(fr.loading.find)).toBe(
-      "Impossible de charger la recherche. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Velin.",
+      "Impossible de charger la recherche. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Celvrite.",
     );
     expect(en.loading.failed(en.loading.settings)).toBe(
-      "Could not load the settings panel. Your documents are not affected; try again, or restart Velin.",
+      "Could not load the settings panel. Your documents are not affected; try again, or restart Celvrite.",
     );
   });
 });

@@ -44,7 +44,7 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri_plugin_log::Builder::new()
         .clear_targets()
         .target(Target::new(TargetKind::LogDir {
-            file_name: Some("velin".into()),
+            file_name: Some("celvrite".into()),
         }))
         .target(Target::new(TargetKind::Stdout))
         .level(log::LevelFilter::Info)
@@ -191,7 +191,7 @@ pub fn run() {
             // l'application compilée n'a pas de console pour la sortie d'erreur).
             panic_log::install();
             log::info!(
-                "démarrage : Velin {} ({})",
+                "démarrage : Celvrite {} ({})",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS
             );

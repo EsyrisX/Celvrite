@@ -51,7 +51,7 @@ export interface DialogSpec<T> {
   readonly fields: readonly DialogField[];
   /** Texte d'information affiché dès l'ouverture. */
   readonly note?: string;
-  /** Contenu affiché après les champs (« À propos de Velin », 7.3), sans saisie. */
+  /** Contenu affiché après les champs (« À propos de Celvrite », 7.3), sans saisie. */
   readonly content?: HTMLElement;
   readonly extra?: { readonly label: string; run(form: DialogForm): Promise<void> };
   /** Libellés des boutons (par défaut « Insérer » et « Annuler »). */

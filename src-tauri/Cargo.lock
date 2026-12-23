@@ -408,6 +408,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "celvrite"
+version = "0.1.2"
+dependencies = [
+ "log",
+ "notify",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-log",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "cesu8"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3836,25 +3855,6 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "velin"
-version = "0.1.2"
-dependencies = [
- "log",
- "notify",
- "same-file",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-log",
- "tauri-plugin-single-instance",
- "tempfile",
- "thiserror 2.0.21",
 ]
 
 [[package]]

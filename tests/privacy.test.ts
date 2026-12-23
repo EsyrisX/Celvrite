@@ -1,5 +1,5 @@
 // G3 (0.1.2) : déclaration de confidentialité du README (« Privacy »), exigée par
-// SignPath Foundation, et ce qui la rend exacte dans le code : Velin ne se connecte
+// SignPath Foundation, et ce qui la rend exacte dans le code : Celvrite ne se connecte
 // à aucun système en réseau. Si l'un de ces tests échoue, la déclaration est à
 // revoir AVANT de changer le test.
 import { readFileSync, readdirSync } from "node:fs";
@@ -28,7 +28,7 @@ describe("G3 : section Privacy du README", () => {
     expect(flat(privacy)).toContain(
       "This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.",
     );
-    expect(flat(privacy)).toContain("no feature of Velin connects to the network");
+    expect(flat(privacy)).toContain("no feature of Celvrite connects to the network");
     const policy = readme.slice(readme.indexOf("\n## Code signing policy\n"));
     expect(policy.slice(0, policy.indexOf("\n## ", 1))).toContain("[Privacy](#privacy)");
   });
@@ -79,7 +79,7 @@ describe("G3 : aucune connexion réseau dans le code", () => {
     expect(pkg).not.toMatch(/@tauri-apps\/plugin-(http|opener|shell|updater)/u);
   });
 
-  it("aucun appel réseau dans le code de Velin (front et Rust)", () => {
+  it("aucun appel réseau dans le code de Celvrite (front et Rust)", () => {
     const front = filesUnder(join(root, "src"), /\.ts$/u);
     for (const f of front) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(

@@ -192,7 +192,7 @@ interface Prepared {
     {
       src: string;
       alt: string;
-      /** M1 : texte alternatif écrit par Velin (pas de titre `accTitle` dans la source). */
+      /** M1 : texte alternatif écrit par Celvrite (pas de titre `accTitle` dans la source). */
       altFromInterface: boolean;
       width: number;
       height: number;
@@ -273,7 +273,7 @@ async function prepare(
     const { renderDiagram } = await import("../editor/mermaid-render");
     for (const block of mermaidBlocks) {
       // Comme à l'écran, un diagramme à la fois ; thème neutre (document de
-      // l'utilisateur : pas les couleurs de Velin, 7.3).
+      // l'utilisateur : pas les couleurs de Celvrite, 7.3).
       const result = await renderDiagram(block.value, "neutral");
       if (result.ok) {
         diagrams.set(block, {
@@ -334,7 +334,7 @@ function missingImage(alt: string): Element {
   ]);
 }
 
-/** M1 : lien de retour des notes (`aria-label` écrit par Velin) en langue de l'interface. */
+/** M1 : lien de retour des notes (`aria-label` écrit par Celvrite) en langue de l'interface. */
 function markFootnoteBackrefs(node: HastRoot | Element): void {
   for (const child of node.children) {
     if (child.type !== "element") continue;
@@ -510,7 +510,7 @@ export async function renderHtml(
     `<meta http-equiv="Content-Security-Policy" content="${exportCsp(options.fontSrc)}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',
-    '<meta name="generator" content="Velin">',
+    '<meta name="generator" content="Celvrite">',
     pageTitle(source.name),
     `<style>\n${EXPORT_CSS}\n${PRINT_CSS}\n${math}</style>`,
     "</head>",

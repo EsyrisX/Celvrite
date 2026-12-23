@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "system",
 };
 
-export const SETTINGS_KEY = "velin.settings";
+export const SETTINGS_KEY = "celvrite.settings";
 
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "setItem">;

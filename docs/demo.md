@@ -1,6 +1,6 @@
-# Velin demo
+# Celvrite demo
 
-This document shows everything Velin can display. Open it in **source mode** (the
+This document shows everything Celvrite can display. Open it in **source mode** (the
 Markdown itself) and in **formatted mode** (press Ctrl+E): switching modes without
 editing never changes a single byte of the file.
 
@@ -63,7 +63,7 @@ def fibonacci(n: int) -> list[int]:
 ```rust
 fn main() {
     let words = ["light", "fast", "faithful"];
-    println!("Velin is {}", words.join(", "));
+    println!("Celvrite is {}", words.join(", "));
 }
 ```
 

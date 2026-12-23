@@ -1,4 +1,4 @@
-//! P3 : message de plantage dans le journal (`velin.log`).
+//! P3 : message de plantage dans le journal (`celvrite.log`).
 //!
 //! Sans ce crochet, un plantage (`panic!`) n'écrit son message que sur la sortie
 //! d'erreur : sous Windows, l'application compilée n'a pas de console

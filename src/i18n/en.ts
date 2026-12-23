@@ -16,7 +16,7 @@ const n = (value: number): string => value.toLocaleString("en-US");
 const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
 export const en: Messages = {
-  appName: "Velin",
+  appName: "Celvrite",
   untitled: "Untitled",
 
   toolbar: {
@@ -32,13 +32,13 @@ export const en: Messages = {
   },
 
   brand: {
-    aboutTitle: "About Velin",
-    logoAlt: "Velin",
+    aboutTitle: "About Celvrite",
+    logoAlt: "Celvrite",
     version: "Version",
     license: "License",
     licenseName: "MIT",
     repository: "Repository",
-    thirdParty: "Third-party licenses: THIRD-PARTY-NOTICES.md file, installed with Velin.",
+    thirdParty: "Third-party licenses: THIRD-PARTY-NOTICES.md file, installed with Celvrite.",
   },
 
   settings: {
@@ -47,9 +47,9 @@ export const en: Messages = {
     buttonTitle: "Settings: language, theme, font, size, zoom, default mode",
     title: "Settings",
     language: "Language",
-    languageHint: "Applied the next time Velin starts.",
+    languageHint: "Applied the next time Celvrite starts.",
     languages: { system: "Same as the system", fr: "Français", en: "English" },
-    languageRestart: "The new language will be applied the next time Velin starts.",
+    languageRestart: "The new language will be applied the next time Celvrite starts.",
     theme: "Theme",
     themes: { system: "Same as the system", light: "Light", dark: "Dark" },
     font: "Editor font",
@@ -84,7 +84,7 @@ export const en: Messages = {
     reset: "Reset",
     resetDone: "Default values restored; click “Save” to keep them.",
     saveFailed:
-      "Settings applied, but they could not be saved: they will be lost when Velin closes.",
+      "Settings applied, but they could not be saved: they will be lost when Celvrite closes.",
   },
 
   math: {
@@ -100,7 +100,7 @@ export const en: Messages = {
     message: (name: string, size: number) =>
       `“${name}” is ${mb(size)} MB. ` +
       "Opening it may take a while (about 15 seconds for 100 MB) and use a lot of memory. " +
-      "Velin will stay in source mode. Open it anyway?",
+      "Celvrite will stay in source mode. Open it anyway?",
     confirm: "Open",
     cancel: "Cancel",
   },
@@ -113,7 +113,7 @@ export const en: Messages = {
     conflictTitle: "File changed by another program",
     conflictMessage: (name: string) =>
       `The file “${name}” was changed by another program, ` +
-      "and you have unsaved changes in Velin.",
+      "and you have unsaved changes in Celvrite.",
     keep: "Keep my version",
     reload: "Reload (lose my changes)",
     later: "Decide later",
@@ -152,7 +152,7 @@ export const en: Messages = {
       savedAt: number,
       state: { readonly fileChanged: boolean; readonly fileMissing: boolean },
     ) =>
-      `Velin stopped before it could save “${name}”. ` +
+      `Celvrite stopped before it could save “${name}”. ` +
       `A copy from ${new Date(savedAt).toLocaleString("en-US")} was kept.` +
       (state.fileChanged ? " Warning: the file has changed since this copy." : "") +
       (state.fileMissing ? " The file no longer exists: the copy will open as untitled." : "") +
@@ -161,7 +161,7 @@ export const en: Messages = {
     ignore: "Ignore",
     later: "Later",
     postponed: (name: string) =>
-      `“${name}”: copy kept; it will be offered the next time Velin starts.`,
+      `“${name}”: copy kept; it will be offered the next time Celvrite starts.`,
     restored: (name: string) =>
       `“${name}” recovered: not saved (marked as modified). Check it, then save it.`,
     restoredChanged: (name: string) =>
@@ -170,7 +170,7 @@ export const en: Messages = {
 
   loading: {
     failed: (what: string) =>
-      `Could not load ${what}. Your documents are not affected; try again, or restart Velin.`,
+      `Could not load ${what}. Your documents are not affected; try again, or restart Celvrite.`,
     rawLanguage: "source mode highlighting",
     settings: "the settings panel",
     find: "search",
@@ -179,7 +179,7 @@ export const en: Messages = {
   },
 
   appMenu: {
-    quit: "Quit Velin",
+    quit: "Quit Celvrite",
   },
 
   drop: {
@@ -478,7 +478,7 @@ export const en: Messages = {
         "Address refused: only http:, https:, mailto:, relative paths and anchors (#…) are accepted. For a local image, use “Choose a file…”.",
       invalidCharacters: "The address contains forbidden characters (< > or a line break).",
       unverifiableEncoding:
-        "Address refused: before the scheme, it contains an HTML entity (&name;) that Velin cannot check. Write the address in plain text.",
+        "Address refused: before the scheme, it contains an HTML entity (&name;) that Celvrite cannot check. Write the address in plain text.",
       invalidLanguage:
         "Invalid language name: only letters, digits and + # . _ - are allowed (a backtick or a space would break the block).",
       rows: (min: number, max: number) => `Number of rows: a whole number from ${min} to ${max}.`,
