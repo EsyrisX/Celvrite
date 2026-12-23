@@ -1,22 +1,9 @@
-Velin {{VERSION}} is the first public release of Velin, a lightweight desktop
-Markdown editor for Windows, Linux and macOS. Velin was called “MarkLite” during its
-development.
+Velin {{VERSION}}: a lightweight desktop Markdown editor for Windows, Linux and
+macOS.
 
-## What's new
+## What's new in {{VERSION}}
 
-- **Two editing modes**, switched with Ctrl+E: source mode (the Markdown itself) and
-  formatted mode (the rendered document). Switching without editing never changes a
-  single byte of the file.
-- **Formatting toolbar** in both modes: headings, bold, italic, lists, task lists,
-  quotes, code blocks, links, images, tables, formulas and Mermaid diagrams.
-- **Rich content** in formatted mode: syntax highlighting, KaTeX formulas, Mermaid
-  diagrams, local images (remote images are never loaded).
-- **Tabs**, recent files, find and replace, status bar, focus mode, zoom, light and
-  dark themes.
-- **Export** to a standalone HTML page, and to PDF through the print dialog.
-- **Your work is protected**: atomic saves, recovery after a crash, detection of
-  changes made by other programs, optional auto save.
-- **Interface in English or French** (Settings > Language).
+{{WHATS_NEW}}
 
 The full list of changes is in
 [CHANGELOG.md](https://github.com/EsyrisX/Velin/blob/v{{VERSION}}/CHANGELOG.md).
@@ -40,7 +27,7 @@ Debian 12, Fedora 36 and later). The `.deb` and `.rpm` packages also need WebKit
 
 The installers are **not signed yet**. Windows SmartScreen may show “Windows
 protected your PC”: click **More info**, then **Run anyway**. Signing through the
-SignPath Foundation program for open source projects is planned after this release.
+SignPath Foundation program for open source projects is planned.
 
 ## macOS: Gatekeeper
 
@@ -71,14 +58,11 @@ macOS:
 shasum -a 256 --check --ignore-missing SHA256SUMS.txt
 ```
 
-## Upgrading from MarkLite
+## Upgrading from an earlier version
 
-1. Install Velin and start it once: your recent files and the recovery copies of
-   MarkLite are copied (nothing is deleted). Your settings (theme, font, size, zoom,
-   default mode, auto save) start from the defaults: set them again in Settings.
-2. Then uninstall MarkLite (Windows: Settings > Apps). If the uninstaller offers to
-   delete the application data, you can leave it unticked to keep the old folder as a
-   backup, and delete it by hand later.
+Install the new version over the previous one, with the same kind of installer
+(`.exe`, `.msi`, `.deb` or `.rpm`; for the AppImage, replace the file): no need to
+uninstall first. Your settings, recent files and recovery copies are kept.
 
 ## Known limitations
 
