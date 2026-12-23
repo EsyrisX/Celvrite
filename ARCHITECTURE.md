@@ -67,7 +67,8 @@ src/
   export/html.ts, export/pdf.ts  6.12 / 6.13 : les deux formats
   export/print-frame.ts  6.13 : impression dans un cadre isolé (sandbox, sans navigation)
   export/markdown.ts   P2 (0.3.0) : lecture du Markdown commune aux exports (HTML, PDF, PMD)
-  export/pmd-writer.ts P2 (0.3.0) : écrivain PMD (pur, services injectés), pas encore dans formats.ts
+  export/pmd-writer.ts P2 (0.3.0) : écrivain PMD (pur, services injectés)
+  export/pmd.ts        R2 (0.3.0) : format d'export PMD (ExportFormat), chargé au premier export PMD
   export/pmd-fonts.ts  P1 (0.3.0) : faces intégrables, chargées par import() ?inline
   export/sfnt.ts       P1 (0.3.0) : lecture des polices (tables, cmap) sans dépendance
   export/fonts/        P1 (0.3.0) : sous-ensembles de Noto 2.015, jeu de caractères, OFL, SHA256SUMS
@@ -656,8 +657,10 @@ missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié
 **Base commune (6.11).** Un format = une implémentation de `ExportFormat`
 (`src/export/types.ts`) : `id`, `extension`, `filterLabel`, `dialogTitle`,
 `losses(source)` (analyse pure du Markdown) et `produce(source, services)` (résultat
-et pertes du rendu). Deux sortes de résultat : `file` (contenu écrit par Rust dans un
-format qu'il connaît, `WrittenFormatId`) ou `print` (page à imprimer). Le contrôleur
+et pertes du rendu). Trois sortes de résultat : `file` (contenu écrit par Rust dans un
+format qu'il connaît, `WrittenFormatId`), `print` (page à imprimer) ou, depuis R2 de
+la 0.3.0, `refused` (le format refuse : message affiché avant toute question et tout
+dialogue, rien n'est écrit). Le contrôleur
 (`commands/export.ts`) ne connaît que cette interface :
 
 ```
@@ -1024,8 +1027,27 @@ source Markdown (lecture seule)
 
 - **Écrivain** (`src/export/pmd-writer.ts`) : pur, services injectés (`readImage`,
   `loadFont`). `pmdLosses` et `producePmd` ont les signatures d'`ExportFormat` ;
-  `producePmd` rend le contenu et les pertes, ou `{ kind: "refused", missing }`.
-  Étape 3 : inscription dans `formats.ts` et format Rust `pmd`.
+  `producePmd` rend le contenu et les pertes, ou un refus (`reason` : `missingGlyphs`
+  ou `tooDeep`).
+  `pmd.ts` (R2) l'enveloppe dans `ExportFormat` : `file` au format Rust `pmd`, ou
+  `refused` avec `pmdRefusalMessage`.
+- **Dans l'application (R1, R2)** :
+
+  ```
+  menu « Exporter en PMD 0.1 (brouillon)… » → ExportController (onBusy : preparing)
+    → import("./pmd") (écrivain ; polices une à une, si utilisées)
+    → producePmd : refus ? message, fin (rien d'écrit, aucun dialogue)
+    → pertes ? question → export_file (Rust) : forme vérifiée (%PMD-0.1\n … %PMD:end\n)
+      avant le dialogue et avant l'écriture → write_atomic, octets tels que reçus
+  ```
+
+  Rust (`export.rs`, `ExportFormat::Pmd`) : extension `pmd` (seule acceptée), contrôle
+  de forme seulement (le contenu est produit et testé côté TS) ; contenu refusé :
+  `InvalidExportContent` (`invalidExportContent` côté TS), rien n'est écrit. Libellés
+  du filtre et du dialogue fournis par le front (langue de l'interface).
+  `check-bundle` : `pmd.ts`, `pmd-writer.ts` et chacune des cinq polices doivent être
+  « à part » (`MUST_BE_LAZY`).
+
 - **Polices** (`src/export/fonts/`, `pmd-fonts.ts`) : sous-ensembles de Noto 2.015
   préparés une fois par `scripts/subset-pmd-fonts.mjs` (voir le README du dossier) ;
   seules les faces utilisées sont intégrées ; chargées par `import()` `?inline`, jamais

@@ -54,8 +54,11 @@ supported syntax.
   endings, mode), focus mode, zoom.
 - **Themes**: light, dark or same as the system.
 - **Export** to a standalone HTML page (formulas, diagrams, highlighted code and
-  local images included, no remote resources, no scripts) and to PDF through the
-  print dialog.
+  local images included, no remote resources, no scripts), to PDF through the
+  print dialog, and to [PMD](https://portablemarkdown.com) (Portable Markdown 0.1,
+  **a draft format**: one `.pmd` file with the document, its local images and the
+  fonts it uses). Anything the chosen format cannot keep is listed before the file is
+  written.
 - **Your work is protected**: atomic saves, recovery after a crash, detection of
   changes made by other programs (reload or keep your version), optional auto save
   (off by default), and a question before closing anything that is not saved.
@@ -267,6 +270,10 @@ work.
   the undo history of a tab is lost when you switch tabs.
 - Export to PDF uses the print dialog of the system. On Linux and macOS, the web view
   cannot open it: export to HTML and print the page from a web browser.
+- PMD is a draft format (version 0.1) and may change. Export to PMD is refused when
+  the text uses characters outside the embedded fonts (Latin script only: no Greek,
+  Cyrillic or emoji) or nests quotes and lists more than 32 levels deep. Formulas and
+  diagrams are kept as source text.
 - A catastrophic regular expression cannot be interrupted and may freeze the window
   for a while (search runs only when you press Enter).
 - The interface language changes at the next start, not immediately.
