@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   checkTagIdentity,
-  recreateCommand,
+  recreateCommands,
   TAGGER_EMAIL,
   TAGGER_NAME,
 } from "../scripts/check-tag-identity.mjs";
@@ -55,12 +55,27 @@ describe("P3 : checkTagIdentity", () => {
     }
   });
 
-  it("la commande proposée recrée l'étiquette annotée, même commit, même message", () => {
-    const command = recreateCommand("v0.3.0");
-    expect(command).toContain(`git config user.name "${TAGGER_NAME}"`);
-    expect(command).toContain(`git config user.email "${TAGGER_EMAIL}"`);
-    expect(command).toContain(`git tag -f -a v0.3.0 "v0.3.0^{commit}"`);
-    expect(command).toContain("%(contents)");
+  // P5 (0.3.0) : la commande d'une ligne avec `&&` et `$(…)` ne marchait pas dans
+  // Windows PowerShell 5.1. Désormais une commande git par ligne, sans syntaxe de bash.
+  it("les commandes proposées recréent l'étiquette annotée, une par ligne, sans syntaxe de bash", () => {
+    const commands = recreateCommands("v0.3.0");
+    expect(commands).toEqual([
+      `git config user.name "${TAGGER_NAME}"`,
+      `git config user.email "${TAGGER_EMAIL}"`,
+      'git tag -l --format="%(contents)" v0.3.0',
+      'git tag -f -a v0.3.0 "v0.3.0^{commit}" -m "<message affiché par la commande précédente>"',
+      "git push --force origin refs/tags/v0.3.0",
+    ]);
+    for (const line of commands) {
+      expect(line.startsWith("git ")).toBe(true);
+      // Ni enchaînement, ni substitution, ni redirection, ni guillemets simples
+      // (sens différent dans PowerShell et bash).
+      // Hors des guillemets doubles (le texte à remplacer y est entre < >).
+      expect(line.replace(/"[^"]*"/gu, '""')).not.toMatch(/&&|\|\||;|\$\(|`|[<>]|'/u);
+      expect(line).not.toContain("$(");
+    }
+    const error = checkTagIdentity({ type: "tag", name: OTHER_NAME, email: OTHER_EMAIL }, "v0.3.0");
+    expect(error?.split("\n").slice(-5)).toEqual(commands);
   });
 });
 
@@ -81,8 +96,10 @@ describe("P3 : check-tag-identity.mjs en ligne de commande", () => {
     expect(other.out).toContain("::error::signataire différent d'EsyrisX");
     expect(other.out).not.toContain(OTHER_NAME);
     expect(other.out).not.toContain(OTHER_EMAIL);
-    // Commande de workflow : « % » échappé en %25.
+    // Commande de workflow : « % » échappé en %25, sauts de ligne en %0A.
     expect(other.out).toContain("%25(contents)");
+    expect(other.out).toContain("%0Agit config user.name");
+    expect(other.out.trim().split("\n")).toHaveLength(1);
 
     const simple = cli(["commit", "", "", "v0.3.0"]);
     expect(simple.status).toBe(1);

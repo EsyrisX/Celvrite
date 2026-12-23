@@ -7,5 +7,5 @@ export interface TagInfo {
   name: string | undefined;
   email: string | undefined;
 }
-export function recreateCommand(tag?: string): string;
+export function recreateCommands(tag?: string): string[];
 export function checkTagIdentity(info: TagInfo, tag?: string): string | null;
