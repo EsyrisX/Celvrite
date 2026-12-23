@@ -146,6 +146,10 @@ personal information.
 
 ## Pull requests
 
+- `main` is always the latest published version. Work happens on one branch per
+  version, `version/<X.Y.Z>` (larger features on `feature/<name>`, merged into a
+  version branch): open your pull request against the branch of the next version,
+  not against `main`.
 - Keep a pull request to one task, with the checks above passing.
 - Describe what changed, how you tested it, and the known limits.
 - If the change affects what users see, update `CHANGELOG.md`, both dictionaries,

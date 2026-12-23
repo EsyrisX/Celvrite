@@ -7,7 +7,8 @@ Toute fonctionnalité du cahier des charges initial figure ici et ne doit pas ê
 
 Quatre niveaux, présentés séparément dans chaque bilan et dans `HANDOVER.md`, jamais
 confondus. Une compilation réussie ne valide pas le fonctionnement. Une phase n'est
-« validée » qu'après la recette manuelle d'EsyrisX (étiquette `phase-N-validated`).
+« validée » qu'après la recette manuelle d'EsyrisX (étiquette `phase-N-validated` pour
+les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`).
 
 | Niveau                                       | Ce qu'il prouve                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------- |

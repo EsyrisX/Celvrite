@@ -878,7 +878,7 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   `git ls-remote --tags https://github.com/<action>.git` (pour une étiquette annotée,
   la ligne `^{}` donne le commit), commentaire de version, puis `actionlint`.
 - **Essayer le workflow sans étiquette** : sur GitHub, Actions > Release > Run
-  workflow (sur `revue` ou `main`). Tout s'exécute sauf `draft` ; l'artefact
+  workflow (sur la branche de la version, `version/<X.Y.Z>`). Tout s'exécute sauf `draft` ; l'artefact
   `velin-release` contient les installateurs, `SHA256SUMS.txt` et `release-notes.md`.
   Le job `draft` lui-même (gh) n'est exercé qu'avec une vraie étiquette ; un essai
   complet possible : une étiquette `v<version>` sur une copie du dépôt (fork), puis
