@@ -9,12 +9,12 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.2.0] - non publiée
+## [0.2.0] - 2026-12-23
 
 **Velin s'appelle désormais Celvrite** (décision d'EsyrisX du 23/12/2026 : le nom
 Velin est déjà utilisé par un autre éditeur Markdown). L'application fonctionne de la
 même façon. La 0.1.2 (version de documentation) n'a jamais été publiée : son contenu
-fait partie de la 0.2.0. La date sera posée après la publication.
+fait partie de la 0.2.0.
 
 ### Modifié
 
