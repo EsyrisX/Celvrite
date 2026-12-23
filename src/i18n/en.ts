@@ -418,6 +418,8 @@ export const en: Messages = {
     printFailed:
       "The print window cannot be opened on this system. Export as HTML, then print the page from a web browser.",
     failed: (detail: string) => `Export failed: ${detail}`,
+    pmdMissingGlyphs: (list: string, others: number) =>
+      `PMD export refused: these characters are missing from the fonts embedded in the file, which would be unreadable: ${list}${others > 0 ? ` and ${others} other${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export: elements lost or changed",
     lossesIntro: "In this format, these elements will be lost or changed:",
     lossesConfirm: "Export anyway",
@@ -437,7 +439,19 @@ export const en: Messages = {
       diagramError: (count: number) => `Invalid diagrams (${count}): exported as source code`,
       unsafeLink: (count: number) =>
         `Refused links (${count}): address not allowed (javascript:, data:…), text kept without the link`,
-      relativeLink: (count: number) => `Relative links (${count}): no destination in a PDF`,
+      relativeLink: (count: number) =>
+        `Relative links (${count}): no destination in the exported file`,
+      frontMatterDropped: (count: number) =>
+        `Metadata header entries not kept (${count}): only title, author, date and keywords go into the file`,
+      unknownAnchor: (count: number) =>
+        `Links to an anchor missing from the document (${count}): text kept without the link`,
+      imageFormat: (count: number) =>
+        `Images in a format that is not accepted (${count}): GIF, WebP, BMP, ICO, AVIF or SVG without dimensions; replaced by their alternative text`,
+      math: (count: number) => `Formulas (${count}): kept as source text, not rendered`,
+      diagram: (count: number) => `Diagrams (${count}): kept as source code, not rendered`,
+      codeColors: (count: number) =>
+        `Code highlighting (${count} blocks): the code is kept, without colors`,
+      footnotes: (count: number) => `Footnotes (${count}): references and notes kept as plain text`,
     },
     imageNoAlt: "image",
     missingImage: (alt: string) => `[${alt}]`,

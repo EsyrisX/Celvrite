@@ -29,7 +29,6 @@ import type {
   ImageReference,
   Link,
   LinkReference,
-  Nodes,
   Parents,
   Root,
   Text,
@@ -39,16 +38,21 @@ import type { Element, ElementContent, Root as HastRoot } from "hast";
 import type { Raw } from "mdast-util-to-hast";
 import { defaultHandlers, toHast, type Handler, type State } from "mdast-util-to-hast";
 import { toHtml } from "hast-util-to-html";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import { remarkMarkliteMath } from "../editor/math-markdown";
 import { LANGUAGE_LOADERS, languageId } from "../editor/code-languages";
 import { activeLanguage, t } from "../i18n";
 import { imageFailure } from "../state/images";
 import { classifyImageTarget } from "../markdown/image-target";
 import { KATEX_OPTIONS } from "../editor/katex-options";
-import { FRONT_MATTER, WIKI_LINK } from "../markdown/risks";
+import { WIKI_LINK } from "../markdown/risks";
+import {
+  definitions,
+  destination,
+  isRelativeImage,
+  isRelativeLink,
+  parseMarkdown,
+  splitFrontMatter,
+  walk,
+} from "./markdown";
 import { addLoss, type ExportServices, type ExportSource, type LossKind } from "./types";
 import { safeHref, sanitizeTree, type TrustedRaw } from "./sanitize";
 import { EXPORT_CSS, katexCss, PRINT_CSS } from "./styles";
@@ -69,58 +73,10 @@ export interface RenderResult {
   readonly losses: Map<LossKind, number>;
 }
 
+export { isRelativeImage, isRelativeLink, parseMarkdown, splitFrontMatter } from "./markdown";
+
 // --- Analyse --------------------------------------------------------------------
-
-/** Front matter mis à part (règle de `risks.ts`), et le reste du document. */
-export function splitFrontMatter(markdown: string): { front: string | null; body: string } {
-  const match = FRONT_MATTER.exec(markdown);
-  if (!match) return { front: null, body: markdown };
-  return { front: match[0].replace(/\n$/u, ""), body: markdown.slice(match[0].length) };
-}
-
-export function parseMarkdown(body: string): Root {
-  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMarkliteMath);
-  return processor.runSync(processor.parse(body), body) as Root;
-}
-
-/** Parcourt tous les nœuds (parent compris). */
-function walk(node: Nodes, visit: (node: Nodes, parent: Parents | null) => void): void {
-  const go = (current: Nodes, parent: Parents | null): void => {
-    visit(current, parent);
-    if ("children" in current) for (const child of current.children) go(child, current);
-  };
-  go(node, null);
-}
-
-/** Définitions de liens et d'images (`[nom]: url`), par identifiant normalisé. */
-function definitions(tree: Root): Map<string, Definition> {
-  const map = new Map<string, Definition>();
-  walk(tree, (node) => {
-    if (node.type === "definition" && !map.has(node.identifier)) map.set(node.identifier, node);
-  });
-  return map;
-}
-
-/** Adresse d'un lien ou d'une image, références résolues (`null` : non définie). */
-function destination(
-  node: Link | LinkReference | Image | ImageReference,
-  defs: Map<string, Definition>,
-): string | null {
-  if (node.type === "link" || node.type === "image") return node.url;
-  return defs.get(node.identifier)?.url ?? null;
-}
-
-/** Chemin d'image relatif au dossier du document (introuvable sans document enregistré). */
-export function isRelativeImage(target: string): boolean {
-  const t2 = target.trim();
-  return !/^file:/iu.test(t2) && !/^[a-z]:[\\/]/iu.test(t2) && !/^[\\/]/u.test(t2);
-}
-
-/** Lien relatif (ni schéma, ni ancre) : sans destination dans un PDF. */
-export function isRelativeLink(url: string): boolean {
-  const u = url.trim();
-  return u !== "" && !u.startsWith("#") && !/^[a-z][a-z0-9+.-]*:/iu.test(u);
-}
+// Lecture du Markdown commune à tous les formats : `markdown.ts` (P2, 0.3.0).
 
 /**
  * Pertes visibles d'après le Markdown seul (sans lecture de fichier) : base de
