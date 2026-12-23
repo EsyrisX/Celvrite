@@ -52,9 +52,10 @@ describe("CHANGELOG.md", () => {
     expect(headings.map((h) => h.version)).toContain(pkg.version);
   });
 
-  it("0.1.0 est publiée le 2026-12-23 ; 0.1.1 est en cours", () => {
+  it("0.1.0 et 0.1.1 sont publiées le 2026-12-23 ; 0.1.2 est en cours", () => {
     expect(headings.find((h) => h.version === "0.1.0")?.when).toBe("2026-12-23");
-    expect(headings.find((h) => h.version === "0.1.1")?.when).toBe("non publiée");
+    expect(headings.find((h) => h.version === "0.1.1")?.when).toBe("2026-12-23");
+    expect(headings.find((h) => h.version === "0.1.2")?.when).toBe("non publiée");
     const first = entry("0.1.0");
     for (const text of [
       "SmartScreen",

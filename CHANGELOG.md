@@ -9,10 +9,15 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.1.1] - non publiée
+## [0.1.2] - non publiée
 
-Version de maintenance de la 0.1.0 : aucun changement dans l'application elle-même. La
-date sera posée après la publication.
+Préparation de la signature des installateurs Windows par SignPath Foundation (rien
+n'est encore signé dans cette version). La date sera posée après la publication.
+
+## [0.1.1] - 2026-12-23
+
+Version de maintenance de la 0.1.0 : aucun changement dans l'application elle-même
+(<https://github.com/EsyrisX/Velin/releases/tag/v0.1.1>).
 
 ### Modifié
 
