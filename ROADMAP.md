@@ -1974,3 +1974,32 @@ Git ») ; `main` est toujours la dernière version publiée.
   de demande ; une fois accepté, compte et projet SignPath et intégration dans
   `release.yml`. Point à signaler à SignPath : `notify` sous
   CC0-1.0 seule (licence non approuvée par l'OSI).
+
+## 0.2.0 : Celvrite (renommage)
+
+### Pack d'identité attendu pour l'étape 2
+
+Jusqu'à l'étape 2, l'interface (barre d'outils, « À propos ») et le README montrent le
+symbole actuel et le nom « Celvrite » en texte, dans la police de l'application ;
+`release.yml` refuse de publier tant qu'une image de `assets/brand/` ou une icône de
+`src-tauri/icons/` contient encore l'ancien nom (N3, `scripts/check-brand-name.mjs`).
+
+Fichiers attendus, aux mêmes noms, dans `assets/brand/` :
+
+| Fichier                | Usage                                                       | Remarque                                          |
+| ---------------------- | ----------------------------------------------------------- | ------------------------------------------------- |
+| `logo.svg`             | logo complet pour fond clair (README, « À propos »)         | le mot **en tracés** de préférence (pas en texte) |
+| `logo-dark.svg`        | logo complet pour fond sombre (README, « À propos »)        | idem                                              |
+| `icon.svg`             | symbole seul (barre d'outils, en-tête provisoire du README) | sans texte                                        |
+| `icon-1024.png`        | source des icônes de l'application (`pnpm tauri icon`)      | 1024 × 1024, fond transparent                     |
+| `icon.ico`             | icône Windows (sinon générée depuis `icon-1024.png`)        | 16 à 256 px                                       |
+| `icon.icns`            | icône macOS (sinon générée depuis `icon-1024.png`)          |                                                   |
+| `favicon.svg`          | petite taille                                               |                                                   |
+| `favicon.ico`          | petite taille, ancien format                                | nouveau fichier                                   |
+| couleurs (si changées) | `src/styles/main.css`, contrastes testés                    | clair et sombre                                   |
+
+À faire à l'étape 2 avec ce pack : régénérer `src-tauri/icons/`, rétablir dans le
+README le bloc `<picture>` de S5 (variante sombre et claire) et le logo de « À
+propos », refaire les captures d'écran (`assets/screenshots/`, qui montrent encore
+l'ancien nom dans l'interface), retirer les deux logos de la liste blanche de
+`tests/name.test.ts`.

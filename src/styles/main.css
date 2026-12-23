@@ -235,31 +235,27 @@ body {
   font-size: 14px;
 }
 
-.ml-about__logo {
-  display: block;
-  width: 152px;
-  height: auto;
+/* N3 (0.2.0) : symbole et nom en texte, en attendant le nouveau pack d'identité ;
+   le nom prend la couleur du texte du thème actif. */
+.ml-about__mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 4px 0 10px;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-/* Le logo suit le thème actif (posé par ui/theme.ts, ou celui du système avant). */
-.ml-about__logo--dark,
-:root[data-theme="dark"] .ml-about__logo--light {
-  display: none;
-}
-
-:root[data-theme="dark"] .ml-about__logo--dark {
+.ml-about__symbol {
   display: block;
+  width: 40px;
+  height: 40px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .ml-about__logo--light {
-    display: none;
-  }
-
-  :root:not([data-theme]) .ml-about__logo--dark {
-    display: block;
-  }
+.ml-about__name {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .ml-about__facts {

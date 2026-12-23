@@ -1,9 +1,7 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
-    <img src="assets/brand/logo.svg" alt="Celvrite" width="280">
-  </picture>
+  <img src="assets/brand/icon.svg" alt="" width="96">
 </p>
+<h1 align="center">Celvrite</h1>
 
 **Celvrite** is a lightweight desktop Markdown editor for Windows, Linux and macOS,
 built with [Tauri 2](https://tauri.app) (Rust) and TypeScript. It edits plain
