@@ -1,69 +1,54 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la 0.2.0
-(pack d'identité de Celvrite, corrections de la revue de l'étape 1), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 3 de la 0.2.0
+(préparation de la sortie), le 23/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
   développement). Versions publiées sous l'ancien nom : 0.1.0 et 0.1.1 (étiquette
   `v0.1.1` = `main` = `d1327e9`) ; la 0.1.2 est abandonnée, son contenu est repris.
-- Branche `version/0.2.0` (créée sur `9536162`). Le dépôt sera renommé en
-  `EsyrisX/Celvrite` par EsyrisX juste avant la sortie. Rust 1.100.1 figé par
-  `rust-toolchain.toml`.
-- **Étape 1** (N1 à N4 : renommage, migration, garde-fou, documents) : revue faite,
-  CI Windows rouge corrigée ici (F1).
-- **Étape 2** livrée, en attente de revue, de CI et de recette :
-  - `feat(P1)` : pack d'identité dans `assets/brand/` (8 fichiers) ;
-  - `feat(P2)` : icônes PNG régénérées (`pnpm tauri icon`), `icon.ico` et
-    `icon.icns` du pack (plus fidèles au dessin pour 48 px et plus), favicon ;
-  - `feat(P3)` : logo complet dans « À propos » (thème clair ou sombre) et
-    `<picture>` dans le README ;
-  - `test(P4)` : le garde-fou de N3 passe ;
-  - `fix(F1)` : les quatre scripts de publication détectent leur lancement avec
-    `pathToFileURL` (Windows) ; test en ligne de commande ;
-  - `docs(F2)` : `.github/whats-new/0.2.0.md` avec « Upgrading from Velin », qui
-    remplace la section générique ; `0.1.2.md` supprimé ;
-  - `docs(F3)` : fermer Velin avant le premier lancement de Celvrite (notes, README) ;
-  - `docs(P5)` : six captures du README refaites ;
-  - `docs(2)` : ROADMAP, CHANGELOG, ARCHITECTURE, HANDOVER.
-- Version toujours **0.1.2** dans les fichiers de version (0.2.0 à l'étape de
-  sortie).
+- Branche `version/0.2.0` (`23d35bc` après la revue des étapes 1 et 2 : CI verte sur
+  les trois systèmes, essai à blanc avec 7 installateurs construits). Rust 1.100.1
+  figé par `rust-toolchain.toml`.
+- **Étape 3** livrée, en attente de revue :
+  - `chore(S1)` : version **0.2.0** dans les quatre fichiers de version ;
+  - `docs(S2)` : entrée « 0.2.0 (non publiée) » du CHANGELOG relue et complétée
+    (date posée après la publication) ;
+  - `test(S3)` : notes de la 0.2.0 relues (texte inchangé) ; test des liens vers
+    `EsyrisX/Celvrite`, des ancres du README et des fichiers cités ;
+  - `docs(3)` : ROADMAP, HANDOVER.
+- Suite (EsyrisX) : renommer le dépôt `EsyrisX/Velin` → `EsyrisX/Celvrite`, pousser
+  `version/0.2.0`, essai à blanc si voulu, étiquette `v0.2.0` (brouillon de
+  publication), recette Windows, publication manuelle ; puis date du CHANGELOG et
+  `main` = `v0.2.0`.
 - **Ne rien commencer d'autre** sans la validation d'EsyrisX.
-- Livraison : `celvrite-0.2.0-etape-2-<hash>.bundle` (`origin/main..main` : commits
-  de la 0.1.2 repris, étapes 1 et 2). Le développeur ne pousse jamais sur GitHub et
-  ne crée aucune étiquette.
+- Livraison : `celvrite-0.2.0-etape-3-<hash>.bundle` (`origin/main..main` : commits
+  de la 0.1.2 repris, étapes 1 à 3). Le développeur ne pousse jamais sur GitHub et ne
+  crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 222 tests TS + 1 mesure ignorée, 143 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : échoué sous Windows (run 51334605311, corrigé par F1) ; étape 2 : non exécuté                                       |
-| Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Linux locale (debug) réussie                                                                        |
-| Recette manuelle Windows                     | non faite (0.2.0)                                                                                                             |
-
-Vérifié dans l'application compilée (Linux, Xvfb, WebDriver ; pas une recette) :
-titre « demo.md - Celvrite », symbole et nom dans la barre, « About Celvrite » avec
-`logo.svg` en thème clair et `logo-dark.svg` en sombre, favicon servi, export HTML.
+| Niveau                                       | Statut                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : 1 226 tests TS + 1 mesure ignorée, 143 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
+| Tests automatisés (CI Linux, Windows, macOS) | étapes 1 et 2 : réussi (revue) ; étape 3 : non exécuté                                                      |
+| Compilation (CI, 3 systèmes)                 | étapes 1 et 2 : réussi (essai à blanc, 7 installateurs 0.1.2) ; étape 3 : non exécuté                       |
+| Recette manuelle Windows                     | non faite (0.2.0)                                                                                           |
 
 ## Non vérifié
 
-- **Essai à blanc de `release.yml` : le job `assemble` échoue** tant que la version
-  des fichiers est 0.1.2 (il n'y a plus de `.github/whats-new/0.1.2.md`) ; il passera
-  au passage à 0.2.0. Les jobs `version` (garde-fou des images), `tests` et `build`
-  ne sont pas concernés.
-- F1 : sous Linux, l'ancien test passait ; la correction se vérifie dans la CI
-  Windows.
-- Icônes : `icon.icns` sur un Mac ; petites tailles de `icon.ico` (16 à 32 px,
-  différentes d'un simple rendu du dessin) à juger à l'œil sous Windows.
+- Liens des notes : valides une fois le dépôt renommé et l'étiquette `v0.2.0` posée.
+- Job `assemble` de `release.yml` en 0.2.0 (attendu vert : notes générées en local).
+- Icônes : `icon.icns` sur un Mac ; petites tailles de `icon.ico` à juger à l'œil
+  sous Windows.
 - Installation à côté de Velin, reprise des données, puis désinstallation de Velin
   (recette Windows).
 
 ## Décisions en attente d'EsyrisX
 
-- Étape de sortie de la 0.2.0 : version 0.2.0, renommage du dépôt, étiquette.
+- Sortie de la 0.2.0 : renommage du dépôt, étiquette `v0.2.0`, recette, publication.
 - SignPath, après la publication de la 0.2.0 : double authentification GitHub,
   formulaire de demande (`docs/SIGNPATH.md`) ; licence CC0-1.0 de `notify` à
   signaler.
@@ -102,5 +87,5 @@ D-Bus de session (`dbus-run-session -- ...`).
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git.
 - `ARCHITECTURE.md` : « 0.2.0 : Celvrite » (renommage, migration, images, notes de
   version, scripts lancés par la CI) et « Pièges connus ».
-- `ROADMAP.md` : « 0.2.0 : Celvrite » (décisions, étapes 1 et 2, limites).
+- `ROADMAP.md` : « 0.2.0 : Celvrite » (décisions, étapes 1 à 3, limites).
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
