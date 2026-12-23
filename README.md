@@ -112,6 +112,29 @@ macOS refuses to open it, go to System Settings > Privacy & Security and click
 **Open**). macOS support is built and checked by the CI but has not been tested by
 hand yet.
 
+### Uninstalling
+
+- **Windows**: Settings > Apps > Installed apps, then Velin > Uninstall (or Control
+  Panel > Programs and Features). This works for both the `.exe` and the `.msi`
+  installers. The uninstaller of the `.exe` offers to delete the application data as
+  well.
+- **Linux**: `sudo apt remove velin` for the `.deb` package, `sudo dnf remove Velin`
+  (Fedora) or `sudo zypper remove Velin` (openSUSE) for the `.rpm` package; for the
+  AppImage, delete the file.
+- **macOS**: quit Velin, then move it from the Applications folder to the Trash.
+
+Uninstalling leaves your documents untouched. Velin's own data (settings, recent
+files, recovery copies, diagnostic log) is kept in folders named
+`io.github.esyrisx.velin`, which you can delete by hand to remove everything:
+
+- Windows: in `%APPDATA%` and `%LOCALAPPDATA%`;
+- Linux: in `~/.config`, `~/.local/share` and `~/.cache`;
+- macOS: in `~/Library/Application Support`, `~/Library/Logs`, `~/Library/Caches`
+  and `~/Library/WebKit`.
+
+Development builds of Velin, called MarkLite, used folders named
+`io.github.marklite` in the same places.
+
 ## Code signing policy
 
 **Status: planned.** Velin is preparing an application to the

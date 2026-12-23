@@ -102,3 +102,30 @@ describe("S5 (0.1.1) : logo du README selon le thème du visiteur", () => {
     expect(logos).toEqual(["logo-dark.svg", "logo.svg"]);
   });
 });
+
+describe("G4 (0.1.2) : désinstallation expliquée pour chaque système", () => {
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+  const start = readme.indexOf("\n### Uninstalling\n");
+  const part = readme.slice(start, readme.indexOf("\n## ", start));
+
+  it("sous-section de l'installation, pour Windows, Linux et macOS", () => {
+    expect(start).toBeGreaterThan(readme.indexOf("\n## Installation\n"));
+    for (const text of [
+      "**Windows**",
+      "**Linux**",
+      "**macOS**",
+      "sudo apt remove velin",
+      "AppImage",
+    ]) {
+      expect(part, text).toContain(text);
+    }
+  });
+
+  it("dossiers de données nommés d'après l'identifiant de l'application", () => {
+    const conf = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")) as {
+      identifier: string;
+    };
+    expect(part).toContain(`\`${conf.identifier}\``);
+    expect(readme).toContain("[Uninstalling](#uninstalling)");
+  });
+});
