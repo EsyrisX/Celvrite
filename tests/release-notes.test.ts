@@ -101,4 +101,12 @@ describe("notes de version : sections « What's new » (S3)", () => {
     expect(notes).toContain("Ubuntu 22.04");
     expect(notes).not.toMatch(/first (public )?release|MarkLite/u);
   });
+
+  it("0.1.2 : version de documentation, installateurs pas encore signés", () => {
+    const notes = prose(notesFor("0.1.2"));
+    expect(notes).toContain("Documentation release: the application itself does not change.");
+    expect(notes).toContain("The installers of this release are not signed yet.");
+    for (const text of ["Code signing policy", "Privacy", "Uninstalling"])
+      expect(notes).toContain(text);
+  });
 });
