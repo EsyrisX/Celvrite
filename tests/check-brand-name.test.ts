@@ -54,6 +54,16 @@ describe("N3 : images sans l'ancien nom", () => {
     expect(findOldName(root)).toEqual([]);
   });
 
+  it("P4 : l'étape de release.yml passe, pour une étiquette comme pour un essai à blanc", () => {
+    // Même commande que le job « version » (mode strict pour une étiquette poussée).
+    for (const args of [[script], [script, "--warn"]]) {
+      const run = spawnSync("node", args, { cwd: root, encoding: "utf8" });
+      expect(run.status, args.join(" ")).toBe(0);
+      expect(run.stdout).toContain("aucune trace de l'ancien nom");
+      expect(run.stdout).not.toMatch(/::(error|warning)/u);
+    }
+  });
+
   it("release.yml : bloquant pour une étiquette, avertissement pour un essai à blanc", () => {
     const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
     const version = release.slice(
