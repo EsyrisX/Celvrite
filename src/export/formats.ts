@@ -4,7 +4,7 @@
  * lowlight, Mermaid) n'est chargé qu'au premier export (`check-bundle`).
  *
  * Ajouter un format : une implémentation de `ExportFormat` (`types.ts`) et une
- * ligne ici ; s'il est écrit par MarkLite, une variante dans `src-tauri/src/export.rs`.
+ * ligne ici ; s'il est écrit par Celvrite, une variante dans `src-tauri/src/export.rs`.
  */
 import { t } from "../i18n";
 import type { ExportFormat, ExportFormatId } from "./types";
@@ -19,6 +19,8 @@ export interface ExportFormatEntry {
 export const EXPORT_FORMATS: readonly ExportFormatEntry[] = [
   { id: "html", menuLabel: t.export.html, load: async () => (await import("./html")).htmlFormat },
   { id: "pdf", menuLabel: t.export.pdf, load: async () => (await import("./pdf")).pdfFormat },
+  // R2 (0.3.0) : écrivain et polices chargés au premier export PMD (`check-bundle`).
+  { id: "pmd", menuLabel: t.export.pmd, load: async () => (await import("./pmd")).pmdFormat },
 ];
 
 /** Charge l'implémentation d'un format. */

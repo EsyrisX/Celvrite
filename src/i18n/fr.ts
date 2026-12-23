@@ -424,10 +424,14 @@ export const fr = {
   /** 6.11 à 6.13 : export d'un document (HTML autonome, PDF par impression). */
   export: {
     button: "Exporter",
-    buttonTitle: "Exporter le document (HTML, PDF)",
+    buttonTitle: "Exporter le document (HTML, PDF, PMD)",
     menuLabel: "Exporter le document",
     html: "Exporter en HTML…",
     pdf: "Exporter en PDF (imprimer)…",
+    /** R2 (0.3.0) : format en brouillon, d'où la mention dans le libellé (décision 8). */
+    pmd: "Exporter en PMD 0.1 (brouillon)…",
+    pmdDialogTitle: "Exporter en PMD 0.1 (brouillon)",
+    pmdFilter: "PMD 0.1 (brouillon)",
     htmlDialogTitle: "Exporter en HTML",
     htmlFilter: "Page web (HTML)",
     pdfFilter: "Document PDF",
@@ -438,16 +442,14 @@ export const fr = {
     printFailed:
       "Impossible d'ouvrir la fenêtre d'impression sur ce système. Exportez en HTML, puis imprimez la page depuis un navigateur.",
     failed: (detail: string) => `Export impossible : ${detail}`,
+    /** Q2 (0.3.0) : export PMD refusé, imbrication trop profonde (limite du format). */
+    pmdTooDeep: (depth: number, limit: number) =>
+      `Export PMD refusé : le document imbrique ${depth} niveaux de citations ou de listes, et le format PMD en accepte au plus ${limit}. Réduisez l'imbrication pour exporter.`,
     /**
      * P2 (0.3.0) : export PMD refusé, des caractères n'ont pas de glyphe dans les
      * polices intégrées (le fichier serait illisible). `list` : quelques caractères,
      * `others` : combien d'autres.
      */
-    /**
-     * Q2 (0.3.0) : export PMD refusé, imbrication trop profonde (limite du format).
-     */
-    pmdTooDeep: (depth: number, limit: number) =>
-      `Export PMD refusé : le document imbrique ${depth} niveaux de citations ou de listes, et le format PMD en accepte au plus ${limit}. Réduisez l'imbrication pour exporter.`,
     pmdMissingGlyphs: (list: string, others: number) =>
       `Export PMD refusé : ces caractères n'existent pas dans les polices intégrées au fichier, qui serait illisible : ${list}${others > 0 ? ` et ${others} autre${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export : éléments perdus ou modifiés",

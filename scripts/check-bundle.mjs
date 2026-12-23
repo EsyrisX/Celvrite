@@ -174,10 +174,24 @@ const MUST_BE_LAZY = [
     ["recherche et remplacement (P2)", "ui[\\\\/]find-panel"],
     ["contrôleur d'export (P2)", "commands[\\\\/]export"],
     ["cadre d'impression (P2)", "export[\\\\/]print-frame"],
+    ["export PMD (R2, 0.3.0)", "export[\\\\/]pmd"],
+    ["écrivain PMD (R2, 0.3.0)", "export[\\\\/]pmd-writer"],
   ].map(([name, path]) => {
     const pattern = new RegExp(`src[\\\\/]${path}\\.ts$`);
     return { name, pattern, entry: pattern };
   }),
+  // R2 (0.3.0) : chaque face n'est chargée que si le document l'utilise.
+  ...[
+    "noto-serif-regular",
+    "noto-serif-italic",
+    "noto-serif-bold",
+    "noto-serif-bold-italic",
+    "noto-sans-mono-regular",
+  ].map((face) => ({
+    name: `police ${face} des fichiers PMD (R2, 0.3.0)`,
+    pattern: new RegExp(`src[\\\\/]export[\\\\/]fonts[\\\\/]${face}\\.ttf`),
+    entry: new RegExp(`src[\\\\/]export[\\\\/]fonts[\\\\/]${face}\\.ttf`),
+  })),
 ];
 for (const part of MUST_BE_LAZY) {
   const inInitial = [...initial].flatMap((file) =>

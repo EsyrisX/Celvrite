@@ -305,14 +305,24 @@ async function startInterface(): Promise<void> {
   );
   let exporter: ExportController | null = null;
   let exportLoading = false;
+  /** R2 (0.3.0) : indicateur d'attente de l'export (barre d'état, bouton du menu). */
+  const exportBusy = (state: "preparing" | "waiting" | "idle"): void => {
+    exportMenu.setBusy(state !== "idle");
+    if (state === "preparing") status.textContent = t.export.preparing;
+    else if (status.textContent === t.export.preparing) status.textContent = "";
+  };
   const runExport = async (id: ExportFormatId): Promise<void> => {
     // Un second choix pendant le chargement ne lance pas un second export (une fois
     // chargé, le contrôleur n'en lance qu'un à la fois).
     if (exportLoading) return;
     exportLoading = true;
+    exportBusy("preparing");
     const loaded = await exportModules.load();
     exportLoading = false;
-    if (!loaded) return;
+    if (!loaded) {
+      exportBusy("idle");
+      return;
+    }
     const [{ ExportController: Controller }, { printHtml }] = loaded;
     exporter ??= new Controller({
       document: () => {
@@ -330,6 +340,7 @@ async function startInterface(): Promise<void> {
       print: (html) => printHtml(html),
       notify,
       log: tauriLogger,
+      onBusy: exportBusy,
     });
     await exporter.run(id);
   };

@@ -17,7 +17,7 @@
 import type { DocId, LoadedImage } from "../ipc";
 
 /** Formats proposés. */
-export type ExportFormatId = "html" | "pdf";
+export type ExportFormatId = "html" | "pdf" | "pmd";
 
 /** Formats écrits par Rust (`src-tauri/src/export.rs`, `ExportFormat`). */
 export type { WrittenFormatId } from "../ipc";
@@ -93,7 +93,13 @@ export type ExportOutput =
       readonly losses: Losses;
     }
   /** Page à imprimer (le dialogue d'impression du système écrit le fichier). */
-  | { readonly kind: "print"; readonly html: string; readonly losses: Losses };
+  | { readonly kind: "print"; readonly html: string; readonly losses: Losses }
+  /**
+   * R2 (0.3.0) : export refusé par le format (PMD : caractères sans glyphe, plus de
+   * 32 niveaux d'imbrication). `message` est montré tel quel ; rien n'est écrit et
+   * aucun dialogue n'est ouvert.
+   */
+  | { readonly kind: "refused"; readonly message: string };
 
 export interface ExportFormat {
   readonly id: ExportFormatId;
@@ -109,7 +115,7 @@ export interface ExportFormat {
    * (image illisible, diagramme invalide) s'y ajoutent dans `produce`.
    */
   losses(source: ExportSource): Losses;
-  /** Produit le résultat ; ses `losses` comprennent celles de `losses()`. */
+  /** Produit le résultat ; ses `losses` comprennent celles de `losses()` (sauf refus). */
   produce(source: ExportSource, services: ExportServices): Promise<ExportOutput>;
 }
 

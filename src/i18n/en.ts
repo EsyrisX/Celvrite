@@ -404,10 +404,13 @@ export const en: Messages = {
 
   export: {
     button: "Export",
-    buttonTitle: "Export the document (HTML, PDF)",
+    buttonTitle: "Export the document (HTML, PDF, PMD)",
     menuLabel: "Export the document",
     html: "Export as HTML…",
     pdf: "Export as PDF (print)…",
+    pmd: "Export as PMD 0.1 (draft)…",
+    pmdDialogTitle: "Export as PMD 0.1 (draft)",
+    pmdFilter: "PMD 0.1 (draft)",
     htmlDialogTitle: "Export as HTML",
     htmlFilter: "Web page (HTML)",
     pdfFilter: "PDF document",

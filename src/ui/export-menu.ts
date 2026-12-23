@@ -11,6 +11,11 @@ import type { ExportFormatId } from "../export/types";
 export interface ExportMenu {
   readonly element: HTMLElement;
   close(): void;
+  /**
+   * R2 (0.3.0) : export en cours. Le bouton est désactivé (aucun second lancement) et
+   * annonce l'attente (`aria-busy`) ; le menu se ferme.
+   */
+  setBusy(busy: boolean): void;
 }
 
 export interface ExportMenuOptions {
@@ -123,6 +128,11 @@ export function createExportMenu(options: ExportMenuOptions): ExportMenu {
     element,
     close: () => {
       close(false);
+    },
+    setBusy: (busy) => {
+      if (busy) close(false);
+      button.disabled = busy;
+      button.setAttribute("aria-busy", String(busy));
     },
   };
 }
