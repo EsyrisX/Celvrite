@@ -146,6 +146,7 @@ scripts/licenses/      D4 : textes de référence (Apache-2.0, MPL-2.0, OFL-1.1)
 scripts/check-release-version.mjs  R2 : étiquette = version des trois fichiers (release.yml)
 scripts/release-files.mjs  R2 : liste exacte des fichiers publiés, SHA256SUMS.txt
 scripts/release-notes.mjs  R3 : notes de version depuis le modèle ({{VERSION}})
+scripts/check-glibc.sh     E3 : glibc minimale des paquets Linux (release.yml)
 .github/workflows/ci.yml       tests (3 systèmes) et compilation, à chaque push et pull request
 .github/workflows/release.yml  R2 : brouillon de publication sur étiquette v* (jamais publié seul)
 .github/release-notes.md       R3 : modèle des notes de version (anglais)
@@ -874,6 +875,20 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   `tests/release-workflow.test.ts` le vérifie) ; seul `GITHUB_TOKEN` ; pas de cache
   dans la publication ; `persist-credentials: false` ; les valeurs de l'événement
   (nom de l'étiquette) passent par `env:`, jamais dans le texte d'un script.
+- **Paquets Linux et glibc (E3, 0.1.1)** : le job `build` Linux tourne sur
+  `ubuntu-22.04`, la plus ancienne image Ubuntu de GitHub (glibc 2.35) ; les tests
+  restent sur `ubuntu-latest`, comme `ci.yml`. Un programme compilé sur un système
+  n'exige jamais une glibc plus récente que celle de ce système, et l'AppImage
+  embarque les bibliothèques (WebKitGTK...) de ce même système. Après la construction,
+  `scripts/check-glibc.sh` extrait le `.deb`, le `.rpm` et l'AppImage, relève la plus
+  haute version `GLIBC_x.y` demandée par chaque fichier ELF (`readelf -V`, références
+  `WEAK` ignorées : le chargeur ne les exige pas) et échoue au-delà de la valeur
+  `glibc` de la matrice ; le résultat est écrit dans le résumé du job. Mesuré en local
+  sur une construction Ubuntu 24.04 : programme `velin` 2.34 (ses références 2.39,
+  `pidfd_spawnp` de Rust, sont faibles), AppImage 2.38 (bibliothèques embarquées).
+  Image `ubuntu-22.04` dépréciée, retirée le 17/04/2027 (interruptions dès le
+  23/03/2027) : passer alors à `ubuntu-24.04` (glibc 2.39), changer `glibc`, les
+  notes de version et le README (le test le vérifie).
 - **Mettre à jour une action** : nouvelle empreinte avec
   `git ls-remote --tags https://github.com/<action>.git` (pour une étiquette annotée,
   la ligne `^{}` donne le commit), commentaire de version, puis `actionlint`.

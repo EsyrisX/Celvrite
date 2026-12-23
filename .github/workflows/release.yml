@@ -6,6 +6,7 @@
 #                  avant toute compilation ;
 #   2. tests     : les mêmes contrôles que ci.yml, sur les trois systèmes ;
 #   3. build     : tauri-action construit les installateurs (sans rien publier) ;
+#                  Linux sur ubuntu-22.04, glibc des paquets vérifiée (E3) ;
 #   4. assemble  : vérifie la liste exacte des fichiers, calcule SHA256SUMS.txt sur
 #                  ces fichiers et prépare les notes (.github/release-notes.md) ;
 #   5. draft     : crée le brouillon « Velin <version> » avec ces fichiers. Rien
@@ -172,8 +173,15 @@ jobs:
             files: |
               src-tauri/target/release/bundle/nsis/*.exe
               src-tauri/target/release/bundle/msi/*.msi
-          - os: ubuntu-latest
+          # E3 (0.1.1) : la plus ancienne image Ubuntu de GitHub (glibc 2.35), pour que
+          # le .deb, le .rpm et l'AppImage fonctionnent sur plus de distributions
+          # (sur ubuntu-latest, ils exigeaient une glibc récente). Image dépréciée :
+          # interruptions programmées à partir du 23/03/2027, retirée le 17/04/2027.
+          # Avant : passer à ubuntu-24.04 (glibc 2.39), changer `glibc` ici, les notes
+          # de version et le README (tests/release-workflow.test.ts le vérifie).
+          - os: ubuntu-22.04
             args: ""
+            glibc: "2.35"
             files: |
               src-tauri/target/release/bundle/deb/*.deb
               src-tauri/target/release/bundle/rpm/*.rpm
@@ -228,6 +236,18 @@ jobs:
         with:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
+
+      # Les paquets Linux ne doivent pas exiger une glibc plus récente qu'annoncé.
+      - name: glibc minimale des paquets Linux
+        if: runner.os == 'Linux'
+        env:
+          GLIBC_MAX: ${{ matrix.glibc }}
+        run: |
+          sudo apt-get install -y libarchive-tools
+          sh scripts/check-glibc.sh "$GLIBC_MAX" \
+            src-tauri/target/release/bundle/deb/*.deb \
+            src-tauri/target/release/bundle/rpm/*.rpm \
+            src-tauri/target/release/bundle/appimage/*.AppImage
 
       - name: Installateurs en artefact du workflow
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
