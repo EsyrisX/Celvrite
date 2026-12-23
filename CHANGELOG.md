@@ -11,15 +11,26 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.1.1] - non publiée
 
-Version de maintenance. Les changements visibles sont listés ici au fil des étapes.
+Version de maintenance de la 0.1.0 : aucun changement dans l'application elle-même. La
+date sera posée après la publication.
 
 ### Modifié
 
-- Paquets Linux (`.deb`, `.rpm`, AppImage) construits sur Ubuntu 22.04 : ils
-  fonctionnent sur les distributions qui ont glibc 2.35 ou plus (par exemple Ubuntu
-  22.04, Debian 12, Fedora 36). Ceux de la 0.1.0, construits sur la dernière Ubuntu,
+- Paquets Linux construits sur Ubuntu 22.04 : le `.deb` et le `.rpm` fonctionnent avec
+  glibc 2.34 ou plus, l'AppImage avec glibc 2.35 ou plus (par exemple Ubuntu 22.04,
+  Debian 12 et plus récentes). Ceux de la 0.1.0, construits sur la dernière Ubuntu,
   demandaient une distribution très récente, alors que les notes annonçaient « toute
-  distribution ».
+  distribution ». La publication échoue désormais si un paquet demande une glibc plus
+  récente qu'annoncé.
+
+### Documentation
+
+- README et notes de version : configuration Linux minimale indiquée (glibc et
+  WebKitGTK 4.1 selon le paquet).
+- Notes de version valables pour chaque version : section « What's new » propre à la
+  version, instructions de mise à jour depuis une version précédente.
+- `CONTRIBUTING.md` : les pull requests visent la branche de la prochaine version
+  (`version/<X.Y.Z>`) ; `main` est toujours la dernière version publiée.
 
 ## [0.1.0] - 2026-12-23
 
