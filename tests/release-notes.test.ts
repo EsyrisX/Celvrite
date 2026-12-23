@@ -15,8 +15,8 @@ const WHATS_NEW = join(root, ".github/whats-new");
 
 /**
  * Version à publier : l'entrée « non publiée » en tête du CHANGELOG si elle existe
- * (F2 : la 0.2.0, alors que les fichiers de version disent encore 0.1.2 jusqu'à
- * l'étape de sortie), sinon la version du dépôt.
+ * (F2 : ajouté quand les fichiers de version disaient encore 0.1.2 ; depuis S1 de
+ * l'étape 3, les deux donnent 0.2.0), sinon la version du dépôt.
  */
 const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
 const next = /\n## \[(\d+\.\d+\.\d+)\] - non publiée\n/u.exec(changelog)?.[1] ?? pkg.version;
@@ -166,5 +166,49 @@ describe("F3 (0.2.0) : fermer Velin avant le premier lancement de Celvrite", () 
     const part = prose(readme.slice(start, readme.indexOf("\n### ", start + 1)));
     expect(part).toContain(`1. ${reason}`);
     expect(part).toContain("3. Then uninstall the former Velin");
+  });
+});
+
+describe("S3 (0.2.0) : notes de la version à publier", () => {
+  const notes = notesFor(pkg.version);
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+  /** Ancres GitHub des titres du README (minuscules, espaces en tirets). */
+  const anchors = new Set(
+    [...readme.matchAll(/^#{1,6} (.+)$/gmu)].map((m) =>
+      (m[1] ?? "")
+        .toLowerCase()
+        .replace(/[^a-z0-9 -]/gu, "")
+        .replaceAll(" ", "-"),
+    ),
+  );
+  const links = [...notes.matchAll(/https:\/\/github\.com\/[^\s)>]+/gu)].map((m) => m[0]);
+
+  it("la version du dépôt est celle de l'entrée « non publiée » du CHANGELOG", () => {
+    expect(pkg.version).toBe(next);
+  });
+
+  it("tous les liens visent le dépôt renommé EsyrisX/Celvrite, à l'étiquette de la version", () => {
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toMatch(/^https:\/\/github\.com\/EsyrisX\/Celvrite(?:[#/]|$)/u);
+      if (link.includes("/blob/")) {
+        expect(link).toContain(`/blob/v${pkg.version}/`);
+      }
+    }
+  });
+
+  it("chaque ancre du README citée par les notes existe", () => {
+    const cited = links.map((l) => l.split("#")[1]).filter((a): a is string => a !== undefined);
+    expect(cited.length).toBeGreaterThan(0);
+    for (const anchor of cited) {
+      expect(anchors).toContain(anchor);
+    }
+  });
+
+  it("les fichiers cités par les liens /blob/ existent dans le dépôt", () => {
+    for (const link of links.filter((l) => l.includes("/blob/"))) {
+      const file = link.split(`/blob/v${pkg.version}/`)[1]?.split("#")[0] ?? "";
+      expect(existsSync(join(root, file)), file).toBe(true);
+    }
   });
 });
