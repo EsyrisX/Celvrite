@@ -140,6 +140,31 @@ Team roles:
   personal computer is ever signed.
 - Privacy: see [Privacy](#privacy).
 
+## Privacy
+
+This program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it. Today,
+no feature of Velin connects to the network, even on request:
+
+- no telemetry, analytics, crash reports, accounts or update checks;
+- the application can only load its own files (content security policy); remote
+  images in a document are never loaded, and clicking a link in a document does not
+  open it;
+- the HTML export contains no remote resources and no script.
+
+One exception, during installation only: on Windows, if the Microsoft Edge WebView2
+Runtime is missing (it comes with Windows 11 and up-to-date Windows 10), the installer
+downloads it from Microsoft. No information about you or your documents is sent.
+
+Everything Velin keeps stays on your computer, in its own folders (see
+[Uninstalling](#uninstalling)): settings, recent files, recovery copies of unsaved
+documents, and a diagnostic log (file names and paths may appear in it, never the
+text of a document).
+
+Velin displays its interface with the web view of the operating system (Microsoft
+Edge WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS). These components
+are not part of Velin and are covered by the privacy policies of their vendors.
+
 ## Interface language
 
 The interface is available in **English** and **French**. By default, Velin uses the
