@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la 0.1.2
-(préparation de la demande de signature à SignPath Foundation), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la 0.1.2
+(correction de la revue et sortie de la version de documentation), le 23/12/2026.
 
 ## État actuel
 
@@ -10,8 +10,8 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1
   `d1327e9`). Une branche par version (`version/0.1.0`, `version/0.1.1`,
   `version/0.1.2`) ; `main` = dernière version publiée. Rust 1.100.1 figé par
   `rust-toolchain.toml`.
-- **0.1.2, étape 1** livrée, en attente de revue et de CI (branche
-  `version/0.1.2`). Rien n'est signé : elle prépare la demande à SignPath Foundation.
+- **0.1.2, étape 1** validée par la revue (`1a21912`, branche `version/0.1.2`). Rien
+  n'est signé : elle prépare la demande à SignPath Foundation.
   - `docs(G1)` : CHANGELOG, 0.1.1 datée du 2026-12-23, entrée « 0.1.2 - non
     publiée » ;
   - `docs(G2)` : section « Code signing policy » du README (statut « planned »,
@@ -25,18 +25,26 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1
   - `docs(G5)` : `docs/SIGNPATH.md` (conditions, démarches d'EsyrisX, changements
     futurs de `release.yml`) ;
   - `docs(1)` : ROADMAP, HANDOVER, ARCHITECTURE.
-- Version toujours **0.1.1** dans les fichiers de version.
+- **0.1.2, étape 2** livrée, en attente de revue, de CI et de recette :
+  - `fix(H1)` : paquet `.rpm` nommé `velin` dans « Uninstalling » (`dnf`, `zypper`) ;
+    test qui compare les noms cités au nom produit par Tauri (productName en
+    kebab-case, d'après tauri-bundler 2.11.1, `linux/debian.rs` et `linux/rpm.rs`) ;
+  - `chore(H2)` : version **0.1.2** dans les quatre fichiers, CHANGELOG complet,
+    `.github/whats-new/0.1.2.md` (version de documentation, installateurs pas encore
+    signés), `docs/SIGNPATH.md` : demande après la publication de la 0.1.2 ;
+  - `docs(2)` : ROADMAP, HANDOVER.
 - **Ne rien commencer d'autre** sans la validation d'EsyrisX.
-- Livraison : `velin-0.1.2-etape-1-<hash>.bundle` (`origin/main..main`). Le développeur
+- Livraison : `velin-0.1.2-etape-2-<hash>.bundle` (`origin/main..main` : étapes 1 et
+  2). Le développeur
   ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                           |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 200 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (0.1.2, étape 1)                                                                                     |
-| Compilation (CI, 3 systèmes)                 | non exécuté ; ni l'application ni `release.yml` ne changent                                                      |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 202 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : réussi (revue) ; étape 2 : non exécuté                                                                 |
+| Compilation (CI, 3 systèmes)                 | non exécuté (étape 2 : numéro de version seulement)                                                              |
 | Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 ; 0.1.2 : non faite (documentation seulement)                                       |
 
 ## Confidentialité : ce qui a été vérifié (G3)
@@ -66,12 +74,15 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1
   `#uninstalling`).
 - Désinstallation (recette, Windows) : le désinstalleur du `.exe` propose bien de
   supprimer les données ; dossiers `%APPDATA%\io.github.esyrisx.velin` et
-  `%LOCALAPPDATA%\io.github.esyrisx.velin`. Linux : nom du paquet `.rpm` (`Velin`,
-  déduit du nom du fichier) ; macOS : dossiers non vérifiés (pas de Mac).
+  `%LOCALAPPDATA%\io.github.esyrisx.velin`. macOS : dossiers non vérifiés (pas de
+  Mac).
+- Notes du brouillon de la 0.1.2 : « What's new in 0.1.2 » (version de
+  documentation), section « Code signing policy ».
 
 ## Décisions en attente d'EsyrisX
 
-- **SignPath** : double authentification GitHub, formulaire de demande
+- **SignPath**, après la publication de la 0.1.2 : double authentification GitHub,
+  formulaire de demande
   (`docs/SIGNPATH.md`) ; signaler la licence CC0-1.0 de `notify`. Plus tard : secret
   `SIGNPATH_API_TOKEN` (premier secret autre que `GITHUB_TOKEN`), signature de
   `velin.exe` dans l'installateur NSIS ou des installateurs seuls.

@@ -19,15 +19,17 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 
 État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 (étiquette `v0.1.1` =
-`main` = `d1327e9`). En cours : **0.1.2**, branche `version/0.1.2` ; étape 1 (G1 à
-G5 : préparation de la demande de signature à SignPath Foundation, rien de signé)
-livrée le 23/12/2026, en attente de revue et de CI :
+`main` = `d1327e9`). En cours : **0.1.2** (version de documentation), branche
+`version/0.1.2` ; étape 1 (G1 à G5 : préparation de la demande de signature à
+SignPath Foundation, rien de signé) validée par la revue ; étape 2 (H1 : nom du
+paquet `.rpm` ; H2 : sortie de la 0.1.2) livrée le 23/12/2026, en attente de revue,
+de CI et de recette :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.1.2, étape 1 : non exécuté                                                                       |
-| Compilation (CI, 3 systèmes)                 | 0.1.2, étape 1 : non exécuté (aucun changement de l'application ni de `release.yml`)               |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.1.2, étape 1 : réussi (revue) ; étape 2 : non exécuté                                            |
+| Compilation (CI, 3 systèmes)                 | 0.1.2, étape 2 : non exécuté (numéro de version seulement)                                         |
 | Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 (cas 11.1 à 11.9) ; 0.1.2 : non faite                                 |
 
 ## Recette manuelle
@@ -1965,7 +1967,10 @@ Git ») ; `main` est toujours la dernière version publiée.
   section « Code signing policy » du README et des notes de version (G2),
   déclaration « Privacy » vérifiée dans le code (G3), désinstallation (G4),
   `docs/SIGNPATH.md` : conditions, démarches d'EsyrisX et changements futurs de
-  `release.yml` (G5). Restent à EsyrisX : double authentification GitHub,
-  formulaire de demande ; puis, une fois accepté, compte et projet SignPath et
-  intégration dans `release.yml`. Point à signaler à SignPath : `notify` sous
+  `release.yml` (G5). Étape 2 : nom du paquet `.rpm` corrigé (H1), version 0.1.2,
+  CHANGELOG, nouveautés de la version (H2). La 0.1.2 est publiée avant la demande,
+  pour que la politique soit sur la page d'accueil. Restent à EsyrisX : étiquette
+  `v0.1.2`, recette, publication ; puis double authentification GitHub, formulaire
+  de demande ; une fois accepté, compte et projet SignPath et intégration dans
+  `release.yml`. Point à signaler à SignPath : `notify` sous
   CC0-1.0 seule (licence non approuvée par l'OSI).
