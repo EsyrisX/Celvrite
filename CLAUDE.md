@@ -112,6 +112,11 @@ Toute modification qui touche à l'un de ces points doit être accompagnée d'un
   version, après la recette d'EsyrisX.
 - Une version est publiée par l'étiquette `v<X.Y.Z>`, posée par EsyrisX, qui déclenche
   `release.yml` (brouillon, recette, publication à la main).
+- Les étiquettes sont posées par EsyrisX avec l'identité EsyrisX : `user.name` et
+  `user.email` réglés **dans le clone**, avec les valeurs de « Identité des commits »
+  ci-dessous. Elles sont **annotées** (`git tag -a`). `release.yml` refuse une
+  étiquette simple ou toute autre identité (`scripts/check-tag-identity.mjs`, tâche
+  P3 de la 0.3.0).
 - Les étiquettes `phase-N-validated` appartiennent à l'historique (phases 1 à 7).
 - Le développeur ne fait jamais de `git push` et ne réécrit jamais les commits déjà
   présents sur `origin/main` (pas de `rebase`, `amend` ni `push --force` sur ces commits).
