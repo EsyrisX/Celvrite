@@ -32,10 +32,8 @@ const WHOLE_FILES = new Map<string, string>([
   // release.yml refuse de publier tant qu'elles contiennent l'ancien nom.
   ["assets/brand/logo.svg", "image en attente du nouveau pack (étape 2)"],
   ["assets/brand/logo-dark.svg", "image en attente du nouveau pack (étape 2)"],
-  // Provisoire : documents de suivi mis à jour par la tâche N4 (même étape).
-  ["CLAUDE.md", "mis à jour en N4"],
-  ["ARCHITECTURE.md", "mis à jour en N4"],
-  ["HANDOVER.md", "mis à jour en N4"],
+  // Récrit à chaque étape ; sa partie historique cite les étapes passées.
+  ["HANDOVER.md", "document de suivi, réécrit à chaque étape"],
 ]);
 
 /**
@@ -44,6 +42,13 @@ const WHOLE_FILES = new Map<string, string>([
  */
 const HISTORICAL_LINE =
   /formerly|anciennement|ancien|former|previous|migration|io\.github\.esyrisx\.velin|`velin`/iu;
+
+/**
+ * Un document peut aussi garder une section historique entière entre deux
+ * commentaires `<!-- ancien-nom:début … -->` et `<!-- ancien-nom:fin -->`.
+ */
+const SECTION_START = "<!-- ancien-nom:début";
+const SECTION_END = "<!-- ancien-nom:fin -->";
 
 const BINARY = /\.(png|ico|icns|woff2?|ttf)$/u;
 
@@ -54,10 +59,13 @@ describe("N1 : nom Celvrite", () => {
       .filter((f) => f !== "" && !BINARY.test(f) && !WHOLE_FILES.has(f));
     const found: string[] = [];
     for (const f of files) {
+      let historical = false;
       read(f)
         .split("\n")
         .forEach((line, i) => {
-          if (OLD_NAME.test(line) && !HISTORICAL_LINE.test(line)) {
+          if (line.startsWith(SECTION_START)) historical = true;
+          if (line.startsWith(SECTION_END)) historical = false;
+          if (!historical && OLD_NAME.test(line) && !HISTORICAL_LINE.test(line)) {
             found.push(`${f}:${i + 1}: ${line.trim().slice(0, 100)}`);
           }
         });

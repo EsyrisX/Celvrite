@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-Organisation technique de Velin. Les éléments marqués **(prévu)** n'existent pas
+Organisation technique de Celvrite. Les éléments marqués **(prévu)** n'existent pas
 encore dans le code : ils décrivent la cible validée pour les phases suivantes.
 
 ## Vue d'ensemble
@@ -67,7 +67,7 @@ src/
   export/html.ts, export/pdf.ts  6.12 / 6.13 : les deux formats
   export/print-frame.ts  6.13 : impression dans un cadre isolé (sandbox, sans navigation)
   ui/export-menu.ts    6.11 : menu « Exporter »
-  ui/brand.ts          7.3 : symbole de la barre, « À propos de Velin », version (package.json)
+  ui/brand.ts          7.3 : symbole de la barre, « À propos de Celvrite », version (package.json)
   markdown/image-target.ts  nature d'une cible d'image (distante, locale...), partagée mode formaté / export
   editor/katex-options.ts   options de KaTeX (sécurité), partagées mode formaté / export
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
@@ -127,7 +127,7 @@ src-tauri/src/
   panic_log.rs         P3 : message de plantage écrit dans le journal (crochet de panic)
   recent.rs            fichiers récents (10 au plus), recent.json du dossier de configuration
   export.rs            6.11 : formats écrits par Rust, extension, écriture d'un export (jamais le document)
-  migrate.rs           7.1 : premier lancement de Velin : copie depuis l'ancien identifiant (MarkLite)
+  migrate.rs           7.1, N2 : premier lancement : copie depuis l'ancien identifiant le plus récent (Velin, sinon MarkLite)
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
@@ -148,11 +148,12 @@ scripts/check-release-version.mjs  R2 : étiquette = version des trois fichiers 
 scripts/release-files.mjs  R2 : liste exacte des fichiers publiés, SHA256SUMS.txt
 scripts/release-notes.mjs  R3, S3 : notes = modèle + what's-new de la version ({{WHATS_NEW}}, {{VERSION}})
 scripts/check-glibc.sh     E3 : glibc minimale des paquets Linux (release.yml)
+scripts/check-brand-name.mjs N3 : images d'identité sans l'ancien nom (release.yml)
 .github/workflows/ci.yml       tests (3 systèmes) et compilation, à chaque push et pull request
 .github/workflows/release.yml  R2 : brouillon de publication sur étiquette v* (jamais publié seul)
 .github/release-notes.md       R3 : modèle des notes de version (anglais), commun à toutes les versions
 .github/whats-new/<X.Y.Z>.md   S3 : section « What's new » de chaque version (anglais), obligatoire
-THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Velin (bundle.resources)
+THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Celvrite (bundle.resources)
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
 ```
@@ -408,7 +409,7 @@ main.ts ──import()──► rich.ts (Milkdown, syntaxe des formules, greffon
   (`escaped`) qui retient s'il était écrit `\$` dans la source (alignement texte /
   source par positions) ; à l'écriture, une passe par paragraphe (règle `root`
   enveloppée) garde l'écriture de l'auteur et n'échappe un `$` tapé (sans marque)
-  que s'il ouvrirait une formule selon Pandoc ou selon la relecture de Velin. Affichage : nœuds atomiques et vues
+  que s'il ouvrirait une formule selon Pandoc ou selon la relecture de Celvrite. Affichage : nœuds atomiques et vues
   (`rich-math.ts`) ; KaTeX construit son DOM lui-même (`katex.render`, aucun HTML
   analysé), `trust: false`, `throwOnError: false`, `maxExpand` 1000, `maxSize` 20 ;
   rendu par lots de 8 ms après l'ouverture.
@@ -559,7 +560,7 @@ Ouvrir / Récents / dépôt / fichier reçu ──► open_path ──► taille
   raccourci) qui appelle `window.close()`, donc la question habituelle. Libellé
   fourni par le front (`install_app_menu`), installé après l'écoute de la fermeture.
 - **Association de fichiers (6.1).** `bundle.fileAssociations` : extensions `md` et
-  `markdown`, classe Windows `Velin.Markdown` (nom propre à Velin : le
+  `markdown`, classe Windows `Celvrite.Markdown` (nom propre à Celvrite : le
   désinstalleur NSIS supprime cette classe, un nom générique comme `Markdown`
   pourrait appartenir à un autre éditeur), `text/markdown` (Linux, `Exec=... %F`),
   rôle `Editor` et rang `Default` (macOS, extensions seulement).
@@ -569,7 +570,7 @@ Ouvrir / Récents / dépôt / fichier reçu ──► open_path ──► taille
 ```
 notify (dossier de chaque document) ──► fil marklite-watch : 300 ms de silence (1 s max)
    └──► pour chaque document concerné : empreinte SHA-256 du disque
-          comparée à DocumentRegistry.known (ce que Velin a lu ou écrit)
+          comparée à DocumentRegistry.known (ce que Celvrite a lu ou écrit)
           └──► état nouveau ? ──► marklite://file-changed [docId…]
                                     └──► FileWatcher (front) ──► file_status(docId)
 activation d'un onglet, retour du focus ───────────────────────┘
@@ -580,12 +581,12 @@ missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié
 ```
 
 - **Empreinte, jamais la date.** `DocumentRegistry` retient pour chaque document
-  l'empreinte SHA-256 de ce que Velin a lu (`register_known`, ouverture) ou écrit
+  l'empreinte SHA-256 de ce que Celvrite a lu (`register_known`, ouverture) ou écrit
   (`write_known` : empreinte posée AVANT l'écriture, `writing` compté pendant,
   référence après une écriture réussie seulement). Pendant une écriture, `compare`
   ne dit rien ; après, notre propre renommage trouve un contenu identique. Une
   écriture échouée ne change pas la référence.
-- **Le dossier, pas le fichier.** L'écriture atomique (Velin et d'autres éditeurs)
+- **Le dossier, pas le fichier.** L'écriture atomique (Celvrite et d'autres éditeurs)
   remplace le fichier : une surveillance du fichier perdrait sa cible. Un événement
   concerne un document si le nom correspond (casse ignorée), si un dossier parent est
   touché, ou si le système a perdu des événements (tout est revérifié).
@@ -611,9 +612,9 @@ missing  : texte gardé, DocumentSession.setDiverged(true) ──► « modifié
   (`FileController.whenIdle`) ; une question n'est posée que pour l'onglet actif et
   si la fenêtre a le focus.
 - **Copies de récupération (6.8).** Où : dossier de données de l'application,
-  sous-dossier `recovery/` (Windows : `%APPDATA%\io.github.esyrisx.velin\recovery`,
-  Linux : `~/.local/share/io.github.esyrisx.velin/recovery`, macOS :
-  `~/Library/Application Support/io.github.esyrisx.velin/recovery`). Quoi :
+  sous-dossier `recovery/` (Windows : `%APPDATA%\io.github.esyrisx.celvrite\recovery`,
+  Linux : `~/.local/share/io.github.esyrisx.celvrite/recovery`, macOS :
+  `~/Library/Application Support/io.github.esyrisx.celvrite/recovery`). Quoi :
   `copy-<session>-<clé d'onglet>.json` avec **le texte du document** (le journal,
   lui, n'en contient jamais), le nom, le chemin (fourni par le registre : le front
   n'envoie que `docId`), fin de ligne, BOM, mode, date, empreinte du fichier
@@ -659,7 +660,7 @@ texte de l'onglet (lecture seule) → format.produce → pertes ? question (Annu
 ```
 
 - Ajouter un format (par exemple un futur PMD) : une implémentation, une ligne dans
-  `formats.ts`, et s'il est écrit par Velin une variante de `ExportFormat` dans
+  `formats.ts`, et s'il est écrit par Celvrite une variante de `ExportFormat` dans
   `export.rs` (extension, extensions acceptées). Rien d'autre ne change.
 - Rust écrit l'export sans toucher au document : ni registre, ni empreinte connue, ni
   récents. Un nom sans extension acceptée reçoit celle du format (`notes.md` →
@@ -709,12 +710,17 @@ présents, désactivés avec leur explication, groupes dans un ordre fixe, large
 constantes.
 
 **Course de la surveillance (6.15).** Chaque document porte une version (valeur unique
-dans le registre), changée à chaque lecture ou écriture de Velin (`register_known`,
+dans le registre), changée à chaque lecture ou écriture de Celvrite (`register_known`,
 `rebind_known`, `set_known`, début et fin de `write_known`). `disk_state` la relève
 avant de lire le disque ; `compare_at` ne compare, sous verrou, que si elle n'a pas
 changé (sinon rien n'est signalé : une vérification suivante tranchera).
 
-## Phase 7, étape 1 : Velin (nom, identifiant, identité)
+<!-- ancien-nom:début (section historique, sous le nom Velin) -->
+
+## Phase 7, étape 1 : Velin (nom, identifiant, identité), historique
+
+Section d'origine (7.1, 7.2, 7.3), écrite sous le nom Velin ; le renommage en
+Celvrite (0.2.0) a suivi les mêmes règles : voir « 0.2.0 : Celvrite » ci-dessous.
 
 **Nom et identifiant (7.1).** Produit « Velin », identifiant `io.github.esyrisx.velin`,
 binaire `velin`, bibliothèque `velin_lib`. Règle : on renomme ce qui est visible par
@@ -746,17 +752,58 @@ dans le même dossier, même règle. Non migrés : les réglages (`localStorage`
 dossier de la WebView, propre à l'identifiant : décision d'EsyrisX, ils repartent de
 zéro une fois) et l'ancien journal.
 
+<!-- ancien-nom:fin -->
+
+## 0.2.0 : Celvrite (renommage, migration depuis Velin et MarkLite)
+
+**Nom et identifiant (N1).** Même règle qu'en 7.1 : produit « Celvrite », identifiant
+`io.github.esyrisx.celvrite`, paquet npm et crate `celvrite`, bibliothèque
+`celvrite_lib`, association `Celvrite.Markdown`, journal `celvrite.log`, clé de
+réglages `celvrite.settings`, fichier temporaire `.celvrite-tmp`, méta `generator` de
+l'export, installateurs `Celvrite_<version>_…` (paquets `.deb` et `.rpm` nommés
+`celvrite` : productName en kebab-case, tauri-bundler 2.11.1). Noms internes
+inchangés (`ml-`, `marklite://…`, `marklite_dollar`). `tests/name.test.ts` interdit
+l'ancien nom hors d'une liste blanche commentée (historique, migration, images en
+attente) ; une ligne d'un autre fichier ne peut citer l'ancien nom que comme ancien
+nom (« formerly », « anciennement », identifiant de la migration...).
+
+**Migration (N2, `migrate.rs`).** Liste ordonnée d'anciens identifiants (`LEGACY` :
+`io.github.esyrisx.velin`, puis `io.github.marklite`). On reprend **le plus récent qui
+existe** (dossier de configuration ou de données), jamais un plus ancien :
+
+```
+ancien identifiant le plus récent présent (Velin, sinon MarkLite)
+  marqueur migration-<nom>.done présent ? → rien (B1 : jamais rejouée)
+  recent.json      → copié si le nouveau dossier de configuration n'en a pas
+  recovery/copy-*  → copiées si le nouveau dossier recovery n'a aucune copie
+  sans erreur      → marqueur migration-<nom>.done (écriture atomique)
+  erreur           → pas de marqueur, nouvel essai au lancement suivant
+aucun ancien dossier → rien, pas de marqueur
+```
+
+Rien n'est jamais modifié ni supprimé dans les anciens dossiers. Velin avait déjà
+repris MarkLite : avec les deux, MarkLite est ignoré. Les réglages (`localStorage`,
+dossier de la WebView propre à l'identifiant) repartent de zéro une fois, comme au
+passage de MarkLite à Velin, l'ancien nom (notes de version, CHANGELOG).
+
+**Images en attente (N3).** Les logos `logo.svg` / `logo-dark.svg` dessinent encore
+l'ancien nom : la barre d'outils et « À propos » montrent le symbole (`icon.svg`) et
+le nom en texte (police de l'application), le README aussi. `release.yml` (job
+`version`) lance `scripts/check-brand-name.mjs` : l'ancien nom dans une image de
+`assets/brand/` ou une icône de `src-tauri/icons/` (texte SVG, métadonnées lisibles)
+bloque une publication par étiquette ; un essai à blanc avertit seulement.
+
 **Identité (7.2, 7.3).**
 
 - Icônes : toutes générées depuis `assets/brand/icon-1024.png` (`pnpm tauri icon`).
 - Couleurs : variables de `main.css` (voir son en-tête), mesurées par
   `theme-contrast.test.ts` ; accent bleu électrique en clair, vert menthe en sombre,
   jamais l'inverse. `WINDOW_BACKGROUND` = `--ml-bg` de chaque thème.
-- Diagrammes : `DiagramTheme` = `light` / `dark` (couleurs de Velin,
+- Diagrammes : `DiagramTheme` = `light` / `dark` (couleurs de Celvrite,
   `BRAND_DIAGRAM_COLORS`, thème « base » de Mermaid, contrastes testés) ou `neutral`
   (« default » de Mermaid, réservé à l'export).
-- Le HTML exporté est le document de l'utilisateur : ni logo ni couleurs de Velin
-  (testé : `src/export/` ne contient aucune couleur de Velin).
+- Le HTML exporté est le document de l'utilisateur : ni logo ni couleurs de Celvrite
+  (testé : `src/export/` ne contient aucune couleur de Celvrite).
 - SVG de l'interface importés en `?url&no-inline` : fichiers servis par l'application
   (`img-src 'self'`), jamais intégrés en `data:` ; CSP inchangée (testé).
 - « À propos » : version lue dans `package.json` (import JSON, seule la valeur est
@@ -792,14 +839,14 @@ démarrage : theme-boot ──► i18n/index.ts (évalué une fois)
   besoin (un réglage qu'on change rarement). Le panneau annonce donc « appliquée au
   prochain démarrage », dans la langue choisie (`messagesFor`).
 - **Ce qui suit la langue** : `lang` de la page (posé par `theme-boot`, avant
-  l'interface) ; dans le HTML exporté, `lang` sur les seuls éléments écrits par Velin
+  l'interface) ; dans le HTML exporté, `lang` sur les seuls éléments écrits par Celvrite
   (notes, lien de retour, image absente sans texte alternatif, diagramme sans titre,
   « Sans titre »), jamais sur `<html>` : le document est le texte de l'utilisateur,
   de langue inconnue (M1) ; dates et nombres (`toLocaleString` avec la locale
   de chaque dictionnaire : `fr-FR`, `en-US`) ; titres, filtres et boutons des dialogues
   natifs (transmis à Rust par `src/ipc/`) ; libellé « Quitter » du menu macOS. Ce qui
   ne la suit pas : journal (diagnostic), textes de `tauri.conf.json` (une seule valeur ;
-  titre initial de la fenêtre neutre, « Velin », M2).
+  titre initial de la fenêtre neutre, « Celvrite », M2).
 - **Taille.** Les deux dictionnaires sont dans le paquet initial (environ 17 Ko de
   plus) : `messagesFor` peut ainsi parler dans la langue choisie sans attente. Un
   chargement à la demande du dictionnaire inutile est possible (étape 4) : `t` devrait
@@ -844,7 +891,7 @@ premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-pa
   processus). Le rapport de composition est écrit dans `build-report/` : tout `dist/`
   est intégré au binaire par Tauri.
 - **Plantage (P3).** Crochet de panic installé au début de `setup` : message, fil et
-  emplacement dans `velin.log`, passages entre accents graves masqués (texte de
+  emplacement dans `celvrite.log`, passages entre accents graves masqués (texte de
   document possible), puis comportement par défaut ; `panic` reste `unwind`.
 
 ## Phase 7, étape 5 : publication (`release.yml`)
@@ -857,9 +904,9 @@ premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-pa
   ├─ build     tauri-action, construction seule (aucune release) → artefacts
   │            Windows : .exe NSIS + 2 MSI ; Linux : .deb, .rpm, AppImage ; macOS : .dmg universel
   ├─ assemble  regroupement, liste exacte (release-files.mjs), SHA256SUMS.txt, notes (release-notes.mjs)
-  │            → artefact « velin-release »  ◄── fin pour un lancement manuel
+  │            → artefact « celvrite-release »  ◄── fin pour un lancement manuel
   └─ draft     (étiquette seulement, contents: write) sha256sum --check, puis
-               gh release create --draft --verify-tag, titre « Velin <version> »
+               gh release create --draft --verify-tag, titre « Celvrite <version> »
 EsyrisX : recette sur les installateurs du brouillon, puis publication à la main.
 ```
 
@@ -890,7 +937,7 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   résultat est écrit dans le résumé du job. Valeurs mesurées par la CI sur
   `ubuntu-22.04` (essai à blanc de l'étape 1 bis) : 2.34 et 2.35, celles qu'annoncent
   le README et les notes (test). En local, sur une construction Ubuntu 24.04 :
-  programme `velin` 2.34 (ses références 2.39, `pidfd_spawnp` de Rust, sont
+  programme `celvrite` 2.34 (ses références 2.39, `pidfd_spawnp` de Rust, sont
   faibles), AppImage 2.38.
   Image `ubuntu-22.04` dépréciée, retirée le 17/04/2027 (interruptions dès le
   23/03/2027) : passer alors à `ubuntu-24.04` (glibc 2.39), revoir les deux
@@ -906,7 +953,7 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   la ligne `^{}` donne le commit), commentaire de version, puis `actionlint`.
 - **Essayer le workflow sans étiquette** : sur GitHub, Actions > Release > Run
   workflow (sur la branche de la version, `version/<X.Y.Z>`). Tout s'exécute sauf `draft` ; l'artefact
-  `velin-release` contient les installateurs, `SHA256SUMS.txt` et `release-notes.md`.
+  `celvrite-release` contient les installateurs, `SHA256SUMS.txt` et `release-notes.md`.
   Le job `draft` lui-même (gh) n'est exercé qu'avec une vraie étiquette ; un essai
   complet possible : une étiquette `v<version>` sur une copie du dépôt (fork), puis
   supprimer le brouillon et l'étiquette.
@@ -950,7 +997,7 @@ du mode concentration : tous les raccourcis y restent actifs.
 champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà traité
 (`defaultPrevented`) est ignoré.
 
-| Touche                                   | Velin                                                                            | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                                                                                                  | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
+| Touche                                   | Celvrite                                                                         | CodeMirror (`defaultKeymap`, `historyKeymap`)                                                                                                                                  | Milkdown (presets)                                        | WebView2 (`browserAcceleratorKeys: false`)                      |
 | ---------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------------- |
 | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S       | fichier                                                                          | —                                                                                                                                                                              | —                                                         | —                                                               |
 | Ctrl+E                                   | bascule de mode                                                                  | —                                                                                                                                                                              | code en ligne (remplacé)                                  | —                                                               |
@@ -968,7 +1015,7 @@ champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà
 | Ctrl+Maj+F                               | mode concentration (entrée / sortie, 4.13)                                       | —                                                                                                                                                                              | —                                                         | — (pas un raccourci du navigateur ; touche transmise à la page) |
 | Échap                                    | fermer, dans l'ordre : dialogue, panneau de recherche, mode concentration (4.13) | réduit la sélection (`simplifySelection` : sélection multiple ou non vide, par exemple le résultat courant d'une recherche) : traité d'abord, l'Échap suivant passe à la suite | —                                                         | —                                                               |
 
-Autres raccourcis des éditeurs, laissés tels quels (non utilisés par Velin) : en
+Autres raccourcis des éditeurs, laissés tels quels (non utilisés par Celvrite) : en
 mode brut, Alt+↑ / ↓ (déplacer la ligne), Ctrl+[ / ] (indentation), Ctrl+Maj+K
 (supprimer la ligne), Ctrl+Entrée (ligne vide), Ctrl+M (mode Tab) ; en mode formaté,
 Ctrl+Alt+0 à 6 (paragraphe, titres), Ctrl+Alt+7 / 8 (listes), Ctrl+Alt+C (bloc de
@@ -1026,7 +1073,7 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   par l'export (`?raw`) est listée dans `vitest.config.ts` (`test.css.include`), sinon
   l'export de test n'a pas de styles de formules. (`vitest.config.ts`)
 - **Types de mdast** : `mdast-util-to-hast` ajoute des champs optionnels au type `Data`
-  de mdast ; les champs propres à Velin sur les formules sont déclarés
+  de mdast ; les champs propres à Celvrite sur les formules sont déclarés
   (`declare module "mdast-util-math"`) sinon TypeScript refuse les propriétés en trop.
   (`src/editor/math-markdown.ts`)
 - **Export : polices et CSP** : le fichier exporté intègre ses polices en `data:`
@@ -1036,7 +1083,9 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - **Changer l'identifiant de l'application** déplace configuration, données, journal ET
   dossier de la WebView (`localStorage`) : prévoir une migration (`migrate.rs`) avant
   toute lecture, et la faire **une seule fois** (marqueur) : une source jamais vidée
-  serait sinon recopiée à chaque démarrage (B1). (`src-tauri/src/migrate.rs`, `src-tauri/src/lib.rs`)
+  serait sinon recopiée à chaque démarrage (B1). Plusieurs anciens noms : ajouter le
+  nouvel ancien identifiant EN TÊTE de `LEGACY` (le plus récent d'abord) et garder
+  les autres (N2). (`src-tauri/src/migrate.rs`, `src-tauri/src/lib.rs`)
 - **`user-select` sous WebKitGTK** : seule la forme préfixée `-webkit-user-select` est
   lue ; écrire les deux. (`src/styles/main.css`)
 - **Hauteur des dialogues** : sans `max-height` et défilement, un dialogue plus haut que
@@ -1057,7 +1106,7 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   `toLocaleString` avec la locale du dictionnaire. (`src/i18n/`)
 - **Licences des composants tiers** : après tout ajout, retrait ou mise à jour de
   dépendance (JS de production ou crate), `pnpm notices` puis relire le diff ; le
-  fichier est installé avec Velin (`bundle.resources`) et cité par « À propos ». Une
+  fichier est installé avec Celvrite (`bundle.resources`) et cité par « À propos ». Une
   crate sans fichier de licence reçoit un texte de référence ; une licence sans texte
   de référence fait échouer le script. (`scripts/third-party-notices.mjs`)
 - **`docs/demo.md`** est écrit sous la forme canonique du mode formaté et exclu de
@@ -1139,7 +1188,7 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   réutilisable tel quel dans le `src` de l'export HTML). Les tests Windows sont en
   `#[cfg(windows)]` : exécutés seulement par la CI Windows. (`src-tauri/src/paths.rs`)
 - Mode formaté, tableau : `insertTableCommand` de Milkdown coupe le paragraphe du curseur
-  en deux et donne aux cellules l'alignement par défaut du schéma (`:-`) ; Velin
+  en deux et donne aux cellules l'alignement par défaut du schéma (`:-`) ; Celvrite
   construit le tableau lui-même, l'insère après le bloc et met `alignment: null`. Même
   chose pour l'ajout de colonne (`addColumn` puis alignement retiré). Le schéma exige
   une ligne de données : la dernière ne se supprime pas. (`src/editor/rich-commands.ts`)
