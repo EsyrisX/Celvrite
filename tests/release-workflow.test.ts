@@ -195,34 +195,50 @@ describe("scripts de publication", () => {
   });
 });
 
-describe("release.yml : paquets Linux et glibc (E3, 0.1.1)", () => {
+describe("release.yml : paquets Linux et glibc (E3, S4, 0.1.1)", () => {
   const build = job(release, "build");
-  const glibc = /- os: ubuntu-22\.04\n\s+args: ""\n\s+glibc: "(\d+\.\d+)"/u.exec(build)?.[1];
+  const linux = /- os: ubuntu-22\.04\n[\s\S]*?files: \|/u.exec(build)?.[0] ?? "";
+  const packages = /glibc-packages: "(\d+\.\d+)"/u.exec(linux)?.[1];
+  const appimage = /glibc-appimage: "(\d+\.\d+)"/u.exec(linux)?.[1];
 
-  it("les paquets Linux sont construits sur ubuntu-22.04, avec une glibc annoncée", () => {
-    expect(glibc).toBe("2.35");
+  it("les paquets Linux sont construits sur ubuntu-22.04, glibc annoncée par paquet", () => {
+    expect(linux).not.toBe("");
+    expect(packages).toBe("2.34");
+    expect(appimage).toBe("2.35");
     expect(build).not.toContain("- os: ubuntu-latest");
   });
 
-  it("la glibc des paquets est vérifiée après la construction, avant l'artefact", () => {
-    const check = build.indexOf('sh scripts/check-glibc.sh "$GLIBC_MAX"');
-    expect(check).toBeGreaterThan(build.indexOf("uses: tauri-apps/tauri-action@"));
-    expect(check).toBeLessThan(build.indexOf("name: velin-installers-"));
-    expect(build).toContain("GLIBC_MAX: ${{ matrix.glibc }}");
-    for (const ext of ["deb/*.deb", "rpm/*.rpm", "appimage/*.AppImage"]) {
-      expect(build.slice(check)).toContain(ext);
-    }
+  it("chaque paquet est vérifié contre sa limite, après la construction, avant l'artefact", () => {
+    const deb = build.indexOf('sh scripts/check-glibc.sh "$GLIBC_PACKAGES"');
+    const app = build.indexOf('sh scripts/check-glibc.sh "$GLIBC_APPIMAGE"');
+    expect(deb).toBeGreaterThan(build.indexOf("uses: tauri-apps/tauri-action@"));
+    expect(app).toBeGreaterThan(deb);
+    expect(app).toBeLessThan(build.indexOf("name: velin-installers-"));
+    expect(build).toContain("GLIBC_PACKAGES: ${{ matrix.glibc-packages }}");
+    expect(build).toContain("GLIBC_APPIMAGE: ${{ matrix.glibc-appimage }}");
+    expect(build.slice(deb, app)).toContain("deb/*.deb");
+    expect(build.slice(deb, app)).toContain("rpm/*.rpm");
+    expect(build.slice(deb, app)).not.toContain("AppImage");
+    expect(build.slice(app)).toContain("appimage/*.AppImage");
   });
 
   it("les tests restent ceux de ci.yml (ubuntu-latest)", () => {
     expect(job(release, "tests")).toContain("os: [ubuntu-latest, windows-latest, macos-latest]");
   });
 
-  it("les notes de version et le README annoncent la même glibc minimale", () => {
-    const notes = readFileSync(join(root, ".github/release-notes.md"), "utf8");
-    const readme = readFileSync(join(root, "README.md"), "utf8").replace(/\s+/gu, " ");
-    expect(notes.replace(/\s+/gu, " ")).toContain(`glibc ${glibc ?? "?"} or later`);
-    expect(readme).toContain(`glibc ${glibc ?? "?"} or later`);
+  it("les notes de version et le README annoncent exactement les mêmes glibc", () => {
+    const flat = (t: string): string => t.replaceAll("**", "").replace(/\s+/gu, " ");
+    const notes = flat(readFileSync(join(root, ".github/release-notes.md"), "utf8"));
+    const readme = flat(readFileSync(join(root, "README.md"), "utf8"));
+    expect(notes).toContain(`.rpm\` packages need glibc ${packages ?? "?"} or later`);
+    expect(notes).toContain(`AppImage needs glibc ${appimage ?? "?"} or later`);
+    expect(readme).toContain(`\`.deb\` and \`.rpm\`: glibc ${packages ?? "?"} or later`);
+    expect(readme).toContain(`AppImage: glibc ${appimage ?? "?"} or later`);
+    // Aucune autre version de glibc annoncée (ancienne formulation commune).
+    for (const text of [notes, readme]) {
+      const all = [...text.matchAll(/glibc (\d+\.\d+)/gu)].map((m) => m[1]);
+      expect(new Set(all)).toEqual(new Set([packages, appimage]));
+    }
     expect(notes).not.toMatch(/any distribution/iu);
   });
 });

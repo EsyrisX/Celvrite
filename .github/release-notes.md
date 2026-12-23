@@ -19,9 +19,9 @@ The full list of changes is in
 | Linux (other distributions, glibc 2.35 or later) | `Velin_{{VERSION}}_amd64.AppImage`                                                        |
 | macOS (Intel and Apple Silicon)                  | `Velin_{{VERSION}}_universal.dmg`: **not tested by hand yet**                             |
 
-Linux: the three packages need **glibc 2.35 or later** (for example Ubuntu 22.04,
-Debian 12, Fedora 36 and later). The `.deb` and `.rpm` packages also need WebKitGTK
-4.1 from the distribution; the AppImage includes it.
+Linux: the `.deb` and `.rpm` packages need **glibc 2.34 or later** and WebKitGTK 4.1
+from the distribution; the AppImage needs **glibc 2.35 or later** and includes
+WebKitGTK. Ubuntu 22.04, Debian 12 and later versions meet both.
 
 ## Windows: SmartScreen warning
 
