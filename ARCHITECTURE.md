@@ -1078,6 +1078,11 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   éditeur est créé sans langage tant qu'on n'a pas rappelé `loadRawLanguage()`.
 - **Mesures de démarrage** : bruit d'environ ±40 ms entre séries sous Xvfb ; comparer
   plusieurs séries, alternées, avant de conclure. (`scripts/measure-startup.mjs`)
+- **Tests conditionnels** : Vitest exécute le corps d'un `describe` à la collecte,
+  même quand `describe.runIf(false)` ou `describe.skipIf(true)` le saute ; toute
+  préparation propre à un système va dans `beforeAll` (F1, 0.1.1 : copie de `/bin/ls`
+  qui plantait la CI Windows). Vérifié pour tous les fichiers de tests.
+  (`tests/conditional-describe.test.ts`)
 - **Publication** : ne jamais donner `tagName`, `releaseName` ou `releaseId` à
   tauri-action (elle publierait elle-même, avec des fichiers en plus) ; une nouvelle
   sorte d'installateur se déclare dans `expectedFiles` ET dans les chemins du job
