@@ -1,8 +1,8 @@
-# Contributing to Velin
+# Contributing to Celvrite
 
-Repository: <https://github.com/EsyrisX/Velin>.
+Repository: <https://github.com/EsyrisX/Celvrite>.
 
-Thank you for your interest in Velin. This guide explains how the project is
+Thank you for your interest in Celvrite. This guide explains how the project is
 built, the checks every change must pass, and the rules that protect users'
 documents. The technical design is described in [`ARCHITECTURE.md`](ARCHITECTURE.md)
 and the progress in [`ROADMAP.md`](ROADMAP.md) (both in French, like the code
@@ -156,5 +156,5 @@ personal information.
   and `README.md` if needed.
 
 By contributing, you agree that your contribution is released under the MIT
-License of the project. The name and logo of Velin are not covered by that license
+License of the project. The name and logo of Celvrite are not covered by that license
 (see [`assets/brand/TRADEMARKS.md`](assets/brand/TRADEMARKS.md)).

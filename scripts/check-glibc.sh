@@ -1,11 +1,11 @@
 #!/bin/sh
-# E3 (0.1.1) : version de glibc exigée par les paquets Linux de Velin.
+# E3 (0.1.1) : version de glibc exigée par les paquets Linux de Celvrite.
 #
 #   sh scripts/check-glibc.sh <glibc max> <paquet ou dossier>...
-#   sh scripts/check-glibc.sh 2.35 Velin_0.1.1_amd64.deb Velin_0.1.1_amd64.AppImage
+#   sh scripts/check-glibc.sh 2.35 Celvrite_0.1.1_amd64.deb Celvrite_0.1.1_amd64.AppImage
 #
 # Chaque paquet (.deb, .rpm, .AppImage) est extrait dans un dossier temporaire ; pour
-# chaque fichier ELF qu'il contient (programme velin, et bibliothèques embarquées par
+# chaque fichier ELF qu'il contient (programme celvrite, et bibliothèques embarquées par
 # l'AppImage), on lit les versions GLIBC_x.y demandées (`readelf -V`). Les références
 # marquées WEAK sont ignorées : le chargeur ne les exige pas (la bibliothèque standard
 # de Rust en utilise pour des fonctions récentes facultatives, comme pidfd_spawnp).

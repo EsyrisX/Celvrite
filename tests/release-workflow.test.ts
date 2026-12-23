@@ -133,11 +133,11 @@ describe("release.yml : ordre des jobs et publication", () => {
     expect(build).toContain("--target universal-apple-darwin");
   });
 
-  it("brouillon uniquement, pour une étiquette poussée, nommé « Velin <version> »", () => {
+  it("brouillon uniquement, pour une étiquette poussée, nommé « Celvrite <version> »", () => {
     const draft = job(release, "draft");
     expect(draft).toContain("if: github.event_name == 'push' && github.ref_type == 'tag'");
     expect(draft).toContain('gh release create "$TAG" --draft --verify-tag');
-    expect(draft).toContain('--title "Velin $VERSION"');
+    expect(draft).toContain('--title "Celvrite $VERSION"');
     expect(draft).toContain("--notes-file ../release-notes.md");
     expect(draft).toContain("SHA256SUMS.txt");
     expect(release).not.toMatch(/--draft=false|draft: false|gh release edit|--latest/u);
@@ -166,31 +166,31 @@ describe("scripts de publication", () => {
   it("liste exacte des fichiers : ni manquant, ni en trop", () => {
     const files = expectedFiles("0.1.0");
     expect(files).toEqual([
-      "Velin_0.1.0_x64-setup.exe",
-      "Velin_0.1.0_x64_en-US.msi",
-      "Velin_0.1.0_x64_fr-FR.msi",
-      "Velin_0.1.0_amd64.deb",
-      "Velin-0.1.0-1.x86_64.rpm",
-      "Velin_0.1.0_amd64.AppImage",
-      "Velin_0.1.0_universal.dmg",
+      "Celvrite_0.1.0_x64-setup.exe",
+      "Celvrite_0.1.0_x64_en-US.msi",
+      "Celvrite_0.1.0_x64_fr-FR.msi",
+      "Celvrite_0.1.0_amd64.deb",
+      "Celvrite-0.1.0-1.x86_64.rpm",
+      "Celvrite_0.1.0_amd64.AppImage",
+      "Celvrite_0.1.0_universal.dmg",
     ]);
     expect(checkFiles("0.1.0", [...files, SUMS_FILE])).toEqual([]);
     expect(checkFiles("0.1.0", files.slice(1))).toEqual([
-      "fichier manquant : Velin_0.1.0_x64-setup.exe",
+      "fichier manquant : Celvrite_0.1.0_x64-setup.exe",
     ]);
-    expect(checkFiles("0.1.0", [...files, "Velin_universal.app.tar.gz"])).toEqual([
-      "fichier inattendu : Velin_universal.app.tar.gz",
+    expect(checkFiles("0.1.0", [...files, "Celvrite_universal.app.tar.gz"])).toEqual([
+      "fichier inattendu : Celvrite_universal.app.tar.gz",
     ]);
   });
 
   it("SHA256SUMS.txt au format de sha256sum, sur le contenu réel", () => {
-    const dir = mkdtempSync(join(tmpdir(), "velin-release-"));
+    const dir = mkdtempSync(join(tmpdir(), "celvrite-release-"));
     for (const name of expectedFiles("0.1.0")) writeFileSync(join(dir, name), "abc");
     const lines = sums("0.1.0", dir).trimEnd().split("\n");
     expect(lines).toHaveLength(7);
     // SHA-256 de « abc » (FIPS 180-2).
     expect(lines[0]).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Velin_0.1.0_x64-setup.exe",
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Celvrite_0.1.0_x64-setup.exe",
     );
   });
 });
@@ -213,7 +213,7 @@ describe("release.yml : paquets Linux et glibc (E3, S4, 0.1.1)", () => {
     const app = build.indexOf('sh scripts/check-glibc.sh "$GLIBC_APPIMAGE"');
     expect(deb).toBeGreaterThan(build.indexOf("uses: tauri-apps/tauri-action@"));
     expect(app).toBeGreaterThan(deb);
-    expect(app).toBeLessThan(build.indexOf("name: velin-installers-"));
+    expect(app).toBeLessThan(build.indexOf("name: celvrite-installers-"));
     expect(build).toContain("GLIBC_PACKAGES: ${{ matrix.glibc-packages }}");
     expect(build).toContain("GLIBC_APPIMAGE: ${{ matrix.glibc-appimage }}");
     expect(build.slice(deb, app)).toContain("deb/*.deb");

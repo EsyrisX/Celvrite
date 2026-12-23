@@ -1,4 +1,4 @@
-Velin {{VERSION}}: a lightweight desktop Markdown editor for Windows, Linux and
+Celvrite {{VERSION}}: a lightweight desktop Markdown editor for Windows, Linux and
 macOS.
 
 ## What's new in {{VERSION}}
@@ -6,18 +6,18 @@ macOS.
 {{WHATS_NEW}}
 
 The full list of changes is in
-[CHANGELOG.md](https://github.com/EsyrisX/Velin/blob/v{{VERSION}}/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/EsyrisX/Celvrite/blob/v{{VERSION}}/CHANGELOG.md).
 
 ## Which file to download
 
-| System                                           | File                                                                                      |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Windows (recommended)                            | `Velin_{{VERSION}}_x64-setup.exe`: English or French, following Windows                   |
-| Windows, MSI installer                           | `Velin_{{VERSION}}_x64_en-US.msi` (English) or `Velin_{{VERSION}}_x64_fr-FR.msi` (French) |
-| Linux (Debian 12, Ubuntu 22.04 and later)        | `Velin_{{VERSION}}_amd64.deb`                                                             |
-| Linux (Fedora, openSUSE)                         | `Velin-{{VERSION}}-1.x86_64.rpm`                                                          |
-| Linux (other distributions, glibc 2.35 or later) | `Velin_{{VERSION}}_amd64.AppImage`                                                        |
-| macOS (Intel and Apple Silicon)                  | `Velin_{{VERSION}}_universal.dmg`: **not tested by hand yet**                             |
+| System                                           | File                                                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Windows (recommended)                            | `Celvrite_{{VERSION}}_x64-setup.exe`: English or French, following Windows                      |
+| Windows, MSI installer                           | `Celvrite_{{VERSION}}_x64_en-US.msi` (English) or `Celvrite_{{VERSION}}_x64_fr-FR.msi` (French) |
+| Linux (Debian 12, Ubuntu 22.04 and later)        | `Celvrite_{{VERSION}}_amd64.deb`                                                                |
+| Linux (Fedora, openSUSE)                         | `Celvrite-{{VERSION}}-1.x86_64.rpm`                                                             |
+| Linux (other distributions, glibc 2.35 or later) | `Celvrite_{{VERSION}}_amd64.AppImage`                                                           |
+| macOS (Intel and Apple Silicon)                  | `Celvrite_{{VERSION}}_universal.dmg`: **not tested by hand yet**                                |
 
 Linux: the `.deb` and `.rpm` packages need **glibc 2.34 or later** and WebKitGTK 4.1
 from the distribution; the AppImage needs **glibc 2.35 or later** and includes
@@ -42,7 +42,7 @@ right click the application and choose **Open**).
 Signing of the Windows installers through the SignPath Foundation program is
 **planned**; the installers of this release are **not signed**. Team roles, approval
 of each signature and privacy: see the
-[Code signing policy](https://github.com/EsyrisX/Velin#code-signing-policy).
+[Code signing policy](https://github.com/EsyrisX/Celvrite#code-signing-policy).
 
 ## Check your download (SHA-256)
 
@@ -51,7 +51,7 @@ of each signature and privacy: see the
 Windows (PowerShell), then compare with the line of `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\Velin_{{VERSION}}_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Celvrite_{{VERSION}}_x64-setup.exe -Algorithm SHA256
 ```
 
 Linux, in the folder that contains the downloaded files and `SHA256SUMS.txt`:
@@ -75,4 +75,4 @@ uninstall first. Your settings, recent files and recovery copies are kept.
 ## Known limitations
 
 See the “Known limitations” section of the
-[README](https://github.com/EsyrisX/Velin/blob/v{{VERSION}}/README.md#known-limitations).
+[README](https://github.com/EsyrisX/Celvrite/blob/v{{VERSION}}/README.md#known-limitations).

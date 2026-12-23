@@ -7,7 +7,7 @@
  * démarrage dans `index.ts`.
  */
 export const fr = {
-  appName: "Velin",
+  appName: "Celvrite",
   untitled: "Sans titre",
 
   toolbar: {
@@ -25,15 +25,15 @@ export const fr = {
 
   /** 7.3 : identité dans l'interface. */
   brand: {
-    aboutTitle: "À propos de Velin",
-    logoAlt: "Velin",
+    aboutTitle: "À propos de Celvrite",
+    logoAlt: "Celvrite",
     version: "Version",
     license: "Licence",
     licenseName: "MIT",
     repository: "Dépôt",
     /** D4 : licences des composants tiers (fichier installé avec l'application). */
     thirdParty:
-      "Licences des composants tiers : fichier THIRD-PARTY-NOTICES.md, installé avec Velin.",
+      "Licences des composants tiers : fichier THIRD-PARTY-NOTICES.md, installé avec Celvrite.",
   },
 
   settings: {
@@ -43,10 +43,10 @@ export const fr = {
     title: "Paramètres",
     /** L3 : langue de l'interface, appliquée au démarrage suivant. */
     language: "Langue",
-    languageHint: "Appliquée au prochain démarrage de Velin.",
+    languageHint: "Appliquée au prochain démarrage de Celvrite.",
     /** Noms des langues écrits dans leur propre langue (identiques dans `en.ts`). */
     languages: { system: "Comme le système", fr: "Français", en: "English" },
-    languageRestart: "La nouvelle langue sera appliquée au prochain démarrage de Velin.",
+    languageRestart: "La nouvelle langue sera appliquée au prochain démarrage de Celvrite.",
     theme: "Thème",
     themes: { system: "Comme le système", light: "Clair", dark: "Sombre" },
     font: "Police des éditeurs",
@@ -99,7 +99,7 @@ export const fr = {
     message: (name: string, size: number) =>
       `« ${name} » fait ${(size / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo. ` +
       "L'ouvrir peut prendre du temps (environ 15 secondes pour 100 Mo) et beaucoup de mémoire. " +
-      "Velin restera en mode brut. L'ouvrir quand même ?",
+      "Celvrite restera en mode brut. L'ouvrir quand même ?",
     confirm: "Ouvrir",
     cancel: "Annuler",
   },
@@ -113,7 +113,7 @@ export const fr = {
     conflictTitle: "Fichier modifié par un autre programme",
     conflictMessage: (name: string) =>
       `Le fichier « ${name} » a été modifié par un autre programme, ` +
-      "et vous avez des modifications non enregistrées dans Velin.",
+      "et vous avez des modifications non enregistrées dans Celvrite.",
     keep: "Garder ma version",
     reload: "Recharger (perdre mes modifications)",
     later: "Décider plus tard",
@@ -156,7 +156,7 @@ export const fr = {
       savedAt: number,
       state: { readonly fileChanged: boolean; readonly fileMissing: boolean },
     ) =>
-      `Velin s'est arrêté sans pouvoir enregistrer « ${name} ». ` +
+      `Celvrite s'est arrêté sans pouvoir enregistrer « ${name} ». ` +
       `Une copie du ${new Date(savedAt).toLocaleString("fr-FR")} a été gardée.` +
       (state.fileChanged ? " Attention : le fichier a changé depuis cette copie." : "") +
       (state.fileMissing ? " Le fichier n'existe plus : la copie s'ouvrira sans titre." : "") +
@@ -165,7 +165,7 @@ export const fr = {
     ignore: "Ignorer",
     later: "Plus tard",
     postponed: (name: string) =>
-      `« ${name} » : copie gardée ; elle vous sera proposée au prochain démarrage de Velin.`,
+      `« ${name} » : copie gardée ; elle vous sera proposée au prochain démarrage de Celvrite.`,
     restored: (name: string) =>
       `« ${name} » récupéré : non enregistré (marqué comme modifié). Vérifiez-le puis enregistrez-le.`,
     restoredChanged: (name: string) =>
@@ -175,7 +175,7 @@ export const fr = {
   /** P2, P4 : parties de l'interface chargées à la demande (fichiers à part). */
   loading: {
     failed: (what: string) =>
-      `Impossible de charger ${what}. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Velin.`,
+      `Impossible de charger ${what}. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Celvrite.`,
     rawLanguage: "la coloration du mode brut",
     settings: "le panneau de paramètres",
     find: "la recherche",
@@ -185,7 +185,7 @@ export const fr = {
 
   /** 6.4 : menu de l'application (macOS seulement). */
   appMenu: {
-    quit: "Quitter Velin",
+    quit: "Quitter Celvrite",
   },
 
   /** Glisser-déposer (5.6). */
@@ -504,7 +504,7 @@ export const fr = {
         "Adresse refusée : seuls http:, https:, mailto:, les chemins relatifs et les ancres (#…) sont acceptés. Pour une image locale, utilisez « Choisir un fichier… ».",
       invalidCharacters: "L'adresse contient des caractères interdits (< > ou retour à la ligne).",
       unverifiableEncoding:
-        "Adresse refusée : avant le schéma, elle contient une entité HTML (&nom;) que Velin ne sait pas vérifier. Écrivez l'adresse en clair.",
+        "Adresse refusée : avant le schéma, elle contient une entité HTML (&nom;) que Celvrite ne sait pas vérifier. Écrivez l'adresse en clair.",
       invalidLanguage:
         "Nom de langage invalide : seuls les lettres, chiffres et + # . _ - sont permis (un accent grave ou un espace casserait le bloc).",
       rows: (min: number, max: number) => `Nombre de lignes : un entier de ${min} à ${max}.`,

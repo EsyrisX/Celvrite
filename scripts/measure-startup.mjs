@@ -9,7 +9,7 @@
  * personnel vide (HOME temporaire) : réglages par défaut, aucune récupération.
  *
  * - « Fenêtre utilisable » : du lancement du processus jusqu'à ce que sa fenêtre soit
- *   visible. Velin crée sa fenêtre masquée et ne l'affiche qu'après le premier rendu
+ *   visible. Celvrite crée sa fenêtre masquée et ne l'affiche qu'après le premier rendu
  *   de l'interface (barres, onglet, éditeur prêts à recevoir la frappe) : c'est le
  *   moment où l'on peut taper. Sondage toutes les 5 ms.
  * - « Mémoire au repos » : 5 s après l'affichage, somme des PSS (`smaps_rollup`) du
@@ -116,7 +116,7 @@ const median = (xs) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-const home = mkdtempSync(join(tmpdir(), "velin-measure-"));
+const home = mkdtempSync(join(tmpdir(), "celvrite-measure-"));
 try {
   await once(home); // échauffement
   const results = [];

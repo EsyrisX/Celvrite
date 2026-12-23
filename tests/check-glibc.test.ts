@@ -22,9 +22,9 @@ describe.runIf(usable)("scripts/check-glibc.sh", () => {
   let dir = "";
   let empty = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "velin-glibc-"));
+    dir = mkdtempSync(join(tmpdir(), "celvrite-glibc-"));
     copyFileSync("/bin/ls", join(dir, "ls"));
-    empty = mkdtempSync(join(tmpdir(), "velin-glibc-empty-"));
+    empty = mkdtempSync(join(tmpdir(), "celvrite-glibc-empty-"));
   });
   afterAll(() => {
     for (const d of [dir, empty]) if (d !== "") rmSync(d, { recursive: true, force: true });

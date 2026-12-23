@@ -187,7 +187,7 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
     {
       title: t.settings.title,
       fields: fields(initial),
-      // 7.3 : « À propos de Velin », après les réglages.
+      // 7.3 : « À propos de Celvrite », après les réglages.
       content: createAboutSection(),
       okLabel: t.settings.save,
       cancelLabel: t.settings.cancel,

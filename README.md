@@ -1,18 +1,19 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
-    <img src="assets/brand/logo.svg" alt="Velin" width="280">
+    <img src="assets/brand/logo.svg" alt="Celvrite" width="280">
   </picture>
 </p>
 
-**Velin** is a lightweight desktop Markdown editor for Windows, Linux and macOS,
+**Celvrite** is a lightweight desktop Markdown editor for Windows, Linux and macOS,
 built with [Tauri 2](https://tauri.app) (Rust) and TypeScript. It edits plain
 Markdown files (CommonMark and GitHub Flavored Markdown) in two modes: a **source
 mode** that shows the Markdown itself, and a **formatted mode** where you edit the
 rendered document. Whatever the mode, the file on disk stays standard Markdown, and
 switching modes without editing never changes a single byte of it.
 
-Velin was called “MarkLite” during its development.
+Celvrite was formerly called Velin (versions 0.1.0 and 0.1.1), and “MarkLite”
+during its development.
 
 ## Screenshots
 
@@ -37,7 +38,7 @@ supported syntax.
   Markdown highlighting) and formatted mode (Milkdown, loaded the first time you use
   it). The cursor keeps its place when you switch.
 - **Faithful files**: switching modes without editing never changes the file. Before
-  entering formatted mode, Velin warns you if the document contains elements that it
+  entering formatted mode, Celvrite warns you if the document contains elements that it
   would not preserve after an edit (front matter, reference links, wiki links, raw
   HTML).
 - **Formatting toolbar** working in both modes: headings, bold, italic,
@@ -66,26 +67,26 @@ supported syntax.
 ## Installation
 
 The installers are attached to each release on the
-[Releases page](https://github.com/EsyrisX/Velin/releases), with a `SHA256SUMS.txt`
-file to check them. You can also [build Velin from source](#building-from-source).
+[Releases page](https://github.com/EsyrisX/Celvrite/releases), with a `SHA256SUMS.txt`
+file to check them. You can also [build Celvrite from source](#building-from-source).
 
 ### Windows
 
 Two kinds of installers:
 
-- **`Velin_<version>_x64-setup.exe`** (NSIS, recommended): a single installer whose
+- **`Celvrite_<version>_x64-setup.exe`** (NSIS, recommended): a single installer whose
   language follows the language of Windows (French on a French Windows, English
   otherwise).
-- **MSI installers**, one per language: `Velin_<version>_x64_en-US.msi` (English) and
-  `Velin_<version>_x64_fr-FR.msi` (French).
+- **MSI installers**, one per language: `Celvrite_<version>_x64_en-US.msi` (English) and
+  `Celvrite_<version>_x64_fr-FR.msi` (French).
 
-The installer can associate `.md` and `.markdown` files with Velin. If you already
+The installer can associate `.md` and `.markdown` files with Celvrite. If you already
 chose another program for these files, Windows keeps your choice.
 
 #### Windows SmartScreen warning
 
 The installers are **not signed yet**. When you run one, Windows SmartScreen may
-show “Windows protected your PC”. To install Velin anyway, click **More info**, then
+show “Windows protected your PC”. To install Celvrite anyway, click **More info**, then
 **Run anyway**. The publisher is shown as unknown.
 
 Signing through the [SignPath Foundation](https://signpath.org) program for open
@@ -101,7 +102,7 @@ requirements:
 - `.deb` and `.rpm`: **glibc 2.34 or later** and WebKitGTK 4.1 from the distribution;
 - AppImage: **glibc 2.35 or later** (WebKitGTK is included).
 
-Ubuntu 22.04, Debian 12 and later versions meet both. Velin is listed in “Open with”
+Ubuntu 22.04, Debian 12 and later versions meet both. Celvrite is listed in “Open with”
 for Markdown files.
 
 ### macOS
@@ -114,30 +115,32 @@ hand yet.
 
 ### Uninstalling
 
-- **Windows**: Settings > Apps > Installed apps, then Velin > Uninstall (or Control
+- **Windows**: Settings > Apps > Installed apps, then Celvrite > Uninstall (or Control
   Panel > Programs and Features). This works for both the `.exe` and the `.msi`
   installers. The uninstaller of the `.exe` offers to delete the application data as
   well.
-- **Linux**: `sudo apt remove velin` for the `.deb` package, `sudo dnf remove velin`
-  (Fedora) or `sudo zypper remove velin` (openSUSE) for the `.rpm` package; for the
+- **Linux**: `sudo apt remove celvrite` for the `.deb` package, `sudo dnf remove celvrite`
+  (Fedora) or `sudo zypper remove celvrite` (openSUSE) for the `.rpm` package; for the
   AppImage, delete the file.
-- **macOS**: quit Velin, then move it from the Applications folder to the Trash.
+- **macOS**: quit Celvrite, then move it from the Applications folder to the Trash.
 
-Uninstalling leaves your documents untouched. Velin's own data (settings, recent
+Uninstalling leaves your documents untouched. Celvrite's own data (settings, recent
 files, recovery copies, diagnostic log) is kept in folders named
-`io.github.esyrisx.velin`, which you can delete by hand to remove everything:
+`io.github.esyrisx.celvrite`, which you can delete by hand to remove everything:
 
 - Windows: in `%APPDATA%` and `%LOCALAPPDATA%`;
 - Linux: in `~/.config`, `~/.local/share` and `~/.cache`;
 - macOS: in `~/Library/Application Support`, `~/Library/Logs`, `~/Library/Caches`
   and `~/Library/WebKit`.
 
-Development builds of Velin, called MarkLite, used folders named
-`io.github.marklite` in the same places.
+Velin, the former name of Celvrite (versions 0.1.0 and 0.1.1), used folders named
+`io.github.esyrisx.velin`, and the development builds called MarkLite
+`io.github.marklite`, in the same places. An installed copy of the former Velin is
+a separate application: uninstall it as above (its package name is `velin`).
 
 ## Code signing policy
 
-**Status: planned.** Velin is preparing an application to the
+**Status: planned.** Celvrite is preparing an application to the
 [SignPath Foundation](https://signpath.org) program for open source projects, to sign
 its Windows installers. **The installers published so far are not signed.** Once the
 application is accepted and signing is active, this applies:
@@ -167,7 +170,7 @@ Team roles:
 
 This program will not transfer any information to other networked systems unless
 specifically requested by the user or the person installing or operating it. Today,
-no feature of Velin connects to the network, even on request:
+no feature of Celvrite connects to the network, even on request:
 
 - no telemetry, analytics, crash reports, accounts or update checks;
 - the application can only load its own files (content security policy); remote
@@ -179,21 +182,21 @@ One exception, during installation only: on Windows, if the Microsoft Edge WebVi
 Runtime is missing (it comes with Windows 11 and up-to-date Windows 10), the installer
 downloads it from Microsoft. No information about you or your documents is sent.
 
-Everything Velin keeps stays on your computer, in its own folders (see
+Everything Celvrite keeps stays on your computer, in its own folders (see
 [Uninstalling](#uninstalling)): settings, recent files, recovery copies of unsaved
 documents, and a diagnostic log (file names and paths may appear in it, never the
 text of a document).
 
-Velin displays its interface with the web view of the operating system (Microsoft
+Celvrite displays its interface with the web view of the operating system (Microsoft
 Edge WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS). These components
-are not part of Velin and are covered by the privacy policies of their vendors.
+are not part of Celvrite and are covered by the privacy policies of their vendors.
 
 ## Interface language
 
-The interface is available in **English** and **French**. By default, Velin uses the
+The interface is available in **English** and **French**. By default, Celvrite uses the
 language of your system: French if the system is in French, English for any other
 language. To choose, open **Settings** (⚙) > **Language**: “Same as the system”,
-“Français” or “English”. The new language is applied **the next time Velin starts**.
+“Français” or “English”. The new language is applied **the next time Celvrite starts**.
 
 Dates and numbers follow the chosen language. Exported HTML pages do not declare a
 language for your text, which can be in any language.
@@ -242,7 +245,7 @@ work.
 - Formatted mode rewrites some Markdown in a canonical form after an edit (for
   example `---` becomes `***`, tables are realigned); the rendered document is the
   same. Front matter, reference links and wiki links are not preserved by an edit in
-  formatted mode: Velin warns you first. Raw HTML is kept but shown as code, never
+  formatted mode: Celvrite warns you first. Raw HTML is kept but shown as code, never
   rendered.
 - In formatted mode, regular expressions are not available in find and replace, and
   the undo history of a tab is lost when you switch tabs.
@@ -281,15 +284,15 @@ rules and the conventions, and [`ARCHITECTURE.md`](ARCHITECTURE.md) for the desi
 
 ## Visual identity
 
-The Velin identity pack is kept in [`assets/brand/`](assets/brand/):
+The Celvrite identity pack is kept in [`assets/brand/`](assets/brand/):
 
-| File            | Content                                                       |
-| --------------- | ------------------------------------------------------------- |
-| `icon.svg`      | Symbol alone (the two shapes, without the word)               |
-| `logo.svg`      | Full logo for light backgrounds (symbol and the word “Velin”) |
-| `logo-dark.svg` | Full logo for dark backgrounds                                |
-| `favicon.svg`   | Symbol on a rounded night-blue square                         |
-| `icon-1024.png` | 1024 × 1024 icon, source of every icon of the application     |
+| File            | Content                                                          |
+| --------------- | ---------------------------------------------------------------- |
+| `icon.svg`      | Symbol alone (the two shapes, without the word)                  |
+| `logo.svg`      | Full logo for light backgrounds (symbol and the word “Celvrite”) |
+| `logo-dark.svg` | Full logo for dark backgrounds                                   |
+| `favicon.svg`   | Symbol on a rounded night-blue square                            |
+| `icon-1024.png` | 1024 × 1024 icon, source of every icon of the application        |
 
 The icons of `src-tauri/icons/` (window, taskbar, `.exe`, NSIS and MSI installers,
 macOS, Linux) are generated from `icon-1024.png`:
@@ -302,19 +305,19 @@ pnpm tauri icon assets/brand/icon-1024.png
 `src-tauri/icons/android` and `src-tauri/icons/ios`.)
 
 Colors: electric blue `#3044EF`, mint green `#3DE7AB`, night blue `#0C1930`, dark
-text `#111827`. The word “Velin” in `logo*.svg` is SVG text in a system font (DejaVu
+text `#111827`. The word “Celvrite” in `logo*.svg` is SVG text in a system font (DejaVu
 Sans, otherwise Arial).
 
 ## License
 
-The source code of Velin is released under the [MIT License](LICENSE).
+The source code of Celvrite is released under the [MIT License](LICENSE).
 
-The name **“Velin”** and its logos, symbol and icons are **reserved** and are not
+The name **“Celvrite”** and its logos, symbol and icons are **reserved** and are not
 covered by the MIT License: see [`assets/brand/TRADEMARKS.md`](assets/brand/TRADEMARKS.md).
 In short, you may refer to the project by its name and redistribute the official
 releases; a modified version (fork) must use another name and other icons.
 
-Velin includes third-party software (Tauri, CodeMirror, Milkdown, KaTeX and its
+Celvrite includes third-party software (Tauri, CodeMirror, Milkdown, KaTeX and its
 fonts, Mermaid, highlight.js and many Rust crates and JavaScript packages). Their
 licenses are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), a file
-that is also installed with Velin.
+that is also installed with Celvrite.

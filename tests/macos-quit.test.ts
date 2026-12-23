@@ -37,6 +37,6 @@ describe("6.4 : Quitter (Cmd+Q) sous macOS", () => {
     const install = main.indexOf("tauriAppMenuApi.install(t.appMenu.quit)");
     expect(close).toBeGreaterThan(0);
     expect(install).toBeGreaterThan(close);
-    expect(t.appMenu.quit).toBe("Quitter Velin");
+    expect(t.appMenu.quit).toBe("Quitter Celvrite");
   });
 });

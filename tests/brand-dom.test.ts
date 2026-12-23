@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 7.3 : identité de Velin dans l'interface (symbole de la barre, « À propos »).
+ * 7.3 : identité de Celvrite dans l'interface (symbole de la barre, « À propos »).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,7 +12,7 @@ const root = join(import.meta.dirname, "..");
 const read = (...p: string[]): string => readFileSync(join(root, ...p), "utf8");
 
 describe("7.3 : symbole dans la barre d'outils", () => {
-  it("symbole et mot « Velin », décoratifs (aria-hidden), sans lien ni bouton", () => {
+  it("symbole et mot « Celvrite », décoratifs (aria-hidden), sans lien ni bouton", () => {
     const mark = createBrandMark();
     expect(mark.getAttribute("aria-hidden")).toBe("true");
     const img = mark.querySelector("img");
@@ -30,13 +30,13 @@ describe("7.3 : symbole dans la barre d'outils", () => {
     expect(/\.ml-brand__name \{([^}]*)\}/u.exec(css)?.[1]).toMatch(/white-space:\s*nowrap/u);
   });
 
-  it("le mot « Velin » de la barre est du texte de l'interface, pas logo.svg", () => {
+  it("le mot « Celvrite » de la barre est du texte de l'interface, pas logo.svg", () => {
     expect(createBrandMark().querySelector("img")?.getAttribute("src")).not.toMatch(/logo/u);
   });
 });
 
-describe("7.3 : « À propos de Velin »", () => {
-  it("titre, deux logos (clair et sombre, alternative « Velin »), version, licence, dépôt en texte", () => {
+describe("7.3 : « À propos de Celvrite »", () => {
+  it("titre, deux logos (clair et sombre, alternative « Celvrite »), version, licence, dépôt en texte", () => {
     const about = createAboutSection();
     expect(about.querySelector("h3")?.textContent).toBe(t.brand.aboutTitle);
     expect(about.getAttribute("aria-labelledby")).toBe(about.querySelector("h3")?.id);
@@ -47,12 +47,12 @@ describe("7.3 : « À propos de Velin »", () => {
     ]);
     expect(logos[0]?.getAttribute("src")).toMatch(/logo\.svg/u);
     expect(logos[1]?.getAttribute("src")).toMatch(/logo-dark\.svg/u);
-    for (const logo of logos) expect(logo.alt).toBe("Velin");
+    for (const logo of logos) expect(logo.alt).toBe("Celvrite");
     const facts = [...about.querySelectorAll("dd")].map((d) => d.textContent);
     expect(facts).toEqual([APP_VERSION, "MIT", REPOSITORY_URL]);
     // Aucun lien : l'adresse est seulement affichée (aucune permission ajoutée).
     expect(about.querySelectorAll("a")).toHaveLength(0);
-    expect(REPOSITORY_URL).toBe("https://github.com/EsyrisX/Velin");
+    expect(REPOSITORY_URL).toBe("https://github.com/EsyrisX/Celvrite");
   });
 
   it("D4 : une ligne mentionne THIRD-PARTY-NOTICES.md, fichier inclus dans les installateurs", () => {
@@ -111,7 +111,7 @@ describe("7.3 : « À propos de Velin »", () => {
     const cargo = /^version = "([^"]+)"$/mu.exec(read("src-tauri", "Cargo.toml"))?.[1];
     const tauri = (JSON.parse(read("src-tauri", "tauri.conf.json")) as { version: string }).version;
     // S1 (0.1.1) : Cargo.lock aussi, sinon `cargo build --locked` le réécrirait.
-    const lock = /\[\[package\]\]\nname = "velin"\nversion = "([^"]+)"/u.exec(
+    const lock = /\[\[package\]\]\nname = "celvrite"\nversion = "([^"]+)"/u.exec(
       read("src-tauri", "Cargo.lock"),
     )?.[1];
     expect(APP_VERSION).toBe(cargo);
@@ -145,14 +145,14 @@ describe("7.1 / 7.3 : nom, identifiant, CSP", () => {
     expect(read("src-tauri", "Cargo.toml")).toMatch(/^authors = \["EsyrisX"\]$/mu);
   });
 
-  it("Velin, io.github.esyrisx.velin, Velin.Markdown", () => {
-    expect(conf.productName).toBe("Velin");
-    expect(conf.identifier).toBe("io.github.esyrisx.velin");
+  it("Celvrite, io.github.esyrisx.celvrite, Celvrite.Markdown", () => {
+    expect(conf.productName).toBe("Celvrite");
+    expect(conf.identifier).toBe("io.github.esyrisx.celvrite");
     // M2 : titre initial neutre (aucune langue), remplacé par l'interface (title.ts).
-    expect(conf.app.windows[0]?.title).toBe("Velin");
-    expect(conf.bundle.fileAssociations[0]?.name).toBe("Velin.Markdown");
-    expect(t.appName).toBe("Velin");
-    expect(read("index.html")).toContain("<title>Velin</title>");
+    expect(conf.app.windows[0]?.title).toBe("Celvrite");
+    expect(conf.bundle.fileAssociations[0]?.name).toBe("Celvrite.Markdown");
+    expect(t.appName).toBe("Celvrite");
+    expect(read("index.html")).toContain("<title>Celvrite</title>");
   });
 
   it("CSP inchangée par l'identité (les SVG sont des fichiers de l'application)", () => {
@@ -170,7 +170,7 @@ describe("7.1 / 7.3 : nom, identifiant, CSP", () => {
     }
   });
 
-  it("le HTML exporté reste neutre : ni logo ni couleurs de Velin", () => {
+  it("le HTML exporté reste neutre : ni logo ni couleurs de Celvrite", () => {
     for (const file of ["render.ts", "styles.ts"]) {
       const source = read("src", "export", file).toLowerCase();
       for (const brand of ["#3044ef", "#3de7ab", "#0c1930", "assets/brand"]) {

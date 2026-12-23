@@ -106,7 +106,7 @@ describe("P4 : échec du chargement", () => {
 
   it("message clair, dans les deux langues", () => {
     expect(fr.loading.failed(fr.loading.rawLanguage)).toBe(
-      "Impossible de charger la coloration du mode brut. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Velin.",
+      "Impossible de charger la coloration du mode brut. Vos documents ne sont pas touchés ; réessayez, ou redémarrez Celvrite.",
     );
   });
 });

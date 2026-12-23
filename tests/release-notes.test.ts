@@ -63,8 +63,10 @@ describe("notes de version : modèle commun (R3, S3)", () => {
     }
   });
 
-  it("liens vers le dépôt Velin, figés sur l'étiquette de la version", () => {
-    expect(notes).toContain(`https://github.com/EsyrisX/Velin/blob/v${pkg.version}/CHANGELOG.md`);
+  it("liens vers le dépôt Celvrite, figés sur l'étiquette de la version", () => {
+    expect(notes).toContain(
+      `https://github.com/EsyrisX/Celvrite/blob/v${pkg.version}/CHANGELOG.md`,
+    );
     expect(notes).not.toMatch(/MarkLite\/|marklite\//iu);
   });
 });

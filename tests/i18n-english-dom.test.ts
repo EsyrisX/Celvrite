@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * L3 : interface en anglais. Le réglage « Langue » est posé AVANT les imports
- * (`vi.hoisted`), comme si Velin démarrait avec « English » enregistré : le
+ * (`vi.hoisted`), comme si Celvrite démarrait avec « English » enregistré : le
  * dictionnaire est choisi au chargement de `src/i18n/index.ts`.
  *
  * Vérifie : dictionnaire actif, aucun texte français dans les composants
@@ -12,7 +12,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { calls } = vi.hoisted(() => {
-  localStorage.setItem("velin.settings", JSON.stringify({ language: "en" }));
+  localStorage.setItem("celvrite.settings", JSON.stringify({ language: "en" }));
   return { calls: [] as { cmd: string; args: unknown }[] };
 });
 
@@ -81,7 +81,7 @@ afterEach(() => {
   calls.length = 0;
 });
 
-describe("L3 : Velin démarré en anglais", () => {
+describe("L3 : Celvrite démarré en anglais", () => {
   it("le dictionnaire actif est l'anglais, dates et nombres en en-US", () => {
     expect(activeLanguage).toBe("en");
     expect(activeLocale).toBe("en-US");
@@ -101,8 +101,8 @@ describe("L3 : Velin démarré en anglais", () => {
     expect(document.documentElement.lang).toBe("en");
   });
 
-  it("M2 : titre posé par l'interface en anglais (le titre initial de tauri.conf.json est « Velin »)", () => {
-    expect(windowTitle({ path: null, modified: false })).toBe("Untitled - Velin");
+  it("M2 : titre posé par l'interface en anglais (le titre initial de tauri.conf.json est « Celvrite »)", () => {
+    expect(windowTitle({ path: null, modified: false })).toBe("Untitled - Celvrite");
   });
 
   it("aucun texte du dictionnaire anglais n'est en français", () => {
@@ -244,7 +244,7 @@ describe("L3 : Velin démarré en anglais", () => {
     );
     // Le contenu est le texte de l'utilisateur (ici en français) : aucune langue annoncée.
     expect(html).toMatch(/^<!DOCTYPE html>\n<html>\n/u);
-    expect(html).toContain('<meta name="generator" content="Velin">');
+    expect(html).toContain('<meta name="generator" content="Celvrite">');
     expect(html).not.toMatch(/#3044ef|#3de7ab|#0c1930|assets\/brand/iu);
     const doc = new DOMParser().parseFromString(html, "text/html");
     expect(doc.documentElement.hasAttribute("lang")).toBe(false);

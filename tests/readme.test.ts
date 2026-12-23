@@ -25,16 +25,16 @@ function pngChunks(file: string): string[] {
 describe("D1 : README", () => {
   it("installateurs, avertissement SmartScreen, langue, licence", () => {
     for (const needle of [
-      "Velin_<version>_x64-setup.exe",
-      "Velin_<version>_x64_en-US.msi",
-      "Velin_<version>_x64_fr-FR.msi",
+      "Celvrite_<version>_x64-setup.exe",
+      "Celvrite_<version>_x64_en-US.msi",
+      "Celvrite_<version>_x64_fr-FR.msi",
       "#### Windows SmartScreen warning",
       "**More info**",
       "**Run anyway**",
       "SignPath Foundation",
       "## Interface language",
       "**Language**",
-      "the next time Velin starts",
+      "the next time Celvrite starts",
       "## Keyboard shortcuts",
       "## Files: encoding and line endings",
       "## Known limitations",
@@ -78,7 +78,7 @@ describe("S5 (0.1.1) : logo du README selon le thème du visiteur", () => {
           '<p align="center">',
           "  <picture>",
           '    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">',
-          '    <img src="assets/brand/logo.svg" alt="Velin" width="280">',
+          '    <img src="assets/brand/logo.svg" alt="Celvrite" width="280">',
           "  </picture>",
           "</p>",
           "",
@@ -87,12 +87,13 @@ describe("S5 (0.1.1) : logo du README selon le thème du visiteur", () => {
     ).toBe(true);
   });
 
-  it("les deux variantes existent, avec le mot « Velin » de la bonne couleur", () => {
+  it("les deux variantes existent (texte sombre pour le clair, clair pour le sombre)", () => {
     const light = readFileSync(join(root, "assets", "brand", "logo.svg"), "utf8");
     const dark = readFileSync(join(root, "assets", "brand", "logo-dark.svg"), "utf8");
-    // Texte sombre pour le thème clair, texte clair pour le thème sombre.
-    expect(light).toMatch(/<text [^>]*fill="#111827"[^>]*>Velin<\/text>/u);
-    expect(dark).toMatch(/<text [^>]*fill="#FFFFFF"[^>]*>Velin<\/text>/iu);
+    // N1 (0.2.0) : les logos du pack de Velin écrivent encore l'ancien nom ; le
+    // nouveau pack arrive à l'étape 2. Seules les couleurs du texte sont vérifiées.
+    expect(light).toMatch(/<text [^>]*fill="#111827"[^>]*>[^<]+<\/text>/u);
+    expect(dark).toMatch(/<text [^>]*fill="#FFFFFF"[^>]*>[^<]+<\/text>/iu);
   });
 
   it("aucune autre image du logo sans sa variante (pas d'<img> du logo hors <picture>)", () => {
@@ -114,7 +115,7 @@ describe("G4 (0.1.2) : désinstallation expliquée pour chaque système", () => 
       "**Windows**",
       "**Linux**",
       "**macOS**",
-      "sudo apt remove velin",
+      "sudo apt remove celvrite",
       "AppImage",
     ]) {
       expect(part, text).toContain(text);
@@ -124,7 +125,7 @@ describe("G4 (0.1.2) : désinstallation expliquée pour chaque système", () => 
   it("H1 : noms de paquets .deb et .rpm = ceux que produit Tauri", () => {
     // Source : tauri-bundler 2.11.1 (utilisé par la CLI 2.13.1), linux/debian.rs
     // (`Package:`) et linux/rpm.rs (nom du paquet) : heck::AsKebabCase(productName).
-    // Le nom du FICHIER .rpm garde, lui, productName tel quel (Velin-<v>-1.x86_64.rpm).
+    // Le nom du FICHIER .rpm garde, lui, productName tel quel (Celvrite-<v>-1.x86_64.rpm).
     const conf = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")) as {
       productName: string;
     };
@@ -134,7 +135,7 @@ describe("G4 (0.1.2) : désinstallation expliquée pour chaque système", () => 
       .filter((w) => w !== "")
       .join("-")
       .toLowerCase();
-    expect(kebab).toBe("velin");
+    expect(kebab).toBe("celvrite");
     const cited = [...part.matchAll(/sudo (?:apt|dnf|zypper) remove (\S+?)`/gu)].map((m) => m[1]);
     expect(cited).toHaveLength(3);
     for (const name of cited) expect(name).toBe(kebab);

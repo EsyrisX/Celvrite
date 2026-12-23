@@ -1,18 +1,18 @@
 [package]
-name = "velin"
+name = "celvrite"
 version = "0.1.2"
 description = "Éditeur Markdown de bureau léger"
 authors = ["EsyrisX"]
 license = "MIT"
-repository = "https://github.com/EsyrisX/Velin"
-homepage = "https://github.com/EsyrisX/Velin"
+repository = "https://github.com/EsyrisX/Celvrite"
+homepage = "https://github.com/EsyrisX/Celvrite"
 edition = "2021"
 # 6.7 : notify 9 demande Rust 1.91 ; 6.8 : verrou de fichier de la bibliothèque standard (1.89).
 rust-version = "1.91"
 
 [lib]
 # Nom distinct du binaire : évite une collision de fichiers sous Windows (convention du modèle Tauri 2).
-name = "velin_lib"
+name = "celvrite_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

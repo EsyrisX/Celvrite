@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 7.3 : couleurs de Velin dans les diagrammes Mermaid (thèmes clair et sombre de
+ * 7.3 : couleurs de Celvrite dans les diagrammes Mermaid (thèmes clair et sombre de
  * l'interface), et thème neutre pour le HTML exporté.
  */
 import { describe, expect, it } from "vitest";
@@ -53,7 +53,7 @@ describe("7.3 : couleurs appliquées", () => {
     expect(dark).toContain("#f3f5f9");
   }, 30_000);
 
-  it("export (neutre) : aucune couleur de Velin", async () => {
+  it("export (neutre) : aucune couleur de Celvrite", async () => {
     const neutral = await svgOf("neutral");
     for (const brand of ["#3044ef", "#3de7ab", "#0c1930"]) expect(neutral).not.toContain(brand);
   }, 30_000);

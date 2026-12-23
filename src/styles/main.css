@@ -1,5 +1,5 @@
 /*
- * Thèmes (4.12), couleurs de Velin (7.3) : clair = fond blanc et gris très clair, texte
+ * Thèmes (4.12), couleurs de Celvrite (7.3) : clair = fond blanc et gris très clair, texte
  * #111827, accent bleu électrique #3044EF ; sombre = fond bleu nuit #0C1930 (barres et
  * panneaux un peu plus clairs), texte blanc et gris clair, accent vert menthe #3DE7AB.
  * Jamais le vert menthe en texte ou indicateur sur fond clair (1,6:1), jamais le bleu
@@ -198,7 +198,7 @@ body {
   border-left: none;
 }
 
-/* 7.3 : symbole et nom de Velin au début de la barre. Décoratifs, largeur fixe,
+/* 7.3 : symbole et nom de Celvrite au début de la barre. Décoratifs, largeur fixe,
    jamais coupés : la barre passe à la ligne de la même façon dans les deux modes. */
 .ml-brand {
   display: flex;
@@ -223,7 +223,7 @@ body {
   white-space: nowrap;
 }
 
-/* 7.3 : « À propos de Velin » (panneau des paramètres). */
+/* 7.3 : « À propos de Celvrite » (panneau des paramètres). */
 .ml-about {
   margin-top: 16px;
   padding-top: 12px;
