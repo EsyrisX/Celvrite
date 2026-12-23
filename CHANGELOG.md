@@ -29,8 +29,12 @@ fait partie de la 0.2.0. La date sera posée après la publication.
 - **Les réglages (thème, police, taille, zoom, mode par défaut, sauvegarde
   automatique, langue) repartent des valeurs par défaut, une fois** : ils sont gardés
   par la WebView dans un dossier propre à l'identifiant, qui a changé.
-- En attendant le nouveau logo : la barre d'outils, « À propos » et le README
-  montrent le symbole et le nom écrit en texte.
+- Nouveau logo et nouvelles icônes de Celvrite : fenêtre, barre des tâches,
+  installateurs, « À propos » (logo du thème clair ou sombre), README ; favicon de
+  l'interface. Captures d'écran du README refaites.
+- Mise à jour depuis Velin expliquée dans les notes et le README : fermer Velin,
+  installer Celvrite et le lancer une fois, puis désinstaller Velin (une copie de
+  récupération écrite par Velin encore ouvert serait sinon reprise).
 
 ### Documentation (reprise de la 0.1.2)
 
@@ -46,6 +50,12 @@ fait partie de la 0.2.0. La date sera posée après la publication.
   paquet `.rpm` corrigé (en minuscules) ; le paragraphe « aucune version publiée » de
   l'installation est remplacé.
 - Notes de version : section « Code signing policy » qui renvoie à celle du README.
+
+### Corrigé
+
+- Publication : les scripts de `release.yml` ne faisaient rien sous Windows (test
+  « lancé en ligne de commande » faux), sans erreur ; ils fonctionnent sur les trois
+  systèmes.
 
 ## [0.1.1] - 2026-12-23
 

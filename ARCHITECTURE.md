@@ -752,6 +752,22 @@ dans le même dossier, même règle. Non migrés : les réglages (`localStorage`
 dossier de la WebView, propre à l'identifiant : décision d'EsyrisX, ils repartent de
 zéro une fois) et l'ancien journal.
 
+**Identité (7.2, 7.3).**
+
+- Icônes : toutes générées depuis `assets/brand/icon-1024.png` (`pnpm tauri icon`).
+- Couleurs : variables de `main.css` (voir son en-tête), mesurées par
+  `theme-contrast.test.ts` ; accent bleu électrique en clair, vert menthe en sombre,
+  jamais l'inverse. `WINDOW_BACKGROUND` = `--ml-bg` de chaque thème.
+- Diagrammes : `DiagramTheme` = `light` / `dark` (couleurs de Celvrite,
+  `BRAND_DIAGRAM_COLORS`, thème « base » de Mermaid, contrastes testés) ou `neutral`
+  (« default » de Mermaid, réservé à l'export).
+- Le HTML exporté est le document de l'utilisateur : ni logo ni couleurs de Celvrite
+  (testé : `src/export/` ne contient aucune couleur de Celvrite).
+- SVG de l'interface importés en `?url&no-inline` : fichiers servis par l'application
+  (`img-src 'self'`), jamais intégrés en `data:` ; CSP inchangée (testé).
+- « À propos » : version lue dans `package.json` (import JSON, seule la valeur est
+  gardée par Vite), testée égale à `Cargo.toml` et `tauri.conf.json`.
+
 <!-- ancien-nom:fin -->
 
 ## 0.2.0 : Celvrite (renommage, migration depuis Velin et MarkLite)
@@ -786,28 +802,27 @@ repris MarkLite : avec les deux, MarkLite est ignoré. Les réglages (`localStor
 dossier de la WebView propre à l'identifiant) repartent de zéro une fois, comme au
 passage de MarkLite à Velin, l'ancien nom (notes de version, CHANGELOG).
 
-**Images en attente (N3).** Les logos `logo.svg` / `logo-dark.svg` dessinent encore
-l'ancien nom : la barre d'outils et « À propos » montrent le symbole (`icon.svg`) et
-le nom en texte (police de l'application), le README aussi. `release.yml` (job
-`version`) lance `scripts/check-brand-name.mjs` : l'ancien nom dans une image de
-`assets/brand/` ou une icône de `src-tauri/icons/` (texte SVG, métadonnées lisibles)
-bloque une publication par étiquette ; un essai à blanc avertit seulement.
+**Images (N3, puis étape 2).** Le pack de Celvrite (P1) est dans `assets/brand/` :
+`logo.svg` et `logo-dark.svg` dessinent le mot en tracés (aucune police). « À propos »
+affiche le logo du thème actif et le README le bloc `<picture>` (P3) ; la barre garde
+le symbole et le nom en texte. Icônes (P2) : PNG de `src-tauri/icons/` générés par
+`pnpm tauri icon assets/brand/icon-1024.png` ; `icon.ico` et `icon.icns` copiés du
+pack (plus proches du dessin vectoriel pour 48 px et plus ; `icon.ico` a aussi
+128 px) ; favicon de l'interface depuis `favicon.svg` (repli `favicon.ico`).
+`release.yml` (job `version`) lance `scripts/check-brand-name.mjs` : l'ancien nom
+dans une image de `assets/brand/` ou une icône de `src-tauri/icons/` (texte SVG,
+métadonnées lisibles) bloque une publication par étiquette ; un essai à blanc
+avertit seulement. Avec le pack, il passe (P4).
 
-**Identité (7.2, 7.3).**
+**Notes de version (F2).** La section générique « Upgrading from an earlier
+version » du modèle est encadrée par `<!-- upgrading:start -->` /
+`<!-- upgrading:end -->` ; `release-notes.mjs` la retire quand les nouveautés de la
+version ont leur propre `## Upgrading …` (0.2.0 : « Upgrading from Velin », l'ancien nom).
 
-- Icônes : toutes générées depuis `assets/brand/icon-1024.png` (`pnpm tauri icon`).
-- Couleurs : variables de `main.css` (voir son en-tête), mesurées par
-  `theme-contrast.test.ts` ; accent bleu électrique en clair, vert menthe en sombre,
-  jamais l'inverse. `WINDOW_BACKGROUND` = `--ml-bg` de chaque thème.
-- Diagrammes : `DiagramTheme` = `light` / `dark` (couleurs de Celvrite,
-  `BRAND_DIAGRAM_COLORS`, thème « base » de Mermaid, contrastes testés) ou `neutral`
-  (« default » de Mermaid, réservé à l'export).
-- Le HTML exporté est le document de l'utilisateur : ni logo ni couleurs de Celvrite
-  (testé : `src/export/` ne contient aucune couleur de Celvrite).
-- SVG de l'interface importés en `?url&no-inline` : fichiers servis par l'application
-  (`img-src 'self'`), jamais intégrés en `data:` ; CSP inchangée (testé).
-- « À propos » : version lue dans `package.json` (import JSON, seule la valeur est
-  gardée par Vite), testée égale à `Cargo.toml` et `tauri.conf.json`.
+**Scripts lancés par la CI (F1).** Le test « lancé en ligne de commande ? » d'un
+script `.mjs` compare `import.meta.url` à `pathToFileURL(process.argv[1]).href`,
+jamais à `file://${process.argv[1]}` (faux sous Windows : le script ne ferait rien,
+sans erreur). Testé par `tests/scripts-cli.test.ts`.
 
 ## Phase 7, étape 2 : langue de l'interface
 
