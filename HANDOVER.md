@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 bis de la 0.3.0 (deux
-fichiers PMD invalides trouvés par la revue), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 3 de la 0.3.0 (l'export PMD
+dans l'application), le 23/12/2026.
 
 ## État actuel
 
@@ -10,44 +10,48 @@ fichiers PMD invalides trouvés par la revue), le 23/12/2026.
   développement). **0.2.0 publiée** le 23/12/2026 (`main` = `edc9bbe`). Dépôt :
   `EsyrisX/Celvrite`. Rust 1.100.1 figé par `rust-toolchain.toml`.
 - En cours : **0.3.0, export vers le format PMD existant** (spécification 0.1 en
-  brouillon), branche `feature/pmd`. Étape 1 validée (`9ca4c82`) ; étape 2 revue
-  (`cab6743`, CI run 51394494086) ; décisions d'EsyrisX : ROADMAP, « Décisions
-  d'EsyrisX sur l'étude ». **Rien de visible dans l'application** pour l'instant.
-- **Étape 2 bis** livrée, en attente de revue :
-  - `fix(Q1)` : identifiants de titre écrits en ASCII (`asciiId`, repli `section-…`,
-    doublons), liens reliés par l'identifiant à la GitHub puis réécrits ; `pmd`
-    n'accepte que `[A-Za-z0-9_:-]` dans un identifiant ; document piégé complété ;
-  - `fix(Q2)` : refus au-delà de 32 niveaux d'imbrication (`reason: "tooDeep"`),
-    profondeur comptée comme `pmd` ; `PmdResult` porte la raison du refus,
-    `pmdRefusalMessage`, texte `pmdTooDeep` (fr, en) ;
-  - `docs(2bis)` : ROADMAP, HANDOVER.
-- **Étape 3 (ne pas commencer sans validation)** : `formats.ts` (chargement à la
-  demande), `ExportFormatId` et format Rust `pmd` (variante `Pmd` d'`export.rs`,
-  contrat IPC), message des refus (`pmdRefusalMessage`), libellé « PMD 0.1
-  (brouillon) », CHANGELOG (citer le texte changé de `relativeLink`), recette.
-- Livraison : `celvrite-0.3.0-etape-2bis-<hash>.bundle` (`origin/main..main`). Le
+  brouillon, commit `aad68c6` ; outil `pmd` commit `d2d8b89`), branche `feature/pmd`.
+  Étapes 1, 2 et 2 bis validées (dernière : `6e26971`, CI run 51433467681).
+- **Étape 3** livrée, en attente de revue et de recette :
+  - `feat(R1)` : `ExportFormat::Pmd` (Rust), forme du contenu vérifiée avant le
+    dialogue et avant l'écriture, nouveau kind `invalidExportContent` (Rust et TS) ;
+  - `feat(R2)` : `src/export/pmd.ts` dans `formats.ts` (chargé à la demande), menu
+    « Exporter en PMD 0.1 (brouillon)… », refus affichés avant tout dialogue
+    (`ExportOutput` `refused`), indicateur d'attente (`onBusy`, `ExportMenu.setBusy`),
+    `check-bundle` (écrivain et polices « à part ») ;
+  - `docs(R3)` : CHANGELOG 0.3.0 « non publiée », README, ARCHITECTURE, ROADMAP ;
+  - `docs(3)` : HANDOVER.
+- **Étape 4 (ne pas commencer sans validation)** : version 0.3.0 (quatre fichiers),
+  `.github/whats-new/0.3.0.md` avec l'avertissement « format en brouillon », date du
+  CHANGELOG après la publication.
+- Livraison : `celvrite-0.3.0-etape-3-<hash>.bundle` (`origin/main..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                          |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 356 tests TS + 1 mesure ignorée ; 143 tests Rust, clippy (Linux, cible Windows), fmt |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 2 : réussi (run 51394494086) ; étape 2 bis : non exécuté                                                                                                  |
-| Compilation (CI, 3 systèmes)                 | étape 2 : réussi ; étape 2 bis : non exécuté                                                                                                                    |
-| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 ; 0.3.0 : non faite (étape 3)                                                                                           |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 364 tests TS + 1 mesure ignorée ; 146 tests Rust, clippy (Linux, cible Windows), fmt |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 2 bis : réussi (run 51433467681) ; étape 3 : non exécuté                                                                                                  |
+| Compilation (CI, 3 systèmes)                 | étape 2 bis : réussi ; étape 3 : non exécuté                                                                                                                    |
+| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 ; 0.3.0 : non faite                                                                                                     |
+
+Paquet initial : 443 163 octets avant R2, 443 841 après (+678 : textes et
+branchement du menu ; écrivain et polices à part).
 
 ## Non vérifié
 
-- Étape 2 bis dans la CI (job `pmd` compris).
+- L'export PMD dans l'application compilée (dialogue natif, filtre, messages) : à la
+  recette Windows.
+- Étape 3 dans la CI.
 - Question au projet PMD sur les caractères d'un identifiant (non posée).
 - Rendu des fichiers PMD dans un autre lecteur que `pmd` (il n'en existe pas d'autre).
-- Étape P3 de `release.yml` (identité des étiquettes) sur une vraie étiquette.
 
 ## Décisions en attente d'EsyrisX
 
 - Grec ou cyrillique dans les polices (tailles mesurées dans
   `src/export/fonts/README.md`) ; trait d'union conditionnel (U+00AD) refusé.
+- Garde-fou `pmd-parser` en Rust (validation complète à l'écriture) : reporté.
 - SignPath : plus tard (`docs/SIGNPATH.md`). Site : partie 1 lancée, la suite après la
   0.3.0.
 - Avant le 23/03/2027 : job Linux de `release.yml` sur `ubuntu-24.04` ou base 22.04
@@ -89,7 +93,7 @@ D-Bus de session (`dbus-run-session -- ...`).
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git.
 - `ARCHITECTURE.md` : « 0.2.0 : Celvrite » (renommage, migration, images, notes de
   version, scripts lancés par la CI) et « Pièges connus ».
-- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étapes 1 et 2, limites).
+- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étapes 1 à 3, limites).
 - `ARCHITECTURE.md` : « Format PMD (0.3.0) » (révisions suivies, mise à jour).
 - `docs/PMD-ETUDE.md` : étude du format PMD et questions pour EsyrisX.
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
