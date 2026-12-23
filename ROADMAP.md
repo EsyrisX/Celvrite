@@ -2188,5 +2188,18 @@ Décisions d'EsyrisX (23/12/2026) :
       l'étiquette. Tests : `tests/tag-identity.test.ts` (fonction, CLI, étape exécutée
       avec git sur un dépôt local, après une étiquette simple au même nom dans le
       clone).
-- [ ] **P4** : `CLAUDE.md`, règles Git sur les étiquettes (demande explicite
-      d'EsyrisX).
+- [x] **P4** : `CLAUDE.md`, règles Git : étiquettes posées par EsyrisX avec
+      l'identité EsyrisX réglée dans le clone, annotées, refusées sinon par
+      `release.yml` (demande explicite d'EsyrisX ; rien d'autre ne change).
+
+### Limites connues de l'étape 1 (0.3.0)
+
+- [ ] L'étape P3 n'a pas tourné sur GitHub : le comportement exact
+      d'`actions/checkout` sur une étiquette n'est pas observé ici ; l'étape relit
+      l'objet étiquette elle-même et le journal montre ce qui a été lu (test local avec
+      un dépôt git servant d'origin).
+- [ ] Étude PMD : quelques points restent à vérifier à l'implémentation (section
+      méta vide, emphase collée à une ponctuation, profil SVG) ; voir
+      `docs/PMD-ETUDE.md`.
+- [ ] Décisions d'EsyrisX attendues avant l'étape 2 (questions de
+      `docs/PMD-ETUDE.md`, section 8).
