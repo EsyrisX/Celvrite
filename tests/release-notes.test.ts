@@ -129,7 +129,7 @@ describe("notes de version : sections « What's new » (S3)", () => {
       "Celvrite is a new application (new identifier): its installer does not replace Velin",
     );
     for (const step of [
-      "1. Close Velin.",
+      "1. Close Velin first",
       "2. Install Celvrite and start it once: the recent files and the recovery copies of Velin are copied",
       "settings (theme, font, size, zoom, default mode, auto save, language) start from the defaults",
       "3. Then uninstall Velin",
@@ -147,5 +147,24 @@ describe("notes de version : sections « What's new » (S3)", () => {
     }
     expect(template).toContain("<!-- upgrading:start -->");
     expect(template).toContain("<!-- upgrading:end -->");
+  });
+});
+
+describe("F3 (0.2.0) : fermer Velin avant le premier lancement de Celvrite", () => {
+  const reason =
+    "Close Velin first: otherwise a recovery copy that Velin writes while it is still running would also be taken over by Celvrite.";
+
+  it("dans les notes de la 0.2.0, en première étape", () => {
+    const notes = prose(notesFor("0.2.0"));
+    expect(notes).toContain(`1. ${reason}`);
+  });
+
+  it("dans le README, section « Upgrading from Velin » de l'installation", () => {
+    const readme = readFileSync(join(root, "README.md"), "utf8");
+    const start = readme.indexOf("\n### Upgrading from Velin\n");
+    expect(start).toBeGreaterThan(readme.indexOf("\n## Installation\n"));
+    const part = prose(readme.slice(start, readme.indexOf("\n### ", start + 1)));
+    expect(part).toContain(`1. ${reason}`);
+    expect(part).toContain("3. Then uninstall the former Velin");
   });
 });

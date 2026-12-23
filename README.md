@@ -113,6 +113,22 @@ macOS refuses to open it, go to System Settings > Privacy & Security and click
 **Open**). macOS support is built and checked by the CI but has not been tested by
 hand yet.
 
+<!-- ancien-nom:début (mise à jour depuis l'ancien nom, Velin) -->
+
+### Upgrading from Velin
+
+Celvrite was formerly called Velin. Celvrite is a new application (new identifier):
+its installer does not replace Velin.
+
+1. Close Velin first: otherwise a recovery copy that Velin writes while it is still
+   running would also be taken over by Celvrite.
+2. Install Celvrite and start it once: the recent files and the recovery copies of
+   Velin are copied (nothing is deleted). Your settings start from the defaults: set
+   them again in Settings.
+3. Then uninstall the former Velin (see below; its package name is `velin`).
+
+<!-- ancien-nom:fin -->
+
 ### Uninstalling
 
 - **Windows**: Settings > Apps > Installed apps, then Celvrite > Uninstall (or Control
