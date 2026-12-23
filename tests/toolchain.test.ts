@@ -35,8 +35,10 @@ describe("K2 : version de Rust figée", () => {
     const ci = read(".github", "workflows", "ci.yml");
     expect(ci).not.toMatch(/rust-toolchain@/);
     expect(ci).not.toMatch(/toolchain:\s*stable/);
-    // Les deux jobs (tests et compilation) passent par rust-toolchain.toml.
-    expect(ci.match(/rustup toolchain install \|\| rustup show/g)).toHaveLength(2);
-    expect(ci.match(/rustc n'est pas la version de rust-toolchain\.toml/g)).toHaveLength(2);
+    // Les trois jobs qui compilent du Rust passent par rust-toolchain.toml : tests,
+    // compilation et, depuis P4 (0.3.0), le job PMD (compilation de l'outil pmd quand
+    // il n'est pas en cache).
+    expect(ci.match(/rustup toolchain install \|\| rustup show/g)).toHaveLength(3);
+    expect(ci.match(/rustc n'est pas la version de rust-toolchain\.toml/g)).toHaveLength(3);
   });
 });
