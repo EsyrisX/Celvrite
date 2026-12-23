@@ -53,7 +53,7 @@ create`, envoi des fichiers) ; construction macOS universelle et nom du `.dmg`
 
 ## Pour publier la v0.1.0 (EsyrisX)
 
-1. Essai : Actions > Release > Run workflow (sur `revue` ou `main`) ; télécharger
+1. Essai : Actions > Release > Run workflow (sur la branche de la version) ; télécharger
    l'artefact `velin-release` (installateurs, `SHA256SUMS.txt`, `release-notes.md`).
 2. Pousser l'étiquette `v0.1.0` sur le commit validé : le brouillon apparaît dans
    Releases.

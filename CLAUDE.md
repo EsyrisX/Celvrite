@@ -102,14 +102,21 @@ Toute modification qui touche à l'un de ces points doit être accompagnée d'un
 
 ### Règles Git
 
-- Le développeur commite en local et livre un `git bundle` par étape. La supervision
-  l'envoie sur la branche `revue`, où la CI s'exécute, puis fait avancer `main` après
-  validation d'EsyrisX. Les étiquettes `phase-N-validated` sont posées après la recette.
+- **Une branche par version**, nommée `version/<X.Y.Z>`, créée par la supervision
+  depuis `main`. Les nouvelles fonctionnalités importantes peuvent avoir leur branche
+  `feature/<nom>`, fusionnée ensuite dans une branche de version.
+- Le développeur commite en local et livre un `git bundle` par étape ; la supervision
+  le pousse sur la branche de la version, où la CI s'exécute.
+- **`main` = toujours la dernière version publiée.** Elle n'avance qu'à la sortie d'une
+  version, après la recette d'EsyrisX.
+- Une version est publiée par l'étiquette `v<X.Y.Z>`, posée par EsyrisX, qui déclenche
+  `release.yml` (brouillon, recette, publication à la main).
+- Les étiquettes `phase-N-validated` appartiennent à l'historique (phases 1 à 7).
 - Le développeur ne fait jamais de `git push` et ne réécrit jamais les commits déjà
   présents sur `origin/main` (pas de `rebase`, `amend` ni `push --force` sur ces commits).
 - Bundle de fin d'étape :
-  `git bundle create velin-etape-<X>-<hash court>.bundle origin/main..main`, puis
-  `git bundle verify` sur ce fichier.
+  `git bundle create velin-<X.Y.Z>-etape-<N>-<hash court>.bundle origin/main..main`,
+  puis `git bundle verify` sur ce fichier.
 - Identité des commits : `git config user.name "EsyrisX"` et
   `git config user.email "168106942+EsyrisX@users.noreply.github.com"`.
 - Un commit par tâche (A1, A2..., B1...), message préfixé : `fix:`, `feat:`, `test:`,
@@ -128,7 +135,8 @@ Dans chaque bilan de phase ou d'étape, et dans `HANDOVER.md`, présenter sépar
 | Recette manuelle Windows                     | faite par EsyrisX le... / non faite         |
 
 Une compilation réussie n'est jamais présentée comme une validation du fonctionnement.
-Une phase n'est « validée » qu'après la recette d'EsyrisX (`docs/RECETTE-WINDOWS.md`).
+Une phase, et désormais une version, n'est « validée » qu'après la recette d'EsyrisX
+(`docs/RECETTE-WINDOWS.md`).
 
 ### Documents de suivi
 
