@@ -21,15 +21,15 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 ; la 0.1.2 est abandonnée
 (jamais publiée). **Celvrite 0.2.0 publiée** le 23/12/2026 (renommage ; recette
 Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). En cours :
-**0.3.0, export PMD**, branche `feature/pmd` ; étape 1 (étude du format existant,
-documents, contrôle de l'identité des étiquettes) livrée le 23/12/2026, en attente de
-revue :
+**0.3.0, export PMD**, branche `feature/pmd` ; étape 1 (étude, documents, contrôle de
+l'identité des étiquettes) validée par la revue (`9ca4c82`, CI réussie, run 51373698333) ; étape 2 (moteur d'export PMD, polices, références, job CI ; rien de
+visible dans l'application) livrée le 23/12/2026, en attente de revue :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0 : réussi ; 0.3.0, étape 1 : non exécuté                                                      |
-| Compilation (CI, 3 systèmes)                 | 0.2.0 : réussi (`release.yml`, 7 installateurs) ; 0.3.0, étape 1 : non exécuté                     |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 1 : réussi (run 51373698333) ; étape 2 : non exécuté                                  |
+| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 1 : réussi (run 51373698333) ; étape 2 : non exécuté                                  |
 | Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 (cas 20.1 à 20.15) ; 0.3.0 : non faite                     |
 
 ## Recette manuelle
@@ -2196,12 +2196,81 @@ Décisions d'EsyrisX (23/12/2026) :
 
 ### Limites connues de l'étape 1 (0.3.0)
 
-- [ ] L'étape P3 n'a pas tourné sur GitHub : le comportement exact
-      d'`actions/checkout` sur une étiquette n'est pas observé ici ; l'étape relit
-      l'objet étiquette elle-même et le journal montre ce qui a été lu (test local avec
-      un dépôt git servant d'origin).
-- [ ] Étude PMD : quelques points restent à vérifier à l'implémentation (section
-      méta vide, emphase collée à une ponctuation, profil SVG) ; voir
-      `docs/PMD-ETUDE.md`.
-- [ ] Décisions d'EsyrisX attendues avant l'étape 2 (questions de
-      `docs/PMD-ETUDE.md`, section 8).
+- [ ] L'étape P3 n'a pas tourné sur GitHub sur une vraie étiquette : simulée par la
+      supervision (4 cas, aucune fuite d'identité) ; le journal montre ce qui est lu.
+- [x] ~~Étude PMD : points à vérifier à l'implémentation~~ : vérifiés à l'étape 2 avec
+      `pmd` (d2d8b89) : section méta vide acceptée ; emphase sur ponctuation écrite en
+      référence de caractère (`entie&#x72;*.*`), lue comme emphase par `pmd` ; profil
+      SVG toujours non spécifié (un SVG sans dimensions est une perte).
+- [x] ~~Décisions d'EsyrisX attendues avant l'étape 2~~ : prises le 23/12/2026 (voir
+      « Décisions d'EsyrisX sur l'étude » ci-dessous).
+
+### Décisions d'EsyrisX sur l'étude (23/12/2026)
+
+Réponses aux 9 questions de `docs/PMD-ETUDE.md` : (1) écrivain TypeScript depuis
+l'arbre `mdast` de l'export HTML (option B1) ; garde-fou `pmd-parser` en Rust reporté ;
+(2) aucune dépendance `pmd-rs` dans l'application, l'outil `pmd` (commit `d2d8b89`)
+pour les tests et la CI seulement ; (3) Noto Serif (quatre faces) et Noto Sans Mono,
+sous-ensembles préparés une fois et versionnés, plus larges que ceux de `pmd-rs`, pas
+de découpe à l'export, seules les faces utilisées intégrées ; (4) formules et
+diagrammes : source gardée en texte, perte annoncée ; (5) GIF, WebP, BMP, ICO, AVIF :
+perte annoncée ; (6) notes : perte simple ; (7) section de style minimale obligatoire,
+A4 ; (8) libellé « PMD 0.1 (brouillon) » / « PMD 0.1 (draft) » au menu (étape 3) et
+avertissement dans les notes ; (9) validation en CI par `pmd check` et `pmd pdf`.
+
+Découpage : étape 2 moteur (rien de visible) ; étape 3 intégration (menu, format Rust
+`pmd`, chargement à la demande, textes, CHANGELOG) puis recette ; étape 4 sortie.
+
+### Étape 2 : moteur d'export PMD
+
+- [x] **P1** : polices dans `src/export/fonts/` : Noto Serif (régulier, italique, gras,
+      gras italique) et Noto Sans Mono, version 2.015 « unhinted », adresses et SHA-256
+      des originaux dans le README du dossier ; OFL 1.1 copiée, crédit dans
+      `THIRD-PARTY-NOTICES.md`. Jeu de caractères `charset.txt` (336 : latin de base,
+      Latin-1 sauf U+00AD, latin étendu A, espaces fines et insécables, tirets,
+      guillemets, apostrophes, points de suspension, puce, euro, U+FFFD). Découpe par
+      `scripts/subset-pmd-fonts.mjs` (subset-font 2.10.0, dépendance de développement
+      épinglée), vérifiée (TrueType, non variable, jeu complet), empreintes dans
+      `SHA256SUMS`, testées ; deux exécutions identiques. Tailles : 54 244, 59 004,
+      54 332, 59 040 et 36 884 octets. Grec et cyrillique mesurés, non inclus (README).
+- [x] **P2** : `src/export/pmd-writer.ts` (pur, services injectés) : `pmdLosses`,
+      `producePmd` ; refus si un caractère n'a pas de glyphe ; nouvelles pertes
+      `frontMatterDropped`, `unknownAnchor`, `imageFormat`, `math`, `diagram`,
+      `codeColors`, `footnotes` (fr, en) ; `src/export/markdown.ts` (lecture commune,
+      sortie de `render.ts`). Pas encore dans `formats.ts`.
+- [x] **P3** : `tests/fixtures/pmd/` (16 fixtures, `demo`, `piege` ; `01-basics`
+      refusée : émoji et chinois), comparaison octet pour octet, un test par ligne du
+      tableau de l'étude, refus des caractères hors police, export sans modification du
+      document ; `pmd check` et `pmd pdf` sur chaque référence (sautés sans `pmd`, sauf
+      `PMD_REQUIRED=1`).
+- [x] **P4** : job CI `pmd` (Linux, `pmd` compilé au commit épinglé, binaire en cache,
+      `PMD_REQUIRED=1`) ; `ARCHITECTURE.md`, « Format PMD (0.3.0) » : révisions suivies
+      (`aad68c6`, `d2d8b89`) et procédure de mise à jour.
+- [x] **P5** : ROADMAP (partie 1 du site lancée) ; commandes de réparation des
+      étiquettes une par ligne, valables dans Windows PowerShell 5.1.
+
+Mesures (Linux) :
+
+| Mesure              | Valeur                                                                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faces (octets)      | 54 244 (régulier), 59 004 (italique), 54 332 (gras), 59 040 (gras italique), 36 884 (mono)                                                                           |
+| `.pmd` de référence | 147 384 à 148 204 (régulier + gras), 197 837 à 198 435 (+ mono ou italique), 277 590 à 279 220 (trois ou quatre faces), `demo.pmd` 360 065 (cinq faces et une image) |
+| Paquet initial      | 440 743 octets à l'étape 1, 442 461 maintenant : +1 718, uniquement les textes des pertes et du refus (fr, en) ; ni l'écrivain ni les polices                        |
+
+### Limites connues de l'étape 2 (0.3.0)
+
+- [ ] Paquet initial : +1 718 octets de textes (les deux dictionnaires sont au
+      démarrage, phase 7) ; le code et les polices de l'export PMD n'y sont pas
+      (`check-bundle`).
+- [ ] Fichiers lourds : chaque face intégrée pèse 49 à 79 Ko en base64 ; un document
+      d'une page avec un titre fait environ 147 Ko (pas de découpe à l'export,
+      décision 3).
+- [ ] Le trait d'union conditionnel (U+00AD), absent de Noto Sans Mono, fait refuser
+      l'export ; grec, cyrillique et émojis aussi (refus avec la liste).
+- [ ] Changement visible déjà fait : texte de la perte `relativeLink` (« sans destination
+      dans le fichier exporté » au lieu de « dans un PDF ») dans la question des exports
+      HTML et PDF ; à citer dans le CHANGELOG de l'étape 3.
+- [ ] `THIRD-PARTY-NOTICES.md` annonce les polices « shipped with Celvrite » : vrai à
+      partir de l'étape 3 (export PMD dans l'application).
+- [ ] Le job CI `pmd` n'a pas encore tourné ; les comparaisons octet pour octet tournent
+      sur les trois systèmes, la validation par `pmd` seulement sous Linux.

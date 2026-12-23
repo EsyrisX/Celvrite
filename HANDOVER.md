@@ -1,57 +1,59 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la 0.3.0
-(étude du format PMD existant et préparation), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la 0.3.0 (moteur
+d'export PMD), le 23/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
-  développement). **0.2.0 publiée** le 23/12/2026 (étiquette `v0.2.0`, recette Windows
-  faite par EsyrisX, `main` = `edc9bbe`). Dépôt : `EsyrisX/Celvrite`. Rust 1.100.1
-  figé par `rust-toolchain.toml`.
-- En cours : **0.3.0, export vers le format PMD existant** (Portable Markdown,
-  <https://portablemarkdown.com>, spécification 0.1 en brouillon), branche
-  `feature/pmd`. Celvrite n'invente pas de format.
-- **Étape 1** livrée, en attente de revue :
-  - `docs(P1)` : `docs/PMD-ETUDE.md` (format, correspondance, options sans décision,
-    polices, intégration, tests, risques, 9 questions) ; sources : `spec` au commit
-    `aad68c6`, `pmd-rs` au commit `d2d8b89`, site ; aucune source inaccessible ;
-  - `docs(P2)` : CHANGELOG (0.2.0 datée), ROADMAP (0.3.0 corrigée, sortie de la
-    0.2.0, site après la 0.3.0, SignPath plus tard, problème des étiquettes) ;
-  - `ci(P3)` : `scripts/check-tag-identity.mjs`, étape du travail `version` de
-    `release.yml` (étiquette annotée, signataire EsyrisX, identité trouvée jamais
-    affichée) ;
-  - `docs(P4)` : `CLAUDE.md`, règle des étiquettes (demande d'EsyrisX) ;
-  - `docs(1)` : ROADMAP, HANDOVER.
-- **Aucun code d'export PMD ni dépendance nouvelle.** L'étape 2 attend les décisions
-  d'EsyrisX (section 8 de `docs/PMD-ETUDE.md`).
-- **Ne rien commencer d'autre** sans la validation d'EsyrisX.
-- Livraison : `celvrite-0.3.0-etape-1-<hash>.bundle` (`origin/main..main`). Le
+  développement). **0.2.0 publiée** le 23/12/2026 (`main` = `edc9bbe`). Dépôt :
+  `EsyrisX/Celvrite`. Rust 1.100.1 figé par `rust-toolchain.toml`.
+- En cours : **0.3.0, export vers le format PMD existant** (spécification 0.1 en
+  brouillon), branche `feature/pmd`. Étape 1 validée par la revue (`9ca4c82`, CI
+  run 51373698333). Décisions d'EsyrisX sur les 9 questions de l'étude : ROADMAP,
+  « Décisions d'EsyrisX sur l'étude ».
+- **Étape 2** livrée, en attente de revue (**rien de visible dans l'application**) :
+  - `feat(P1)` : polices `src/export/fonts/` (Noto Serif ×4, Noto Sans Mono, 2.015,
+    sous-ensembles versionnés, `charset.txt`, `SHA256SUMS`, OFL), script
+    `scripts/subset-pmd-fonts.mjs` (subset-font 2.10.0 en dépendance de
+    développement), `src/export/sfnt.ts`, `src/export/pmd-fonts.ts` ;
+  - `feat(P2)` : `src/export/pmd-writer.ts` (`pmdLosses`, `producePmd`, refus des
+    caractères sans glyphe), `src/export/markdown.ts`, 7 nouvelles pertes (fr, en) ;
+  - `test(P3)` : `tests/fixtures/pmd/` (références et document piégé), tests de
+    l'écrivain, validation `pmd check` + `pmd pdf` (`PMD_REQUIRED=1`) ;
+  - `ci(P4)` : job CI `pmd` ; `ARCHITECTURE.md`, « Format PMD (0.3.0) » ;
+  - `fix(P5)` : commandes de réparation des étiquettes valables dans PowerShell 5.1 ;
+    site (partie 1 lancée) dans la ROADMAP ;
+  - `docs(2)` : ROADMAP, HANDOVER.
+- **Étape 3 (ne pas commencer sans validation)** : `formats.ts` (chargement à la
+  demande), `ExportFormatId` et format Rust `pmd` (variante `Pmd` d'`export.rs`,
+  contrat IPC), message du refus (`missingGlyphsMessage`), libellé « PMD 0.1
+  (brouillon) », CHANGELOG (citer le texte changé de `relativeLink`), recette.
+- Livraison : `celvrite-0.3.0-etape-2-<hash>.bundle` (`origin/main..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 236 tests TS + 1 mesure ignorée, 143 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (0.3.0, étape 1)                                                                                                  |
-| Compilation (CI, 3 systèmes)                 | non exécuté (0.3.0, étape 1)                                                                                                  |
-| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 ; 0.3.0 : non faite                                                                   |
+| Niveau                                       | Statut                                                                                                                                                                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 327 tests TS + 19 sautés (validation `pmd` sans l'outil, 1 mesure) ; avec `pmd` et `PMD_REQUIRED=1` : 109 tests PMD réussis ; 143 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : réussi (run 51373698333) ; étape 2 : non exécuté                                                                                                                                                                 |
+| Compilation (CI, 3 systèmes)                 | étape 1 : réussi ; étape 2 : non exécuté                                                                                                                                                                                   |
+| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 ; 0.3.0 : non faite (étape 3)                                                                                                                                                      |
 
 ## Non vérifié
 
-- Étape P3 de `release.yml` : jamais exécutée sur GitHub (prochaine étiquette, ou essai
-  sur une étiquette de test par la supervision) ; testée localement avec git.
-- Étude PMD : section méta vide, emphase collée à une ponctuation, profil SVG (points
-  marqués « à vérifier » dans `docs/PMD-ETUDE.md`).
+- Job CI `pmd` (installation de l'outil, cache, `PMD_REQUIRED=1`) : jamais exécuté sur
+  GitHub.
+- Rendu des fichiers PMD dans un autre lecteur que `pmd` (il n'en existe pas d'autre).
+- Étape P3 de `release.yml` (identité des étiquettes) sur une vraie étiquette.
 
 ## Décisions en attente d'EsyrisX
 
-- Les 9 questions de `docs/PMD-ETUDE.md` (option d'implémentation, dépendance Git,
-  polices, formules et diagrammes, images, notes, style, affichage de la version, CI).
-- SignPath : plus tard, une fois que le projet aura un peu de visibilité
-  (`docs/SIGNPATH.md` ; licence CC0-1.0 de `notify` à signaler). Site web : après la
+- Grec ou cyrillique dans les polices (tailles mesurées dans
+  `src/export/fonts/README.md`) ; trait d'union conditionnel (U+00AD) refusé.
+- SignPath : plus tard (`docs/SIGNPATH.md`). Site : partie 1 lancée, la suite après la
   0.3.0.
 - Avant le 23/03/2027 : job Linux de `release.yml` sur `ubuntu-24.04` ou base 22.04
   en conteneur.
@@ -77,6 +79,9 @@ pnpm tauri icon assets/brand/icon-1024.png        # icônes PNG, puis copier ico
 node scripts/check-brand-name.mjs [--warn]        # images sans l'ancien nom
 node scripts/release-notes.mjs 0.2.0              # notes (modèle + .github/whats-new/<version>.md)
 node scripts/check-tag-identity.mjs <type> <nom> <adresse> [<étiquette>]  # P3 (release.yml)
+node scripts/subset-pmd-fonts.mjs <dossier des originaux>   # P1 (0.3.0) : polices PMD
+PMD_REQUIRED=1 PMD_BIN=<pmd> pnpm exec vitest run tests/pmd-references.test.ts  # références + pmd
+PMD_UPDATE=1 pnpm exec vitest run tests/pmd-references.test.ts  # regénérer les références
 pnpm notices                                      # régénérer THIRD-PARTY-NOTICES.md
 ```
 
@@ -89,6 +94,7 @@ D-Bus de session (`dbus-run-session -- ...`).
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git.
 - `ARCHITECTURE.md` : « 0.2.0 : Celvrite » (renommage, migration, images, notes de
   version, scripts lancés par la CI) et « Pièges connus ».
-- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étape 1, limites).
+- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étapes 1 et 2, limites).
+- `ARCHITECTURE.md` : « Format PMD (0.3.0) » (révisions suivies, mise à jour).
 - `docs/PMD-ETUDE.md` : étude du format PMD et questions pour EsyrisX.
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
