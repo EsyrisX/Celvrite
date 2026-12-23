@@ -20,16 +20,17 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 (étiquette `v0.1.1` =
 `main` = `d1327e9`) ; la 0.1.2 est abandonnée (jamais publiée). En cours : **0.2.0,
-renommage en Celvrite**, branche `version/0.2.0` (créée sur `9536162`) ; étape 1 (N1
-à N4 : renommage complet sauf les images) revue ; étape 2 (P1 à P5 : pack
-d'identité ; F1 à F3 : corrections de la revue) livrée le 23/12/2026, en attente de
-revue, de CI et de recette :
+renommage en Celvrite**, branche `version/0.2.0` (créée sur `9536162`) ; étapes 1 et
+2 (renommage, pack d'identité, corrections de la revue) validées par la revue
+(`23d35bc`, CI verte sur les trois systèmes, essai à blanc avec 7 installateurs) ;
+étape 3 (S1 à S3 : version 0.2.0, CHANGELOG, notes) livrée le 23/12/2026, en attente
+de revue :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0, étape 1 : échoué sous Windows (run 51334605311, corrigé par F1) ; étape 2 : non exécuté     |
-| Compilation (CI, 3 systèmes)                 | 0.2.0, étape 2 : non exécuté (compilation Linux locale réussie, debug)                             |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0, étapes 1 et 2 : réussi ; étape 3 : non exécuté                                              |
+| Compilation (CI, 3 systèmes)                 | 0.2.0, étapes 1 et 2 : réussi (essai à blanc, 7 installateurs 0.1.2) ; étape 3 : non exécuté       |
 | Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 ; 0.1.2 : cas 12.1 à 12.6 (version abandonnée) ; 0.2.0 : non faite    |
 
 ## Recette manuelle
@@ -2066,16 +2067,49 @@ dans les SVG, couleurs inchangées).
 
 ### Limites connues de l'étape 2 (0.2.0)
 
-- [ ] **Essai à blanc de `release.yml` : le job `assemble` échoue** tant que les
-      fichiers de version disent 0.1.2 (plus de `.github/whats-new/0.1.2.md`, F2) ;
-      il passera au passage à 0.2.0 (étape de sortie). Les jobs `version`, `tests` et
-      `build` ne sont pas concernés.
+- [x] Essai à blanc de `release.yml` : le job `assemble` échouait tant que les
+      fichiers de version disaient 0.1.2 (plus de `.github/whats-new/0.1.2.md`, F2).
+      Arrêt attendu, constaté par la revue ; levé par S1 (étape 3), à confirmer par
+      un nouvel essai à blanc.
 - [ ] F1 non reproductible sous Linux (l'ancien test y passait) : la correction se
       vérifie dans la CI Windows.
 - [ ] Icônes macOS (`icon.icns`) non vérifiées sur un Mac ; petites tailles de
       `icon.ico` à juger à l'œil sous Windows (recette).
 - [ ] Partie bleue du symbole peu contrastée sur fond sombre (logo officiel ;
       inchangé depuis 7.3).
+
+### Étape 3 : préparation de la sortie
+
+Feu vert d'EsyrisX le 23/12/2026 (étape 3 seulement), après la revue des étapes 1
+et 2 (`version/0.2.0` = `23d35bc`, CI verte sur les trois systèmes, essai à blanc :
+7 installateurs `Celvrite_0.1.2_…` construits et vérifiés, arrêt attendu sur les
+notes).
+
+- [x] **S1** : version **0.2.0** dans `package.json`, `src-tauri/Cargo.toml`,
+      `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json` (test de concordance ;
+      `cargo check --locked` ; `check-release-version.mjs v0.2.0` accepte).
+- [x] **S2** : entrée « 0.2.0 (non publiée) » du CHANGELOG relue avec le code et les
+      notes. Précisé : installateurs `Celvrite_0.2.0_…`, anciennes adresses du dépôt
+      redirigées, Celvrite installé à côté de Velin. Retiré : la correction du nom du
+      paquet `.rpm`, qui ne touchait qu'un texte jamais publié. Les changements sans
+      effet pour l'utilisateur (scripts sous Windows, garde-fou des images, section
+      de mise à jour propre à une version) passent sous « Développement ». Date posée
+      après la publication.
+- [x] **S3** : notes générées (`node scripts/release-notes.mjs 0.2.0`) relues avec
+      `.github/whats-new/0.2.0.md` et le CHANGELOG : cohérentes, texte inchangé.
+      Nouveau test : tous les liens visent `github.com/EsyrisX/Celvrite` (les
+      `/blob/` à l'étiquette `v0.2.0`), chaque ancre du README citée existe
+      (`#code-signing-policy`, `#known-limitations`), chaque fichier cité existe.
+
+### Limites connues de l'étape 3 (0.2.0)
+
+- [ ] Les liens des notes ne marchent qu'une fois le dépôt renommé
+      `EsyrisX/Celvrite` (par EsyrisX, juste avant l'étiquette) ; ceux en `/blob/v0.2.0/`
+      qu'une fois l'étiquette posée.
+- [ ] Essai à blanc de `release.yml` en 0.2.0 non exécuté (job `assemble` attendu
+      vert) ; recette Windows de la 0.2.0 à faire sur les installateurs du brouillon.
+- [ ] Ligne vide double avant « Known limitations » dans les notes générées (déjà
+      présente en 0.1.1 ; sans effet sur l'affichage GitHub).
 
 ### Pack d'identité attendu pour l'étape 2 (fait, étape 2)
 
