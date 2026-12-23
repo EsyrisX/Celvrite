@@ -11,8 +11,10 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.1.2] - non publiée
 
-Préparation de la signature des installateurs Windows par SignPath Foundation (rien
-n'est encore signé dans cette version). La date sera posée après la publication.
+Version de documentation : aucune modification de l'application elle-même. Elle
+publie la politique de signature sur la page d'accueil du projet avant la demande à
+SignPath Foundation ; les installateurs ne sont pas encore signés. La date sera posée
+après la publication.
 
 ### Documentation
 
@@ -26,6 +28,7 @@ n'est encore signé dans cette version). La date sera posée après la publicati
 - README : désinstallation sur chaque système et dossiers de données à supprimer pour
   tout effacer (« Uninstalling ») ; le paragraphe « aucune version publiée » de
   l'installation est remplacé.
+- Notes de version : section « Code signing policy » qui renvoie à celle du README.
 
 ## [0.1.1] - 2026-12-23
 

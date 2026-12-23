@@ -33,6 +33,11 @@ changer : les relire au moment de remplir le formulaire.
 
 ## Ce qu'EsyrisX doit faire
 
+**La demande se fait après la publication de la 0.1.2** : c'est elle qui met la
+politique de signature (« Code signing policy »), la confidentialité et la
+désinstallation sur la page d'accueil et dans les notes de la dernière release,
+que SignPath vérifie (conditions 4, 9, 12 et 13).
+
 1. **Double authentification sur GitHub** (condition 10), avant la demande.
 2. **Relire les conditions** (<https://signpath.org/terms>) puis remplir le formulaire
    de demande sur <https://signpath.org> (rubrique de candidature des projets).
