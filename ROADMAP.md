@@ -23,13 +23,14 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). En cours :
 **0.3.0, export PMD**, branche `feature/pmd` ; étape 1 (étude, documents, contrôle de
 l'identité des étiquettes) validée par la revue (`9ca4c82`, CI réussie, run 51373698333) ; étape 2 (moteur d'export PMD, polices, références, job CI ; rien de
-visible dans l'application) livrée le 23/12/2026, en attente de revue :
+visible dans l'application) revue (`cab6743`, CI run 51394494086) ; étape 2 bis (deux
+fichiers invalides trouvés par la revue) livrée le 23/12/2026, en attente de revue :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 1 : réussi (run 51373698333) ; étape 2 : non exécuté                                  |
-| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 1 : réussi (run 51373698333) ; étape 2 : non exécuté                                  |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 2 : réussi (run 51394494086) ; étape 2 bis : non exécuté                              |
+| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 2 : réussi (run 51394494086) ; étape 2 bis : non exécuté                              |
 | Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 (cas 20.1 à 20.15) ; 0.3.0 : non faite                     |
 
 ## Recette manuelle
@@ -2272,5 +2273,34 @@ Mesures (Linux) :
       HTML et PDF ; à citer dans le CHANGELOG de l'étape 3.
 - [ ] `THIRD-PARTY-NOTICES.md` annonce les polices « shipped with Celvrite » : vrai à
       partir de l'étape 3 (export PMD dans l'application).
-- [ ] Le job CI `pmd` n'a pas encore tourné ; les comparaisons octet pour octet tournent
-      sur les trois systèmes, la validation par `pmd` seulement sous Linux.
+- [x] ~~Le job CI `pmd` n'a pas encore tourné~~ : réussi (run 51394494086) ; la
+      validation par `pmd` ne tourne que sous Linux.
+
+### Étape 2 bis : deux fichiers PMD invalides trouvés par la revue
+
+Revue de l'étape 2 : polices reproduites depuis les archives Noto, 18 références
+validées par le `pmd` de la supervision, `pnpm check` réussi avec `PMD_REQUIRED=1` ;
+sur 26 documents piégés de la supervision, deux donnaient un fichier invalide.
+
+- [x] **Q1 (P1)** : identifiants accentués (`{#été-à-lécole}`, refusé par `pmd` :
+      `unknown-id`). L'outil n'accepte dans un identifiant que `[A-Za-z0-9_:-]`
+      (`pmd-parser/src/attrs.rs`, `is_name`) ; la spécification ne le dit pas (question
+      au projet PMD, `docs/PMD-ETUDE.md`, 6 bis). Identifiants écrits en ASCII
+      (`asciiId`), repli `section-<rang>` ou `section-<id>`, doublons `-1`, `-2` ; liens
+      reliés par l'identifiant à la GitHub puis réécrits. Tests d'abord ; cas ajoutés au
+      document piégé, `piege.pmd` regénéré.
+- [x] **Q2 (P2)** : imbrication de plus de 32 niveaux (`too-deep`) : export refusé avant
+      toute écriture (`reason: "tooDeep"`), message `pmdTooDeep` (fr, en). Profondeur
+      comptée comme `pmd` (`block.rs`, `hold` : citations, éléments de liste,
+      directives) ; 32 accepté et validé par `pmd`, 33 refusé. Tests d'abord.
+
+### Limites connues de l'étape 2 bis (0.3.0)
+
+- [ ] Paquet initial : 442 810 octets (+349 depuis l'étape 2, texte du refus
+      `pmdTooDeep` en deux langues) ; toujours ni l'écrivain ni les polices.
+- [ ] L'imbrication des éléments en ligne (emphase, liens) est aussi bornée à 32 par
+      `pmd`, sans erreur : au-delà, ses marques restent du texte (non traité, aucun
+      fichier invalide).
+- [ ] Un identifiant ASCII peut différer de celui de l'écran (accents retirés) : seuls
+      les liens du document sont réécrits ; un lien venant d'ailleurs vers
+      `fichier.pmd#été` ne trouverait pas le titre.

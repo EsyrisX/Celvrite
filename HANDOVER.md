@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la 0.3.0 (moteur
-d'export PMD), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 bis de la 0.3.0 (deux
+fichiers PMD invalides trouvés par la revue), le 23/12/2026.
 
 ## État actuel
 
@@ -10,42 +10,37 @@ d'export PMD), le 23/12/2026.
   développement). **0.2.0 publiée** le 23/12/2026 (`main` = `edc9bbe`). Dépôt :
   `EsyrisX/Celvrite`. Rust 1.100.1 figé par `rust-toolchain.toml`.
 - En cours : **0.3.0, export vers le format PMD existant** (spécification 0.1 en
-  brouillon), branche `feature/pmd`. Étape 1 validée par la revue (`9ca4c82`, CI
-  run 51373698333). Décisions d'EsyrisX sur les 9 questions de l'étude : ROADMAP,
-  « Décisions d'EsyrisX sur l'étude ».
-- **Étape 2** livrée, en attente de revue (**rien de visible dans l'application**) :
-  - `feat(P1)` : polices `src/export/fonts/` (Noto Serif ×4, Noto Sans Mono, 2.015,
-    sous-ensembles versionnés, `charset.txt`, `SHA256SUMS`, OFL), script
-    `scripts/subset-pmd-fonts.mjs` (subset-font 2.10.0 en dépendance de
-    développement), `src/export/sfnt.ts`, `src/export/pmd-fonts.ts` ;
-  - `feat(P2)` : `src/export/pmd-writer.ts` (`pmdLosses`, `producePmd`, refus des
-    caractères sans glyphe), `src/export/markdown.ts`, 7 nouvelles pertes (fr, en) ;
-  - `test(P3)` : `tests/fixtures/pmd/` (références et document piégé), tests de
-    l'écrivain, validation `pmd check` + `pmd pdf` (`PMD_REQUIRED=1`) ;
-  - `ci(P4)` : job CI `pmd` ; `ARCHITECTURE.md`, « Format PMD (0.3.0) » ;
-  - `fix(P5)` : commandes de réparation des étiquettes valables dans PowerShell 5.1 ;
-    site (partie 1 lancée) dans la ROADMAP ;
-  - `docs(2)` : ROADMAP, HANDOVER.
+  brouillon), branche `feature/pmd`. Étape 1 validée (`9ca4c82`) ; étape 2 revue
+  (`cab6743`, CI run 51394494086) ; décisions d'EsyrisX : ROADMAP, « Décisions
+  d'EsyrisX sur l'étude ». **Rien de visible dans l'application** pour l'instant.
+- **Étape 2 bis** livrée, en attente de revue :
+  - `fix(Q1)` : identifiants de titre écrits en ASCII (`asciiId`, repli `section-…`,
+    doublons), liens reliés par l'identifiant à la GitHub puis réécrits ; `pmd`
+    n'accepte que `[A-Za-z0-9_:-]` dans un identifiant ; document piégé complété ;
+  - `fix(Q2)` : refus au-delà de 32 niveaux d'imbrication (`reason: "tooDeep"`),
+    profondeur comptée comme `pmd` ; `PmdResult` porte la raison du refus,
+    `pmdRefusalMessage`, texte `pmdTooDeep` (fr, en) ;
+  - `docs(2bis)` : ROADMAP, HANDOVER.
 - **Étape 3 (ne pas commencer sans validation)** : `formats.ts` (chargement à la
   demande), `ExportFormatId` et format Rust `pmd` (variante `Pmd` d'`export.rs`,
-  contrat IPC), message du refus (`missingGlyphsMessage`), libellé « PMD 0.1
+  contrat IPC), message des refus (`pmdRefusalMessage`), libellé « PMD 0.1
   (brouillon) », CHANGELOG (citer le texte changé de `relativeLink`), recette.
-- Livraison : `celvrite-0.3.0-etape-2-<hash>.bundle` (`origin/main..main`). Le
+- Livraison : `celvrite-0.3.0-etape-2bis-<hash>.bundle` (`origin/main..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                                                     |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 327 tests TS + 19 sautés (validation `pmd` sans l'outil, 1 mesure) ; avec `pmd` et `PMD_REQUIRED=1` : 109 tests PMD réussis ; 143 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : réussi (run 51373698333) ; étape 2 : non exécuté                                                                                                                                                                 |
-| Compilation (CI, 3 systèmes)                 | étape 1 : réussi ; étape 2 : non exécuté                                                                                                                                                                                   |
-| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 ; 0.3.0 : non faite (étape 3)                                                                                                                                                      |
+| Niveau                                       | Statut                                                                                                                                                          |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 356 tests TS + 1 mesure ignorée ; 143 tests Rust, clippy (Linux, cible Windows), fmt |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 2 : réussi (run 51394494086) ; étape 2 bis : non exécuté                                                                                                  |
+| Compilation (CI, 3 systèmes)                 | étape 2 : réussi ; étape 2 bis : non exécuté                                                                                                                    |
+| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 ; 0.3.0 : non faite (étape 3)                                                                                           |
 
 ## Non vérifié
 
-- Job CI `pmd` (installation de l'outil, cache, `PMD_REQUIRED=1`) : jamais exécuté sur
-  GitHub.
+- Étape 2 bis dans la CI (job `pmd` compris).
+- Question au projet PMD sur les caractères d'un identifiant (non posée).
 - Rendu des fichiers PMD dans un autre lecteur que `pmd` (il n'en existe pas d'autre).
 - Étape P3 de `release.yml` (identité des étiquettes) sur une vraie étiquette.
 
