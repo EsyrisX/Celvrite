@@ -67,3 +67,38 @@ describe("D1 : README", () => {
     }
   });
 });
+
+describe("S5 (0.1.1) : logo du README selon le thème du visiteur", () => {
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+
+  it("en tête, <picture> : logo-dark.svg en thème sombre, logo.svg en clair et en repli", () => {
+    expect(
+      readme.startsWith(
+        [
+          '<p align="center">',
+          "  <picture>",
+          '    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">',
+          '    <img src="assets/brand/logo.svg" alt="Velin" width="280">',
+          "  </picture>",
+          "</p>",
+          "",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+  });
+
+  it("les deux variantes existent, avec le mot « Velin » de la bonne couleur", () => {
+    const light = readFileSync(join(root, "assets", "brand", "logo.svg"), "utf8");
+    const dark = readFileSync(join(root, "assets", "brand", "logo-dark.svg"), "utf8");
+    // Texte sombre pour le thème clair, texte clair pour le thème sombre.
+    expect(light).toMatch(/<text [^>]*fill="#111827"[^>]*>Velin<\/text>/u);
+    expect(dark).toMatch(/<text [^>]*fill="#FFFFFF"[^>]*>Velin<\/text>/iu);
+  });
+
+  it("aucune autre image du logo sans sa variante (pas d'<img> du logo hors <picture>)", () => {
+    const logos = [...readme.matchAll(/(?:src|srcset)="assets\/brand\/(logo[^"]*\.svg)"/gu)].map(
+      (m) => m[1],
+    );
+    expect(logos).toEqual(["logo-dark.svg", "logo.svg"]);
+  });
+});

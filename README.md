@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/brand/logo.svg" alt="Velin" width="280">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg">
+    <img src="assets/brand/logo.svg" alt="Velin" width="280">
+  </picture>
 </p>
 
 **Velin** is a lightweight desktop Markdown editor for Windows, Linux and macOS,

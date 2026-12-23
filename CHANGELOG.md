@@ -27,6 +27,8 @@ date sera posée après la publication.
 
 - README et notes de version : configuration Linux minimale indiquée (glibc et
   WebKitGTK 4.1 selon le paquet).
+- README : logo adapté au thème du visiteur (`logo-dark.svg` en thème sombre,
+  `logo.svg` en thème clair) ; le mot « Velin » était invisible sur l'un des deux.
 - Notes de version valables pour chaque version : section « What's new » propre à la
   version, instructions de mise à jour depuis une version précédente.
 - `CONTRIBUTING.md` : les pull requests visent la branche de la prochaine version

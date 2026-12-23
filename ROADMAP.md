@@ -1951,8 +1951,9 @@ Git ») ; `main` est toujours la dernière version publiée.
   pour l'AppImage). Étape 2, préparation de la sortie : version 0.1.1 (S1),
   entrée du CHANGELOG (S2), notes de version génériques avec nouveautés par
   version dans `.github/whats-new/` (S3), configuration Linux minimale exacte
-  dans le README et les notes (S4). Restent à EsyrisX : étiquette `v0.1.1`,
-  recette sur le brouillon, publication ; puis la date dans le CHANGELOG.
+  dans le README et les notes (S4), logo du README selon le thème du visiteur
+  (S5). Restent à EsyrisX : étiquette `v0.1.1`, recette sur le brouillon,
+  publication ; puis la date dans le CHANGELOG.
 - [ ] **0.2.0 : export PMD (Portable Markdown)**, dans une branche `feature/pmd`, en
       commençant par une **spécification du format écrite et validée avant tout code**.
       Objectif : être l'un des premiers logiciels à créer des fichiers `.pmd`. La base

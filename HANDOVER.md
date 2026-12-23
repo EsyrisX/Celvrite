@@ -29,7 +29,9 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2
     - `docs(S4)` : configuration Linux minimale exacte, paquet par paquet (glibc 2.34
       pour `.deb` et `.rpm`, 2.35 pour l'AppImage), vérifiée par `release.yml`
       contre une limite propre à chaque paquet ;
-    - `docs(2)` : ROADMAP, HANDOVER.
+    - `docs(2)` : ROADMAP, HANDOVER ;
+    - `docs(S5)` : logo du README selon le thème du visiteur (`<picture>` :
+      `logo-dark.svg` en sombre, `logo.svg` en clair et en repli).
 - **Ne rien commencer d'autre** sans la validation d'EsyrisX.
 - Livraison : `velin-0.1.1-etape-2-<hash>.bundle` (`origin/main..main` : étapes 1,
   1 bis et 2). Le développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
@@ -38,7 +40,7 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2
 
 | Niveau                                       | Statut                                                                                                                          |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 182 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint   |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 185 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint   |
 | Tests automatisés (CI Linux, Windows, macOS) | étape 1 bis : réussi (`version/0.1.1` = `e30f3b0`) ; étape 2 : non exécuté                                                      |
 | Compilation (CI, 3 systèmes)                 | étape 1 bis : essai à blanc de `release.yml` réussi ; étape 2 : non exécuté (deux limites glibc au lieu d'une, nouvelles notes) |
 | Recette manuelle Windows                     | non faite (0.1.1) ; l'application ne change pas, seulement son numéro de version                                                |
@@ -57,6 +59,9 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2
    publication.
 
 ## Points à vérifier (suggestions pour la supervision)
+
+- README sur GitHub, thème clair puis sombre (Paramètres > Appearance) : le mot
+  « Velin » du logo est lisible dans les deux.
 
 - Notes du brouillon : « Velin 0.1.1: a lightweight desktop Markdown editor… », section
   « What's new in 0.1.1 » (version de maintenance), configuration Linux par paquet,
