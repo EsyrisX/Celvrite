@@ -780,6 +780,44 @@ commande de vérification de la préparation des cas 7.44 à 7.50.
 Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
 supervision.
 
+## Version 0.2.0 : Celvrite (renommage) : recette du brouillon de release
+
+Cette recette se fait sur les installateurs **du brouillon** « Celvrite 0.2.0 », créé
+par `release.yml` après la pose de l'étiquette `v0.2.0` (dépôt déjà renommé en
+`EsyrisX/Celvrite`). Celvrite est une **nouvelle application** : son installateur ne
+remplace pas Velin. Processus `celvrite`, journaux dans
+`%LOCALAPPDATA%\io.github.esyrisx.celvrite\logs`, données dans
+`%APPDATA%\io.github.esyrisx.celvrite`.
+
+Préparation, **avec Velin 0.1.1 installé** (celui de la release publiée) :
+
+1. Dans Velin : thème « Sombre » ; ouvrir `simple.md` puis `autre.md` (récents).
+2. Dans `autre.md`, taper « copie de Velin » sans enregistrer ; attendre **5 s** ;
+   `Stop-Process -Name velin -Force`. Ne pas relancer Velin.
+3. Télécharger le `.exe`, les deux `.msi` et `SHA256SUMS.txt` du brouillon dans un
+   dossier vide, puis lancer la commande de vérification des cas 7.44 à 7.50.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 20.1 | Commande de vérification des sommes | Chaque fichier téléchargé affiche « OK » |
+| 20.2 | Page du brouillon | Titre « Celvrite 0.2.0 » ; 7 installateurs `Celvrite_0.2.0_…` et `SHA256SUMS.txt` ; notes : « What's new in 0.2.0 », « Upgrading from Velin » (fermer Velin, installer, lancer, réglages à refaire, désinstaller Velin), « Code signing policy » (pas encore signé) ; les liens vers CHANGELOG et README s'ouvrent sur `EsyrisX/Celvrite` |
+| 20.3 | **Sans désinstaller Velin**, installer `Celvrite_0.2.0_x64-setup.exe` (SmartScreen : « Exécuter quand même ») | Installation normale ; menu Démarrer et barre des tâches avec la **nouvelle icône** |
+| 20.4 | Paramètres Windows, Applications | **Deux** entrées : Velin 0.1.1 et Celvrite 0.2.0, éditeur EsyrisX (c'est attendu) |
+| 20.5 | Premier lancement de Celvrite | Question de récupération pour `autre.md` ; « Récupérer » : texte « copie de Velin » retrouvé, onglet ● ; menu Récents : `simple.md` et `autre.md` |
+| 20.6 | Paramètres | Réglages par défaut (thème « Comme le système », pas « Sombre » : remise à zéro prévue) ; « À propos de Celvrite » : nouveau logo, version 0.2.0, adresse `https://github.com/EsyrisX/Celvrite` |
+| 20.7 | Fermer l'onglet `autre.md` (« Ne pas enregistrer ») ; fermer Celvrite ; relancer | **Aucune** question de récupération (migration non rejouée) |
+| 20.8 | Fermer Celvrite. `Test-Path "$env:APPDATA\io.github.esyrisx.celvrite\migration-velin.done"` puis `Get-ChildItem "$env:APPDATA\io.github.esyrisx.velin" -Recurse` | `True` ; le dossier de Velin est intact |
+| 20.9 | `Get-ChildItem "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\logs"` puis ouvrir `celvrite.log` | Une ligne « migration depuis io.github.esyrisx.velin » |
+| 20.10 | Thème clair puis sombre ; barre d'outils ; titre de la fenêtre | Symbole Celvrite et nom au début de la barre, lisibles dans les deux thèmes ; titre « … - Celvrite » ; aucun « Velin » visible nulle part (passer aussi l'interface en anglais : « About Celvrite ») |
+| 20.11 | Double-clic sur un `.md` dans l'Explorateur (« Ouvrir avec », choisir Celvrite si Windows demande) | Celvrite ouvre le fichier |
+| 20.12 | Désinstaller Velin ; relancer Celvrite | Celvrite fonctionne ; fichiers récents toujours là |
+| 20.13 | Passage de non-régression : 1.1 à 1.4, 2.2, 4.10, 5.17, 6.2, 6.15, 6.23, 6.28 (avec `Stop-Process -Name celvrite -Force`), 7.37, 7.38, puis R.1 à R.6 | Tous OK |
+| 20.14 | Ouvrir <https://github.com/EsyrisX/Celvrite> en thème GitHub sombre puis clair | README avec le logo Celvrite lisible dans les deux thèmes ; captures avec le nouveau nom |
+| 20.15 | (Facultatif) Désinstaller, installer `Celvrite_0.2.0_x64_fr-FR.msi`, lancer | Installation et lancement normaux |
+
+Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
+supervision.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
