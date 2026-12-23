@@ -8,6 +8,13 @@
  *
  * Remplace {{WHATS_NEW}} puis {{VERSION}} ; échec si la section de la version manque
  * (pas de publication sans ses nouveautés) ou s'il reste un marqueur {{…}}.
+ *
+ * F2 (0.2.0) : la section générique « Upgrading from an earlier version » du modèle
+ * (entre `<!-- upgrading:start -->` et `<!-- upgrading:end -->`) est retirée quand la
+ * section de la version a sa propre section de mise à jour (`## Upgrading …`) :
+ * par exemple « Upgrading from Velin » (l'ancien nom) pour la 0.2.0, où installer
+ * par-dessus ne s'applique pas (nouvelle application). Les commentaires ne restent
+ * jamais.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,9 +25,13 @@ export function whatsNewPath(version) {
   return join(".github", "whats-new", `${version}.md`);
 }
 
+const UPGRADING = /<!-- upgrading:start -->\n([\s\S]*?)<!-- upgrading:end -->\n/u;
+
 export function renderNotes(template, version, whatsNew) {
   if (whatsNew.trim() === "") throw new Error(`section « What's new » vide pour ${version}`);
+  const ownUpgrading = /^## Upgrading /mu.test(whatsNew);
   const text = template
+    .replace(UPGRADING, (_, generic) => (ownUpgrading ? "" : generic.replace(/^\n/u, "")))
     .replace("{{WHATS_NEW}}", () => whatsNew.trim())
     .replaceAll("{{VERSION}}", version);
   const left = /\{\{[^}]*\}\}/u.exec(text);

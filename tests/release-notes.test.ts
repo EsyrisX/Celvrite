@@ -13,6 +13,14 @@ const template = readFileSync(join(root, ".github/release-notes.md"), "utf8");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
 const WHATS_NEW = join(root, ".github/whats-new");
 
+/**
+ * Version à publier : l'entrée « non publiée » en tête du CHANGELOG si elle existe
+ * (F2 : la 0.2.0, alors que les fichiers de version disent encore 0.1.2 jusqu'à
+ * l'étape de sortie), sinon la version du dépôt.
+ */
+const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+const next = /\n## \[(\d+\.\d+\.\d+)\] - non publiée\n/u.exec(changelog)?.[1] ?? pkg.version;
+
 function notesFor(version: string): string {
   return renderNotes(template, version, readFileSync(join(root, whatsNewPath(version)), "utf8"));
 }
@@ -22,12 +30,13 @@ function prose(text: string): string {
 }
 
 describe("notes de version : modèle commun (R3, S3)", () => {
-  const notes = notesFor(pkg.version);
+  const notes = notesFor(next);
 
-  it("la version du dépôt a sa section « What's new », et aucun marqueur n'est oublié", () => {
-    expect(existsSync(join(root, whatsNewPath(pkg.version)))).toBe(true);
+  it("la version à publier a sa section « What's new », et aucun marqueur n'est oublié", () => {
+    expect(existsSync(join(root, whatsNewPath(next)))).toBe(true);
     expect(notes).not.toContain("{{");
-    expect(notes).toContain(`## What's new in ${pkg.version}`);
+    expect(notes).not.toContain("<!--");
+    expect(notes).toContain(`## What's new in ${next}`);
     expect(() => renderNotes("{{AUTRE}}", "0.1.0", "x")).toThrow(/marqueur/u);
     expect(() => renderNotes(template, "0.1.0", "  \n")).toThrow(/vide/u);
   });
@@ -39,7 +48,7 @@ describe("notes de version : modèle commun (R3, S3)", () => {
   });
 
   it("nomme chaque fichier joint, et SHA256SUMS.txt", () => {
-    for (const name of expectedFiles(pkg.version)) expect(notes).toContain(name);
+    for (const name of expectedFiles(next)) expect(notes).toContain(name);
     expect(notes).toContain(SUMS_FILE);
   });
 
@@ -55,7 +64,7 @@ describe("notes de version : modèle commun (R3, S3)", () => {
       "Get-FileHash",
       "sha256sum --check",
       "shasum -a 256",
-      "Upgrading from an earlier version",
+      "Upgrading from",
       "recent files",
       "recovery copies",
     ]) {
@@ -64,9 +73,7 @@ describe("notes de version : modèle commun (R3, S3)", () => {
   });
 
   it("liens vers le dépôt Celvrite, figés sur l'étiquette de la version", () => {
-    expect(notes).toContain(
-      `https://github.com/EsyrisX/Celvrite/blob/v${pkg.version}/CHANGELOG.md`,
-    );
+    expect(notes).toContain(`https://github.com/EsyrisX/Celvrite/blob/v${next}/CHANGELOG.md`);
     expect(notes).not.toMatch(/MarkLite\/|marklite\//iu);
   });
 });
@@ -104,17 +111,41 @@ describe("notes de version : sections « What's new » (S3)", () => {
     expect(notes).not.toMatch(/first (public )?release|MarkLite/u);
   });
 
-  it("0.1.2 (deviendra 0.2.0) : renommage en Celvrite, mise à jour depuis Velin", () => {
-    const notes = prose(notesFor("0.1.2"));
+  it("0.1.2 abandonnée : plus de section ; 0.2.0 : renommage en Celvrite", () => {
+    expect(versions).not.toContain("0.1.2");
+    const notes = prose(notesFor("0.2.0"));
     expect(notes).toContain("Velin is now called Celvrite.");
     expect(notes).toContain("The installers of this release are not signed yet.");
-    expect(notes).toContain("Upgrading from Velin");
-    // N2 : réglages remis à zéro une fois, fichiers récents et copies repris.
-    expect(notes).toContain(
-      "settings (theme, font, size, zoom, default mode, auto save, language) start from the defaults",
-    );
-    expect(notes).toContain("recent files and the recovery copies of Velin are copied");
     for (const text of ["Code signing policy", "Privacy", "Uninstalling"])
       expect(notes).toContain(text);
+  });
+
+  it("F2 : 0.2.0 : « Upgrading from Velin » remplace la mise à jour générique", () => {
+    const raw = notesFor("0.2.0");
+    const notes = prose(raw);
+    expect(raw).toContain("\n## Upgrading from Velin\n");
+    expect(raw).not.toContain("## Upgrading from an earlier version");
+    expect(notes).toContain(
+      "Celvrite is a new application (new identifier): its installer does not replace Velin",
+    );
+    for (const step of [
+      "1. Close Velin.",
+      "2. Install Celvrite and start it once: the recent files and the recovery copies of Velin are copied",
+      "settings (theme, font, size, zoom, default mode, auto save, language) start from the defaults",
+      "3. Then uninstall Velin",
+    ]) {
+      expect(notes, step).toContain(step);
+    }
+  });
+
+  it("F2 : sans section propre, la mise à jour générique reste (versions suivantes)", () => {
+    const later = prose(renderNotes(template, "9.9.9", "Maintenance release."));
+    expect(later).toContain("## Upgrading from an earlier version");
+    expect(later).toContain("Install the new version over the previous one");
+    for (const v of ["0.1.0", "0.1.1"]) {
+      expect(notesFor(v), v).toContain("## Upgrading from an earlier version");
+    }
+    expect(template).toContain("<!-- upgrading:start -->");
+    expect(template).toContain("<!-- upgrading:end -->");
   });
 });
