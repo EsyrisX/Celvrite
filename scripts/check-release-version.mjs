@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export function readVersions(root) {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
@@ -35,7 +36,9 @@ export function checkRelease(versions, tag) {
   return null;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// F1 (0.2.0) : lancé en ligne de commande ? Comparaison portable : sous Windows,
+// argv[1] vaut « D:\…\x.mjs » et import.meta.url « file:///D:/…/x.mjs ».
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const versions = readVersions(process.cwd());
   const error = checkRelease(versions, process.argv[2]);
   if (error !== null) {

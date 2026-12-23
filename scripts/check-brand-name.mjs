@@ -15,6 +15,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const FOLDERS = ["assets/brand", "src-tauri/icons"];
 const IMAGE = /\.(svg|png|ico|icns)$/iu;
@@ -37,7 +38,9 @@ export function findOldName(root) {
     .sort();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// F1 (0.2.0) : lancé en ligne de commande ? Comparaison portable : sous Windows,
+// argv[1] vaut « D:\…\x.mjs » et import.meta.url « file:///D:/…/x.mjs ».
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const warnOnly = process.argv.includes("--warn");
   const found = findOldName(process.cwd());
   if (found.length === 0) {
