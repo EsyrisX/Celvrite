@@ -418,6 +418,8 @@ export const en: Messages = {
     printFailed:
       "The print window cannot be opened on this system. Export as HTML, then print the page from a web browser.",
     failed: (detail: string) => `Export failed: ${detail}`,
+    pmdTooDeep: (depth: number, limit: number) =>
+      `PMD export refused: the document nests ${depth} levels of quotes or lists, and the PMD format allows at most ${limit} levels. Reduce the nesting to export.`,
     pmdMissingGlyphs: (list: string, others: number) =>
       `PMD export refused: these characters are missing from the fonts embedded in the file, which would be unreadable: ${list}${others > 0 ? ` and ${others} other${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export: elements lost or changed",

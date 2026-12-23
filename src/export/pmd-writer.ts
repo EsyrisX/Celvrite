@@ -63,7 +63,33 @@ export type PmdResult =
    * Export refusé : caractères sans glyphe dans les faces intégrées (points de code,
    * dans l'ordre de leur première apparition). Rien n'est écrit.
    */
-  | { readonly kind: "refused"; readonly missing: readonly number[] };
+  | {
+      readonly kind: "refused";
+      readonly reason: "missingGlyphs";
+      readonly missing: readonly number[];
+    }
+  /**
+   * Q2 : export refusé, blocs imbriqués sur plus de `limit` niveaux (`too-deep` :
+   * SPEC.md 5). `depth` : profondeur la plus grande du document. Rien n'est écrit.
+   */
+  | {
+      readonly kind: "refused";
+      readonly reason: "tooDeep";
+      readonly depth: number;
+      readonly limit: number;
+    };
+
+/** Refus d'export (l'une ou l'autre raison). */
+export type PmdRefusal = Extract<PmdResult, { kind: "refused" }>;
+
+/**
+ * Q2 : profondeur maximale des blocs qui contiennent des blocs (SPEC.md 5). Comptés
+ * comme `pmd` (d2d8b89, `pmd-parser/src/block.rs`, `hold`) : chaque citation, chaque
+ * élément de liste et chaque directive de bloc (Celvrite n'en écrit pas) est un
+ * niveau ; une liste elle-même n'en est pas un. Vérifié avec `pmd` : 32 citations
+ * imbriquées acceptées, 33 refusées.
+ */
+export const PMD_MAX_DEPTH = 32;
 
 /** Version du format écrite en première ligne. */
 export const PMD_VERSION = "0.1";
@@ -697,6 +723,18 @@ function collectCode(node: Nodes): string {
   return "";
 }
 
+/** Q2 : plus grand nombre de citations et d'éléments de liste imbriqués. */
+export function blockDepth(tree: Root): number {
+  let deepest = 0;
+  const visit = (node: Nodes, depth: number): void => {
+    const here = node.type === "blockquote" || node.type === "listItem" ? depth + 1 : depth;
+    if (here > deepest) deepest = here;
+    if ("children" in node) for (const child of node.children) visit(child, here);
+  };
+  visit(tree, 0);
+  return deepest;
+}
+
 // --- 5. Écriture -----------------------------------------------------------------
 
 /**
@@ -816,6 +854,10 @@ export function pmdLosses(source: ExportSource): Losses {
  */
 export async function producePmd(source: ExportSource, services: PmdServices): Promise<PmdResult> {
   const analysis = analyze(source);
+  // Q2 : refus avant toute lecture et toute écriture (fichier invalide sinon).
+  const depth = blockDepth(analysis.tree);
+  if (depth > PMD_MAX_DEPTH)
+    return { kind: "refused", reason: "tooDeep", depth, limit: PMD_MAX_DEPTH };
   const found = new Map<LossKind, number>();
   const images = await resolveImages(analysis, source, services, found);
   const used = facesUsed(analysis.tree);
@@ -828,7 +870,7 @@ export async function producePmd(source: ExportSource, services: PmdServices): P
     covered.set(face, codePoints(fromBase64(base64)));
   }
   const missing = missingGlyphs(analysis.tree, used, covered);
-  if (missing.length > 0) return { kind: "refused", missing };
+  if (missing.length > 0) return { kind: "refused", reason: "missingGlyphs", missing };
 
   const parts = [`%PMD-${PMD_VERSION}`, "%PMD:meta"];
   for (const [key, value] of analysis.meta) parts.push(`${key}: ${value}`);
@@ -856,4 +898,11 @@ export function missingGlyphsMessage(missing: readonly number[], shown = 5): str
     .map((c) => `${String.fromCodePoint(c)} (U+${c.toString(16).toUpperCase().padStart(4, "0")})`)
     .join(", ");
   return t.export.pmdMissingGlyphs(list, Math.max(0, missing.length - shown));
+}
+
+/** Message d'un refus, quelle qu'en soit la raison (texte de l'interface). */
+export function pmdRefusalMessage(refusal: PmdRefusal): string {
+  return refusal.reason === "missingGlyphs"
+    ? missingGlyphsMessage(refusal.missing)
+    : t.export.pmdTooDeep(refusal.depth, refusal.limit);
 }

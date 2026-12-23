@@ -443,6 +443,11 @@ export const fr = {
      * polices intégrées (le fichier serait illisible). `list` : quelques caractères,
      * `others` : combien d'autres.
      */
+    /**
+     * Q2 (0.3.0) : export PMD refusé, imbrication trop profonde (limite du format).
+     */
+    pmdTooDeep: (depth: number, limit: number) =>
+      `Export PMD refusé : le document imbrique ${depth} niveaux de citations ou de listes, et le format PMD en accepte au plus ${limit}. Réduisez l'imbrication pour exporter.`,
     pmdMissingGlyphs: (list: string, others: number) =>
       `Export PMD refusé : ces caractères n'existent pas dans les polices intégrées au fichier, qui serait illisible : ${list}${others > 0 ? ` et ${others} autre${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export : éléments perdus ou modifiés",

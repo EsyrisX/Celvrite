@@ -427,6 +427,13 @@ layout` ou `pmd pdf` (section 6), éventuellement par `pmd-parser` dans l'applic
   PMD** : un identifiant peut-il contenir des lettres non ASCII ? Celvrite écrit en
   attendant des identifiants ASCII (lettres sans accents, chiffres, `-`) et réécrit les
   liens (voir `ARCHITECTURE.md`, « Format PMD »).
+- **Profondeur** : [S] 5 fixe 32 niveaux ; [R] (`crates/pmd-parser/src/block.rs`,
+  `hold`) compte chaque bloc qui contient des blocs (citation, élément de liste,
+  directive de bloc) : 32 citations imbriquées sont acceptées, 33 refusées
+  (`too-deep`), vérifié avec `pmd`. Une liste n'est pas un niveau, chacun de ses
+  éléments l'est. L'imbrication des éléments en ligne (emphase, liens) est aussi
+  bornée à 32 ([R], `inline.rs`), mais sans erreur : au-delà, les marques restent du
+  texte.
 
 ## 7. Risques
 
