@@ -18,20 +18,19 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
 État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
-23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 (étiquette `v0.1.1` =
-`main` = `d1327e9`) ; la 0.1.2 est abandonnée (jamais publiée). En cours : **0.2.0,
-renommage en Celvrite**, branche `version/0.2.0` (créée sur `9536162`) ; étapes 1 et
-2 (renommage, pack d'identité, corrections de la revue) validées par la revue
-(`23d35bc`, CI verte sur les trois systèmes, essai à blanc avec 7 installateurs) ;
-étape 3 (S1 à S3 : version 0.2.0, CHANGELOG, notes) livrée le 23/12/2026, en attente
-de revue :
+23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 ; la 0.1.2 est abandonnée
+(jamais publiée). **Celvrite 0.2.0 publiée** le 23/12/2026 (renommage ; recette
+Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). En cours :
+**0.3.0, export PMD**, branche `feature/pmd` ; étape 1 (étude du format existant,
+documents, contrôle de l'identité des étiquettes) livrée le 23/12/2026, en attente de
+revue :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0, étapes 1 et 2 : réussi ; étape 3 : non exécuté                                              |
-| Compilation (CI, 3 systèmes)                 | 0.2.0, étapes 1 et 2 : réussi (essai à blanc, 7 installateurs 0.1.2) ; étape 3 : non exécuté       |
-| Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 ; 0.1.2 : cas 12.1 à 12.6 (version abandonnée) ; 0.2.0 : non faite    |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0 : réussi ; 0.3.0, étape 1 : non exécuté                                                      |
+| Compilation (CI, 3 systèmes)                 | 0.2.0 : réussi (`release.yml`, 7 installateurs) ; 0.3.0, étape 1 : non exécuté                     |
+| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 (cas 20.1 à 20.15) ; 0.3.0 : non faite                     |
 
 ## Recette manuelle
 
@@ -1955,15 +1954,22 @@ Git ») ; `main` est toujours la dernière version publiée.
       dans le README et les notes (S4), logo du README selon le thème du visiteur
       (S5). Restent à EsyrisX : étiquette `v0.1.1`, recette sur le brouillon,
       publication ; puis la date dans le CHANGELOG.
-- [ ] **0.3.0 : export PMD (Portable Markdown)** (prévu d'abord en 0.2.0, repoussé par
-      la décision du renommage), dans une branche `feature/pmd`, en commençant par une
-      **spécification du format écrite et validée avant tout code**. Objectif : être
-      l'un des premiers logiciels à créer des fichiers `.pmd`. La base d'export de la
-      phase 6 (`ExportFormat`, `src/export/`) est prévue pour ce format.
+- [ ] **0.3.0 : export vers le format PMD existant** (Portable Markdown,
+      spécification 0.1 en brouillon), étude d'abord (`docs/PMD-ETUDE.md`) ; prévu
+      d'abord en 0.2.0, repoussé par la décision du renommage ; branche `feature/pmd`.
+      Celvrite n'invente pas de format : il exporte vers celui de
+      <https://portablemarkdown.com>. La base d'export de la phase 6 (`ExportFormat`,
+      `src/export/`) est prévue pour ce format. Voir « 0.3.0 : export PMD » plus bas.
+      (Correction du 23/12/2026 : il était écrit « spécification du format écrite et
+      validée avant tout code », ce qui était inexact.)
 - [ ] **Site web de Celvrite** (ancien nom prévu : site de Velin) :
       <https://celvrite.github.io>, dépôt `celvrite/celvrite.github.io` de
       l'organisation GitHub « celvrite », avec un chat développeur dédié plus tard dans
-      le même projet Claude.
+      le même projet Claude. **Après la 0.3.0** (décision d'EsyrisX du 23/12/2026),
+      pour présenter toutes les fonctionnalités, export PMD compris.
+- [ ] **Demande à SignPath Foundation : plus tard**, une fois que le projet aura un
+      peu de visibilité (décision d'EsyrisX du 23/12/2026, qui remplace « après la
+      publication de la 0.2.0 ») ; préparation dans `docs/SIGNPATH.md`.
 - [x] ~~**0.1.2 : demande de signature Windows à SignPath Foundation**~~ : **abandonnée,
       jamais publiée** (renommage) ; son contenu est repris dans la 0.2.0, et la demande
       se fera après la publication de la 0.2.0, sous le nom Celvrite.
@@ -1995,7 +2001,8 @@ Décisions d'EsyrisX (23/12/2026) :
 - la 0.1.2 est abandonnée (jamais publiée) ; son contenu (politique de signature,
   confidentialité, désinstallation, nom du paquet `.rpm`) est repris ;
 - demande à SignPath Foundation **après la publication de la 0.2.0**, sous le nom
-  Celvrite ;
+  Celvrite (remplacé le 23/12/2026 : **plus tard**, une fois que le projet aura un peu
+  de visibilité, voir « Après la v0.1.0 ») ;
 - dépôt renommé `EsyrisX/Velin` → `EsyrisX/Celvrite` par EsyrisX **juste avant la
   sortie** (l'ancienne adresse redirige) ; branche `version/0.2.0` créée sur
   `9536162`.
@@ -2111,6 +2118,18 @@ notes).
 - [ ] Ligne vide double avant « Known limitations » dans les notes générées (déjà
       présente en 0.1.1 ; sans effet sur l'affichage GitHub).
 
+### Sortie de la 0.2.0
+
+- [x] **Publiée le 23/12/2026** : dépôt renommé `EsyrisX/Celvrite`, étiquette
+      `v0.2.0`, recette Windows faite par EsyrisX sur les installateurs du brouillon
+      (cas 20.1 à 20.15), brouillon publié ; `main` = `edc9bbe` ; date posée dans le
+      CHANGELOG (étape 1 de la 0.3.0, P2).
+- [x] **Problème de la revue : identité des étiquettes.** Des étiquettes annotées
+      avaient été posées avec une identité autre qu'EsyrisX ; elles ont été recréées le
+      23/12/2026 (mêmes commits, même message). La tâche P3 de l'étape 1 de la 0.3.0
+      (`scripts/check-tag-identity.mjs`, travail `version` de `release.yml`) empêche que
+      cela se reproduise.
+
 ### Pack d'identité attendu pour l'étape 2 (fait, étape 2)
 
 Jusqu'à l'étape 2, l'interface (barre d'outils, « À propos ») et le README montrent le
@@ -2137,3 +2156,29 @@ README le bloc `<picture>` de S5 (variante sombre et claire) et le logo de « À
 propos », refaire les captures d'écran (`assets/screenshots/`, qui montrent encore
 l'ancien nom dans l'interface), retirer les deux logos de la liste blanche de
 `tests/name.test.ts`.
+
+## 0.3.0 : export PMD
+
+Décisions d'EsyrisX (23/12/2026) :
+
+- **PMD est un format existant** (Portable Markdown, <https://portablemarkdown.com>,
+  spécification 0.1 en brouillon, implémentation de référence `pmd-rs`) : Celvrite
+  exporte vers lui, il n'invente pas de format ;
+- branche `feature/pmd` créée par la supervision ;
+- étape 1 : étude et préparation, **sans code d'export PMD ni dépendance nouvelle** ;
+- le site web se fait après la 0.3.0 ; la demande à SignPath plus tard (voir « Après la
+  v0.1.0 »).
+
+### Étape 1 : étude du format existant et préparation
+
+- [x] **P1** : `docs/PMD-ETUDE.md` : format (structure, méta, corps, styles, pages,
+      polices, images, tableaux, brouillon), correspondance avec Celvrite, options
+      d'implémentation sans décision, polices, intégration, tests, risques, questions
+      pour EsyrisX. Sources : `SPEC.md` et `LAYOUT.md` du dépôt `spec` (commit
+      `aad68c6`), `pmd-rs` (commit `d2d8b89`), site ; mesures avec `pmd` compilé depuis
+      ce commit.
+- [x] **P2** : CHANGELOG (0.2.0 datée), ROADMAP (entrée 0.3.0 corrigée, sortie de la
+      0.2.0, décisions, problème des étiquettes).
+- [ ] **P3** : contrôle de l'identité de l'étiquette dans `release.yml`.
+- [ ] **P4** : `CLAUDE.md`, règles Git sur les étiquettes (demande explicite
+      d'EsyrisX).

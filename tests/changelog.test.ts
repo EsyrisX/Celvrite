@@ -65,10 +65,13 @@ describe("CHANGELOG.md", () => {
     }
   });
 
-  it("0.1.0 et 0.1.1 sont publiées le 2026-12-23 ; 0.2.0 est en cours, 0.1.2 abandonnée", () => {
+  // P2 (0.3.0, étape 1) : la 0.2.0, publiée le 23/12/2026, n'est plus « non publiée »,
+  // et la phrase « La date sera posée après la publication » a disparu.
+  it("0.1.0, 0.1.1 et 0.2.0 sont publiées le 2026-12-23 ; 0.1.2 abandonnée", () => {
     expect(headings.find((h) => h.version === "0.1.0")?.when).toBe("2026-12-23");
     expect(headings.find((h) => h.version === "0.1.1")?.when).toBe("2026-12-23");
-    expect(headings.find((h) => h.version === "0.2.0")?.when).toBe("non publiée");
+    expect(headings.find((h) => h.version === "0.2.0")?.when).toBe("2026-12-23");
+    expect(entry("0.2.0")).not.toContain("La date sera posée");
     expect(headings.find((h) => h.version === "0.1.2")).toBeUndefined();
     const first = entry("0.1.0");
     for (const text of [
