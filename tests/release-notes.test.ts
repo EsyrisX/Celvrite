@@ -1,29 +1,49 @@
-// R3 (phase 7, étape 5) : modèle des notes de version (.github/release-notes.md),
-// rempli par scripts/release-notes.mjs dans release.yml.
-import { readFileSync } from "node:fs";
+// R3 (phase 7, étape 5) puis S3 (0.1.1) : notes de version. Modèle commun
+// (.github/release-notes.md) et section « What's new » propre à chaque version
+// (.github/whats-new/<version>.md), assemblés par scripts/release-notes.mjs dans
+// release.yml.
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { expectedFiles, SUMS_FILE } from "../scripts/release-files.mjs";
-import { renderNotes } from "../scripts/release-notes.mjs";
+import { renderNotes, whatsNewPath } from "../scripts/release-notes.mjs";
 
-const template = readFileSync(join(process.cwd(), ".github/release-notes.md"), "utf8");
+const root = process.cwd();
+const template = readFileSync(join(root, ".github/release-notes.md"), "utf8");
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
+const WHATS_NEW = join(root, ".github/whats-new");
 
-describe("notes de version (R3)", () => {
-  const notes = renderNotes(template, "0.1.0");
-  // Texte suivi, sans retours à la ligne ni gras, pour chercher des phrases.
-  const prose = notes.replaceAll("**", "").replace(/\s+/gu, " ");
+function notesFor(version: string): string {
+  return renderNotes(template, version, readFileSync(join(root, whatsNewPath(version)), "utf8"));
+}
+/** Texte suivi, sans retours à la ligne ni gras, pour chercher des phrases. */
+function prose(text: string): string {
+  return text.replaceAll("**", "").replace(/\s+/gu, " ");
+}
 
-  it("aucun marqueur oublié", () => {
+describe("notes de version : modèle commun (R3, S3)", () => {
+  const notes = notesFor(pkg.version);
+
+  it("la version du dépôt a sa section « What's new », et aucun marqueur n'est oublié", () => {
+    expect(existsSync(join(root, whatsNewPath(pkg.version)))).toBe(true);
     expect(notes).not.toContain("{{");
-    expect(() => renderNotes("{{AUTRE}}", "0.1.0")).toThrow(/marqueur/u);
+    expect(notes).toContain(`## What's new in ${pkg.version}`);
+    expect(() => renderNotes("{{AUTRE}}", "0.1.0", "x")).toThrow(/marqueur/u);
+    expect(() => renderNotes(template, "0.1.0", "  \n")).toThrow(/vide/u);
+  });
+
+  it("le modèle ne parle d'aucune version en particulier", () => {
+    const text = prose(template);
+    expect(text).not.toMatch(/first (public )?release|MarkLite|after this release/iu);
+    expect(text).not.toMatch(/\d+\.\d+\.\d+/u);
   });
 
   it("nomme chaque fichier joint, et SHA256SUMS.txt", () => {
-    for (const name of expectedFiles("0.1.0")) expect(notes).toContain(name);
+    for (const name of expectedFiles(pkg.version)) expect(notes).toContain(name);
     expect(notes).toContain(SUMS_FILE);
   });
 
-  it("contient les avertissements et la mise à jour depuis MarkLite", () => {
+  it("contient les avertissements, la vérification et la mise à jour", () => {
     for (const text of [
       "SmartScreen",
       "More info",
@@ -35,17 +55,50 @@ describe("notes de version (R3)", () => {
       "Get-FileHash",
       "sha256sum --check",
       "shasum -a 256",
-      "Upgrading from MarkLite",
-      "uninstall MarkLite",
+      "Upgrading from an earlier version",
       "recent files",
       "recovery copies",
     ]) {
-      expect(prose, text).toContain(text);
+      expect(prose(notes), text).toContain(text);
     }
   });
 
-  it("liens vers le dépôt Velin, figés sur l'étiquette", () => {
-    expect(notes).toContain("https://github.com/EsyrisX/Velin/blob/v0.1.0/CHANGELOG.md");
+  it("liens vers le dépôt Velin, figés sur l'étiquette de la version", () => {
+    expect(notes).toContain(`https://github.com/EsyrisX/Velin/blob/v${pkg.version}/CHANGELOG.md`);
     expect(notes).not.toMatch(/MarkLite\/|marklite\//iu);
+  });
+});
+
+describe("notes de version : sections « What's new » (S3)", () => {
+  const versions = readdirSync(WHATS_NEW)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => f.slice(0, -3));
+
+  it("une section par version, nommée par son numéro", () => {
+    expect(versions).toContain("0.1.0");
+    expect(versions).toContain("0.1.1");
+    for (const v of versions) expect(v).toMatch(/^\d+\.\d+\.\d+$/u);
+  });
+
+  it("seule la 0.1.0 se présente comme la première publication", () => {
+    for (const v of versions) {
+      const text = prose(readFileSync(join(WHATS_NEW, `${v}.md`), "utf8"));
+      if (v === "0.1.0") expect(text).toMatch(/first public release/u);
+      else expect(text, v).not.toMatch(/first (public )?release/iu);
+    }
+  });
+
+  it("0.1.0 : nouveautés de la première version et mise à jour depuis MarkLite", () => {
+    const notes = prose(notesFor("0.1.0"));
+    for (const text of ["Two editing modes", "Upgrading from MarkLite", "uninstall MarkLite"]) {
+      expect(notes, text).toContain(text);
+    }
+  });
+
+  it("0.1.1 : version de maintenance, paquets Linux", () => {
+    const notes = prose(notesFor("0.1.1"));
+    expect(notes).toContain("Maintenance release");
+    expect(notes).toContain("Ubuntu 22.04");
+    expect(notes).not.toMatch(/first (public )?release|MarkLite/u);
   });
 });

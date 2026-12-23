@@ -145,11 +145,12 @@ build-report/          P1 : rapport de composition écrit par vite.config.ts (ho
 scripts/licenses/      D4 : textes de référence (Apache-2.0, MPL-2.0, OFL-1.1)
 scripts/check-release-version.mjs  R2 : étiquette = version des trois fichiers (release.yml)
 scripts/release-files.mjs  R2 : liste exacte des fichiers publiés, SHA256SUMS.txt
-scripts/release-notes.mjs  R3 : notes de version depuis le modèle ({{VERSION}})
+scripts/release-notes.mjs  R3, S3 : notes = modèle + what's-new de la version ({{WHATS_NEW}}, {{VERSION}})
 scripts/check-glibc.sh     E3 : glibc minimale des paquets Linux (release.yml)
 .github/workflows/ci.yml       tests (3 systèmes) et compilation, à chaque push et pull request
 .github/workflows/release.yml  R2 : brouillon de publication sur étiquette v* (jamais publié seul)
-.github/release-notes.md       R3 : modèle des notes de version (anglais)
+.github/release-notes.md       R3 : modèle des notes de version (anglais), commun à toutes les versions
+.github/whats-new/<X.Y.Z>.md   S3 : section « What's new » de chaque version (anglais), obligatoire
 THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Velin (bundle.resources)
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
@@ -889,6 +890,12 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   Image `ubuntu-22.04` dépréciée, retirée le 17/04/2027 (interruptions dès le
   23/03/2027) : passer alors à `ubuntu-24.04` (glibc 2.39), changer `glibc`, les
   notes de version et le README (le test le vérifie).
+- **Notes de version (S3, 0.1.1)** : le modèle `.github/release-notes.md` ne parle
+  d'aucune version (test) ; les nouveautés sont dans `.github/whats-new/<X.Y.Z>.md`,
+  en anglais, écrites pour chaque version à partir de l'entrée du CHANGELOG (en
+  français). Sans ce fichier, `release-notes.mjs` échoue et le job `assemble` aussi :
+  pas de publication sans nouveautés. Un test vérifie que la version du dépôt a le
+  sien.
 - **Mettre à jour une action** : nouvelle empreinte avec
   `git ls-remote --tags https://github.com/<action>.git` (pour une étiquette annotée,
   la ligne `^{}` donne le commit), commentaire de version, puis `actionlint`.
