@@ -21,14 +21,15 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 (étiquette `v0.1.1` =
 `main` = `d1327e9`) ; la 0.1.2 est abandonnée (jamais publiée). En cours : **0.2.0,
 renommage en Celvrite**, branche `version/0.2.0` (créée sur `9536162`) ; étape 1 (N1
-à N4 : renommage complet sauf les images) livrée le 23/12/2026, en attente de revue,
-de CI et de recette :
+à N4 : renommage complet sauf les images) revue ; étape 2 (P1 à P5 : pack
+d'identité ; F1 à F3 : corrections de la revue) livrée le 23/12/2026, en attente de
+revue, de CI et de recette :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0, étape 1 : non exécuté                                                                       |
-| Compilation (CI, 3 systèmes)                 | 0.2.0, étape 1 : non exécuté                                                                       |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0, étape 1 : échoué sous Windows (run 51334605311, corrigé par F1) ; étape 2 : non exécuté     |
+| Compilation (CI, 3 systèmes)                 | 0.2.0, étape 2 : non exécuté (compilation Linux locale réussie, debug)                             |
 | Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 ; 0.1.2 : cas 12.1 à 12.6 (version abandonnée) ; 0.2.0 : non faite    |
 
 ## Recette manuelle
@@ -2021,8 +2022,7 @@ Feu vert d'EsyrisX le 23/12/2026 (étape 1 seulement).
 
 ### Limites connues de l'étape 1 (0.2.0)
 
-- [ ] Images : logos et captures d'écran de l'ancien pack (étape 2) ; la publication
-      est bloquée tant que les logos contiennent l'ancien nom.
+- [x] ~~Images : logos et captures d'écran de l'ancien pack~~ : remplacés à l'étape 2.
 - [ ] Liens vers `https://github.com/EsyrisX/Celvrite` invalides tant que le dépôt n'est
       pas renommé (juste avant la sortie).
 - [ ] Mise à jour depuis Velin non vérifiée dans une vraie installation (recette) :
@@ -2032,7 +2032,52 @@ Feu vert d'EsyrisX le 23/12/2026 (étape 1 seulement).
       en cours sont aussi reprises (sans verrou vivant côté Celvrite), comme au passage
       MarkLite → Velin.
 
-### Pack d'identité attendu pour l'étape 2
+### Étape 2 : pack d'identité de Celvrite, corrections de la revue de l'étape 1
+
+Feu vert d'EsyrisX le 23/12/2026 (étape 2 seulement). Pack fourni (8 fichiers,
+vérifié par la supervision, relu ici : mot en tracés, aucun texte, script ni lien
+dans les SVG, couleurs inchangées).
+
+- [x] **P1** : `assets/brand/` remplacé par le pack (mêmes noms ; nouveaux :
+      `icon.ico`, `icon.icns`, `favicon.ico`) ; TRADEMARKS.md réserve aussi ces
+      fichiers.
+- [x] **P2** : `pnpm tauri icon assets/brand/icon-1024.png` (CLI 2.13.1) pour les PNG
+      de `src-tauri/icons/` ; `icon.ico` et `icon.icns` du pack gardés : comparés au
+      rendu direct du dessin vectoriel, plus proches pour 48 px et plus (écart moyen
+      0,16 à 0,17 sur 255, contre 0,24 à 0,95 pour ceux générés depuis le PNG), et
+      l'ICO du pack a aussi 128 px. Leurs petites tailles (16 à 32 px de l'ICO,
+      16@2x de l'ICNS) s'écartent davantage du dessin (environ 9 sur 255 : retouche
+      probable pour les petites tailles, à juger à l'œil) ; l'ICNS du pack n'a pas
+      d'entrées 16 et 32 en 1x (macOS les dérive des 2x). Favicon de l'interface :
+      `favicon.svg`, repli `favicon.ico`.
+- [x] **P3** : « À propos » avec le logo du thème actif ; README avec `<picture>`.
+- [x] **P4** : le garde-fou de N3 passe (test ; étape du workflow rejouée en local
+      pour une étiquette et pour un essai à blanc).
+- [x] **P5** : six captures refaites dans l'application compilée (anglais, dossier
+      personnel vide, sans métadonnées).
+- [x] **F1 (P1 de la revue)** : CI Windows rouge (run 51334605311) : les quatre
+      scripts de publication comparaient `import.meta.url` à `file://${argv[1]}`,
+      faux sous Windows ; `pathToFileURL`. Test qui les lance en ligne de commande.
+- [x] **F2 (P2 de la revue)** : `.github/whats-new/0.1.2.md` supprimé,
+      `.github/whats-new/0.2.0.md` avec « Upgrading from Velin », qui remplace alors
+      la section générique (encadrée par des commentaires dans le modèle).
+- [x] **F3 (P3 de la revue)** : fermer Velin avant le premier lancement de Celvrite
+      (notes et README).
+
+### Limites connues de l'étape 2 (0.2.0)
+
+- [ ] **Essai à blanc de `release.yml` : le job `assemble` échoue** tant que les
+      fichiers de version disent 0.1.2 (plus de `.github/whats-new/0.1.2.md`, F2) ;
+      il passera au passage à 0.2.0 (étape de sortie). Les jobs `version`, `tests` et
+      `build` ne sont pas concernés.
+- [ ] F1 non reproductible sous Linux (l'ancien test y passait) : la correction se
+      vérifie dans la CI Windows.
+- [ ] Icônes macOS (`icon.icns`) non vérifiées sur un Mac ; petites tailles de
+      `icon.ico` à juger à l'œil sous Windows (recette).
+- [ ] Partie bleue du symbole peu contrastée sur fond sombre (logo officiel ;
+      inchangé depuis 7.3).
+
+### Pack d'identité attendu pour l'étape 2 (fait, étape 2)
 
 Jusqu'à l'étape 2, l'interface (barre d'outils, « À propos ») et le README montrent le
 symbole actuel et le nom « Celvrite » en texte, dans la police de l'application ;
