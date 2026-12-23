@@ -55,6 +55,27 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # P3 (0.3.0) : l'étiquette poussée doit être annotée et posée par EsyrisX. On ne
+      # se fie pas à ce qu'actions/checkout a récupéré (il peut écrire l'étiquette
+      # comme un simple pointeur vers le commit) : l'objet étiquette est relu
+      # explicitement depuis origin. Le journal montre le type et l'empreinte de
+      # l'objet lu, jamais le nom ni l'adresse du signataire (journaux publics).
+      # Lancement manuel : pas d'étiquette, étape sautée.
+      - name: Étiquette annotée et posée par EsyrisX
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          [ "$REF_TYPE" = "tag" ] || { echo "::error::déclenché sans étiquette"; exit 1; }
+          git fetch --no-tags origin "+refs/tags/$REF_NAME:refs/tags/$REF_NAME"
+          ref="refs/tags/$REF_NAME"
+          type="$(git cat-file -t "$ref")"
+          echo "Objet lu : $type $(git rev-parse "$ref"), commit $(git rev-parse "$ref^{commit}")"
+          name="$(git for-each-ref --format='%(taggername)' "$ref")"
+          email="$(git for-each-ref --format='%(taggeremail)' "$ref")"
+          node scripts/check-tag-identity.mjs "$type" "$name" "$email" "$REF_NAME"
       - name: L'étiquette correspond à la version des trois fichiers
         id: check
         shell: bash

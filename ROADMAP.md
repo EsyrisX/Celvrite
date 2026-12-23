@@ -2179,6 +2179,14 @@ Décisions d'EsyrisX (23/12/2026) :
       ce commit.
 - [x] **P2** : CHANGELOG (0.2.0 datée), ROADMAP (entrée 0.3.0 corrigée, sortie de la
       0.2.0, décisions, problème des étiquettes).
-- [ ] **P3** : contrôle de l'identité de l'étiquette dans `release.yml`.
+- [x] **P3** : contrôle de l'identité de l'étiquette dans `release.yml` :
+      `scripts/check-tag-identity.mjs` (et `.d.mts`), étape « Étiquette annotée et
+      posée par EsyrisX » du travail `version` (push d'étiquette seulement ; objet
+      étiquette relu depuis origin ; type et signataire lus par `git cat-file -t` et
+      `git for-each-ref`) ; étiquette simple refusée ; signataire exactement EsyrisX ;
+      message sans le nom ni l'adresse trouvés, avec la commande pour recréer
+      l'étiquette. Tests : `tests/tag-identity.test.ts` (fonction, CLI, étape exécutée
+      avec git sur un dépôt local, après une étiquette simple au même nom dans le
+      clone).
 - [ ] **P4** : `CLAUDE.md`, règles Git sur les étiquettes (demande explicite
       d'EsyrisX).
