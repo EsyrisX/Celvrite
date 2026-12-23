@@ -72,3 +72,15 @@ describe("G2 : Code signing policy (notes de version)", () => {
     if (!/signpath/iu.test(release)) expect(flat(part)).toContain("are not signed");
   });
 });
+
+describe("G5 : docs/SIGNPATH.md", () => {
+  const doc = read("docs", "SIGNPATH.md");
+
+  it("couvre les 18 conditions de SignPath Foundation, et ce qui reste à faire", () => {
+    const rows = [...doc.matchAll(/^\| (\d+) +\|/gmu)].map((m) => Number(m[1]));
+    expect(rows).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    for (const text of ["Double authentification", "SIGNPATH_API_TOKEN", "release.yml", "notify"]) {
+      expect(doc, text).toContain(text);
+    }
+  });
+});
