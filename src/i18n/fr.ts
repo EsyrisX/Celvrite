@@ -438,6 +438,13 @@ export const fr = {
     printFailed:
       "Impossible d'ouvrir la fenêtre d'impression sur ce système. Exportez en HTML, puis imprimez la page depuis un navigateur.",
     failed: (detail: string) => `Export impossible : ${detail}`,
+    /**
+     * P2 (0.3.0) : export PMD refusé, des caractères n'ont pas de glyphe dans les
+     * polices intégrées (le fichier serait illisible). `list` : quelques caractères,
+     * `others` : combien d'autres.
+     */
+    pmdMissingGlyphs: (list: string, others: number) =>
+      `Export PMD refusé : ces caractères n'existent pas dans les polices intégrées au fichier, qui serait illisible : ${list}${others > 0 ? ` et ${others} autre${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export : éléments perdus ou modifiés",
     lossesIntro: "Dans ce format, ces éléments seront perdus ou modifiés :",
     lossesConfirm: "Exporter quand même",
@@ -460,7 +467,20 @@ export const fr = {
         `Diagrammes invalides (${count}) : exportés comme code source`,
       unsafeLink: (count: number) =>
         `Liens refusés (${count}) : adresse non autorisée (javascript:, data:…), texte gardé sans lien`,
-      relativeLink: (count: number) => `Liens relatifs (${count}) : sans destination dans un PDF`,
+      relativeLink: (count: number) =>
+        `Liens relatifs (${count}) : sans destination dans le fichier exporté`,
+      frontMatterDropped: (count: number) =>
+        `Métadonnées en tête non reprises (${count}) : seuls title, author, date et keywords passent dans le fichier`,
+      unknownAnchor: (count: number) =>
+        `Liens vers une ancre absente du document (${count}) : texte gardé sans lien`,
+      imageFormat: (count: number) =>
+        `Images dans un format non accepté (${count}) : GIF, WebP, BMP, ICO, AVIF ou SVG sans dimensions ; remplacées par leur texte alternatif`,
+      math: (count: number) => `Formules (${count}) : gardées comme texte source, sans rendu`,
+      diagram: (count: number) => `Diagrammes (${count}) : gardés comme code source, sans rendu`,
+      codeColors: (count: number) =>
+        `Coloration du code (${count} blocs) : le code est gardé, sans couleurs`,
+      footnotes: (count: number) =>
+        `Notes de bas de page (${count}) : appels et notes gardés comme texte simple`,
     },
     /** Texte d'une image absente du fichier exporté. */
     imageNoAlt: "image",

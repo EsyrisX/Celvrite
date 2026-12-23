@@ -34,7 +34,15 @@ export type LossKind =
   | "unsupportedImage"
   | "diagramError"
   | "unsafeLink"
-  | "relativeLink";
+  | "relativeLink"
+  // P2 (0.3.0) : pertes propres au format PMD.
+  | "frontMatterDropped"
+  | "unknownAnchor"
+  | "imageFormat"
+  | "math"
+  | "diagram"
+  | "codeColors"
+  | "footnotes";
 
 /** Ordre d'affichage des pertes dans la question. */
 export const LOSS_ORDER: readonly LossKind[] = [
@@ -48,6 +56,13 @@ export const LOSS_ORDER: readonly LossKind[] = [
   "unsavedImage",
   "unreadableImage",
   "diagramError",
+  "frontMatterDropped",
+  "unknownAnchor",
+  "imageFormat",
+  "math",
+  "diagram",
+  "codeColors",
+  "footnotes",
 ];
 
 /** Pertes comptées par sorte (une sorte absente : rien de perdu). */
