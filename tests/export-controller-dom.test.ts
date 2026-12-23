@@ -113,6 +113,8 @@ describe("6.11 : l'export ne modifie jamais le document", () => {
         };
         expect(await h.exporter.run("html")).toBe("written");
         expect(await h.exporter.run("pdf")).toBe("printed");
+        // R2 (0.3.0) : l'export PMD suit les mêmes règles.
+        expect(await h.exporter.run("pmd")).toBe("written");
         expect(tab.session.getMarkdown()).toBe(before.markdown);
         expect(tab.session.isModified()).toBe(before.modified);
         expect(tab.store.state).toEqual(before.stored);
@@ -127,7 +129,7 @@ describe("6.11 : l'export ne modifie jamais le document", () => {
       expect(tab.session.isModified()).toBe(true);
       // Le fichier du document n'a jamais été écrit.
       expect(fixture.disk.saves).toHaveLength(0);
-      expect(h.written.map((w) => w.format)).toEqual(["html", "html"]);
+      expect(h.written.map((w) => w.format)).toEqual(["html", "pmd", "html", "pmd"]);
       expect(h.printed).toHaveLength(2);
     },
     30_000,
@@ -261,7 +263,9 @@ describe("6.11 : menu « Exporter »", () => {
     button?.click();
     expect(list?.hidden).toBe(false);
     const items = [...menu.element.querySelectorAll<HTMLElement>("[role=menuitem]")];
-    expect(items.map((i) => i.textContent)).toEqual([t.export.html, t.export.pdf]);
+    // R2 (0.3.0) : PMD à la suite des exports existants (il y en avait deux).
+    expect(items.map((i) => i.textContent)).toEqual([t.export.html, t.export.pdf, t.export.pmd]);
+    expect(t.export.pmd).toBe("Exporter en PMD 0.1 (brouillon)…");
     expect(document.activeElement).toBe(items[0]);
     list?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(document.activeElement).toBe(items[1]);
@@ -269,6 +273,130 @@ describe("6.11 : menu « Exporter »", () => {
     expect(chosen).toEqual(["pdf"]);
     expect(list?.hidden).toBe(true);
     menu.element.remove();
+  });
+
+  it("R2 : export en cours : bouton désactivé et aria-busy, menu fermé", () => {
+    const menu = createExportMenu({ formats: EXPORT_FORMATS, onChoose: () => undefined });
+    document.body.append(menu.element);
+    const button = menu.element.querySelector("button");
+    const list = menu.element.querySelector<HTMLElement>("[role=menu]");
+    button?.click();
+    expect(list?.hidden).toBe(false);
+    menu.setBusy(true);
+    expect(list?.hidden).toBe(true);
+    expect(button?.disabled).toBe(true);
+    expect(button?.getAttribute("aria-busy")).toBe("true");
+    menu.setBusy(false);
+    expect(button?.disabled).toBe(false);
+    expect(button?.getAttribute("aria-busy")).toBe("false");
+    menu.element.remove();
+  });
+});
+
+describe("R2 (0.3.0) : export PMD dans l'application", () => {
+  it("pertes annoncées, puis dialogue, puis écriture par Rust au format pmd", async () => {
+    const order: string[] = [];
+    const h = harness(staticDoc("# Titre\n\nUne formule $x$.\n"), {
+      confirm: (text) => {
+        order.push("question");
+        expect(text.message).toContain(t.export.losses.math(1));
+        return Promise.resolve(true);
+      },
+      api: {
+        exportFile: (request) => {
+          order.push("dialogue");
+          h.written.push(request);
+          return Promise.resolve("/exports/notes.pmd");
+        },
+      },
+    });
+    expect(await h.exporter.run("pmd")).toBe("written");
+    expect(order).toEqual(["question", "dialogue"]);
+    const [w] = h.written;
+    expect(w?.format).toBe("pmd");
+    expect(w?.title).toBe(t.export.pmdDialogTitle);
+    expect(w?.filterName).toBe("PMD 0.1 (brouillon)");
+    expect(w?.suggestedName).toBe("notes.md");
+    expect(w?.content.startsWith("%PMD-0.1\n%PMD:meta\ntitle: Titre\n")).toBe(true);
+    expect(w?.content.endsWith("%PMD:end\n")).toBe(true);
+    expect(h.notices).toEqual([{ message: t.export.done("/exports/notes.pmd"), kind: "info" }]);
+  });
+
+  it("glyphes manquants : refus clair (5 caractères au plus, U+XXXX, « et N autres »), rien d'écrit", async () => {
+    const h = harness(staticDoc("Grec αβγδεζη et # titre\n"));
+    expect(await h.exporter.run("pmd")).toBe("refused");
+    expect(h.questions).toEqual([]);
+    expect(h.written).toEqual([]);
+    expect(h.notices).toHaveLength(1);
+    const notice = h.notices[0];
+    expect(notice?.kind).toBe("error");
+    expect(notice?.message).toBe(
+      t.export.pmdMissingGlyphs("α (U+03B1), β (U+03B2), γ (U+03B3), δ (U+03B4), ε (U+03B5)", 2),
+    );
+    expect(notice?.message).toContain("et 2 autres");
+  });
+
+  it("plus de 32 niveaux : refus avec la limite de PMD, avant toute question, rien d'écrit", async () => {
+    const h = harness(staticDoc(`${">".repeat(33)} trop profond\n\n<b>html</b>\n`));
+    expect(await h.exporter.run("pmd")).toBe("refused");
+    expect(h.questions).toEqual([]);
+    expect(h.written).toEqual([]);
+    expect(h.notices).toEqual([{ message: t.export.pmdTooDeep(33, 32), kind: "error" }]);
+  });
+
+  it("contenu refusé par Rust à l'écriture : message, rien n'est marqué comme fait", async () => {
+    const h = harness(staticDoc("Texte simple.\n"), {
+      api: {
+        exportFile: () =>
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- AppError : objet comme l'envoie Rust
+          Promise.reject({ kind: "invalidExportContent", path: "/x.pmd", detail: "pmd" }),
+      },
+    });
+    expect(await h.exporter.run("pmd")).toBe("failed");
+    expect(h.notices).toEqual([
+      { message: t.export.failed(t.errors.invalidExportContent("pmd")), kind: "error" },
+    ]);
+  });
+
+  it("indicateur d'attente pendant la préparation ; aucun double lancement", async () => {
+    let release: () => void = () => undefined;
+    const states: string[] = [];
+    const h = harness(staticDoc("![i](a.png)\n"), {
+      services: {
+        readImage: () =>
+          new Promise((_resolve, reject) => {
+            release = () => {
+              reject(new Error("illisible"));
+            };
+          }),
+      },
+      onBusy: (state) => states.push(state),
+    });
+    const first = h.exporter.run("pmd");
+    await settle();
+    expect(states).toEqual(["preparing"]);
+    expect(h.exporter.running).toBe(true);
+    expect(await h.exporter.run("pmd")).toBe("busy");
+    expect(await h.exporter.run("html")).toBe("busy");
+    release();
+    expect(await first).toBe("written");
+    expect(states).toEqual(["preparing", "waiting", "idle"]);
+    expect(h.questions).toHaveLength(1);
+    expect(h.written).toHaveLength(1);
+  });
+
+  it("refus et erreur : l'indicateur revient toujours à l'état de repos", async () => {
+    const states: string[] = [];
+    const h = harness(staticDoc("Émoji 🎉\n"), { onBusy: (state) => states.push(state) });
+    expect(await h.exporter.run("pmd")).toBe("refused");
+    expect(states).toEqual(["preparing", "waiting", "idle"]);
+    states.length = 0;
+    const failing = harness(staticDoc("x"), {
+      loadFormat: () => Promise.reject(new Error("chargement")),
+      onBusy: (state) => states.push(state),
+    });
+    expect(await failing.exporter.run("pmd")).toBe("failed");
+    expect(states).toEqual(["preparing", "idle"]);
   });
 });
 

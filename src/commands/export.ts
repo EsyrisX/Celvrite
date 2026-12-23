@@ -6,6 +6,11 @@
  * ni état « enregistré ») → résultat produit par le format → si des éléments sont
  * perdus ou modifiés, une question les liste AVANT toute écriture → fichier écrit
  * par Rust (« Exporter sous ») ou page envoyée à l'impression (PDF).
+ *
+ * R2 (0.3.0) : un format peut refuser l'export (PMD : caractères sans glyphe, plus de
+ * 32 niveaux) : son message est affiché, AVANT toute question et tout dialogue, et
+ * rien n'est écrit. Pendant la préparation (lecture des images, polices), `onBusy`
+ * signale l'attente ; un seul export à la fois (« busy »).
  */
 import { t } from "../i18n";
 import type { ConfirmText, DocId, ExportApi } from "../ipc";
@@ -39,6 +44,12 @@ export interface ExportDeps {
   readonly print?: (html: string) => Promise<void>;
   readonly notify: (message: string, kind: "error" | "info") => void;
   readonly log?: Logger;
+  /**
+   * R2 (0.3.0) : `preparing` pendant le chargement du format et la production du
+   * contenu (lecture des images, polices) ; `waiting` pendant la question des pertes,
+   * le dialogue ou l'écriture ; `idle` à la fin, quelle que soit l'issue.
+   */
+  readonly onBusy?: (state: "preparing" | "waiting" | "idle") => void;
 }
 
 /** Une ligne de la question pour une sorte de perte. */
@@ -55,7 +66,7 @@ export function lossesMessage(losses: Losses): string {
   return `${t.export.lossesIntro}\n${lines.join("\n")}`;
 }
 
-export type ExportOutcome = "written" | "printed" | "cancelled" | "failed" | "busy";
+export type ExportOutcome = "written" | "printed" | "cancelled" | "refused" | "failed" | "busy";
 
 export class ExportController {
   readonly #deps: ExportDeps;
@@ -72,6 +83,7 @@ export class ExportController {
   async run(id: ExportFormatId): Promise<ExportOutcome> {
     if (this.#running) return "busy";
     this.#running = true;
+    this.#deps.onBusy?.("preparing");
     try {
       return await this.#run(id);
     } catch (error) {
@@ -80,6 +92,7 @@ export class ExportController {
       return "failed";
     } finally {
       this.#running = false;
+      this.#deps.onBusy?.("idle");
     }
   }
 
@@ -89,6 +102,13 @@ export class ExportController {
     const source = { markdown: doc.markdown(), name: doc.name(), docId: doc.docId() };
     const format = await this.#deps.loadFormat(id);
     const output = await format.produce(source, this.#deps.services);
+    this.#deps.onBusy?.("waiting");
+    if (output.kind === "refused") {
+      // Refus du format : message clair, aucune question, aucun dialogue, rien d'écrit.
+      this.#deps.log?.("export.refusé", { format: id });
+      this.#deps.notify(output.message, "error");
+      return "refused";
+    }
     const lossCount = [...output.losses.values()].reduce((sum, n) => sum + n, 0);
     this.#deps.log?.("export.produit", { format: id, pertes: lossCount });
     if (lossCount > 0) {

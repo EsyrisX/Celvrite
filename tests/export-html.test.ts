@@ -226,6 +226,8 @@ describe("6.11 : pertes (avertissement avant l'export)", () => {
       ),
       services,
     );
+    // R2 (0.3.0) : ExportOutput peut aussi être un refus ; le HTML n'en produit jamais.
+    if (out.kind === "refused") throw new Error("refus inattendu");
     const losses = Object.fromEntries(out.losses) as Partial<Record<LossKind, number>>;
     // HTML brut compté par balise (`<i>` et `</i>`).
     expect(losses).toEqual({ rawHtml: 2, unreadableImage: 1, diagramError: 1 });
