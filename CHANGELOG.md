@@ -9,6 +9,45 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
+## [0.3.0] - non publiée
+
+Export vers le format **PMD** (Portable Markdown, <https://portablemarkdown.com>),
+format existant encore **en brouillon** : Celvrite suit la spécification au commit
+`aad68c6` (PMD 0.1) et vérifie ses fichiers avec l'outil de référence `pmd` au commit
+`d2d8b89`. La date sera posée après la publication.
+
+### Ajouté
+
+- Menu « Exporter » : **« Exporter en PMD 0.1 (brouillon)… »**. Un seul fichier `.pmd`
+  (texte UTF-8) qui contient le document, ses images locales (PNG, JPEG, SVG) et les
+  polices utilisées (sous-ensembles de Noto Serif et Noto Sans Mono, licence OFL 1.1),
+  avec une page A4. Le titre vient du premier titre de niveau 1 (ou du front matter :
+  `title`, `author`, `date`, `keywords`). L'export ne modifie jamais le document.
+- Comme pour les autres exports, ce qui ne passe pas dans le format est **annoncé
+  avant l'écriture** : formules et diagrammes gardés comme texte source, coloration du
+  code, notes de bas de page en texte simple, images distantes, GIF, WebP, BMP, ICO,
+  AVIF ou SVG sans dimensions, HTML brut, liens relatifs, liens dangereux, liens vers
+  une ancre absente, liens wiki, métadonnées en tête non reprises.
+- **Refus clair, sans rien écrire**, quand le fichier serait illisible ou invalide :
+  caractères absents des polices intégrées (par exemple grec, cyrillique, émojis ; les
+  cinq premiers sont cités avec leur code `U+XXXX`), ou plus de 32 niveaux de
+  citations ou de listes imbriqués (limite du format).
+- Pendant la préparation de l'export, un message d'attente ; un seul export à la fois.
+
+### Modifié
+
+- Question avant un export HTML ou PDF : « Liens relatifs : sans destination dans le
+  fichier exporté » (au lieu de « … dans un PDF »).
+
+### Développement
+
+- Polices préparées une fois par `scripts/subset-pmd-fonts.mjs` (jeu de caractères
+  `src/export/fonts/charset.txt`), vérifiées par leurs empreintes.
+- Fichiers PMD de référence (`tests/fixtures/pmd/`), validés par `pmd check` et
+  `pmd pdf` dans un job de la CI.
+- Commandes de réparation d'une étiquette (`release.yml`) écrites une par ligne,
+  valables dans Windows PowerShell 5.1.
+
 ## [0.2.0] - 2026-12-23
 
 **Velin s'appelle désormais Celvrite** (décision d'EsyrisX du 23/12/2026 : le nom

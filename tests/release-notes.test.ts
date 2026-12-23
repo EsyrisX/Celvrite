@@ -17,9 +17,21 @@ const WHATS_NEW = join(root, ".github/whats-new");
  * Version à publier : l'entrée « non publiée » en tête du CHANGELOG si elle existe
  * (F2 : ajouté quand les fichiers de version disaient encore 0.1.2 ; depuis S1 de
  * l'étape 3, les deux donnent 0.2.0), sinon la version du dépôt.
+ *
+ * R3 (0.3.0) : l'entrée « non publiée » s'écrit au fil des étapes, AVANT les notes,
+ * qui viennent à l'étape de sortie avec la version. Tant que la version du dépôt ne
+ * l'a pas atteinte et que ses notes n'existent pas, ce sont les notes de la version du
+ * dépôt (la dernière publiée) qui sont testées. Dès que la version du dépôt est celle
+ * de l'entrée, ses notes sont obligatoires (premier test ci-dessous) ; release.yml
+ * refuse aussi de publier sans elles.
  */
 const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
-const next = /\n## \[(\d+\.\d+\.\d+)\] - non publiée\n/u.exec(changelog)?.[1] ?? pkg.version;
+const unpublished = /\n## \[(\d+\.\d+\.\d+)\] - non publiée\n/u.exec(changelog)?.[1] ?? null;
+const next =
+  unpublished !== null &&
+  (unpublished === pkg.version || existsSync(join(root, whatsNewPath(unpublished))))
+    ? unpublished
+    : pkg.version;
 
 function notesFor(version: string): string {
   return renderNotes(template, version, readFileSync(join(root, whatsNewPath(version)), "utf8"));

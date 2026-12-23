@@ -23,14 +23,15 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). En cours :
 **0.3.0, export PMD**, branche `feature/pmd` ; étape 1 (étude, documents, contrôle de
 l'identité des étiquettes) validée par la revue (`9ca4c82`, CI réussie, run 51373698333) ; étape 2 (moteur d'export PMD, polices, références, job CI ; rien de
-visible dans l'application) revue (`cab6743`, CI run 51394494086) ; étape 2 bis (deux
-fichiers invalides trouvés par la revue) livrée le 23/12/2026, en attente de revue :
+visible dans l'application) revue (`cab6743`, CI run 51394494086) ; étape 2 bis
+validée (`6e26971`, CI run 51433467681) ; étape 3 (l'export PMD dans l'application)
+livrée le 23/12/2026, en attente de revue et de recette :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 2 : réussi (run 51394494086) ; étape 2 bis : non exécuté                              |
-| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 2 : réussi (run 51394494086) ; étape 2 bis : non exécuté                              |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 2 bis : réussi (run 51433467681) ; étape 3 : non exécuté                              |
+| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 2 bis : réussi (run 51433467681) ; étape 3 : non exécuté                              |
 | Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 (cas 20.1 à 20.15) ; 0.3.0 : non faite                     |
 
 ## Recette manuelle
@@ -2304,3 +2305,45 @@ sur 26 documents piégés de la supervision, deux donnaient un fichier invalide.
 - [ ] Un identifiant ASCII peut différer de celui de l'écran (accents retirés) : seuls
       les liens du document sont réécrits ; un lien venant d'ailleurs vers
       `fichier.pmd#été` ne trouverait pas le titre.
+
+### Étape 3 : l'export PMD dans l'application
+
+Revue de l'étape 2 bis acceptée (`6e26971`, CI run 51433467681) : documents piégés de
+la supervision relancés, tous valides (`pmd check`, `pmd pdf`), 32 niveaux acceptés,
+33 refusés. Le moteur est validé ; cette étape le branche.
+
+- [x] **R1** : `ExportFormat::Pmd` (`export.rs`) : extension `pmd`, écriture par
+      `write_atomic`, octets tels que reçus ; forme du contenu vérifiée avant le
+      dialogue et avant l'écriture (`%PMD-0.1\n` au début, `%PMD:end\n` à la fin),
+      sinon `InvalidExportContent` (`invalidExportContent` côté TS, message fr / en),
+      rien n'est écrit. Tests Rust et TS.
+- [x] **R2** : `src/export/pmd.ts` inscrit dans `formats.ts` (écrivain et polices par
+      `import()`) ; menu « Exporter en PMD 0.1 (brouillon)… » / « Export as PMD 0.1
+      (draft)… » après HTML et PDF ; filtre « PMD 0.1 (brouillon) » / « PMD 0.1
+      (draft) » ; refus (glyphes : 5 caractères au plus, `U+XXXX`, « et N autres » ;
+      plus de 32 niveaux) affichés avant tout dialogue (`ExportOutput` `refused`) ;
+      indicateur « Préparation de l'export… », bouton du menu désactivé
+      (`aria-busy`), un seul export à la fois. Tests : document, état « modifié » et
+      mode inchangés (vrais éditeurs), ordre pertes → dialogue → écriture, refus,
+      erreur d'écriture, attente.
+- [x] **R3** : CHANGELOG (entrée 0.3.0 « non publiée »), README (export PMD, format en
+      brouillon, lien), ARCHITECTURE, ROADMAP ; test des notes de version adapté à une
+      entrée « non publiée » sans notes (étape 4).
+
+Paquet initial (`check-bundle`, octets non compressés) : 443 163 avant R2 (après R1),
+443 841 après R2, soit +678 : textes du menu, du dialogue et du filtre (fr et en),
+ligne de `formats.ts`, indicateur d'attente ; ni l'écrivain (15 Ko à part) ni les
+polices (48 à 77 Ko chacune, à part).
+
+### Limites connues de l'étape 3 (0.3.0)
+
+- [ ] Recette Windows de l'export PMD à faire (dialogue, filtre, message de refus,
+      fichier relu par `pmd`).
+- [ ] Rust ne vérifie que la forme du fichier (première et dernière lignes) ; la
+      validité complète est garantie par les tests et la CI (`pmd check`, `pmd pdf`),
+      pas à l'exécution (garde-fou `pmd-parser` reporté, décision 1).
+- [ ] Paquet initial : +678 octets (textes et branchement du menu).
+- [ ] Pendant la question des pertes et le dialogue, le bouton « Exporter » reste
+      désactivé (un seul export à la fois) ; l'indicateur de la barre d'état ne
+      s'affiche que pendant la préparation.
+- [ ] Notes de version de la 0.3.0 et avertissement « brouillon » : étape 4.
