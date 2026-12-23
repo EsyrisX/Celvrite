@@ -26,7 +26,6 @@ export const fr = {
   /** 7.3 : identité dans l'interface. */
   brand: {
     aboutTitle: "À propos de Celvrite",
-    logoAlt: "Celvrite",
     version: "Version",
     license: "Licence",
     licenseName: "MIT",

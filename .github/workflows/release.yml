@@ -3,7 +3,8 @@
 # Une étiquette v* poussée (par EsyrisX, à la main) produit un BROUILLON de release :
 #   1. version   : l'étiquette doit être « v » + la version de package.json,
 #                  src-tauri/Cargo.toml et src-tauri/tauri.conf.json, sinon échec
-#                  avant toute compilation ;
+#                  avant toute compilation ; images d'identité sans l'ancien nom
+#                  (N3, avertissement seulement pour un essai à blanc) ;
 #   2. tests     : les mêmes contrôles que ci.yml, sur les trois systèmes ;
 #   3. build     : tauri-action construit les installateurs (sans rien publier) ;
 #                  Linux sur ubuntu-22.04, glibc des paquets vérifiée (E3) ;
@@ -71,6 +72,17 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Version : $version"
+      # N3 (0.2.0) : pas de publication tant qu'une image d'identité ou une icône
+      # contient encore l'ancien nom (essai à blanc : avertissement seulement).
+      - name: Images d'identité sans l'ancien nom
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            node scripts/check-brand-name.mjs
+          else
+            node scripts/check-brand-name.mjs --warn
+          fi
 
   tests:
     name: Tests automatisés (${{ matrix.os }})
