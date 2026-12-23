@@ -18,7 +18,16 @@ describe("D5 : nom et logo réservés", () => {
   it("TRADEMARKS.md réserve le nom et chaque fichier du pack", () => {
     const text = read("assets", "brand", "TRADEMARKS.md");
     expect(text.replace(/\s+/gu, " ")).toContain("not licensed under the MIT License");
-    for (const file of ["icon.svg", "logo.svg", "logo-dark.svg", "favicon.svg", "icon-1024.png"]) {
+    for (const file of [
+      "icon.svg",
+      "logo.svg",
+      "logo-dark.svg",
+      "favicon.svg",
+      "favicon.ico",
+      "icon-1024.png",
+      "icon.ico",
+      "icon.icns",
+    ]) {
       expect(text, file).toContain(`\`${file}\``);
     }
     expect(text).toContain("src-tauri/icons/");

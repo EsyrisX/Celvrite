@@ -28,10 +28,6 @@ const WHOLE_FILES = new Map<string, string>([
   ["scripts/check-brand-name.mjs", "garde-fou N3 : son message nomme l'ancien nom à retirer"],
   ["tests/repository-url.test.ts", "interdit les adresses des anciens dépôts, donc les cite"],
   ["src-tauri/src/migrate.rs", "migration depuis Velin : anciens identifiants et dossiers"],
-  // N3 : images du pack de Velin, remplacées à l'étape 2 (le mot y est dessiné) ;
-  // release.yml refuse de publier tant qu'elles contiennent l'ancien nom.
-  ["assets/brand/logo.svg", "image en attente du nouveau pack (étape 2)"],
-  ["assets/brand/logo-dark.svg", "image en attente du nouveau pack (étape 2)"],
   // Récrit à chaque étape ; sa partie historique cite les étapes passées.
   ["HANDOVER.md", "document de suivi, réécrit à chaque étape"],
 ]);

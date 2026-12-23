@@ -1,6 +1,6 @@
 // N3 (0.2.0) : garde-fou de publication sur les images d'identité et les icônes
 // (scripts/check-brand-name.mjs), appelé par le job « version » de release.yml.
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,10 +50,8 @@ describe("N3 : images sans l'ancien nom", () => {
     expect(warn.stdout).toMatch(/::warning file=assets\/brand\/logo\.svg::/u);
   });
 
-  it("dépôt actuel : seuls les deux logos en attente du nouveau pack (étape 2)", () => {
-    expect(findOldName(root)).toEqual(["assets/brand/logo-dark.svg", "assets/brand/logo.svg"]);
-    const out = execFileSync("node", [script, "--warn"], { cwd: root, encoding: "utf8" });
-    expect(out).toContain("::warning");
+  it("dépôt actuel (pack de Celvrite, P1 et P2) : aucune image ne contient l'ancien nom", () => {
+    expect(findOldName(root)).toEqual([]);
   });
 
   it("release.yml : bloquant pour une étiquette, avertissement pour un essai à blanc", () => {
