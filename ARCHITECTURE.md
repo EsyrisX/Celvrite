@@ -1030,6 +1030,15 @@ source Markdown (lecture seule)
   préparés une fois par `scripts/subset-pmd-fonts.mjs` (voir le README du dossier) ;
   seules les faces utilisées sont intégrées ; chargées par `import()` `?inline`, jamais
   dans le paquet initial (`check-bundle`).
+- **Identifiants de titre (Q1)** : un lien `#ancre` vise l'identifiant à la GitHub
+  (accents compris, comme l'écran) ; l'identifiant **écrit** `{#id}` est sa forme
+  ASCII (`asciiId` : lettres sans accents, œ → oe..., chiffres, `-`), avec repli
+  `section-<rang du titre>` s'il est vide et `section-<id>` s'il ne commence pas par
+  une lettre, doublons suffixés `-1`, `-2`. Raison : l'outil `pmd` (d2d8b89,
+  `pmd-parser/src/attrs.rs`, `is_name`) n'accepte dans un identifiant que les
+  caractères `[A-Za-z0-9_:-]` (non vide) ; la spécification ne le précise pas
+  (question au projet PMD, `docs/PMD-ETUDE.md`, 6 bis). La correspondance se fait
+  avant la conversion, puis chaque lien est réécrit.
 - **Règles de sûreté propres à PMD** (`PMD_UNSAFE`) : `%PMD:` en début de ligne, `::`
   en début de ligne, `:nom[` ou `:nom{`, `{` dans un titre, en plus de celles de
   CommonMark et GFM. Dans un bloc de code, une ligne `\…%PMD:` reçoit une barre de plus

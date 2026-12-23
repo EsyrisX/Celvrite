@@ -68,6 +68,20 @@ Image locale : ![paysage](asset:image-1), GIF : animé, distante : loin.
 Une note\[^1] et un lien wiki \[\[Page]].
 
 \[^1]: Texte de la note.
+
+## Été à l'école {#ete-a-lecole}
+
+## Cœur d'Œuvre {#coeur-doeuvre}
+
+## ?!
+
+## ?! {#section-8}
+
+## 2026 : bilan {#section-2026-bilan}
+
+## Été à l'école {#ete-a-lecole-1}
+
+Liens Q1 : [école](#ete-a-lecole), [œuvre](#coeur-doeuvre), [ponctuation](#section-8), [bilan](#section-2026-bilan), [double](#ete-a-lecole-1).
 %PMD:style
 /* Fonts: subsets of Noto Serif and Noto Sans Mono 2.015, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic), SIL Open Font License, Version 1.1 (https://openfontlicense.org). */
 @font-face { font-family: "Noto Serif"; src: url(asset:serif-regular); font-weight: 400; font-style: normal; }

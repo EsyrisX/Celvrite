@@ -12,6 +12,7 @@ import {
   pmdLosses,
   producePmd,
   slugger,
+  asciiId,
   styleSection,
   svgHasSize,
   type PmdServices,
@@ -251,14 +252,52 @@ describe("corps : traduction exacte (section 2 de l'étude)", () => {
     expect(loss(e, "unreadableImage")).toBe(1);
   });
 
-  it("ancre #… : {#id} posé sur le titre visé (identifiant à la GitHub)", async () => {
+  // Q1 : l'identifiant écrit est désormais en ASCII (`{#mon-titre-été}` était refusé
+  // par pmd) ; le lien vise toujours l'identifiant à la GitHub, comme l'écran.
+  it("ancre #… : {#id} posé sur le titre visé (relié par l'identifiant à la GitHub)", async () => {
     const e = await run(
       "[voir](#mon-titre-été) et [deux](#Mon-Titre-Été)\n\n## Mon titre, été\n\n## Autre",
     );
     expect(e.body).toBe(
-      "[voir](#mon-titre-été) et [deux](#mon-titre-été)\n\n## Mon titre, été {#mon-titre-été}\n\n## Autre\n",
+      "[voir](#mon-titre-ete) et [deux](#mon-titre-ete)\n\n## Mon titre, été {#mon-titre-ete}\n\n## Autre\n",
     );
     expect(e.losses.size).toBe(0);
+  });
+
+  // Q1 (revue de l'étape 2) : `pmd` (d2d8b89) refuse un identifiant non ASCII
+  // (`unknown-id` : `{#été}` n'est pas lu comme attributs). Identifiants écrits en
+  // ASCII ; le lien, qui vise l'identifiant à la GitHub (accents compris), est
+  // relié à son titre avant la conversion.
+  it("Q1 : identifiants écrits en ASCII, liens réécrits (accents, apostrophe, œ)", async () => {
+    const e = await run(
+      "# Titre\n\n## Été à l'école\n\n## Cœur d'Œuvre\n\n[c](#été-à-lécole) [d](#cœur-dœuvre) [e](#%C3%A9t%C3%A9-%C3%A0-l%C3%A9cole)",
+    );
+    expect(e.body).toBe(
+      "# Titre\n\n## Été à l'école {#ete-a-lecole}\n\n## Cœur d'Œuvre {#coeur-doeuvre}\n\n" +
+        "[c](#ete-a-lecole) [d](#coeur-doeuvre) [e](#ete-a-lecole)\n",
+    );
+    expect(e.losses.size).toBe(0);
+  });
+
+  it("Q1 : titres de ponctuation seule, chiffres en tête, doublons : identifiants de repli uniques", async () => {
+    const e = await run(
+      "## ?!\n\n## ?!\n\n## 2026 : bilan\n\n## Été\n\n## Ete\n\n## Été\n\n" +
+        "[a](#-1) [b](#2026--bilan) [c](#été) [d](#ete) [f](#été-1)",
+    );
+    expect(e.body).toBe(
+      "## ?!\n\n## ?! {#section-2}\n\n## 2026 : bilan {#section-2026-bilan}\n\n" +
+        "## Été {#ete}\n\n## Ete {#ete-1}\n\n## Été {#ete-2}\n\n" +
+        "[a](#section-2) [b](#section-2026-bilan) [c](#ete) [d](#ete-1) [f](#ete-2)\n",
+    );
+    expect(e.losses.size).toBe(0);
+  });
+
+  it("Q1 : asciiId (caractères acceptés par pmd : lettres et chiffres ASCII, -)", () => {
+    expect(asciiId("été-à-lécole")).toBe("ete-a-lecole");
+    expect(asciiId("cœur-æther-straße-łódź-øre")).toBe("coeur-aether-strasse-lodz-ore");
+    expect(asciiId("a_b--c-")).toBe("a-b-c");
+    expect(asciiId("中文")).toBe("");
+    expect(asciiId("-1")).toBe("1");
   });
 
   it("identifiants : doublons suffixés comme GitHub", () => {
