@@ -9,7 +9,7 @@ licensed under the MIT License.
 
 - The name “Celvrite” used as the name of a software product.
 - The files of this folder: `icon.svg`, `logo.svg`, `logo-dark.svg`,
-  `favicon.svg`, `icon-1024.png`.
+  `favicon.svg`, `favicon.ico`, `icon-1024.png`, `icon.ico`, `icon.icns`.
 - The application icons generated from them (`src-tauri/icons/`).
 
 “Celvrite” is not a registered trademark; these terms describe how EsyrisX allows
