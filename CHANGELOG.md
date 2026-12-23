@@ -14,6 +14,19 @@ Chaque entrée est déduite de l'historique Git réel.
 Préparation de la signature des installateurs Windows par SignPath Foundation (rien
 n'est encore signé dans cette version). La date sera posée après la publication.
 
+### Documentation
+
+- README : politique de signature (« Code signing policy ») : signature prévue par
+  SignPath Foundation, installateurs pas encore signés, rôles de l'équipe, approbation
+  manuelle de chaque signature, binaires construits uniquement par la publication
+  automatique du dépôt ; aussi dans les notes de chaque version.
+- README : déclaration de confidentialité (« Privacy ») : Velin ne se connecte à
+  aucun système en réseau ; seule exception, l'installateur Windows télécharge le
+  runtime WebView2 chez Microsoft s'il manque.
+- README : désinstallation sur chaque système et dossiers de données à supprimer pour
+  tout effacer (« Uninstalling ») ; le paragraphe « aucune version publiée » de
+  l'installation est remplacé.
+
 ## [0.1.1] - 2026-12-23
 
 Version de maintenance de la 0.1.0 : aucun changement dans l'application elle-même
