@@ -336,6 +336,9 @@ pub async fn export_file(
     suggested_name: String,
     content: String,
 ) -> AppResult<Option<String>> {
+    // R1 : un contenu qui n'a pas la forme du format est refusé avant le dialogue
+    // (vérifié de nouveau par `write_export`, juste avant l'écriture).
+    format.check_content("", &content)?;
     let mut dialog = window
         .dialog()
         .file()
@@ -350,7 +353,7 @@ pub async fn export_file(
         return Ok(None);
     };
     let path = crate::export::ensure_extension(file_path_to_buf(fp)?, format);
-    crate::export::write_export(&registry, &path, &content)?;
+    crate::export::write_export(&registry, &path, format, &content)?;
     log::info!("export : écrit ({})", format.extension());
     Ok(Some(path.display().to_string()))
 }

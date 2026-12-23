@@ -573,6 +573,8 @@ export const en: Messages = {
     networkPathRefused: (path: string) =>
       `Network path refused (an image must not cause network access): ${path}`,
     imageNotLocal: (path: string) => `This is not a local image: ${path}`,
+    invalidExportContent: (format: string) =>
+      `Export canceled: the content produced is not a valid ${format.toUpperCase()} file. Nothing was written.`,
     unknownDrop: "This dropped item is no longer available. Drop it again.",
     unknownPendingOpen: "This open request is no longer available. Open the file again.",
     io: (path: string, detail: string) => `Read/write error on ${path} (${detail})`,
