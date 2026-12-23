@@ -19,18 +19,17 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 
 État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 (étiquette `v0.1.1` =
-`main` = `d1327e9`). En cours : **0.1.2** (version de documentation), branche
-`version/0.1.2` ; étape 1 (G1 à G5 : préparation de la demande de signature à
-SignPath Foundation, rien de signé) validée par la revue ; étape 2 (H1 : nom du
-paquet `.rpm` ; H2 : sortie de la 0.1.2) livrée le 23/12/2026, en attente de revue,
+`main` = `d1327e9`) ; la 0.1.2 est abandonnée (jamais publiée). En cours : **0.2.0,
+renommage en Celvrite**, branche `version/0.2.0` (créée sur `9536162`) ; étape 1 (N1
+à N4 : renommage complet sauf les images) livrée le 23/12/2026, en attente de revue,
 de CI et de recette :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.1.2, étape 1 : réussi (revue) ; étape 2 : non exécuté                                            |
-| Compilation (CI, 3 systèmes)                 | 0.1.2, étape 2 : non exécuté (numéro de version seulement)                                         |
-| Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 (cas 11.1 à 11.9) ; 0.1.2 : non faite                                 |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.2.0, étape 1 : non exécuté                                                                       |
+| Compilation (CI, 3 systèmes)                 | 0.2.0, étape 1 : non exécuté                                                                       |
+| Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 ; 0.1.2 : cas 12.1 à 12.6 (version abandonnée) ; 0.2.0 : non faite    |
 
 ## Recette manuelle
 
@@ -1954,28 +1953,84 @@ Git ») ; `main` est toujours la dernière version publiée.
       dans le README et les notes (S4), logo du README selon le thème du visiteur
       (S5). Restent à EsyrisX : étiquette `v0.1.1`, recette sur le brouillon,
       publication ; puis la date dans le CHANGELOG.
-- [ ] **0.2.0 : export PMD (Portable Markdown)**, dans une branche `feature/pmd`, en
-      commençant par une **spécification du format écrite et validée avant tout code**.
-      Objectif : être l'un des premiers logiciels à créer des fichiers `.pmd`. La base
-      d'export de la phase 6 (`ExportFormat`, `src/export/`) est prévue pour ce format.
-- [ ] **Site web de Velin**, dans un dépôt séparé, avec un chat dédié dans le même
-      projet Claude ; hébergement à tester sur Neocities, sinon ailleurs (GitHub Pages
-      par exemple).
-- [~] **0.1.2 : demande de signature Windows à SignPath Foundation** (étape 6 de la
-  phase 7 ; options et raisons dans « 7.4 Plan du reste de la phase 7 »), branche
-  `version/0.1.2`. Étape 1, préparation (rien n'est signé) : CHANGELOG (G1),
-  section « Code signing policy » du README et des notes de version (G2),
-  déclaration « Privacy » vérifiée dans le code (G3), désinstallation (G4),
-  `docs/SIGNPATH.md` : conditions, démarches d'EsyrisX et changements futurs de
-  `release.yml` (G5). Étape 2 : nom du paquet `.rpm` corrigé (H1), version 0.1.2,
-  CHANGELOG, nouveautés de la version (H2). La 0.1.2 est publiée avant la demande,
-  pour que la politique soit sur la page d'accueil. Restent à EsyrisX : étiquette
-  `v0.1.2`, recette, publication ; puis double authentification GitHub, formulaire
-  de demande ; une fois accepté, compte et projet SignPath et intégration dans
-  `release.yml`. Point à signaler à SignPath : `notify` sous
-  CC0-1.0 seule (licence non approuvée par l'OSI).
+- [ ] **0.3.0 : export PMD (Portable Markdown)** (prévu d'abord en 0.2.0, repoussé par
+      la décision du renommage), dans une branche `feature/pmd`, en commençant par une
+      **spécification du format écrite et validée avant tout code**. Objectif : être
+      l'un des premiers logiciels à créer des fichiers `.pmd`. La base d'export de la
+      phase 6 (`ExportFormat`, `src/export/`) est prévue pour ce format.
+- [ ] **Site web de Celvrite** (ancien nom prévu : site de Velin) :
+      <https://celvrite.github.io>, dépôt `celvrite/celvrite.github.io` de
+      l'organisation GitHub « celvrite », avec un chat développeur dédié plus tard dans
+      le même projet Claude.
+- [x] ~~**0.1.2 : demande de signature Windows à SignPath Foundation**~~ : **abandonnée,
+      jamais publiée** (renommage) ; son contenu est repris dans la 0.2.0, et la demande
+      se fera après la publication de la 0.2.0, sous le nom Celvrite.
+      Historique de la 0.1.2 (étape 6 de la
+      phase 7 ; options et raisons dans « 7.4 Plan du reste de la phase 7 »), branche
+      `version/0.1.2`. Étape 1, préparation (rien n'est signé) : CHANGELOG (G1),
+      section « Code signing policy » du README et des notes de version (G2),
+      déclaration « Privacy » vérifiée dans le code (G3), désinstallation (G4),
+      `docs/SIGNPATH.md` : conditions, démarches d'EsyrisX et changements futurs de
+      `release.yml` (G5). Étape 2 : nom du paquet `.rpm` corrigé (H1), version 0.1.2,
+      CHANGELOG, nouveautés de la version (H2). La 0.1.2 est publiée avant la demande,
+      pour que la politique soit sur la page d'accueil. Restent à EsyrisX : étiquette
+      `v0.1.2`, recette, publication ; puis double authentification GitHub, formulaire
+      de demande ; une fois accepté, compte et projet SignPath et intégration dans
+      `release.yml`. Point à signaler à SignPath : `notify` sous
+      CC0-1.0 seule (licence non approuvée par l'OSI).
 
 ## 0.2.0 : Celvrite (renommage)
+
+Décisions d'EsyrisX (23/12/2026) :
+
+- le projet s'appelle **Celvrite** : le nom Velin est déjà utilisé par un autre éditeur
+  Markdown (velin.md) ;
+- organisation GitHub « celvrite » créée (réservation du nom) ; site prévu sur
+  <https://celvrite.github.io> (dépôt `celvrite/celvrite.github.io`, chat développeur
+  dédié plus tard) ;
+- **0.2.0 = renommage** ; l'export PMD est repoussé en **0.3.0** (branche
+  `feature/pmd`, spécification d'abord) ;
+- la 0.1.2 est abandonnée (jamais publiée) ; son contenu (politique de signature,
+  confidentialité, désinstallation, nom du paquet `.rpm`) est repris ;
+- demande à SignPath Foundation **après la publication de la 0.2.0**, sous le nom
+  Celvrite ;
+- dépôt renommé `EsyrisX/Velin` → `EsyrisX/Celvrite` par EsyrisX **juste avant la
+  sortie** (l'ancienne adresse redirige) ; branche `version/0.2.0` créée sur
+  `9536162`.
+
+### Étape 1 : renommage complet, sauf les images
+
+Feu vert d'EsyrisX le 23/12/2026 (étape 1 seulement).
+
+- [x] **N1** : nom et identifiant (même liste qu'en 7.1) : productName, identifiant
+      `io.github.esyrisx.celvrite`, paquet npm et crate `celvrite` / `celvrite_lib`,
+      fenêtre, association `Celvrite.Markdown`, journal `celvrite.log`, réglages
+      `celvrite.settings`, textes fr / en, installateurs `Celvrite_<version>_…`
+      (paquets `.deb` / `.rpm` : `celvrite`), notes de version, README, CONTRIBUTING,
+      TRADEMARKS, `docs/SIGNPATH.md`, adresse <https://github.com/EsyrisX/Celvrite>.
+      Test `tests/name.test.ts` : ancien nom interdit hors liste blanche commentée.
+- [x] **N2** : migration depuis Velin, et toujours depuis MarkLite (liste ordonnée,
+      le plus récent qui existe, un marqueur par migration, rien supprimé) ; réglages
+      remis à zéro une fois (notes, CHANGELOG). 13 tests Rust.
+- [x] **N3** : symbole + nom en texte dans l'interface et le README ; garde-fou de
+      publication (`scripts/check-brand-name.mjs`) ; liste du pack ci-dessous.
+- [x] **N4** : CHANGELOG (la 0.1.2 devient une partie de la 0.2.0), `CLAUDE.md` (nom,
+      bundle `celvrite-<X.Y.Z>-etape-<N>-<hash>.bundle`), ARCHITECTURE, HANDOVER.
+      Version toujours 0.1.2 dans les fichiers de version (0.2.0 à l'étape de sortie,
+      avec `.github/whats-new/0.1.2.md` renommé en `0.2.0.md`).
+
+### Limites connues de l'étape 1 (0.2.0)
+
+- [ ] Images : logos et captures d'écran de l'ancien pack (étape 2) ; la publication
+      est bloquée tant que les logos contiennent l'ancien nom.
+- [ ] Liens vers `https://github.com/EsyrisX/Celvrite` invalides tant que le dépôt n'est
+      pas renommé (juste avant la sortie).
+- [ ] Mise à jour depuis Velin non vérifiée dans une vraie installation (recette) :
+      Celvrite s'installe à côté de Velin ; l'association des fichiers de Velin reste
+      jusqu'à sa désinstallation.
+- [ ] Migration : si Velin tourne encore au premier lancement de Celvrite, ses copies
+      en cours sont aussi reprises (sans verrou vivant côté Celvrite), comme au passage
+      MarkLite → Velin.
 
 ### Pack d'identité attendu pour l'étape 2
 

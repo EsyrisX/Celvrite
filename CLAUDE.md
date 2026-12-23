@@ -1,15 +1,16 @@
 # CLAUDE.md
 
-Instructions permanentes pour toute IA (ou tout contributeur) qui travaille sur Velin.
-À lire avant chaque session. Voir aussi `ARCHITECTURE.md` (organisation technique) et
-`ROADMAP.md` (avancement).
+Instructions permanentes pour toute IA (ou tout contributeur) qui travaille sur
+Celvrite. À lire avant chaque session. Voir aussi `ARCHITECTURE.md` (organisation
+technique) et `ROADMAP.md` (avancement).
 
 ## Le projet
 
-Velin est un éditeur Markdown de bureau léger, open source (MIT), construit avec
-Tauri 2 (Rust) et TypeScript sans framework. Deux modes d'édition : brut (CodeMirror 6)
-et formaté (Milkdown, à partir de la phase 2). Le fichier enregistré est toujours du
-Markdown standard (CommonMark + GFM).
+Celvrite (anciennement Velin, et MarkLite pendant le développement) est un éditeur
+Markdown de bureau léger, open source (MIT), construit avec Tauri 2 (Rust) et
+TypeScript sans framework. Deux modes d'édition : brut (CodeMirror 6) et formaté
+(Milkdown, à partir de la phase 2). Le fichier enregistré est toujours du Markdown
+standard (CommonMark + GFM).
 
 **Anonymat (non négociable).** Le dépôt est public. L'auteur n'y est désigné que par
 son pseudonyme **EsyrisX** : code, commentaires, documents, messages de commit,
@@ -115,7 +116,7 @@ Toute modification qui touche à l'un de ces points doit être accompagnée d'un
 - Le développeur ne fait jamais de `git push` et ne réécrit jamais les commits déjà
   présents sur `origin/main` (pas de `rebase`, `amend` ni `push --force` sur ces commits).
 - Bundle de fin d'étape :
-  `git bundle create velin-<X.Y.Z>-etape-<N>-<hash court>.bundle origin/main..main`,
+  `git bundle create celvrite-<X.Y.Z>-etape-<N>-<hash court>.bundle origin/main..main`,
   puis `git bundle verify` sur ce fichier.
 - Identité des commits : `git config user.name "EsyrisX"` et
   `git config user.email "168106942+EsyrisX@users.noreply.github.com"`.

@@ -9,24 +9,41 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.1.2] - non publiée
+## [0.2.0] - non publiée
 
-Version de documentation : aucune modification de l'application elle-même. Elle
-publie la politique de signature sur la page d'accueil du projet avant la demande à
-SignPath Foundation ; les installateurs ne sont pas encore signés. La date sera posée
-après la publication.
+**Velin s'appelle désormais Celvrite** (décision d'EsyrisX du 23/12/2026 : le nom
+Velin est déjà utilisé par un autre éditeur Markdown). L'application fonctionne de la
+même façon. La 0.1.2 (version de documentation) n'a jamais été publiée : son contenu
+fait partie de la 0.2.0. La date sera posée après la publication.
 
-### Documentation
+### Modifié
+
+- Nouveau nom partout : fenêtre, « À propos de Celvrite », installateurs
+  (`Celvrite_<version>_…`), paquets Linux `celvrite`, programme, dépôt
+  <https://github.com/EsyrisX/Celvrite>, identifiant `io.github.esyrisx.celvrite`,
+  association des fichiers `Celvrite.Markdown`, journal `celvrite.log`.
+- Celvrite s'installe comme une nouvelle application, à côté de Velin. Au premier
+  lancement, les fichiers récents et les copies de récupération de Velin sont
+  recopiés (jamais effacés ; ceux de MarkLite si Velin n'a jamais été installé). Cette
+  reprise n'a lieu qu'une fois. Velin peut ensuite être désinstallé (paquet `velin`).
+- **Les réglages (thème, police, taille, zoom, mode par défaut, sauvegarde
+  automatique, langue) repartent des valeurs par défaut, une fois** : ils sont gardés
+  par la WebView dans un dossier propre à l'identifiant, qui a changé.
+- En attendant le nouveau logo : la barre d'outils, « À propos » et le README
+  montrent le symbole et le nom écrit en texte.
+
+### Documentation (reprise de la 0.1.2)
 
 - README : politique de signature (« Code signing policy ») : signature prévue par
   SignPath Foundation, installateurs pas encore signés, rôles de l'équipe, approbation
   manuelle de chaque signature, binaires construits uniquement par la publication
   automatique du dépôt ; aussi dans les notes de chaque version.
-- README : déclaration de confidentialité (« Privacy ») : Velin ne se connecte à
+- README : déclaration de confidentialité (« Privacy ») : Celvrite ne se connecte à
   aucun système en réseau ; seule exception, l'installateur Windows télécharge le
   runtime WebView2 chez Microsoft s'il manque.
 - README : désinstallation sur chaque système et dossiers de données à supprimer pour
-  tout effacer (« Uninstalling ») ; le paragraphe « aucune version publiée » de
+  tout effacer (« Uninstalling »), y compris ceux de Velin et de MarkLite ; nom du
+  paquet `.rpm` corrigé (en minuscules) ; le paragraphe « aucune version publiée » de
   l'installation est remplacé.
 - Notes de version : section « Code signing policy » qui renvoie à celle du README.
 

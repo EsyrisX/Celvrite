@@ -48,14 +48,28 @@ describe("CHANGELOG.md", () => {
     }
   });
 
-  it("la version du dépôt a une entrée", () => {
-    expect(headings.map((h) => h.version)).toContain(pkg.version);
+  it("la version du dépôt a une entrée, ou la version non publiée qui la remplace", () => {
+    // N4 (0.2.0) : la 0.1.2 n'a jamais été publiée ; son entrée est devenue une
+    // partie de la 0.2.0, et les fichiers de version passent à 0.2.0 à la sortie.
+    const versions = headings.map((h) => h.version);
+    if (!versions.includes(pkg.version)) {
+      const top = headings[0];
+      expect(top?.when).toBe("non publiée");
+      const [a, b] = [
+        top?.version.split(".").map(Number) ?? [],
+        pkg.version.split(".").map(Number),
+      ];
+      const cmp =
+        (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0) || (a[2] ?? 0) - (b[2] ?? 0);
+      expect(cmp).toBeGreaterThan(0);
+    }
   });
 
-  it("0.1.0 et 0.1.1 sont publiées le 2026-12-23 ; 0.1.2 est en cours", () => {
+  it("0.1.0 et 0.1.1 sont publiées le 2026-12-23 ; 0.2.0 est en cours, 0.1.2 abandonnée", () => {
     expect(headings.find((h) => h.version === "0.1.0")?.when).toBe("2026-12-23");
     expect(headings.find((h) => h.version === "0.1.1")?.when).toBe("2026-12-23");
-    expect(headings.find((h) => h.version === "0.1.2")?.when).toBe("non publiée");
+    expect(headings.find((h) => h.version === "0.2.0")?.when).toBe("non publiée");
+    expect(headings.find((h) => h.version === "0.1.2")).toBeUndefined();
     const first = entry("0.1.0");
     for (const text of [
       "SmartScreen",

@@ -1,91 +1,77 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la 0.1.2
-(correction de la revue et sortie de la version de documentation), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la 0.2.0
+(renommage en Celvrite, sauf les images), le 23/12/2026.
 
 ## État actuel
 
-- **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 (étiquette `v0.1.1` = `main` =
-  `d1327e9`). Une branche par version (`version/0.1.0`, `version/0.1.1`,
-  `version/0.1.2`) ; `main` = dernière version publiée. Rust 1.100.1 figé par
-  `rust-toolchain.toml`.
-- **0.1.2, étape 1** validée par la revue (`1a21912`, branche `version/0.1.2`). Rien
-  n'est signé : elle prépare la demande à SignPath Foundation.
-  - `docs(G1)` : CHANGELOG, 0.1.1 datée du 2026-12-23, entrée « 0.1.2 - non
-    publiée » ;
-  - `docs(G2)` : section « Code signing policy » du README (statut « planned »,
-    phrase d'attribution exacte, rôles tenus par EsyrisX, approbation manuelle,
-    construction par `release.yml`), liée depuis l'avertissement SmartScreen ; section
-    du même titre dans les notes de version ; paragraphe « aucune version publiée »
-    de l'installation remplacé ;
-  - `docs(G3)` : section « Privacy » du README, vérifiée dans le code et figée par
-    `tests/privacy.test.ts` ;
-  - `docs(G4)` : sous-section « Uninstalling » (trois systèmes, dossiers de données) ;
-  - `docs(G5)` : `docs/SIGNPATH.md` (conditions, démarches d'EsyrisX, changements
-    futurs de `release.yml`) ;
-  - `docs(1)` : ROADMAP, HANDOVER, ARCHITECTURE.
-- **0.1.2, étape 2** livrée, en attente de revue, de CI et de recette :
-  - `fix(H1)` : paquet `.rpm` nommé `velin` dans « Uninstalling » (`dnf`, `zypper`) ;
-    test qui compare les noms cités au nom produit par Tauri (productName en
-    kebab-case, d'après tauri-bundler 2.11.1, `linux/debian.rs` et `linux/rpm.rs`) ;
-  - `chore(H2)` : version **0.1.2** dans les quatre fichiers, CHANGELOG complet,
-    `.github/whats-new/0.1.2.md` (version de documentation, installateurs pas encore
-    signés), `docs/SIGNPATH.md` : demande après la publication de la 0.1.2 ;
-  - `docs(2)` : ROADMAP, HANDOVER.
-- **Ne rien commencer d'autre** sans la validation d'EsyrisX.
-- Livraison : `velin-0.1.2-etape-2-<hash>.bundle` (`origin/main..main` : étapes 1 et
-  2). Le développeur
-  ne pousse jamais sur GitHub et ne crée aucune étiquette.
+- Le projet s'appelle **Celvrite** (décision d'EsyrisX du 23/12/2026 : l'ancien nom,
+  Velin, est déjà utilisé par un autre éditeur Markdown). Versions publiées sous
+  l'ancien nom : 0.1.0 et 0.1.1 (étiquette `v0.1.1` = `main` = `d1327e9`) ; la 0.1.2
+  est abandonnée (jamais publiée), son contenu est repris dans la 0.2.0.
+- Branche `version/0.2.0`, créée par la supervision sur `9536162`. Le dépôt sera
+  renommé `EsyrisX/Velin` → `EsyrisX/Celvrite` par EsyrisX juste avant la sortie.
+  Rust 1.100.1 figé par `rust-toolchain.toml`.
+- **0.2.0, étape 1** livrée, en attente de revue, de CI et de recette :
+  - `feat(N1)` : nom et identifiant (productName, `io.github.esyrisx.celvrite`,
+    paquet npm et crate `celvrite` / `celvrite_lib`, fenêtre, association
+    `Celvrite.Markdown`, `celvrite.log`, `celvrite.settings`, `.celvrite-tmp`, textes
+    fr / en, installateurs `Celvrite_<version>_…`, paquets `celvrite`, notes, README,
+    CONTRIBUTING, TRADEMARKS, `docs/SIGNPATH.md`, adresse du dépôt) ;
+    `tests/name.test.ts` ;
+  - `feat(N2)` : migration depuis Velin, et toujours depuis MarkLite (`LEGACY`, le
+    plus récent qui existe, un marqueur par ancien identifiant) ; 13 tests Rust ;
+    notes « Upgrading from Velin » (réglages remis à zéro une fois) ;
+  - `feat(N3)` : symbole + nom en texte dans la barre, « À propos » et le README ;
+    garde-fou `scripts/check-brand-name.mjs` dans `release.yml` ; liste du pack ;
+  - `docs(N4)` : CHANGELOG (entrée 0.2.0, la 0.1.2 en fait partie), `CLAUDE.md`,
+    ARCHITECTURE, ROADMAP (décisions, étape, limites), HANDOVER.
+- Version toujours **0.1.2** dans les fichiers de version (0.2.0 à l'étape de sortie,
+  avec `.github/whats-new/0.1.2.md` renommé en `0.2.0.md`).
+- **Ne rien commencer d'autre** sans la validation d'EsyrisX (étape 2 : nouveau pack
+  d'identité).
+- Livraison : `celvrite-0.2.0-etape-1-<hash>.bundle` (`origin/main..main` : depuis
+  `d1327e9`, donc aussi les commits de la 0.1.2 repris). Le développeur ne pousse
+  jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 202 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : réussi (revue) ; étape 2 : non exécuté                                                                 |
-| Compilation (CI, 3 systèmes)                 | non exécuté (étape 2 : numéro de version seulement)                                                              |
-| Recette manuelle Windows                     | v0.1.1 : faite le 23/12/2026 ; 0.1.2 : non faite (documentation seulement)                                       |
+| Niveau                                       | Statut                                                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 209 tests TS + 1 mesure ignorée, 143 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (0.2.0, étape 1)                                                                                                  |
+| Compilation (CI, 3 systèmes)                 | non exécuté ; compilation Rust locale (debug) réussie                                                                         |
+| Recette manuelle Windows                     | non faite (0.2.0)                                                                                                             |
 
-## Confidentialité : ce qui a été vérifié (G3)
+## Non vérifié
 
-- CSP de l'application : `default-src 'self'`, images `'self' data: blob: asset:`,
-  `connect-src` limité à l'IPC de Tauri ; aucune adresse distante (images distantes
-  jamais chargées, cadre à leur place).
-- Permissions (`capabilities/`) : aucun greffon réseau (ni http, ni opener, ni shell,
-  ni updater) ; un clic sur un lien n'ouvre rien (mode formaté : `preventDefault` ;
-  garde de navigation Rust qui refuse toute page hors de l'application).
-- Rust : aucun client HTTP dans `Cargo.toml`, aucune socket dans `src-tauri/src`.
-  `reqwest` figure dans `Cargo.lock` mais n'est compilé que pour Android et iOS
-  (dépendance conditionnelle de Tauri), pas pour Windows, Linux ni macOS
-  (`cargo tree -i reqwest --target …`).
-- Front : aucun `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`
-  ni `window.open` dans `src/`. Export HTML : aucune ressource distante, CSP
-  `default-src 'none'` dans le fichier.
-- **Exception décrite** : l'installateur Windows télécharge le runtime WebView2 chez
-  Microsoft s'il manque (réglage par défaut de Tauri, `downloadBootstrapper`).
-- Le journal local peut contenir des noms et chemins de fichiers, jamais de texte de
-  document (dit dans le README).
+- Application compilée non lancée après le renommage (ni sous Linux ni sous Windows) :
+  fenêtre, « À propos », journal `celvrite.log`, migration réelle depuis un dossier
+  Velin ou MarkLite (seuls les tests Rust la couvrent).
+- Noms des installateurs `Celvrite_…` : déduits du format de tauri-bundler 2.11.1
+  (productName dans les noms de fichiers, paquets en kebab-case), le même qui a
+  produit les noms réels de Velin ; aucune construction faite ici.
+- Installation à côté de Velin, puis désinstallation de Velin (Windows) :
+  association des fichiers, raccourcis.
+- Symbole bleu et vert sur le thème sombre de GitHub (en-tête du README) : lisible,
+  mais la partie bleue est peu contrastée (déjà noté en 7.3).
 
 ## Points à vérifier (suggestions pour la supervision)
 
-- README sur GitHub : sections « Code signing policy », « Privacy » et
-  « Uninstalling » ; liens internes (`#code-signing-policy`, `#privacy`,
-  `#uninstalling`).
-- Désinstallation (recette, Windows) : le désinstalleur du `.exe` propose bien de
-  supprimer les données ; dossiers `%APPDATA%\io.github.esyrisx.velin` et
-  `%LOCALAPPDATA%\io.github.esyrisx.velin`. macOS : dossiers non vérifiés (pas de
-  Mac).
-- Notes du brouillon de la 0.1.2 : « What's new in 0.1.2 » (version de
-  documentation), section « Code signing policy ».
+- CI : le job « version » d'un essai à blanc de `release.yml` affiche deux
+  avertissements (logos) et continue ; une étiquette serait refusée tant que les
+  logos ne sont pas remplacés.
+- Recette : premier lancement de Celvrite avec Velin installé : fichiers récents et
+  copies de récupération repris, réglages par défaut, Velin intact ; second lancement :
+  rien de recopié.
 
 ## Décisions en attente d'EsyrisX
 
-- **SignPath**, après la publication de la 0.1.2 : double authentification GitHub,
-  formulaire de demande
-  (`docs/SIGNPATH.md`) ; signaler la licence CC0-1.0 de `notify`. Plus tard : secret
-  `SIGNPATH_API_TOKEN` (premier secret autre que `GITHUB_TOKEN`), signature de
-  `velin.exe` dans l'installateur NSIS ou des installateurs seuls.
+- Étape 2 : nouveau pack d'identité (liste dans ROADMAP, « 0.2.0 : Celvrite »).
+- SignPath, après la publication de la 0.2.0 : double authentification GitHub,
+  formulaire de demande (`docs/SIGNPATH.md`) ; licence CC0-1.0 de `notify` à
+  signaler.
 - Avant le 23/03/2027 : job Linux de `release.yml` sur `ubuntu-24.04` ou base 22.04
   en conteneur.
 - Toujours ouvertes : différer le langage du mode brut ; second dictionnaire à la
@@ -106,18 +92,20 @@ pnpm check                                        # typecheck, lint, format, tes
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 cargo clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings
 actionlint                                        # workflows (avec shellcheck)
-node scripts/release-notes.mjs 0.1.1              # notes (modèle + .github/whats-new/<version>.md)
+node scripts/check-brand-name.mjs [--warn]        # images sans l'ancien nom
+node scripts/release-notes.mjs 0.1.2              # notes (modèle + .github/whats-new/<version>.md)
 pnpm notices                                      # régénérer THIRD-PARTY-NOTICES.md
 ```
 
-Les tests de lecture seule sont sautés en root : lancer le binaire de test `velin_lib`
-avec un utilisateur normal. L'instance unique sous Linux demande un bus D-Bus de session
-(`dbus-run-session -- ...`).
+Les tests de lecture seule sont sautés en root : lancer le binaire de test
+`celvrite_lib` avec un utilisateur normal. L'instance unique sous Linux demande un bus
+D-Bus de session (`dbus-run-session -- ...`).
 
 ## À lire avant de coder
 
-- `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git (une
-  branche par version).
-- `docs/SIGNPATH.md` : conditions de SignPath Foundation et ce qui reste à faire.
-- `ARCHITECTURE.md` : « Phase 7, étape 5 » (publication) et « Pièges connus ».
-- `ROADMAP.md` : « Après la v0.1.0 ».
+- `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git.
+- `ARCHITECTURE.md` : « 0.2.0 : Celvrite » (renommage, migration, images en attente)
+  et « Pièges connus ».
+- `ROADMAP.md` : « 0.2.0 : Celvrite » (décisions, pack attendu) et « Après la
+  v0.1.0 ».
+- `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
