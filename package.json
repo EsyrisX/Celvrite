@@ -1,7 +1,7 @@
 {
   "name": "celvrite",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Éditeur Markdown de bureau léger (Tauri 2 + TypeScript)",
   "license": "MIT",
   "homepage": "https://github.com/EsyrisX/Celvrite",
