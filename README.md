@@ -290,21 +290,26 @@ The Celvrite identity pack is kept in [`assets/brand/`](assets/brand/):
 | `logo.svg`      | Full logo for light backgrounds (symbol and the word “Celvrite”) |
 | `logo-dark.svg` | Full logo for dark backgrounds                                   |
 | `favicon.svg`   | Symbol on a rounded night-blue square                            |
-| `icon-1024.png` | 1024 × 1024 icon, source of every icon of the application        |
+| `favicon.ico`   | The same, 16, 32 and 48 px                                       |
+| `icon-1024.png` | 1024 × 1024 icon, source of the PNG icons of the application     |
+| `icon.ico`      | Windows icon, 16 to 256 px                                       |
+| `icon.icns`     | macOS icon                                                       |
 
-The icons of `src-tauri/icons/` (window, taskbar, `.exe`, NSIS and MSI installers,
-macOS, Linux) are generated from `icon-1024.png`:
+The PNG icons of `src-tauri/icons/` (window, taskbar, Linux) are generated from
+`icon-1024.png`; `icon.ico` (`.exe`, NSIS and MSI installers) and `icon.icns`
+(macOS) are the files of the pack, copied as they are:
 
 ```bash
 pnpm tauri icon assets/brand/icon-1024.png
+cp assets/brand/icon.ico assets/brand/icon.icns src-tauri/icons/
 ```
 
 (The command also creates Android and iOS icons, not used here: delete
 `src-tauri/icons/android` and `src-tauri/icons/ios`.)
 
 Colors: electric blue `#3044EF`, mint green `#3DE7AB`, night blue `#0C1930`, dark
-text `#111827`. The word “Celvrite” in `logo*.svg` is SVG text in a system font (DejaVu
-Sans, otherwise Arial).
+text `#111827`. The word “Celvrite” in `logo*.svg` is drawn as paths (no font
+needed).
 
 ## License
 
