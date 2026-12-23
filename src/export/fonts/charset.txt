@@ -1,0 +1,22 @@
+# Caractères gardés dans les polices intégrées aux fichiers PMD (P1, 0.3.0).
+# Une plage ou un caractère par ligne, « # » commence un commentaire.
+# Lu par scripts/subset-pmd-fonts.mjs ; chaque face produite doit avoir un glyphe
+# pour chacun d'eux (le script échoue sinon). Un caractère absent d'ici est refusé à
+# l'export (fichier illisible sinon : missing-glyph).
+
+U+0020-U+007E   # latin de base (ASCII imprimable)
+U+00A0-U+00AC   # Latin-1 : espace insécable, « », ©…
+# U+00AD (trait d'union conditionnel) : absent de Noto Sans Mono, donc refusé.
+U+00AE-U+00FF   # Latin-1 (suite) : accents du français, °, ×…
+U+0100-U+017F   # latin étendu A : œ, Œ, ł, ş, č, ő…
+U+2009          # espace fine
+U+2011          # trait d'union insécable
+U+2013          # tiret demi-cadratin
+U+2014          # tiret cadratin
+U+2018-U+201E   # guillemets et apostrophes typographiques ‘ ’ ‚ ‛ “ ” „
+U+2022          # puce
+U+2026          # points de suspension
+U+2039-U+203A   # guillemets simples ‹ ›
+U+202F          # espace fine insécable (typographie française)
+U+20AC          # euro
+U+FFFD          # caractère de remplacement (entité numérique invalide, &#0;)

@@ -19,12 +19,15 @@
 // langages HTML, CSS et JavaScript) est dans un fichier à part, chargé avant la
 // création des éditeurs. Liste `MUST_BE_LAZY` à la fin de ce fichier.
 //
+// 0.3.0 (P1, P2) : l'export PMD (`src/export/pmd*.ts`, `sfnt.ts`) et ses polices
+// (`src/export/fonts/`) ne sont jamais dans le paquet initial.
+//
 // Usage : pnpm build && node scripts/check-bundle.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const FORBIDDEN =
-  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|hast-util-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]|src[\\/]export[\\/](?:render|html|pdf|sanitize|styles|katex-fonts)\.ts/;
+  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|hast-util-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]|src[\\/]export[\\/](?:render|html|pdf|sanitize|styles|katex-fonts|pmd[a-z-]*|sfnt)\.ts|src[\\/]export[\\/]fonts[\\/]/;
 const EXPORT_RENDER = /src[\\/]export[\\/]render\.ts/;
 const KATEX = /[\\/]katex[\\/]/;
 const MERMAID = /[\\/](mermaid|@mermaid-js)[\\/]|mermaid-render\.ts/;

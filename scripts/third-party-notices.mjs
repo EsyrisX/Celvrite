@@ -252,6 +252,19 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1.
 ${reference("OFL-1.1.txt")}`)}
 `;
 
+// P1 (0.3.0) : sous-ensembles de Noto Serif et Noto Sans Mono, préparés par
+// scripts/subset-pmd-fonts.mjs, intégrés aux fichiers PMD exportés. Le texte de la
+// licence est celui de la publication de Noto (copie dans src/export/fonts/OFL.txt).
+const NOTO_FONTS = `## Noto fonts
+
+Subsets of Noto Serif (regular, italic, bold, bold italic) and Noto Sans Mono
+(regular), version 2.015, shipped with Celvrite and embedded in exported PMD files
+(see \`src/export/fonts/README.md\`), are licensed under the SIL Open Font License,
+Version 1.1:
+
+${fence(readFileSync(join(ROOT, "src", "export", "fonts", "OFL.txt"), "utf8").trimEnd())}
+`;
+
 const js = javascriptPackages();
 const rust = rustCrates();
 const document = [
@@ -269,6 +282,7 @@ const document = [
   "",
   section("JavaScript packages", "J", js),
   KATEX_FONTS,
+  NOTO_FONTS,
   section("Rust crates", "R", rust),
 ].join("\n");
 
