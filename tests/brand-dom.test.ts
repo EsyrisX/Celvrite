@@ -107,11 +107,16 @@ describe("7.3 : « À propos de Velin »", () => {
     );
   });
 
-  it("une seule version partout : package.json, Cargo.toml, tauri.conf.json", () => {
+  it("une seule version partout : package.json, Cargo.toml, Cargo.lock, tauri.conf.json", () => {
     const cargo = /^version = "([^"]+)"$/mu.exec(read("src-tauri", "Cargo.toml"))?.[1];
     const tauri = (JSON.parse(read("src-tauri", "tauri.conf.json")) as { version: string }).version;
+    // S1 (0.1.1) : Cargo.lock aussi, sinon `cargo build --locked` le réécrirait.
+    const lock = /\[\[package\]\]\nname = "velin"\nversion = "([^"]+)"/u.exec(
+      read("src-tauri", "Cargo.lock"),
+    )?.[1];
     expect(APP_VERSION).toBe(cargo);
     expect(APP_VERSION).toBe(tauri);
+    expect(APP_VERSION).toBe(lock);
   });
 });
 
