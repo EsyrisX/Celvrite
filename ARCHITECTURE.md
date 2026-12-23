@@ -149,6 +149,7 @@ scripts/release-files.mjs  R2 : liste exacte des fichiers publiés, SHA256SUMS.t
 scripts/release-notes.mjs  R3, S3 : notes = modèle + what's-new de la version ({{WHATS_NEW}}, {{VERSION}})
 scripts/check-glibc.sh     E3 : glibc minimale des paquets Linux (release.yml)
 scripts/check-brand-name.mjs N3 : images d'identité sans l'ancien nom (release.yml)
+scripts/check-tag-identity.mjs P3 (0.3.0) : étiquette annotée, posée par EsyrisX (release.yml)
 .github/workflows/ci.yml       tests (3 systèmes) et compilation, à chaque push et pull request
 .github/workflows/release.yml  R2 : brouillon de publication sur étiquette v* (jamais publié seul)
 .github/release-notes.md       R3 : modèle des notes de version (anglais), commun à toutes les versions
@@ -914,7 +915,8 @@ premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-pa
 ```
 étiquette v* poussée (EsyrisX)          workflow_dispatch (essai, sans publication)
   │                                       │
-  ├─ version   check-release-version.mjs : v<version> = package.json = Cargo.toml = tauri.conf.json
+  ├─ version   check-tag-identity.mjs (étiquette poussée) : annotée, signataire EsyrisX ;
+  │            check-release-version.mjs : v<version> = package.json = Cargo.toml = tauri.conf.json
   ├─ tests     mêmes étapes que ci.yml (3 systèmes, testé à l'identique)
   ├─ build     tauri-action, construction seule (aucune release) → artefacts
   │            Windows : .exe NSIS + 2 MSI ; Linux : .deb, .rpm, AppImage ; macOS : .dmg universel
@@ -935,6 +937,18 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   trop fait échouer `assemble` : rien n'est publié. Noms vérifiés : Linux (`.deb`,
   `.rpm`, AppImage, construction locale de l'étape 5), NSIS et MSI (étape 2) ; `.dmg`
   universel : nom attendu d'après la convention de Tauri, non vérifié localement.
+- **Identité de l'étiquette (P3, 0.3.0)** : pour un push d'étiquette, le job
+  `version` relit l'objet étiquette depuis origin (`git fetch --no-tags origin
+"+refs/tags/$REF_NAME:refs/tags/$REF_NAME"`) au lieu de se fier à
+  `actions/checkout`, qui peut l'écrire comme un simple pointeur vers le commit ; il
+  lit le type (`git cat-file -t` : `tag` pour une étiquette annotée) et le signataire
+  (`git for-each-ref`, `%(taggername)` et `%(taggeremail)`), puis
+  `scripts/check-tag-identity.mjs` refuse une étiquette simple ou un signataire autre
+  que `EsyrisX` / `168106942+EsyrisX@users.noreply.github.com`. Le journal montre le
+  type et les empreintes de l'objet lu, **jamais** le nom ni l'adresse trouvés
+  (journaux publics) ; l'erreur donne la commande pour recréer l'étiquette. Origine :
+  revue de la 0.2.0, étiquettes posées avec une autre identité.
+  `tests/tag-identity.test.ts` exécute l'étape réelle avec git (Linux, macOS).
 - **Sécurité** : actions épinglées par empreinte de commit (version en commentaire ;
   `tests/release-workflow.test.ts` le vérifie) ; seul `GITHUB_TOKEN` ; pas de cache
   dans la publication ; `persist-credentials: false` ; les valeurs de l'événement
