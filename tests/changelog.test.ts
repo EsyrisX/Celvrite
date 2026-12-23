@@ -1,5 +1,6 @@
-// R4 (phase 7, étape 5) : l'entrée 0.1.0 du CHANGELOG existe, reste « non publiée »
-// tant que la publication n'est pas faite, et précède l'historique par phase.
+// R4 (phase 7, étape 5) puis E2 (0.1.1, étape 1) : entrées de version du CHANGELOG.
+// La plus récente en premier ; au plus une entrée « non publiée », en tête ; une
+// version publiée porte sa date (AAAA-MM-JJ) ; l'historique par phase vient après.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,21 +10,52 @@ const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")
   version: string;
 };
 
+const headings = [...changelog.matchAll(/\n## \[(\d+\.\d+\.\d+)\] - (.+)\n/gu)].map((m) => ({
+  version: m[1] ?? "",
+  when: m[2] ?? "",
+  index: m.index,
+}));
+
+/** Texte d'une entrée de version, jusqu'à la rubrique de niveau 2 suivante. */
+function entry(version: string): string {
+  const start = changelog.indexOf(`\n## [${version}] - `);
+  expect(start, version).toBeGreaterThan(0);
+  const next = changelog.indexOf("\n## ", start + 1);
+  return changelog.slice(start, next);
+}
+
 describe("CHANGELOG.md", () => {
-  it("a une entrée pour la version du dépôt, avant l'historique", () => {
-    const entry = changelog.indexOf(`\n## [${pkg.version}] - `);
+  it("les entrées de version précèdent l'historique, la plus récente en premier", () => {
     const history = changelog.indexOf("\n## Historique du développement\n");
-    expect(entry).toBeGreaterThan(0);
-    expect(history).toBeGreaterThan(entry);
-    // Une seule entrée de version, la première rubrique de niveau 2.
-    expect(changelog.match(/\n## \[/gu)).toHaveLength(1);
-    expect(changelog.indexOf("\n## ")).toBe(entry);
+    expect(headings.length).toBeGreaterThanOrEqual(2);
+    expect(changelog.indexOf("\n## ")).toBe(headings[0]?.index);
+    for (const h of headings) expect(h.index).toBeLessThan(history);
+    const order = headings.map((h) => h.version.split(".").map(Number));
+    for (let i = 1; i < order.length; i++) {
+      const [a, b] = [order[i - 1] ?? [], order[i] ?? []];
+      const cmp =
+        (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0) || (a[2] ?? 0) - (b[2] ?? 0);
+      expect(cmp, `${headings[i - 1]?.version} avant ${headings[i]?.version}`).toBeGreaterThan(0);
+    }
   });
 
-  it("l'entrée 0.1.0 est datée « non publiée » et parle des installateurs non signés", () => {
-    const start = changelog.indexOf("\n## [0.1.0] - non publiée\n");
-    expect(start).toBeGreaterThan(0);
-    const entry = changelog.slice(start, changelog.indexOf("\n## Historique"));
+  it("au plus une entrée « non publiée », en tête ; les autres sont datées", () => {
+    const unpublished = headings.filter((h) => h.when === "non publiée");
+    expect(unpublished.length).toBeLessThanOrEqual(1);
+    if (unpublished.length === 1) expect(headings[0]?.when).toBe("non publiée");
+    for (const h of headings.filter((x) => x.when !== "non publiée")) {
+      expect(h.when, h.version).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    }
+  });
+
+  it("la version du dépôt a une entrée", () => {
+    expect(headings.map((h) => h.version)).toContain(pkg.version);
+  });
+
+  it("0.1.0 est publiée le 2026-12-23 ; 0.1.1 est en cours", () => {
+    expect(headings.find((h) => h.version === "0.1.0")?.when).toBe("2026-12-23");
+    expect(headings.find((h) => h.version === "0.1.1")?.when).toBe("non publiée");
+    const first = entry("0.1.0");
     for (const text of [
       "SmartScreen",
       "SHA256SUMS.txt",
@@ -31,7 +63,7 @@ describe("CHANGELOG.md", () => {
       "non testé à la main",
       "MarkLite",
     ]) {
-      expect(entry, text).toContain(text);
+      expect(first, text).toContain(text);
     }
   });
 });

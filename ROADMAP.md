@@ -17,18 +17,19 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 | Compilation (CI, 3 systèmes)                 | L'application se compile et s'empaquette, rien de plus                |
 | Recette manuelle Windows                     | Le comportement réel, vérifié par EsyrisX (`docs/RECETTE-WINDOWS.md`) |
 
-État actuel (phases 2 à 6 validées ; phase 6 validée par la recette Windows du
-22/12/2026, étiquette `phase-6-validated` sur `a895002` ; phase 7, étapes 1 à 4
-validées par la recette, `origin/main` = `35bfca2` ; étape 5 (R1 à R4 : publication
-automatisée de la `v0.1.0`) livrée le 22/12/2026, en attente de revue, de CI et de
-recette) :
+État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
+23/12/2026 ; **Velin 0.1.0 publiée** le 23/12/2026
+(<https://github.com/EsyrisX/Velin/releases/tag/v0.1.0>, étiquettes `v0.1.0` et
+`phase-7-validated` sur `853e27c`, `main` = `853e27c`). En cours : **0.1.1**
+(maintenance), branche `version/0.1.1` ; étape 1 (E1 à E3) livrée le 23/12/2026, en
+attente de revue, de CI et de recette :
 
-| Niveau                                       | Statut                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (1 165 TS + 1 mesure ignorée, 138 Rust, clippy Linux et Windows, fmt) |
-| Tests automatisés (CI Linux, Windows, macOS) | phase 7, étape 5 : non exécuté (`release.yml` jamais exécuté)                                  |
-| Compilation (CI, 3 systèmes)                 | phase 7, étape 5 : non exécuté (paquets Linux construits en local)                             |
-| Recette manuelle Windows                     | phase 7, étapes 1 à 4 : faite ; étape 5 : non faite                                            |
+| Niveau                                       | Statut                                                                                             |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.1.1, étape 1 : non exécuté                                                                       |
+| Compilation (CI, 3 systèmes)                 | 0.1.1, étape 1 : non exécuté (`release.yml` modifié, non exécuté)                                  |
+| Recette manuelle Windows                     | v0.1.0 : faite le 23/12/2026 ; 0.1.1, étape 1 : non faite                                          |
 
 ## Recette manuelle
 
@@ -48,6 +49,7 @@ supervision, exécutée par EsyrisX sur Windows avec l'installateur de la CI).
 | Phase 5, H, 1, 1 bis | 17/12/2026 | cas 5.1 à 5.14 (coloration, formules, `\$` de l'auteur, onglet réutilisé) ; étapes validées, `main` = `443c299`                                                                                                                            |
 | Phase 5, étape 2     | 17/12/2026 | cas 5.15 à 5.28 (Mermaid, tableaux) ; étape validée, `main` = `eff12e6`                                                                                                                                                                    |
 | Phase 4, étape G     | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `029988d`                                                                                        |
+| Phase 7, v0.1.0      | 23/12/2026 | cas 7.44 à 7.50 sur les installateurs du brouillon de `release.yml` (sommes SHA-256, page du brouillon, installation, non-régression) ; brouillon publié, `phase-7-validated` et `v0.1.0` sur `853e27c`                                    |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -1359,7 +1361,7 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 - [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
       seconde ligne (identique dans les deux modes).
 
-## Phase 7 : finitions et publication [~] étapes 1 à 4 validées, étape 5 livrée (publication automatisée)
+## Phase 7 : finitions et publication [x] validée le 23/12/2026 (`phase-7-validated`, `853e27c`, release `v0.1.0`)
 
 Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1, puis (étape 1 bis validée par la
 recette, `main` = `634cddd`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
@@ -1378,8 +1380,8 @@ rattachement aux étapes suit l'ordre décidé par EsyrisX le 22/12/2026, voir 7
 - [x] README complet, capture d'écran, `CONTRIBUTING.md`, `docs/demo.md` : étape 3
 - [x] `ci.yml` : lint et tests TS + Rust sur chaque push et pull request (en place depuis
       la phase 2, Rust figé depuis la phase 6)
-- [~] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS) : étape 5
-  (écrit et vérifié localement ; jamais exécuté sur GitHub à la livraison)
+- [x] `release.yml` : `tauri-action` sur tag `v*` (Windows, Linux, macOS) : étape 5 ;
+      exécuté pour la `v0.1.0` (brouillon, recette, publication à la main)
 - [x] Tests sur Windows et macOS (via la CI) : en place (`ci.yml`, trois systèmes)
 - [x] Nom et identité visuelle (ajout du 22/12/2026) : étape 1
 - [x] Langue de l'interface, français et anglais (ajout décidé par EsyrisX le
@@ -1887,19 +1889,17 @@ Pour la publication (EsyrisX) : 1. essai par Actions > Release > Run workflow
 
 ### Limites connues de l'étape 5 (phase 7)
 
-- [ ] `release.yml` n'a jamais tourné sur GitHub : la première exécution réelle sera
-      le lancement manuel ou l'étiquette `v0.1.0`. Le job `draft` (`gh release
-create`) n'est exercé qu'avec une vraie étiquette.
-- [ ] Nom du `.dmg` universel (`Velin_0.1.0_universal.dmg`) déduit de la convention de
-      Tauri, non vérifié (pas de macOS) ; s'il diffère, `assemble` échoue avant toute
-      publication (rien n'est publié à moitié).
-- [ ] Construction macOS universelle (`--target universal-apple-darwin`, deux cibles
-      Rust) jamais essayée ; la CI habituelle construit pour la seule architecture du
-      runner.
-- [ ] La date de la 0.1.0 dans `CHANGELOG.md` est à poser par un commit avant la
-      publication (le développeur ne touche pas aux étiquettes).
-- [ ] Les liens des notes vers `CHANGELOG.md` et `README.md` pointent sur l'étiquette
-      `v0.1.0` : valides seulement une fois l'étiquette poussée.
+- [x] ~~`release.yml` n'a jamais tourné sur GitHub~~ : exécuté sur l'étiquette `v0.1.0`
+      (brouillon avec les 7 installateurs et `SHA256SUMS.txt`, recette 7.44 et 7.45,
+      publié par EsyrisX le 23/12/2026). Le nom du `.dmg` universel était donc le bon.
+- [ ] Construction macOS universelle réussie, mais le `.dmg` n'a pas été essayé à la
+      main (pas de Mac) : annoncé « non testé à la main ».
+- [x] ~~Date de la 0.1.0 dans `CHANGELOG.md`~~ : posée à l'étape 1 de la 0.1.1
+      (2026-12-23).
+- [x] ~~Liens des notes valides seulement une fois l'étiquette poussée~~ : l'étiquette
+      `v0.1.0` existe.
+- [ ] Paquets Linux construits sur `ubuntu-latest` (glibc récente) alors que les notes
+      disaient « any distribution » : traité dans la 0.1.1 (E3).
 
 ### 7.4 Plan du reste de la phase 7
 
@@ -1911,9 +1911,8 @@ Foundation. Chaque étape attend la validation d'EsyrisX.
 **Étape 5 : publication automatisée, `v0.1.0` non signée.** Faite (ci-dessus) ;
 décisions du 22/12/2026 : renommage avant la `v0.1.0`, brouillon relu puis publié à la
 main par EsyrisX, macOS publié non signé (« non testé à la main »), `.exe` et deux MSI.
-Restent à EsyrisX : l'étiquette `v0.1.0`, la recette Windows complète sur les
-installateurs du brouillon (non-régression des phases 1 à 7, installation propre et
-mise à jour depuis MarkLite), la date et la publication.
+Étiquette `v0.1.0`, recette sur les installateurs du brouillon (cas 7.44 à 7.50) et
+publication faites par EsyrisX le 23/12/2026.
 
 **Étape 6 : signature des installateurs (Windows SmartScreen).** Décision : demande à
 **SignPath Foundation** (projets open source, gratuit, éditeur affiché « SignPath
@@ -1935,3 +1934,24 @@ construit avec les téléchargements, y compris en EV depuis 2024. Options étud
   entièrement automatisée, politique de signature publiée).
 - macOS : signature et notarisation demandent le programme développeur d'Apple (99 $ par
   an) et affichent le nom du titulaire : non proposé.
+
+## Après la v0.1.0
+
+Plan d'EsyrisX (23/12/2026). Une branche par version (voir `CLAUDE.md`, « Règles
+Git ») ; `main` est toujours la dernière version publiée.
+
+- [x] **0.1.0** : première publication (23/12/2026). La branche `version/0.1.0` garde
+      l'état de cette release.
+- [~] **0.1.1 : maintenance** (cette version, branche `version/0.1.1`). Étape 1 :
+  règles Git par version (E1), documents après la sortie (E2), paquets Linux
+  compatibles avec plus de distributions (E3). Le numéro passera à 0.1.1 à l'étape
+  de sortie.
+- [ ] **0.2.0 : export PMD (Portable Markdown)**, dans une branche `feature/pmd`, en
+      commençant par une **spécification du format écrite et validée avant tout code**.
+      Objectif : être l'un des premiers logiciels à créer des fichiers `.pmd`. La base
+      d'export de la phase 6 (`ExportFormat`, `src/export/`) est prévue pour ce format.
+- [ ] **Site web de Velin**, dans un dépôt séparé, avec un chat dédié dans le même
+      projet Claude ; hébergement à tester sur Neocities, sinon ailleurs (GitHub Pages
+      par exemple).
+- [ ] **Signature Windows via SignPath Foundation** (étape 6 de la phase 7, à faire ;
+      options et raisons dans « 7.4 Plan du reste de la phase 7 »).
