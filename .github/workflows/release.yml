@@ -177,11 +177,15 @@ jobs:
           # le .deb, le .rpm et l'AppImage fonctionnent sur plus de distributions
           # (sur ubuntu-latest, ils exigeaient une glibc récente). Image dépréciée :
           # interruptions programmées à partir du 23/03/2027, retirée le 17/04/2027.
-          # Avant : passer à ubuntu-24.04 (glibc 2.39), changer `glibc` ici, les notes
+          # Avant : passer à ubuntu-24.04 (glibc 2.39), changer les deux `glibc-*` ici, les notes
           # de version et le README (tests/release-workflow.test.ts le vérifie).
           - os: ubuntu-22.04
             args: ""
-            glibc: "2.35"
+            # S4 (0.1.1) : glibc minimale annoncée par paquet (notes, README), mesurée
+            # par la CI : .deb et .rpm (programme seul), AppImage (bibliothèques
+            # embarquées comprises). Un paquet qui en demande plus bloque la publication.
+            glibc-packages: "2.34"
+            glibc-appimage: "2.35"
             files: |
               src-tauri/target/release/bundle/deb/*.deb
               src-tauri/target/release/bundle/rpm/*.rpm
@@ -241,12 +245,14 @@ jobs:
       - name: glibc minimale des paquets Linux
         if: runner.os == 'Linux'
         env:
-          GLIBC_MAX: ${{ matrix.glibc }}
+          GLIBC_PACKAGES: ${{ matrix.glibc-packages }}
+          GLIBC_APPIMAGE: ${{ matrix.glibc-appimage }}
         run: |
           sudo apt-get install -y libarchive-tools
-          sh scripts/check-glibc.sh "$GLIBC_MAX" \
+          sh scripts/check-glibc.sh "$GLIBC_PACKAGES" \
             src-tauri/target/release/bundle/deb/*.deb \
-            src-tauri/target/release/bundle/rpm/*.rpm \
+            src-tauri/target/release/bundle/rpm/*.rpm
+          sh scripts/check-glibc.sh "$GLIBC_APPIMAGE" \
             src-tauri/target/release/bundle/appimage/*.AppImage
 
       - name: Installateurs en artefact du workflow

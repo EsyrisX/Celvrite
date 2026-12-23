@@ -883,13 +883,17 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   embarque les bibliothèques (WebKitGTK...) de ce même système. Après la construction,
   `scripts/check-glibc.sh` extrait le `.deb`, le `.rpm` et l'AppImage, relève la plus
   haute version `GLIBC_x.y` demandée par chaque fichier ELF (`readelf -V`, références
-  `WEAK` ignorées : le chargeur ne les exige pas) et échoue au-delà de la valeur
-  `glibc` de la matrice ; le résultat est écrit dans le résumé du job. Mesuré en local
-  sur une construction Ubuntu 24.04 : programme `velin` 2.34 (ses références 2.39,
-  `pidfd_spawnp` de Rust, sont faibles), AppImage 2.38 (bibliothèques embarquées).
+  `WEAK` ignorées : le chargeur ne les exige pas) et échoue au-delà de la limite de
+  la matrice, propre à chaque paquet (S4) : `glibc-packages` (2.34, `.deb` et `.rpm`,
+  programme seul) et `glibc-appimage` (2.35, bibliothèques embarquées comprises) ; le
+  résultat est écrit dans le résumé du job. Valeurs mesurées par la CI sur
+  `ubuntu-22.04` (essai à blanc de l'étape 1 bis) : 2.34 et 2.35, celles qu'annoncent
+  le README et les notes (test). En local, sur une construction Ubuntu 24.04 :
+  programme `velin` 2.34 (ses références 2.39, `pidfd_spawnp` de Rust, sont
+  faibles), AppImage 2.38.
   Image `ubuntu-22.04` dépréciée, retirée le 17/04/2027 (interruptions dès le
-  23/03/2027) : passer alors à `ubuntu-24.04` (glibc 2.39), changer `glibc`, les
-  notes de version et le README (le test le vérifie).
+  23/03/2027) : passer alors à `ubuntu-24.04` (glibc 2.39), revoir les deux
+  limites, les notes de version et le README (le test le vérifie).
 - **Notes de version (S3, 0.1.1)** : le modèle `.github/release-notes.md` ne parle
   d'aucune version (test) ; les nouveautés sont dans `.github/whats-new/<X.Y.Z>.md`,
   en anglais, écrites pour chaque version à partir de l'entrée du CHANGELOG (en
