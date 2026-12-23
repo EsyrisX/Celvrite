@@ -195,7 +195,8 @@ pub fn run() {
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS
             );
-            // 7.1 : copie depuis l'ancien identifiant (MarkLite), AVANT toute lecture.
+            // 7.1, N2 : copie depuis l'ancien identifiant le plus récent (Velin, sinon
+            // MarkLite), AVANT toute lecture.
             let config_dir = app.path().app_config_dir().ok();
             let data_dir = app.path().app_data_dir().ok();
             migrate::migrate(
