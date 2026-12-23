@@ -118,8 +118,8 @@ hand yet.
   Panel > Programs and Features). This works for both the `.exe` and the `.msi`
   installers. The uninstaller of the `.exe` offers to delete the application data as
   well.
-- **Linux**: `sudo apt remove velin` for the `.deb` package, `sudo dnf remove Velin`
-  (Fedora) or `sudo zypper remove Velin` (openSUSE) for the `.rpm` package; for the
+- **Linux**: `sudo apt remove velin` for the `.deb` package, `sudo dnf remove velin`
+  (Fedora) or `sudo zypper remove velin` (openSUSE) for the `.rpm` package; for the
   AppImage, delete the file.
 - **macOS**: quit Velin, then move it from the Applications folder to the Trash.
 

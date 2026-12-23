@@ -121,6 +121,25 @@ describe("G4 (0.1.2) : désinstallation expliquée pour chaque système", () => 
     }
   });
 
+  it("H1 : noms de paquets .deb et .rpm = ceux que produit Tauri", () => {
+    // Source : tauri-bundler 2.11.1 (utilisé par la CLI 2.13.1), linux/debian.rs
+    // (`Package:`) et linux/rpm.rs (nom du paquet) : heck::AsKebabCase(productName).
+    // Le nom du FICHIER .rpm garde, lui, productName tel quel (Velin-<v>-1.x86_64.rpm).
+    const conf = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")) as {
+      productName: string;
+    };
+    const kebab = conf.productName
+      .replace(/([a-z0-9])([A-Z])/gu, "$1-$2")
+      .split(/[^A-Za-z0-9]+/u)
+      .filter((w) => w !== "")
+      .join("-")
+      .toLowerCase();
+    expect(kebab).toBe("velin");
+    const cited = [...part.matchAll(/sudo (?:apt|dnf|zypper) remove (\S+?)`/gu)].map((m) => m[1]);
+    expect(cited).toHaveLength(3);
+    for (const name of cited) expect(name).toBe(kebab);
+  });
+
   it("dossiers de données nommés d'après l'identifiant de l'application", () => {
     const conf = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")) as {
       identifier: string;
