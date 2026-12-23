@@ -66,6 +66,11 @@ src/
   export/katex-fonts.ts  6.12 / 6.13 : polices de KaTeX (data: pour le fichier, adresses pour l'impression)
   export/html.ts, export/pdf.ts  6.12 / 6.13 : les deux formats
   export/print-frame.ts  6.13 : impression dans un cadre isolé (sandbox, sans navigation)
+  export/markdown.ts   P2 (0.3.0) : lecture du Markdown commune aux exports (HTML, PDF, PMD)
+  export/pmd-writer.ts P2 (0.3.0) : écrivain PMD (pur, services injectés), pas encore dans formats.ts
+  export/pmd-fonts.ts  P1 (0.3.0) : faces intégrables, chargées par import() ?inline
+  export/sfnt.ts       P1 (0.3.0) : lecture des polices (tables, cmap) sans dépendance
+  export/fonts/        P1 (0.3.0) : sous-ensembles de Noto 2.015, jeu de caractères, OFL, SHA256SUMS
   ui/export-menu.ts    6.11 : menu « Exporter »
   ui/brand.ts          7.3 : symbole de la barre, « À propos de Celvrite », version (package.json)
   markdown/image-target.ts  nature d'une cible d'image (distante, locale...), partagée mode formaté / export
@@ -150,6 +155,7 @@ scripts/release-notes.mjs  R3, S3 : notes = modèle + what's-new de la version (
 scripts/check-glibc.sh     E3 : glibc minimale des paquets Linux (release.yml)
 scripts/check-brand-name.mjs N3 : images d'identité sans l'ancien nom (release.yml)
 scripts/check-tag-identity.mjs P3 (0.3.0) : étiquette annotée, posée par EsyrisX (release.yml)
+scripts/subset-pmd-fonts.mjs P1 (0.3.0) : sous-ensembles des polices des fichiers PMD (une fois, relançable)
 .github/workflows/ci.yml       tests (3 systèmes) et compilation, à chaque push et pull request
 .github/workflows/release.yml  R2 : brouillon de publication sur étiquette v* (jamais publié seul)
 .github/release-notes.md       R3 : modèle des notes de version (anglais), commun à toutes les versions
@@ -990,6 +996,66 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   `node scripts/check-release-version.mjs v0.1.0` ;
   `node scripts/release-files.mjs 0.1.0 <dossier>` ;
   `node scripts/release-notes.mjs 0.1.0`.
+
+## Format PMD (0.3.0)
+
+Export vers le format existant **PMD** (Portable Markdown, <https://portablemarkdown.com>),
+étude et décisions dans `docs/PMD-ETUDE.md`. Aucune dépendance `pmd-rs` dans
+l'application : l'outil `pmd` sert seulement aux tests et à la CI.
+
+**Révisions suivies par Celvrite** (à changer ensemble, jamais l'une sans l'autre) :
+
+| Quoi                                                                   | Révision                                                                                       |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Spécification (`SPEC.md`, `LAYOUT.md`, dépôt `portable-markdown/spec`) | commit `aad68c6` (20/12/2026), « PMD 0.1 », brouillon                                          |
+| Outil de référence `pmd` (dépôt `portable-markdown/pmd-rs`)            | commit `d2d8b89101725925fecb42447e7e737c010c9bab` (21/12/2026), sous-module `spec` = `aad68c6` |
+
+```
+source Markdown (lecture seule)
+  → normalizeText (BOM, CRLF, CR) → front matter → meta
+  → markdown.ts : même lecture que l'export HTML (remark, GFM, formules de Celvrite)
+  → analyze : arbre accepté par PMD 0.1 (définitions résolues, liens refusés ou relatifs
+    en texte, ancres → {#id}, HTML, formules, notes en texte, tableaux à une cellule par
+    colonne), pertes
+  → resolveImages (read_image, comme l'export HTML) : PNG, JPEG, SVG en assets base64
+  → facesUsed + cmap des faces (sfnt.ts) : caractère sans glyphe → REFUS
+  → writeBody (mdast-util-to-markdown + règles de sûreté PMD) + style minimal + assets
+```
+
+- **Écrivain** (`src/export/pmd-writer.ts`) : pur, services injectés (`readImage`,
+  `loadFont`). `pmdLosses` et `producePmd` ont les signatures d'`ExportFormat` ;
+  `producePmd` rend le contenu et les pertes, ou `{ kind: "refused", missing }`.
+  Étape 3 : inscription dans `formats.ts` et format Rust `pmd`.
+- **Polices** (`src/export/fonts/`, `pmd-fonts.ts`) : sous-ensembles de Noto 2.015
+  préparés une fois par `scripts/subset-pmd-fonts.mjs` (voir le README du dossier) ;
+  seules les faces utilisées sont intégrées ; chargées par `import()` `?inline`, jamais
+  dans le paquet initial (`check-bundle`).
+- **Règles de sûreté propres à PMD** (`PMD_UNSAFE`) : `%PMD:` en début de ligne, `::`
+  en début de ligne, `:nom[` ou `:nom{`, `{` dans un titre, en plus de celles de
+  CommonMark et GFM. Dans un bloc de code, une ligne `\…%PMD:` reçoit une barre de plus
+  (`SPEC.md` 3.1). Filet final : un corps qui contiendrait encore une ligne `%PMD:` ou
+  un CR lève une erreur (rien n'est écrit).
+- **Tests** : fichiers de référence `tests/fixtures/pmd/*.pmd` comparés octet pour
+  octet (`PMD_UPDATE=1` pour les regénérer, puis relire le diff) ; `pmd check` ET
+  `pmd pdf` sur chacun (`check` seul ne voit ni police absente ni glyphe manquant),
+  sautés si `pmd` manque, obligatoires avec `PMD_REQUIRED=1` (job CI `pmd`, Linux,
+  binaire en cache sous une clé qui contient le commit de l'outil). `PMD_BIN` désigne
+  un binaire hors du PATH.
+
+**Mettre à jour la révision suivie** (nouvelle version de la spécification ou de
+l'outil) :
+
+1. relire le différentiel de `SPEC.md` et `LAYOUT.md` depuis `aad68c6` (changements
+   cassants, nouvelles erreurs, version du format), et le journal de `pmd-rs` ;
+2. compiler l'outil au nouveau commit :
+   `cargo install --git https://github.com/portable-markdown/pmd-rs --rev <commit> --locked pmd-cli` ;
+3. remplacer le commit dans `ci.yml` (`PMD_REV`), dans ce tableau, dans
+   `tests/pmd-ci.test.ts` et dans l'en-tête de `pmd-writer.ts` ;
+4. lancer `PMD_REQUIRED=1 pnpm exec vitest run tests/pmd-references.test.ts` ; si la
+   sortie de Celvrite doit changer, adapter l'écrivain, regénérer les références
+   (`PMD_UPDATE=1`) et relire le diff ;
+5. si la première ligne change (`%PMD-0.2`...), mettre à jour `PMD_VERSION`, le libellé
+   du menu et les notes de version.
 
 ## Phase 2 : décisions (réalisé)
 
