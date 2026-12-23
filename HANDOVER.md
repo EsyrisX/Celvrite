@@ -1,87 +1,84 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 5 de la phase 7
-(publication automatisée de la `v0.1.0`), le 22/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la 0.1.1
+(maintenance), le 23/12/2026.
 
 ## État actuel
 
-- Base : `origin/main` = `35bfca2` (phase 7, étapes 1 à 4 validées par la recette).
-  Dernière étiquette : `phase-6-validated` (`a895002`). Rust 1.100.1 figé par
-  `rust-toolchain.toml`. Dépôt renommé `EsyrisX/Velin` par EsyrisX (l'ancienne adresse
-  redirige).
-- **Phase 7, étape 5** livrée, en attente de revue, de CI et de recette :
-  - `chore(R1)` : nouvelle adresse <https://github.com/EsyrisX/Velin> partout, sauf les
-    mentions historiques ; test qui interdit l'ancienne adresse ;
-  - `ci(R2)` : `.github/workflows/release.yml`, brouillon de release sur étiquette
-    `v*`, jamais publié automatiquement ;
-  - `docs(R3)` : modèle des notes de version `.github/release-notes.md` (anglais) ;
-  - `docs(R4)` : entrée « 0.1.0 - non publiée » du CHANGELOG ;
-  - `docs(5)` : ROADMAP, ARCHITECTURE, HANDOVER.
-- **Ne pas commencer l'étape 6** (SignPath) sans la validation d'EsyrisX.
-- Livraison : `velin-phase7-etape-5-<hash>.bundle` (`origin/main..main`). Le développeur
+- **Velin 0.1.0 publiée** le 23/12/2026 :
+  <https://github.com/EsyrisX/Velin/releases/tag/v0.1.0>. Étiquettes `v0.1.0` et
+  `phase-7-validated` sur `853e27c` ; `main` = `853e27c` (dernière version publiée) ;
+  la branche `version/0.1.0` garde l'état de la release. Rust 1.100.1 figé par
+  `rust-toolchain.toml`.
+- **Branches** (`CLAUDE.md`, « Règles Git ») : une branche par version
+  (`version/<X.Y.Z>`, créée par la supervision depuis `main`), `feature/<nom>` pour
+  les grandes fonctionnalités ; la supervision pousse les bundles sur la branche de la
+  version ; `main` n'avance qu'à la sortie d'une version.
+- **0.1.1 (maintenance), étape 1** livrée, en attente de revue, de CI et de recette
+  (branche `version/0.1.1`) :
+  - `docs(E1)` : règles Git par version dans `CLAUDE.md` (demande d'EsyrisX) ; mentions
+    de la branche `revue` retirées hors historique ; `CONTRIBUTING.md` : pull requests
+    vers la branche de la prochaine version ;
+  - `docs(E2)` : CHANGELOG (0.1.0 datée du 2026-12-23, entrée « 0.1.1 - non
+    publiée ») ; ROADMAP (phase 7 validée, section « Après la v0.1.0 ») ;
+  - `ci(E3)` : paquets Linux construits sur `ubuntu-22.04` (glibc 2.35), vérifiés par
+    `scripts/check-glibc.sh` ; notes de version et README corrigés ;
+  - `docs(1)` : HANDOVER.
+- Version toujours **0.1.0** dans `package.json`, `Cargo.toml` et `tauri.conf.json` :
+  le passage à 0.1.1 se fait à l'étape de sortie.
+- **Ne pas commencer l'étape 2** sans la validation d'EsyrisX.
+- Livraison : `velin-0.1.1-etape-1-<hash>.bundle` (`origin/main..main`). Le développeur
   ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 165 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (phase 7, étape 5) ; `release.yml` n'a jamais tourné sur GitHub                                                   |
-| Compilation (CI, 3 systèmes)                 | non exécuté ; `.deb`, `.rpm` et AppImage construits en local (release)                                                        |
-| Recette manuelle Windows                     | non faite (phase 7, étape 5)                                                                                                  |
+| Niveau                                       | Statut                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 174 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint et shellcheck |
+| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (0.1.1, étape 1)                                                                                                                |
+| Compilation (CI, 3 systèmes)                 | non exécuté ; `release.yml` modifié (job Linux), pas encore exécuté                                                                         |
+| Recette manuelle Windows                     | non faite (0.1.1, étape 1) ; aucun changement de l'application                                                                              |
 
-## Le workflow de publication en bref
+## glibc des paquets Linux (E3)
 
-`version` (étiquette = version des trois fichiers) → `tests` (comme `ci.yml`) →
-`build` (tauri-action v1.0.1, construction seule) → `assemble` (liste exacte des
-7 fichiers, `SHA256SUMS.txt`, notes) → `draft` (étiquette seulement :
-`gh release create --draft`, « Velin <version> »). Lancement manuel : tout sauf
-`draft`, résultat dans l'artefact `velin-release`. Détails : `ARCHITECTURE.md`,
-« Phase 7, étape 5 ».
+Images Ubuntu de GitHub au 23/12/2026 : `ubuntu-latest` = 26.04 (migration terminée
+le 19/11/2026), `ubuntu-24.04`, et `ubuntu-22.04`, la plus ancienne, dépréciée
+(interruptions programmées dès le 23/03/2027, retrait le 17/04/2027). Le job Linux de
+construction passe sur `ubuntu-22.04` (glibc 2.35).
 
-Vérifié par le développeur : `actionlint` 1.7.12 + `shellcheck` sans remarque (deux
-workflows) ; empreintes des actions relevées par `git ls-remote` ; noms des fichiers
-Linux par une construction locale ; scripts de `assemble` et `draft` simulés en local
-(avec les vrais paquets Linux et des fichiers factices pour Windows et macOS) ;
-étiquette `v0.1.1` refusée, fichier en trop refusé.
+Méthode (`scripts/check-glibc.sh`, aussi lancé par `release.yml`) : extraire le paquet
+(`dpkg-deb -x`, `bsdtar -xf`, `--appimage-extract`), puis pour chaque ELF relever les
+versions `GLIBC_x.y` demandées avec `readelf -V --wide`, sans les références `WEAK`
+(que le chargeur n'exige pas) ; la plus haute est la glibc minimale.
 
-**Non vérifié** : toute exécution sur GitHub (permissions réelles, `gh release
-create`, envoi des fichiers) ; construction macOS universelle et nom du `.dmg`
-(`Velin_0.1.0_universal.dmg`, d'après la convention de Tauri) ; un nom différent fait
-échouer `assemble` avant toute publication.
+- Garanti par construction : rien de ce qui est construit sur Ubuntu 22.04 n'exige
+  plus que sa glibc, 2.35 (et le script fait échouer la publication au-delà).
+- Mesuré en local, construction Ubuntu 24.04 (pas d'Ubuntu 22.04 disponible ici : ni
+  Docker ni chroot utilisables) : `.deb` et `.rpm` 2.34, AppImage 2.38 (bibliothèques
+  embarquées). Les références 2.39 du programme (`pidfd_spawnp`, `pidfd_getpid`, de
+  Rust) sont faibles.
+- **Valeur exacte sur Ubuntu 22.04 : non mesurée ici** ; elle s'affichera dans le
+  résumé du job Linux au premier lancement de `release.yml` (au plus 2.35).
 
-## Pour publier la v0.1.0 (EsyrisX)
+## Points à vérifier (suggestions pour la supervision)
 
-1. Essai : Actions > Release > Run workflow (sur la branche de la version) ; télécharger
-   l'artefact `velin-release` (installateurs, `SHA256SUMS.txt`, `release-notes.md`).
-2. Pousser l'étiquette `v0.1.0` sur le commit validé : le brouillon apparaît dans
-   Releases.
-3. Recette Windows sur les installateurs du brouillon (installation propre, mise à
-   jour depuis MarkLite, non-régression).
-4. Poser la date dans `CHANGELOG.md` (« 0.1.0 - JJ/MM/AAAA ») par un commit, si
-   souhaité avant la publication (l'étiquette ne bouge pas : ce commit vient après).
-5. Publier le brouillon à la main.
-
-## Points à vérifier en recette (suggestions pour la supervision)
-
-- **« À propos de Velin »** : le lien du dépôt ouvre <https://github.com/EsyrisX/Velin>.
-- **Installateurs du brouillon** : `.exe` (langue de Windows), MSI en-US et fr-FR ;
-  éditeur « EsyrisX » ; `Get-FileHash` égal à la ligne de `SHA256SUMS.txt`.
-- **Notes du brouillon** : titre « Velin 0.1.0 », tableau des fichiers, SmartScreen,
-  Gatekeeper, vérification SHA-256, mise à jour depuis MarkLite ; les liens vers
-  `CHANGELOG.md` et `README.md` (figés sur `v0.1.0`) s'ouvrent.
-- **Mise à jour depuis MarkLite** : fichiers récents et copies de récupération repris,
-  réglages par défaut, MarkLite désinstallable ensuite.
+- Premier lancement manuel de `release.yml` (Actions > Release > Run workflow, sur
+  `version/0.1.1`) : job « Installateurs (ubuntu-22.04) » vert, ligne « Paquets Linux :
+  glibc … au minimum (limite 2.35) » dans le résumé du job ; dépendances de Tauri
+  installées sans erreur sur 22.04.
+- Si possible : AppImage lancée sur une distribution à glibc 2.35 (Ubuntu 22.04).
+- `CLAUDE.md` : nouvelles règles Git conformes à la demande d'EsyrisX.
 
 ## Décisions en attente d'EsyrisX
 
-- Date de la 0.1.0 dans le CHANGELOG (commit avant ou après la publication).
+- Avant le 23/03/2027 : passer le job Linux à `ubuntu-24.04` (glibc 2.39) ou garder
+  une base 22.04 autrement (conteneur) ; à décider avant les interruptions.
 - Toujours ouvertes : différer le langage du mode brut ; second dictionnaire à la
   demande ; captures Windows ; textes en français dans les installateurs ; termes
   « Source mode » et « Formatted mode » ; phrase de `CLAUDE.md` sur `src/i18n/fr.ts` ;
-  HTML brut à l'export ; PDF sous Linux et macOS ; K3 ; « Décider plus tard » ; E2 ;
-  édition d'un lien existant ; curseur avant un « . » final.
+  HTML brut à l'export ; PDF sous Linux et macOS ; K3 ; « Décider plus tard » ; E2
+  (phase 2) ; édition d'un lien existant ; curseur avant un « . » final.
 
 ## Commandes essentielles
 
@@ -94,10 +91,9 @@ pnpm tauri dev                                    # lancer l'application
 pnpm check                                        # typecheck, lint, format, tests TS, check-bundle (450 Ko)
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 cargo clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings
-actionlint                                        # workflows (go install github.com/rhysd/actionlint/cmd/actionlint@latest)
-node scripts/check-release-version.mjs v0.1.0     # étiquette = version
-node scripts/release-files.mjs 0.1.0 <dossier>    # liste exacte + SHA256SUMS.txt
-node scripts/release-notes.mjs 0.1.0              # notes de version
+actionlint                                        # workflows (avec shellcheck)
+sh scripts/check-glibc.sh 2.35 <paquets>          # glibc minimale des paquets Linux
+node scripts/check-release-version.mjs v0.1.1     # étiquette = version (à la sortie)
 pnpm notices                                      # régénérer THIRD-PARTY-NOTICES.md
 ```
 
@@ -107,9 +103,9 @@ avec un utilisateur normal. L'instance unique sous Linux demande un bus D-Bus de
 
 ## À lire avant de coder
 
-- `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, Git.
+- `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git (une
+  branche par version).
 - `CONTRIBUTING.md` : la même méthode, en anglais, pour les contributeurs.
-- `ARCHITECTURE.md` : « Phase 7, étape 5 » (publication) et « Pièges connus »
-  (tauri-action sans `tagName`, liste exacte des fichiers, tests de `release.yml`
-  identiques à `ci.yml`).
-- `ROADMAP.md` : phase 7 (étape 5 : décisions, tâches, limites ; plan 7.4).
+- `ARCHITECTURE.md` : « Phase 7, étape 5 » (publication, paquets Linux et glibc) et
+  « Pièges connus ».
+- `ROADMAP.md` : « Après la v0.1.0 » (0.1.1, 0.2.0 export PMD, site web, SignPath).
