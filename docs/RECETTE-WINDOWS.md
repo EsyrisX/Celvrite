@@ -818,6 +818,43 @@ Préparation, **avec Velin 0.1.1 installé** (celui de la release publiée) :
 Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
 supervision.
 
+## Version 0.3.0 : export PMD (étape 3) : recette des installateurs d'essai
+
+Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
+lancé sur la branche `feature/pmd` (artefact `celvrite-release` du run indiqué par la
+supervision ; il faut être connecté à GitHub pour le télécharger). La version n'est
+pas encore changée : l'application s'affiche **0.2.0**, mais contient l'export PMD.
+L'installateur remplace Celvrite 0.2.0 (même application).
+
+Préparation :
+
+1. Installer `Celvrite_0.2.0_x64-setup.exe` de l'artefact par-dessus Celvrite 0.2.0.
+2. Créer dans un dossier de test :
+   - `simple-pmd.md` : `# Notes` puis une ligne `Un cœur, 5 €, « bonjour ».`
+   - `emoji.md` : `Bonjour 😀 et une flèche →`
+   - `profond.md` : une seule ligne de **33** signes `>` suivis de ` texte`
+   - `ancres.md` : `# Sommaire`, `[Aller](#été-à-lécole)`, puis `## Été à l'école`
+   - copier `docs/demo.md` du dépôt (avec son dossier d'images).
+
+| # | Cas | Attendu |
+|---|---|---|
+| 30.1 | Ouvrir `simple-pmd.md`, ouvrir le menu Exporter | L'entrée « Exporter en PMD 0.1 (brouillon)… » est présente, après les exports existants ; l'infobulle du bouton cite « PMD » |
+| 30.2 | Choisir l'export PMD | **Aucune question de pertes** ; la boîte d'enregistrement s'ouvre, titre « Exporter en PMD 0.1 (brouillon) », type « PMD 0.1 (brouillon) », nom proposé `simple-pmd.pmd` |
+| 30.3 | Enregistrer, puis ouvrir `simple-pmd.pmd` dans le Bloc-notes | Première ligne `%PMD-0.1`, dernière ligne `%PMD:end` ; le texte « Un cœur, 5 €, « bonjour ». » est lisible avec ses accents ; fichier d'environ 70 à 80 Ko (polices intégrées) |
+| 30.4 | Revenir dans Celvrite | Le document n'est **pas** marqué modifié, l'onglet et le mode n'ont pas changé ; aucun message d'erreur |
+| 30.5 | Ouvrir `demo.md`, exporter en PMD | La question des pertes s'affiche d'abord et liste au moins les formules et les diagrammes ; « Continuer » ouvre la boîte d'enregistrement ; le fichier est écrit |
+| 30.6 | Refaire 30.5, mais choisir « Annuler » dans la question, puis refaire en annulant la boîte d'enregistrement | Rien n'est écrit, aucun message d'erreur, le document reste inchangé |
+| 30.7 | Passer en mode formaté (Ctrl+E) dans `demo.md`, exporter en PMD | Même déroulement qu'en 30.5 ; après l'export, toujours en mode formaté, document non modifié |
+| 30.8 | Ouvrir `emoji.md`, exporter en PMD | Message d'erreur **avant toute boîte** : « Export PMD refusé : ces caractères n'existent pas dans les polices… » avec 😀 (U+1F600) et → (U+2192) ; aucune boîte d'enregistrement, aucun fichier |
+| 30.9 | Ouvrir `profond.md`, exporter en PMD | Message « Export PMD refusé : le document imbrique 33 niveaux… le format PMD en accepte au plus 32 » ; aucune boîte, aucun fichier |
+| 30.10 | Retirer un `>` de `profond.md` (32 niveaux), enregistrer, exporter en PMD | L'export réussit |
+| 30.11 | Ouvrir `ancres.md`, exporter en PMD, ouvrir le fichier dans le Bloc-notes | Le titre est écrit `## Été à l'école {#ete-a-lecole}` et le lien `[Aller](#ete-a-lecole)` |
+| 30.12 | Exporter `simple-pmd.md` de nouveau sous le même nom | Windows demande de remplacer le fichier ; après « Oui », le fichier est remplacé, sans fichier temporaire laissé dans le dossier |
+| 30.13 | Pendant un export de `demo.md`, regarder le bouton Exporter et la barre d'état | Le bouton est inactif pendant la préparation et « Préparation de l'export… » peut apparaître brièvement ; un second clic ne lance rien |
+| 30.14 | Non-régression : exporter `demo.md` en HTML, puis en PDF | Les deux exports fonctionnent comme en 0.2.0 |
+| 30.15 | Réglages : langue « English », redémarrer, ouvrir le menu Exporter | Entrée « Export to PMD 0.1 (draft)… » ; refaire 30.8 : message en anglais. Remettre la langue d'origine |
+| 30.16 | Envoyer à la supervision `simple-pmd.pmd`, `demo.pmd` et `ancres.pmd` | La supervision les valide avec l'outil de référence (`pmd check` et `pmd pdf`) : résultat noté ici |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
