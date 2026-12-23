@@ -33,6 +33,7 @@ export const en: Messages = {
 
   brand: {
     aboutTitle: "About Celvrite",
+    logoAlt: "Celvrite",
     version: "Version",
     license: "License",
     licenseName: "MIT",

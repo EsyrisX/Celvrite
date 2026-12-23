@@ -5,21 +5,23 @@
  *   « Celvrite » écrit avec la police de l'application. Décoratif (`aria-hidden` : le
  *   titre de la fenêtre dit déjà le nom), largeur fixe, identique dans les deux
  *   modes : ne décale aucun bouton (6.14).
- * - « À propos de Celvrite » (panneau des paramètres) : le même symbole et le nom
- *   écrit avec la police de l'application (N3, 0.2.0 : les logos `logo*.svg` du pack
- *   précédent dessinent encore l'ancien nom ; le nouveau pack arrive à l'étape 2),
- *   puis version, licence, adresse du dépôt en texte sélectionnable. Aucun lien
- *   cliquable : ouvrir une adresse demanderait une permission (refusé par la décision
- *   d'EsyrisX).
+ * - « À propos de Celvrite » (panneau des paramètres) : logo complet qui suit le thème
+ *   (`logo.svg` en clair, `logo-dark.svg` en sombre, par la feuille de style), version,
+ *   licence, adresse du dépôt en texte sélectionnable. Aucun lien cliquable : ouvrir
+ *   une adresse demanderait une permission (refusé par la décision d'EsyrisX).
  *
- * Le SVG est servi comme fichier de l'application (`?url&no-inline` : jamais en
- * `data:`), donc couvert par `img-src 'self'` : la CSP ne change pas.
+ * Les SVG sont servis comme fichiers de l'application (`?url&no-inline` : jamais en
+ * `data:`), donc couverts par `img-src 'self'` : la CSP ne change pas. Les fichiers
+ * `logo*.svg` (pack de Celvrite, P1 de la 0.2.0) dessinent le mot en tracés : aucune
+ * police nécessaire. Utilisés seulement ici, jamais dans la barre.
  */
 import { version } from "../../package.json";
 import symbolUrl from "../../assets/brand/icon.svg?url&no-inline";
+import logoUrl from "../../assets/brand/logo.svg?url&no-inline";
+import logoDarkUrl from "../../assets/brand/logo-dark.svg?url&no-inline";
 import { t } from "../i18n";
 
-/** Adresse du dépôt (ancien nom du dépôt renommé par EsyrisX juste avant la 0.2.0). */
+/** Adresse du dépôt (renommé par EsyrisX juste avant la sortie de la 0.2.0). */
 export const REPOSITORY_URL = "https://github.com/EsyrisX/Celvrite";
 
 /** Version de l'application (celle de `package.json`, testée égale à Cargo et Tauri). */
@@ -52,20 +54,16 @@ export function createAboutSection(): HTMLElement {
   heading.textContent = t.brand.aboutTitle;
   section.setAttribute("aria-labelledby", heading.id);
 
-  // N3 : symbole + nom en texte, lisibles dans les deux thèmes. Décoratif : le titre
-  // de la section dit déjà le nom.
-  const mark = document.createElement("div");
-  mark.className = "ml-about__mark";
-  mark.setAttribute("aria-hidden", "true");
-  const symbol = document.createElement("img");
-  symbol.className = "ml-about__symbol";
-  symbol.src = symbolUrl;
-  symbol.alt = "";
-  symbol.draggable = false;
-  const name = document.createElement("span");
-  name.className = "ml-about__name";
-  name.textContent = t.appName;
-  mark.append(symbol, name);
+  // Deux images ; la feuille de style n'affiche que celle du thème actif (l'autre,
+  // `display: none`, n'est pas lue par les lecteurs d'écran).
+  const logo = (src: string, variant: "light" | "dark"): HTMLImageElement => {
+    const img = document.createElement("img");
+    img.className = `ml-about__logo ml-about__logo--${variant}`;
+    img.src = src;
+    img.alt = t.brand.logoAlt;
+    img.draggable = false;
+    return img;
+  };
 
   const facts = document.createElement("dl");
   facts.className = "ml-about__facts";
@@ -86,6 +84,6 @@ export function createAboutSection(): HTMLElement {
   notices.className = "ml-about__notices";
   notices.textContent = t.brand.thirdParty;
 
-  section.append(heading, mark, facts, notices);
+  section.append(heading, logo(logoUrl, "light"), logo(logoDarkUrl, "dark"), facts, notices);
   return section;
 }
