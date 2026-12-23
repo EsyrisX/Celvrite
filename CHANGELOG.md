@@ -5,12 +5,18 @@ Toutes les modifications notables de Velin sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 numéros de version `v0.x.x` sont réservés aux vraies publications. La première,
 **0.1.0**, résume ce qu'un utilisateur voit ; le détail, phase par phase, suit sous
-« Historique du développement ». Chaque entrée est déduite de l'historique Git réel.
+« Historique du développement ». Les versions suivantes ont chacune leur entrée, la
+plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
+Chaque entrée est déduite de l'historique Git réel.
 
-## [0.1.0] - non publiée
+## [0.1.1] - non publiée
 
-Première publication de Velin (anciennement « MarkLite » pendant son développement).
-La date sera posée le jour de la publication.
+Version de maintenance. Les changements visibles sont listés ici au fil des étapes.
+
+## [0.1.0] - 2026-12-23
+
+Première publication de Velin (anciennement « MarkLite » pendant son développement) :
+<https://github.com/EsyrisX/Velin/releases/tag/v0.1.0>.
 
 ### Installation
 
