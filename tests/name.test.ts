@@ -22,6 +22,9 @@ const WHOLE_FILES = new Map<string, string>([
   ["docs/RECETTE-WINDOWS.md", "recettes passées (rédigées par la supervision)"],
   [".github/whats-new/0.1.0.md", "notes de la v0.1.0, publiée sous le nom Velin"],
   [".github/whats-new/0.1.1.md", "notes de la v0.1.1, publiée sous le nom Velin"],
+  [".github/whats-new/0.1.2.md", "notes du renommage (Velin → Celvrite), futures 0.2.0.md"],
+  ["tests/release-notes.test.ts", "vérifie ces notes du renommage, donc les cite"],
+  ["tests/name.test.ts", "ce test : la liste blanche nomme les anciennes versions"],
   ["tests/repository-url.test.ts", "interdit les adresses des anciens dépôts, donc les cite"],
   ["src-tauri/src/migrate.rs", "migration depuis Velin : anciens identifiants et dossiers"],
   // N3 : images du pack de Velin, remplacées à l'étape 2 (le mot y est dessiné) ;

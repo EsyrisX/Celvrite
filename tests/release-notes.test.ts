@@ -104,10 +104,16 @@ describe("notes de version : sections « What's new » (S3)", () => {
     expect(notes).not.toMatch(/first (public )?release|MarkLite/u);
   });
 
-  it("0.1.2 : version de documentation, installateurs pas encore signés", () => {
+  it("0.1.2 (deviendra 0.2.0) : renommage en Celvrite, mise à jour depuis Velin", () => {
     const notes = prose(notesFor("0.1.2"));
-    expect(notes).toContain("Documentation release: the application itself does not change.");
+    expect(notes).toContain("Velin is now called Celvrite.");
     expect(notes).toContain("The installers of this release are not signed yet.");
+    expect(notes).toContain("Upgrading from Velin");
+    // N2 : réglages remis à zéro une fois, fichiers récents et copies repris.
+    expect(notes).toContain(
+      "settings (theme, font, size, zoom, default mode, auto save, language) start from the defaults",
+    );
+    expect(notes).toContain("recent files and the recovery copies of Velin are copied");
     for (const text of ["Code signing policy", "Privacy", "Uninstalling"])
       expect(notes).toContain(text);
   });
