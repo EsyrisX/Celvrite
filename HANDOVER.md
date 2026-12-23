@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la 0.1.1
-(maintenance), le 23/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 bis de la
+0.1.1 (revue de l'étape 1), le 23/12/2026.
 
 ## État actuel
 
@@ -25,20 +25,32 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1
   - `ci(E3)` : paquets Linux construits sur `ubuntu-22.04` (glibc 2.35), vérifiés par
     `scripts/check-glibc.sh` ; notes de version et README corrigés ;
   - `docs(1)` : HANDOVER.
+- **Étape 1 bis** (revue de l'étape 1, `a385591`) livrée, en attente de revue et de
+  CI :
+  - `fix(F1)` : `tests/check-glibc.test.ts` plantait sous Windows à la collecte (CI de
+    `version/0.1.1`, run 51275293502, « ENOENT: copyfile 'D:\bin\ls' ») : le corps
+    d'un `describe.runIf` est exécuté même quand le bloc est sauté. Préparation dans
+    `beforeAll`, nettoyage dans `afterAll`. Nouveau test
+    `tests/conditional-describe.test.ts` : dans tous les fichiers de tests, le corps
+    d'un `describe.runIf` / `describe.skipIf` ne contient que des déclarations sans
+    appel et des appels à `it`, `test`, `describe` et aux crochets (il échouait sur
+    l'ancien fichier ; aucun autre fichier n'avait le défaut) ;
+  - `docs(1bis)` : HANDOVER.
 - Version toujours **0.1.0** dans `package.json`, `Cargo.toml` et `tauri.conf.json` :
   le passage à 0.1.1 se fait à l'étape de sortie.
-- **Ne pas commencer l'étape 2** sans la validation d'EsyrisX.
-- Livraison : `velin-0.1.1-etape-1-<hash>.bundle` (`origin/main..main`). Le développeur
+- **Ne rien commencer d'autre** sans la validation d'EsyrisX.
+- Livraison : `velin-0.1.1-etape-1bis-<hash>.bundle` (`origin/main..main` : étapes 1 et
+  1 bis). Le développeur
   ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 174 tests TS + 1 mesure ignorée, 138 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint et shellcheck |
-| Tests automatisés (CI Linux, Windows, macOS) | non exécuté (0.1.1, étape 1)                                                                                                                |
-| Compilation (CI, 3 systèmes)                 | non exécuté ; `release.yml` modifié (job Linux), pas encore exécuté                                                                         |
-| Recette manuelle Windows                     | non faite (0.1.1, étape 1) ; aucun changement de l'application                                                                              |
+| Niveau                                       | Statut                                                                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : 1 177 tests TS + 1 mesure ignorée (dont les 3 de `check-glibc`, exécutés), 138 tests Rust, clippy (Linux, cible Windows), fmt ; actionlint et shellcheck |
+| Tests automatisés (CI Linux, Windows, macOS) | étape 1 : échoué sous Windows (run 51275293502, F1) ; étape 1 bis : non exécuté                                                                                                     |
+| Compilation (CI, 3 systèmes)                 | non exécuté ; `release.yml` modifié (job Linux), pas encore exécuté                                                                                                                 |
+| Recette manuelle Windows                     | non faite (0.1.1) ; aucun changement de l'application                                                                                                                               |
 
 ## glibc des paquets Linux (E3)
 
