@@ -137,6 +137,7 @@ assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des ic
 assets/screenshots/    D1 : captures du README (interface anglaise, sans métadonnées)
 docs/demo.md           D3 : document de démonstration (toute la syntaxe, forme canonique)
 docs/images/           D3 : image locale du document de démonstration
+docs/SIGNPATH.md       G5 (0.1.2) : conditions de SignPath Foundation, démarches, changements prévus
 scripts/check-bundle.mjs  vérifie que le paquet initial ne contient pas Milkdown
 scripts/third-party-notices.mjs  D4 : génère THIRD-PARTY-NOTICES.md (pnpm notices)
 scripts/measure-bundle.mjs  P1 : composition du paquet initial, module par module
