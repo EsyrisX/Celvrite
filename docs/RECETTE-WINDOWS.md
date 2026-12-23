@@ -760,6 +760,26 @@ vide, puis lancer la commande de vérification de la préparation des cas 7.44 �
 Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
 supervision.
 
+## Version 0.1.2 (documentation) : recette du brouillon de release
+
+Cette recette se fait sur les installateurs **du brouillon** « Velin 0.1.2 ». Seule la
+documentation change : on vérifie la mise à jour depuis la 0.1.1 et les nouvelles
+sections du README. Préparation : Velin **0.1.1** installé ; télécharger le `.exe`,
+les deux `.msi` et `SHA256SUMS.txt` du brouillon dans un dossier vide, puis lancer la
+commande de vérification de la préparation des cas 7.44 à 7.50.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 12.1 | Commande de vérification des sommes | Chaque fichier téléchargé affiche « OK » |
+| 12.2 | Page du brouillon | Titre « Velin 0.1.2 » ; 7 installateurs et `SHA256SUMS.txt` ; notes : « What's new in 0.1.2 » (version de documentation) et une section « Code signing policy » qui indique que les installateurs ne sont **pas encore signés** |
+| 12.3 | Sans désinstaller, lancer `Velin_0.1.2_x64-setup.exe` | Mise à jour sans erreur ; une seule entrée Velin 0.1.2 dans Paramètres, Applications, éditeur EsyrisX |
+| 12.4 | Lancer Velin | Réglages et fichiers récents conservés ; « À propos de Velin » : version 0.1.2 |
+| 12.5 | Passage rapide : 2.2, 4.10, 6.28, 7.37, puis R.1 à R.6 | Tous OK |
+| 12.6 | Ouvrir <https://github.com/EsyrisX/Velin/tree/version/0.1.2> : sections « Code signing policy », « Privacy » et « Uninstalling » | Lisibles ; liens internes fonctionnels ; aucune information personnelle (seulement EsyrisX) |
+
+Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
+supervision.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
