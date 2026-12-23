@@ -23,14 +23,18 @@ The full list of changes is in
 
 ## Which file to download
 
-| System                          | File                                                                                      |
-| ------------------------------- | ----------------------------------------------------------------------------------------- |
-| Windows (recommended)           | `Velin_{{VERSION}}_x64-setup.exe`: English or French, following Windows                   |
-| Windows, MSI installer          | `Velin_{{VERSION}}_x64_en-US.msi` (English) or `Velin_{{VERSION}}_x64_fr-FR.msi` (French) |
-| Linux (Debian, Ubuntu)          | `Velin_{{VERSION}}_amd64.deb`                                                             |
-| Linux (Fedora, openSUSE)        | `Velin-{{VERSION}}-1.x86_64.rpm`                                                          |
-| Linux (any distribution)        | `Velin_{{VERSION}}_amd64.AppImage`                                                        |
-| macOS (Intel and Apple Silicon) | `Velin_{{VERSION}}_universal.dmg`: **not tested by hand yet**                             |
+| System                                           | File                                                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Windows (recommended)                            | `Velin_{{VERSION}}_x64-setup.exe`: English or French, following Windows                   |
+| Windows, MSI installer                           | `Velin_{{VERSION}}_x64_en-US.msi` (English) or `Velin_{{VERSION}}_x64_fr-FR.msi` (French) |
+| Linux (Debian 12, Ubuntu 22.04 and later)        | `Velin_{{VERSION}}_amd64.deb`                                                             |
+| Linux (Fedora, openSUSE)                         | `Velin-{{VERSION}}-1.x86_64.rpm`                                                          |
+| Linux (other distributions, glibc 2.35 or later) | `Velin_{{VERSION}}_amd64.AppImage`                                                        |
+| macOS (Intel and Apple Silicon)                  | `Velin_{{VERSION}}_universal.dmg`: **not tested by hand yet**                             |
+
+Linux: the three packages need **glibc 2.35 or later** (for example Ubuntu 22.04,
+Debian 12, Fedora 36 and later). The `.deb` and `.rpm` packages also need WebKitGTK
+4.1 from the distribution; the AppImage includes it.
 
 ## Windows: SmartScreen warning
 

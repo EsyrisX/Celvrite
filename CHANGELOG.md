@@ -13,6 +13,14 @@ Chaque entrée est déduite de l'historique Git réel.
 
 Version de maintenance. Les changements visibles sont listés ici au fil des étapes.
 
+### Modifié
+
+- Paquets Linux (`.deb`, `.rpm`, AppImage) construits sur Ubuntu 22.04 : ils
+  fonctionnent sur les distributions qui ont glibc 2.35 ou plus (par exemple Ubuntu
+  22.04, Debian 12, Fedora 36). Ceux de la 0.1.0, construits sur la dernière Ubuntu,
+  demandaient une distribution très récente, alors que les notes annonçaient « toute
+  distribution ».
+
 ## [0.1.0] - 2026-12-23
 
 Première publication de Velin (anciennement « MarkLite » pendant son développement) :

@@ -92,9 +92,11 @@ their reputation over time, so the warning may still appear for a while.
 
 ### Linux
 
-`.deb` (Debian, Ubuntu), `.rpm` (Fedora, openSUSE) and AppImage packages. The `.deb`
-and `.rpm` packages depend on WebKitGTK 4.1. Velin is listed in “Open with” for
-Markdown files.
+`.deb` (Debian, Ubuntu), `.rpm` (Fedora, openSUSE) and AppImage packages, for
+distributions with **glibc 2.35 or later** (for example Ubuntu 22.04, Debian 12,
+Fedora 36 and later). The `.deb` and `.rpm` packages depend on WebKitGTK 4.1 from the
+distribution; the AppImage includes it. Velin is listed in “Open with” for Markdown
+files.
 
 ### macOS
 

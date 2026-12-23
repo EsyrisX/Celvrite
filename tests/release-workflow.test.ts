@@ -117,7 +117,7 @@ describe("release.yml : ordre des jobs et publication", () => {
     const build = job(release, "build");
     expect(build).toContain("uses: tauri-apps/tauri-action@");
     expect(code(build)).not.toMatch(/tagName|releaseName|releaseId|GITHUB_TOKEN/u);
-    for (const os of ["windows-latest", "ubuntu-latest", "macos-latest"]) {
+    for (const os of ["windows-latest", "ubuntu-22.04", "macos-latest"]) {
       expect(build).toContain(`- os: ${os}`);
     }
     for (const ext of [
@@ -192,5 +192,37 @@ describe("scripts de publication", () => {
     expect(lines[0]).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Velin_0.1.0_x64-setup.exe",
     );
+  });
+});
+
+describe("release.yml : paquets Linux et glibc (E3, 0.1.1)", () => {
+  const build = job(release, "build");
+  const glibc = /- os: ubuntu-22\.04\n\s+args: ""\n\s+glibc: "(\d+\.\d+)"/u.exec(build)?.[1];
+
+  it("les paquets Linux sont construits sur ubuntu-22.04, avec une glibc annoncée", () => {
+    expect(glibc).toBe("2.35");
+    expect(build).not.toContain("- os: ubuntu-latest");
+  });
+
+  it("la glibc des paquets est vérifiée après la construction, avant l'artefact", () => {
+    const check = build.indexOf('sh scripts/check-glibc.sh "$GLIBC_MAX"');
+    expect(check).toBeGreaterThan(build.indexOf("uses: tauri-apps/tauri-action@"));
+    expect(check).toBeLessThan(build.indexOf("name: velin-installers-"));
+    expect(build).toContain("GLIBC_MAX: ${{ matrix.glibc }}");
+    for (const ext of ["deb/*.deb", "rpm/*.rpm", "appimage/*.AppImage"]) {
+      expect(build.slice(check)).toContain(ext);
+    }
+  });
+
+  it("les tests restent ceux de ci.yml (ubuntu-latest)", () => {
+    expect(job(release, "tests")).toContain("os: [ubuntu-latest, windows-latest, macos-latest]");
+  });
+
+  it("les notes de version et le README annoncent la même glibc minimale", () => {
+    const notes = readFileSync(join(root, ".github/release-notes.md"), "utf8");
+    const readme = readFileSync(join(root, "README.md"), "utf8").replace(/\s+/gu, " ");
+    expect(notes.replace(/\s+/gu, " ")).toContain(`glibc ${glibc ?? "?"} or later`);
+    expect(readme).toContain(`glibc ${glibc ?? "?"} or later`);
+    expect(notes).not.toMatch(/any distribution/iu);
   });
 });
