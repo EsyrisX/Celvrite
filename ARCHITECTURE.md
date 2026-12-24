@@ -1092,6 +1092,58 @@ l'outil) :
 5. si la première ligne change (`%PMD-0.2`...), mettre à jour `PMD_VERSION`, le libellé
    du menu et les notes de version.
 
+## Modification des fichiers PMD (0.4.0)
+
+Étude : [`docs/PMD-EDITION-ETUDE.md`](docs/PMD-EDITION-ETUDE.md) ; décisions d'EsyrisX du
+24/12/2026 dans `ROADMAP.md` (« 0.4.0 »).
+
+### Sécurité de l'aperçu PMD (C3)
+
+Un `.pmd` peut contenir un asset SVG écrit par n'importe qui (`utf8` ou `base64`).
+
+- **Ce que fait `pmd-layout`** (`d2d8b89`, `crates/pmd-layout/src/svg.rs` et
+  `images.rs`) : une image n'est lue que pour sa taille (PNG, JPEG, SVG ; tout autre
+  type est refusé, `bad-image`) ; dans la page produite, elle est recopiée **telle
+  quelle, octet pour octet**, encodée en base64 dans
+  `<image href="data:image/svg+xml;base64,…">` (ou `image/png`, `image/jpeg`). Le
+  balisage de la page ne contient que `svg`, `rect`, `defs`, `path` (glyphes en
+  tracés), `g`, `use` (`href="#f…"`) et `image` (adresses `data:`) ; aucun script,
+  aucun attribut `on…`, aucune adresse externe (seule adresse `http` : l'espace de
+  noms `xmlns="http://www.w3.org/2000/svg"`, qui ne se charge pas). Le contenu actif
+  d'un asset piégé reste donc **présent**, dans l'adresse `data:`.
+- **Décision de principe** (étape 3) : les pages s'affichent **uniquement comme
+  images**, `<img>` avec une adresse `blob:` ou `data:`, jamais insérées dans le DOM.
+  La CSP n'est pas élargie : `img-src` permet déjà `data:` et `blob:`. Une image SVG
+  chargée par `<img>` est rendue sans script et sans ressource externe (mode
+  « image » des navigateurs, y compris pour les `<image>` qu'elle contient).
+- **Vérifié** le 24/12/2026 dans Chrome 158 sans interface (moteur Chromium, celui de
+  WebView2 sous Windows), avec un serveur local qui note chaque requête reçue, sur la
+  page produite à partir de `tests/fixtures/pmd-edit/svg-pieges.pmd` :
+  - page en `<img src="data:…">` : aucune requête (hors `/favicon.ico` du navigateur) ;
+  - page en `<img src="blob:…">` : aucune requête ;
+  - témoin, les quatre SVG piégés insérés dans le DOM : `/script`, `/onload`,
+    `/iframe`, `/image.png`, `/import.css` reçus (l'essai détecte bien une fuite).
+
+  Non vérifié : WebKitGTK (Linux) et WKWebView (macOS) ; ils suivent la même règle
+  (SVG Integration, « secure animated mode » pour les images).
+
+- **Test** : `pmd_file::tests::apercu_des_svg_pieges_balisage_sans_contenu_actif`
+  vérifie le balisage (éléments et adresses permis, rien d'actif) et documente ce qui
+  reste : les SVG piégés sont recopiés dans les adresses `data:`. Si `pmd-layout`
+  changeait sa façon de les recopier, le test le dirait.
+- **Nettoyage côté Rust : proposé, non fait.** Comme `pmd-layout` recopie le contenu
+  actif, un nettoyage serait nécessaire si les pages devaient un jour être insérées
+  dans le DOM (pour rendre les liens cliquables, par exemple) : remplacer chaque
+  adresse `data:image/svg+xml` par une image PNG rendue, ou retirer les éléments et
+  attributs actifs des SVG (liste blanche). Il changerait les octets des pages, qui
+  ne seraient plus identiques à celles de `pmd svg` (test de fidélité de C4) : à
+  décider avec un tel changement d'affichage.
+
+Provenance de `svg-pieges.pmd` : `tests/fixtures/pmd/06-front-matter.pmd` (export de
+Celvrite 0.3.0), avec quatre images ajoutées au corps et quatre assets SVG `utf8`
+(`svg-script`, `svg-onload`, `svg-foreign`, `svg-external`) qui visent l'hôte
+`127.0.0.1:47811` de la vérification ; valide pour `pmd check`.
+
 ## Phase 2 : décisions (réalisé)
 
 - **Milkdown kit, pas Crepe** : Crepe apporte sa propre barre d'outils ; la nôtre
