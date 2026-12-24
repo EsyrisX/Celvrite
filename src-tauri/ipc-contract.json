@@ -4,7 +4,9 @@
     "open_file_dialog": {
       "text": {
         "title": "Ouvrir",
-        "filterName": "Markdown"
+        "filterName": "Markdown",
+        "documentsFilterName": "Documents (Markdown, PMD)",
+        "pmdFilterName": "Portable Markdown (PMD)"
       }
     },
     "save_file": {
@@ -127,6 +129,13 @@
     },
     "recovery_discard": {
       "id": 2
+    },
+    "pmd_preview": {
+      "docId": 1
+    },
+    "pmd_page": {
+      "docId": 1,
+      "index": 0
     }
   },
   "results": {
@@ -188,6 +197,47 @@
       "docId": 1,
       "path": "/notes.md",
       "fileChanged": true
+    },
+    "OpenedPmd": {
+      "kind": "opened",
+      "docId": 1,
+      "path": "/a.pmd",
+      "content": "# a\n",
+      "lineEnding": "lf",
+      "hasBom": false,
+      "mixedLineEndings": false,
+      "loneCr": false,
+      "pmd": {
+        "state": "errors",
+        "readOnly": [],
+        "problems": [
+          {
+            "code": "unknown-id",
+            "message": "nothing in the document has the id `x`",
+            "bodyLine": 3,
+            "fileLine": 7
+          }
+        ],
+        "hasLayout": false
+      }
+    },
+    "PmdPreview": {
+      "kind": "pages",
+      "count": 3,
+      "widthPt": "595.276",
+      "heightPt": "841.890"
+    },
+    "PmdPreviewUnavailable": {
+      "kind": "unavailable",
+      "reason": "layout",
+      "problems": [
+        {
+          "code": "no-font",
+          "message": "no embedded face at weight 700: no `font-family` is set",
+          "bodyLine": 1,
+          "fileLine": 5
+        }
+      ]
     }
   }
 }

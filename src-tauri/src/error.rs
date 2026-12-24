@@ -78,6 +78,32 @@ pub enum AppError {
     #[error("invalid export content ({detail}): {path}")]
     InvalidExportContent { path: String, detail: String },
 
+    /// V1 (0.4.0) : fichier `.pmd` qui n'est pas du Portable Markdown (pas d'en-tête
+    /// `%PMD-` : un document PageMaker, par exemple). Refusé à l'ouverture.
+    #[error("not a Portable Markdown file: {path}")]
+    PmdNotPmd { path: String },
+
+    /// V1 (0.4.0) : version de PMD autre que 0.1 ; `detail` : la version lue (`1.0`).
+    #[error("unsupported PMD version {detail}: {path}")]
+    PmdUnsupportedVersion { path: String, detail: String },
+
+    /// V1 (0.4.0) : enveloppe illisible (BOM, retour chariot, section absente,
+    /// désordonnée ou inconnue, `%PMD:end` manquant ou suivi de données). `detail` :
+    /// `bom`, ou `<code>:<ligne du fichier>` (`carriage-return:3`, `missing-end:12`).
+    #[error("unreadable PMD file ({detail}): {path}")]
+    PmdUnreadable { path: String, detail: String },
+
+    /// V1 (0.4.0) : enregistrement d'un document PMD demandé : pas encore possible
+    /// (étape 4), et jamais par `save_file` (qui écrirait le corps seul à la place du
+    /// fichier). Rien n'est écrit.
+    #[error("PMD document cannot be saved here: {path}")]
+    PmdNotSavable { path: String },
+
+    /// V1 (0.4.0) : page d'aperçu inexistante, ou aperçu demandé pour un document qui
+    /// n'est pas un PMD. `path` vide ; `detail` : le numéro de page demandé.
+    #[error("no such PMD page {detail}")]
+    PmdPageMissing { path: String, detail: String },
+
     #[error("I/O error on {path}: {detail}")]
     Io { path: String, detail: String },
 }
@@ -166,6 +192,59 @@ mod tests {
         ));
         let other = io::Error::other("disque plein");
         assert!(matches!(AppError::from_io(p, &other), AppError::Io { .. }));
+    }
+
+    #[test]
+    fn pmd_errors_keep_common_shape() {
+        let cases = [
+            (
+                AppError::PmdNotPmd {
+                    path: "/a.pmd".into(),
+                },
+                "pmdNotPmd",
+                None,
+            ),
+            (
+                AppError::PmdUnsupportedVersion {
+                    path: "/a.pmd".into(),
+                    detail: "1.0".into(),
+                },
+                "pmdUnsupportedVersion",
+                Some("1.0"),
+            ),
+            (
+                AppError::PmdUnreadable {
+                    path: "/a.pmd".into(),
+                    detail: "missing-end:12".into(),
+                },
+                "pmdUnreadable",
+                Some("missing-end:12"),
+            ),
+            (
+                AppError::PmdNotSavable {
+                    path: "/a.pmd".into(),
+                },
+                "pmdNotSavable",
+                None,
+            ),
+            (
+                AppError::PmdPageMissing {
+                    path: String::new(),
+                    detail: "7".into(),
+                },
+                "pmdPageMissing",
+                Some("7"),
+            ),
+        ];
+        for (err, kind, detail) in cases {
+            let json = serde_json::to_value(&err).unwrap();
+            assert_eq!(json["kind"], kind);
+            assert!(json["path"].is_string());
+            match detail {
+                Some(d) => assert_eq!(json["detail"], d),
+                None => assert!(json.get("detail").is_none()),
+            }
+        }
     }
 
     #[test]

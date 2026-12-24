@@ -61,7 +61,8 @@ pub fn classify(path: &Path, is_dir: bool) -> DroppedKind {
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase);
     match ext.as_deref() {
-        Some("md" | "markdown") => DroppedKind::Markdown,
+        // 0.4.0 : un `.pmd` déposé s'ouvre comme un document (`open_path` l'aiguille).
+        Some("md" | "markdown" | "pmd") => DroppedKind::Markdown,
         _ if crate::image::has_image_extension(path) => DroppedKind::Image,
         _ => DroppedKind::Other,
     }

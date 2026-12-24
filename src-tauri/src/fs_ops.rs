@@ -30,6 +30,14 @@ pub fn read_document_known(path: &Path) -> AppResult<(DecodedText, Fingerprint)>
     Ok((text, known))
 }
 
+/// 0.4.0 : octets d'un fichier, tels quels (PMD : aucune conversion, `pmd_file.rs`
+/// décide), et leur empreinte (6.7).
+pub fn read_bytes_known(path: &Path) -> AppResult<(Vec<u8>, Fingerprint)> {
+    let bytes = fs::read(path).map_err(|e| AppError::from_io(path, &e))?;
+    let known = Fingerprint::of(&bytes);
+    Ok((bytes, known))
+}
+
 /// Empreinte actuelle d'un fichier (6.7), lue par morceaux. `Ok(None)` : le
 /// fichier n'existe pas (ou plus), ou ce n'est plus un fichier (dossier).
 pub fn fingerprint_file(path: &Path) -> std::io::Result<Option<Fingerprint>> {

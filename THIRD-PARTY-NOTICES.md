@@ -3631,7 +3631,7 @@ authorization of the copyright holder.
 
 ## Rust crates
 
-345 packages.
+346 packages.
 
 | Package | Version | License | Texts |
 | --- | --- | --- | --- |
@@ -3856,13 +3856,14 @@ authorization of the copyright holder.
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 | R12, R17 |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | R12, R17 |
 | rfd | 0.18.0 | MIT | R130 |
+| roxmltree | 0.21.3 | MIT OR Apache-2.0 | R12, R131 |
 | rustc-hash | 2.1.4 | Apache-2.0 OR MIT | R9, R3 |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | R12, R99, R3 |
-| same-file | 1.0.6 | Unlicense/MIT | R4, R131, R6 |
-| schemars | 0.8.22 | MIT | R132 |
-| schemars_derive | 0.8.22 | MIT | R132 |
-| scopeguard | 1.2.0 | MIT OR Apache-2.0 | R12, R133 |
-| selectors | 0.41.0 | MPL-2.0 | R134 |
+| same-file | 1.0.6 | Unlicense/MIT | R4, R132, R6 |
+| schemars | 0.8.22 | MIT | R133 |
+| schemars_derive | 0.8.22 | MIT | R133 |
+| scopeguard | 1.2.0 | MIT OR Apache-2.0 | R12, R134 |
+| selectors | 0.41.0 | MPL-2.0 | R135 |
 | semver | 1.0.28 | MIT OR Apache-2.0 | R9, R3 |
 | serde | 1.0.230 | MIT OR Apache-2.0 | R9, R3 |
 | serde_core | 1.0.230 | MIT OR Apache-2.0 | R9, R3 |
@@ -3870,115 +3871,115 @@ authorization of the copyright holder.
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | R9, R3 |
 | serde_json | 1.0.157 | MIT OR Apache-2.0 | R9, R3 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | R9, R3 |
-| serde_spanned | 1.1.3 | MIT OR Apache-2.0 | R135, R136 |
-| serde_with | 3.25.0 | MIT OR Apache-2.0 | R12, R137 |
-| serde_with_macros | 3.25.0 | MIT OR Apache-2.0 | R12, R137 |
+| serde_spanned | 1.1.3 | MIT OR Apache-2.0 | R136, R137 |
+| serde_with | 3.25.0 | MIT OR Apache-2.0 | R12, R138 |
+| serde_with_macros | 3.25.0 | MIT OR Apache-2.0 | R12, R138 |
 | serde-untagged | 0.1.9 | MIT OR Apache-2.0 | R9, R3 |
-| serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | R12, R138 |
-| serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | R12, R138 |
+| serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | R12, R139 |
+| serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | R12, R139 |
 | servo_arc | 0.5.0 | MIT OR Apache-2.0 | R12, R3 |
-| sha2 | 0.11.3 | MIT OR Apache-2.0 | R12, R139 |
-| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 | R12, R140 |
-| simd-adler32 | 0.3.10 | MIT | R141 |
-| siphasher | 1.0.5 | MIT OR Apache-2.0 | R142, R12, R3 |
-| slab | 0.4.12 | MIT | R143 |
-| smallvec | 1.16.6 | MIT OR Apache-2.0 | R12, R144 |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | R12, R140 |
+| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 | R12, R141 |
+| simd-adler32 | 0.3.10 | MIT | R142 |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 | R143, R12, R3 |
+| slab | 0.4.12 | MIT | R144 |
+| smallvec | 1.16.6 | MIT OR Apache-2.0 | R12, R145 |
 | socket2 | 0.6.7 | MIT OR Apache-2.0 | R12, R25 |
 | soup3 | 0.9.0 | MIT | R90 |
 | soup3-sys | 0.9.0 | MIT | R90 |
-| stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | R12, R145 |
+| stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | R12, R146 |
 | string_cache | 0.11.0 | MIT OR Apache-2.0 | R12, R29 |
-| strsim | 0.11.1 | MIT | R146 |
-| swift-rs | 1.0.9 | MIT OR Apache-2.0 | R147, R148 |
+| strsim | 0.11.1 | MIT | R147 |
+| swift-rs | 1.0.9 | MIT OR Apache-2.0 | R148, R149 |
 | syn | 2.0.119 | MIT OR Apache-2.0 | R9, R3 |
 | syn | 3.0.10 | MIT OR Apache-2.0 | R9, R3 |
-| synstructure | 0.14.0 | MIT | R149 |
-| tao | 0.38.0 | Apache-2.0 | R30, R150 |
-| tauri | 2.13.1 | Apache-2.0 OR MIT | R9, R151 |
-| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | R9, R151 |
-| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | R9, R151 |
-| tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT | R152, R9, R151 |
-| tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT | R152, R9, R151 |
-| tauri-plugin-log | 2.10.2 | Apache-2.0 OR MIT | R152, R9, R151 |
-| tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT | R152, R9, R153 |
-| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | R9, R151 |
-| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | R9, R151 |
-| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | R9, R151 |
-| tempfile | 3.27.0 | MIT OR Apache-2.0 | R12, R154 |
-| tendril | 0.5.1 | MIT OR Apache-2.0 | R12, R155 |
+| synstructure | 0.14.0 | MIT | R150 |
+| tao | 0.38.0 | Apache-2.0 | R30, R151 |
+| tauri | 2.13.1 | Apache-2.0 OR MIT | R9, R152 |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | R9, R152 |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | R9, R152 |
+| tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT | R153, R9, R152 |
+| tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT | R153, R9, R152 |
+| tauri-plugin-log | 2.10.2 | Apache-2.0 OR MIT | R153, R9, R152 |
+| tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT | R153, R9, R154 |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | R9, R152 |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | R9, R152 |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | R9, R152 |
+| tempfile | 3.27.0 | MIT OR Apache-2.0 | R12, R155 |
+| tendril | 0.5.1 | MIT OR Apache-2.0 | R12, R156 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | R9, R3 |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | R9, R3 |
-| time | 0.3.55 | MIT OR Apache-2.0 | R9, R156 |
-| time-core | 0.1.9 | MIT OR Apache-2.0 | R9, R156 |
-| time-macros | 0.2.32 | MIT OR Apache-2.0 | R9, R156 |
+| time | 0.3.55 | MIT OR Apache-2.0 | R9, R157 |
+| time-core | 0.1.9 | MIT OR Apache-2.0 | R9, R157 |
+| time-macros | 0.2.32 | MIT OR Apache-2.0 | R9, R157 |
 | tinystr | 0.8.5 | Unicode-3.0 | R83 |
-| tokio | 1.54.2 | MIT | R157 |
-| toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
-| toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
-| toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
-| toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
-| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
-| tracing | 0.1.44 | MIT | R158 |
-| tracing-attributes | 0.1.32 | MIT | R158 |
-| tracing-core | 0.1.37 | MIT | R158 |
-| tray-icon | 0.27.0 | MIT OR Apache-2.0 | R12, R106, R159 |
+| tokio | 1.54.2 | MIT | R158 |
+| toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | R136, R137 |
+| toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | R136, R137 |
+| toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | R136, R137 |
+| toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | R136, R137 |
+| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | R136, R137 |
+| tracing | 0.1.44 | MIT | R159 |
+| tracing-attributes | 0.1.32 | MIT | R159 |
+| tracing-core | 0.1.37 | MIT | R159 |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 | R12, R106, R160 |
 | typeid | 1.0.3 | MIT OR Apache-2.0 | R9, R3 |
-| typenum | 1.20.1 | MIT OR Apache-2.0 | R160, R161, R162 |
-| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | R9, R3, R163 |
+| typenum | 1.20.1 | MIT OR Apache-2.0 | R161, R162, R163 |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | R9, R3, R164 |
 | unicode-linebreak | 0.1.5 | Apache-2.0 | R12 |
-| unicode-script | 0.5.9 | MIT OR Apache-2.0 | R164, R165 |
+| unicode-script | 0.5.9 | MIT OR Apache-2.0 | R165, R166 |
 | unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 | R12, R76 |
 | url | 2.5.9 | MIT OR Apache-2.0 | R12, R84 |
-| urlpattern | 0.6.0 | MIT | R166 |
-| utf_types | 1.0.0 | Apache-2.0 OR MIT | R12, R167 |
-| utf8_iter | 1.1.0 | Apache-2.0 OR MIT | R12, R167 |
-| uuid | 1.29.3 | Apache-2.0 OR MIT | R12, R168 |
+| urlpattern | 0.6.0 | MIT | R167 |
+| utf_types | 1.0.0 | Apache-2.0 OR MIT | R12, R168 |
+| utf8_iter | 1.1.0 | Apache-2.0 OR MIT | R12, R168 |
+| uuid | 1.29.3 | Apache-2.0 OR MIT | R12, R169 |
 | walkdir | 2.5.1 | Unlicense/MIT | R4, R5, R6 |
 | web_atoms | 0.3.0 | MIT OR Apache-2.0 | R12, R78 |
-| web-time | 1.1.0 | MIT OR Apache-2.0 | R169, R170 |
-| webkit2gtk | 3.1.0 | MIT | R171 |
-| webkit2gtk-sys | 3.1.0 | MIT | R172 |
+| web-time | 1.1.0 | MIT OR Apache-2.0 | R170, R171 |
+| webkit2gtk | 3.1.0 | MIT | R172 |
+| webkit2gtk-sys | 3.1.0 | MIT | R173 |
 | webview2-com | 0.39.1 | MIT | R117 |
 | webview2-com-macros | 0.8.1 | MIT | R117 |
 | webview2-com-sys | 0.39.1 | MIT | R117 |
-| winapi-util | 0.1.11 | Unlicense OR MIT | R4, R131, R6 |
-| window-vibrancy | 0.8.1 | Apache-2.0 OR MIT | R12, R173, R174 |
-| windows | 0.62.2 | MIT OR Apache-2.0 | R175, R176 |
-| windows-collections | 0.3.2 | MIT OR Apache-2.0 | R175, R176 |
-| windows-core | 0.62.2 | MIT OR Apache-2.0 | R175, R176 |
-| windows-future | 0.3.2 | MIT OR Apache-2.0 | R175, R176 |
-| windows-implement | 0.60.2 | MIT OR Apache-2.0 | R175, R176 |
-| windows-interface | 0.59.3 | MIT OR Apache-2.0 | R175, R176 |
-| windows-link | 0.101.0 | MIT OR Apache-2.0 | R175, R176 |
-| windows-link | 0.2.1 | MIT OR Apache-2.0 | R175, R176 |
-| windows-numerics | 0.3.1 | MIT OR Apache-2.0 | R175, R176 |
-| windows-result | 0.4.1 | MIT OR Apache-2.0 | R175, R176 |
-| windows-strings | 0.5.1 | MIT OR Apache-2.0 | R175, R176 |
-| windows-sys | 0.101.0 | MIT OR Apache-2.0 | R175, R176 |
-| windows-sys | 0.61.2 | MIT OR Apache-2.0 | R175, R176 |
-| windows-threading | 0.2.1 | MIT OR Apache-2.0 | R175, R176 |
-| windows-version | 0.1.7 | MIT OR Apache-2.0 | R175, R176 |
+| winapi-util | 0.1.11 | Unlicense OR MIT | R4, R132, R6 |
+| window-vibrancy | 0.8.1 | Apache-2.0 OR MIT | R12, R174, R175 |
+| windows | 0.62.2 | MIT OR Apache-2.0 | R176, R177 |
+| windows-collections | 0.3.2 | MIT OR Apache-2.0 | R176, R177 |
+| windows-core | 0.62.2 | MIT OR Apache-2.0 | R176, R177 |
+| windows-future | 0.3.2 | MIT OR Apache-2.0 | R176, R177 |
+| windows-implement | 0.60.2 | MIT OR Apache-2.0 | R176, R177 |
+| windows-interface | 0.59.3 | MIT OR Apache-2.0 | R176, R177 |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 | R176, R177 |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | R176, R177 |
+| windows-numerics | 0.3.1 | MIT OR Apache-2.0 | R176, R177 |
+| windows-result | 0.4.1 | MIT OR Apache-2.0 | R176, R177 |
+| windows-strings | 0.5.1 | MIT OR Apache-2.0 | R176, R177 |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 | R176, R177 |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | R176, R177 |
+| windows-threading | 0.2.1 | MIT OR Apache-2.0 | R176, R177 |
+| windows-version | 0.1.7 | MIT OR Apache-2.0 | R176, R177 |
 | winnow | 1.0.5 | MIT | R3 |
 | writeable | 0.6.4 | Unicode-3.0 | R83 |
-| wry | 0.58.2 | Apache-2.0 OR MIT | R12, R177, R178 |
+| wry | 0.58.2 | Apache-2.0 OR MIT | R12, R178, R179 |
 | x11 | 2.21.0 | MIT | R3 |
 | x11-dl | 2.21.0 | MIT | R3 |
-| xxhash-rust | 0.8.21 | BSL-1.0 | R179 |
+| xxhash-rust | 0.8.21 | BSL-1.0 | R180 |
 | yoke | 0.8.4 | Unicode-3.0 | R83 |
 | yoke-derive | 0.8.4 | Unicode-3.0 | R83 |
-| zbus | 5.19.0 | MIT | R180 |
-| zbus_macros | 5.19.0 | MIT | R180 |
-| zbus_names | 4.3.5 | MIT | R180 |
-| zcheapstr | 1.4.0 | MIT | R181 |
+| zbus | 5.19.0 | MIT | R181 |
+| zbus_macros | 5.19.0 | MIT | R181 |
+| zbus_names | 4.3.5 | MIT | R181 |
+| zcheapstr | 1.4.0 | MIT | R182 |
 | zerofrom | 0.1.8 | Unicode-3.0 | R83 |
 | zerofrom-derive | 0.1.8 | Unicode-3.0 | R83 |
 | zerotrie | 0.2.5 | Unicode-3.0 | R83 |
 | zerovec | 0.11.9 | Unicode-3.0 | R83 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 | R83 |
-| zlib-rs | 0.6.9 | Zlib | R182 |
+| zlib-rs | 0.6.9 | Zlib | R183 |
 | zmij | 1.0.23 | MIT | R3 |
-| zvariant | 5.15.1 | MIT | R180 |
-| zvariant_derive | 5.15.1 | MIT | R180 |
+| zvariant | 5.15.1 | MIT | R181 |
+| zvariant_derive | 5.15.1 | MIT | R181 |
 | zvariant_utils | 4.2.0 | MIT | R3 |
 
 ### R1
@@ -4774,7 +4775,7 @@ SOFTWARE.
 
 ### R12
 
-Used by: async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, base64 0.21.7, base64 0.23.1, bit-set 0.11.1, bit-vec 0.10.2, bitflags 2.13.2, block-buffer 0.12.2, blocking 1.7.0, bytemuck 1.25.2, bytemuck_derive 1.12.1, camino 1.2.6, cfg-if 1.0.5, concurrent-queue 2.5.0, const-oid 0.10.3, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, cpufeatures 0.3.2, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, crypto-common 0.2.2, digest 0.11.3, displaydoc 0.2.7, embed_plist 1.2.2, equivalent 1.0.3, errno 0.3.15, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, futures-lite 2.7.0, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.5.0, html5ever 0.40.1, hybrid-array 0.4.16, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.15.0, keyboard-types 0.8.3, libappindicator 0.10.0, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.35, markup5ever 0.40.0, mime 0.3.18, muda 0.22.2, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, polling 3.12.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustix 1.1.6, scopeguard 1.2.0, serde_with 3.25.0, serde_with_macros 3.25.0, serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2, servo_arc 0.5.0, sha2 0.11.3, signal-hook-registry 1.4.9, siphasher 1.0.5, smallvec 1.16.6, socket2 0.6.7, stable_deref_trait 1.2.1, string_cache 0.11.0, tempfile 3.27.0, tendril 0.5.1, tray-icon 0.27.0, unicode-linebreak 0.1.5, unicode-segmentation 1.14.0, url 2.5.9, utf_types 1.0.0, utf8_iter 1.1.0, uuid 1.29.3, web_atoms 0.3.0, window-vibrancy 0.8.1, wry 0.58.2.
+Used by: async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, base64 0.21.7, base64 0.23.1, bit-set 0.11.1, bit-vec 0.10.2, bitflags 2.13.2, block-buffer 0.12.2, blocking 1.7.0, bytemuck 1.25.2, bytemuck_derive 1.12.1, camino 1.2.6, cfg-if 1.0.5, concurrent-queue 2.5.0, const-oid 0.10.3, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, cpufeatures 0.3.2, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, crypto-common 0.2.2, digest 0.11.3, displaydoc 0.2.7, embed_plist 1.2.2, equivalent 1.0.3, errno 0.3.15, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, futures-lite 2.7.0, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.5.0, html5ever 0.40.1, hybrid-array 0.4.16, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.15.0, keyboard-types 0.8.3, libappindicator 0.10.0, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.35, markup5ever 0.40.0, mime 0.3.18, muda 0.22.2, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, polling 3.12.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, roxmltree 0.21.3, rustix 1.1.6, scopeguard 1.2.0, serde_with 3.25.0, serde_with_macros 3.25.0, serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2, servo_arc 0.5.0, sha2 0.11.3, signal-hook-registry 1.4.9, siphasher 1.0.5, smallvec 1.16.6, socket2 0.6.7, stable_deref_trait 1.2.1, string_cache 0.11.0, tempfile 3.27.0, tendril 0.5.1, tray-icon 0.27.0, unicode-linebreak 0.1.5, unicode-segmentation 1.14.0, url 2.5.9, utf_types 1.0.0, utf8_iter 1.1.0, uuid 1.29.3, web_atoms 0.3.0, window-vibrancy 0.8.1, wry 0.58.2.
 
 ````text
 Apache License
@@ -12319,6 +12320,34 @@ SOFTWARE.
 
 ### R131
 
+Used by: roxmltree 0.21.3.
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+### R132
+
 Used by: same-file 1.0.6, winapi-util 0.1.11.
 
 ````text
@@ -12345,7 +12374,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### R132
+### R133
 
 Used by: schemars 0.8.22, schemars_derive 0.8.22.
 
@@ -12373,7 +12402,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R133
+### R134
 
 Used by: scopeguard 1.2.0.
 
@@ -12405,7 +12434,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R134
+### R135
 
 Used by: selectors 0.41.0.
 
@@ -12787,7 +12816,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ````
 
-### R135
+### R136
 
 Used by: serde_spanned 1.1.3, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_edit 0.25.21+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0.
 
@@ -12995,7 +13024,7 @@ Apache License
    limitations under the License.
 ````
 
-### R136
+### R137
 
 Used by: serde_spanned 1.1.3, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_edit 0.25.21+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0.
 
@@ -13021,7 +13050,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R137
+### R138
 
 Used by: serde_with 3.25.0, serde_with_macros 3.25.0.
 
@@ -13053,7 +13082,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R138
+### R139
 
 Used by: serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2.
 
@@ -13081,7 +13110,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R139
+### R140
 
 Used by: sha2 0.11.3.
 
@@ -13116,7 +13145,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R140
+### R141
 
 Used by: signal-hook-registry 1.4.9.
 
@@ -13148,7 +13177,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R141
+### R142
 
 Used by: simd-adler32 0.3.10.
 
@@ -13176,7 +13205,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R142
+### R143
 
 Used by: siphasher 1.0.5.
 
@@ -13190,7 +13219,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ````
 
-### R143
+### R144
 
 Used by: slab 0.4.12.
 
@@ -13222,7 +13251,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R144
+### R145
 
 Used by: smallvec 1.16.6.
 
@@ -13254,7 +13283,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R145
+### R146
 
 Used by: stable_deref_trait 1.2.1.
 
@@ -13286,7 +13315,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R146
+### R147
 
 Used by: strsim 0.11.1.
 
@@ -13316,7 +13345,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R147
+### R148
 
 Used by: swift-rs 1.0.9.
 
@@ -13524,7 +13553,7 @@ Apache License
    limitations under the License.
 ````
 
-### R148
+### R149
 
 Used by: swift-rs 1.0.9.
 
@@ -13550,7 +13579,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R149
+### R150
 
 Used by: synstructure 0.14.0.
 
@@ -13564,7 +13593,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R150
+### R151
 
 Used by: tao 0.38.0.
 
@@ -13589,7 +13618,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R151
+### R152
 
 Used by: tauri 2.13.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-plugin-log 2.10.2, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1.
 
@@ -13617,7 +13646,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R152
+### R153
 
 Used by: tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-plugin-log 2.10.2, tauri-plugin-single-instance 2.5.5.
 
@@ -13644,7 +13673,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R153
+### R154
 
 Used by: tauri-plugin-single-instance 2.5.5.
 
@@ -13672,7 +13701,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R154
+### R155
 
 Used by: tempfile 3.27.0.
 
@@ -13704,7 +13733,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R155
+### R156
 
 Used by: tendril 0.5.1.
 
@@ -13736,7 +13765,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R156
+### R157
 
 Used by: time 0.3.55, time-core 0.1.9, time-macros 0.2.32.
 
@@ -13762,7 +13791,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R157
+### R158
 
 Used by: tokio 1.54.2.
 
@@ -13790,7 +13819,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R158
+### R159
 
 Used by: tracing 0.1.44, tracing-attributes 0.1.32, tracing-core 0.1.37.
 
@@ -13822,7 +13851,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R159
+### R160
 
 Used by: tray-icon 0.27.0.
 
@@ -13848,7 +13877,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R160
+### R161
 
 Used by: typenum 1.20.1.
 
@@ -13856,7 +13885,7 @@ Used by: typenum 1.20.1.
 MIT OR Apache-2.0
 ````
 
-### R161
+### R162
 
 Used by: typenum 1.20.1.
 
@@ -14064,7 +14093,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R162
+### R163
 
 Used by: typenum 1.20.1.
 
@@ -14092,7 +14121,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R163
+### R164
 
 Used by: unicode-ident 1.0.27.
 
@@ -14138,7 +14167,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ````
 
-### R164
+### R165
 
 Used by: unicode-script 0.5.9.
 
@@ -14346,7 +14375,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R165
+### R166
 
 Used by: unicode-script 0.5.9.
 
@@ -14380,7 +14409,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R166
+### R167
 
 Used by: urlpattern 0.6.0.
 
@@ -14408,7 +14437,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R167
+### R168
 
 Used by: utf_types 1.0.0, utf8_iter 1.1.0.
 
@@ -14440,7 +14469,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R168
+### R169
 
 Used by: uuid 1.29.3.
 
@@ -14473,7 +14502,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R169
+### R170
 
 Used by: web-time 1.1.0.
 
@@ -14681,7 +14710,7 @@ Apache License
    limitations under the License.
 ````
 
-### R170
+### R171
 
 Used by: web-time 1.1.0.
 
@@ -14709,7 +14738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R171
+### R172
 
 Used by: webkit2gtk 3.1.0.
 
@@ -14736,7 +14765,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R172
+### R173
 
 Used by: webkit2gtk-sys 3.1.0.
 
@@ -14761,7 +14790,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R173
+### R174
 
 Used by: window-vibrancy 0.8.1.
 
@@ -14789,7 +14818,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R174
+### R175
 
 Used by: window-vibrancy 0.8.1.
 
@@ -14815,7 +14844,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R175
+### R176
 
 Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7.
 
@@ -15023,7 +15052,7 @@ Apache License
    limitations under the License.
 ````
 
-### R176
+### R177
 
 Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7.
 
@@ -15051,7 +15080,7 @@ MIT License
     SOFTWARE
 ````
 
-### R177
+### R178
 
 Used by: wry 0.58.2.
 
@@ -15079,7 +15108,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R178
+### R179
 
 Used by: wry 0.58.2.
 
@@ -15106,7 +15135,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R179
+### R180
 
 Used by: xxhash-rust 0.8.21.
 
@@ -15136,7 +15165,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R180
+### R181
 
 Used by: zbus 5.19.0, zbus_macros 5.19.0, zbus_names 4.3.5, zvariant 5.15.1, zvariant_derive 5.15.1.
 
@@ -15168,7 +15197,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R181
+### R182
 
 Used by: zcheapstr 1.4.0.
 
@@ -15200,7 +15229,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R182
+### R183
 
 Used by: zlib-rs 0.6.9.
 

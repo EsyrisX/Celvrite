@@ -949,8 +949,8 @@ mod fixture_tests {
             edited += 1;
         }
         // 18 exports de Celvrite, 6 de `pmd compile`, 1 avec `layout`, 5 pièges valides,
-        // 3 exemples de la spécification, les SVG piégés.
-        assert_eq!(edited, 34);
+        // 3 exemples de la spécification, les deux fichiers de SVG piégés (C3, V1).
+        assert_eq!(edited, 35);
     }
 
     /// Le fichier `relative` ouvert, puis son corps changé par `edit` et vérifié.
@@ -1169,8 +1169,8 @@ mod fixture_tests {
             }
             compared += 1;
         }
-        // Les 34 fichiers modifiables, plus `report.pmd` et `signature.pmd` (lecture seule).
-        assert_eq!(compared, 36);
+        // Les 35 fichiers modifiables, plus `report.pmd` et `signature.pmd` (lecture seule).
+        assert_eq!(compared, 37);
     }
 
     /// Mesures de l'aperçu (non lancées par défaut) :

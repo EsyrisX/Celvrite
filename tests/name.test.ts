@@ -88,7 +88,11 @@ describe("N1 : nom Celvrite", () => {
     expect(conf.productName).toBe("Celvrite");
     expect(conf.identifier).toBe("io.github.esyrisx.celvrite");
     expect(conf.app.windows[0]?.title).toBe("Celvrite");
-    expect(conf.bundle.fileAssociations.map((a) => a.name)).toEqual(["Celvrite.Markdown"]);
+    // V1 (0.4.0) : association des fichiers .pmd (Portable Markdown), au nom de Celvrite.
+    expect(conf.bundle.fileAssociations.map((a) => a.name)).toEqual([
+      "Celvrite.Markdown",
+      "Celvrite.PortableMarkdown",
+    ]);
     expect((JSON.parse(read("package.json")) as { name: string }).name).toBe("celvrite");
     const cargo = read("src-tauri", "Cargo.toml");
     expect(cargo).toMatch(/^name = "celvrite"$/mu);

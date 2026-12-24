@@ -27,6 +27,9 @@ pub struct RecentEntry {
     pub name: String,
     /// Dossier, pour l'infobulle (affichage seulement).
     pub dir: String,
+    /// 0.4.0 : sorte du document (`markdown` ou `pmd`), d'après son extension, pour
+    /// le badge du menu.
+    pub kind: &'static str,
 }
 
 #[derive(Debug, Clone)]
@@ -107,6 +110,11 @@ impl RecentFiles {
                     .parent()
                     .map(|p| p.display().to_string())
                     .unwrap_or_default(),
+                kind: if crate::commands::is_pmd_path(&e.path) {
+                    "pmd"
+                } else {
+                    "markdown"
+                },
             })
             .collect()
     }
@@ -269,5 +277,31 @@ mod tests {
         };
         std::fs::write(&file, serde_json::to_vec(&stored).unwrap()).unwrap();
         assert_eq!(names(&RecentFiles::load(Some(file))), ["a.md"]);
+    }
+}
+
+/// 0.4.0 (V1) : la sorte du document est donnée avec chaque entrée (badge du menu).
+#[cfg(test)]
+mod pmd_tests {
+    use super::*;
+
+    #[test]
+    fn la_sorte_du_document_suit_son_extension() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = RecentFiles::load(None);
+        for name in ["a.md", "b.pmd", "c.PMD"] {
+            let path = dir.path().join(name);
+            std::fs::write(&path, "x").unwrap();
+            r.touch(&path);
+        }
+        let kinds: Vec<(String, &str)> = r.list().into_iter().map(|e| (e.name, e.kind)).collect();
+        assert_eq!(
+            kinds,
+            [
+                ("c.PMD".to_string(), "pmd"),
+                ("b.pmd".to_string(), "pmd"),
+                ("a.md".to_string(), "markdown")
+            ]
+        );
     }
 }

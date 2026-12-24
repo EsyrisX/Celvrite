@@ -540,9 +540,11 @@ export const en: Messages = {
   },
 
   dialogs: {
-    openTitle: "Open a Markdown file",
+    openTitle: "Open a document (Markdown or PMD)",
     saveAsTitle: "Save As",
     markdownFilter: "Markdown files",
+    documentsFilter: "Documents (Markdown, PMD)",
+    pmdFilter: "Portable Markdown (PMD)",
     unsavedTitle: "Unsaved changes",
     unsavedMessage: (fileName: string) => `Do you want to save the changes made to “${fileName}”?`,
     unsavedSave: "Save",
@@ -581,6 +583,23 @@ export const en: Messages = {
     unknownDrop: "This dropped item is no longer available. Drop it again.",
     unknownPendingOpen: "This open request is no longer available. Open the file again.",
     io: (path: string, detail: string) => `Read/write error on ${path} (${detail})`,
+    pmdNotPmd: (path: string) =>
+      `This .pmd file is not Portable Markdown (it does not start with “%PMD-”): ${path}`,
+    pmdUnsupportedVersion: (path: string, version: string) =>
+      `Unsupported Portable Markdown version (${version}): Celvrite reads PMD 0.1. ${path}`,
+    pmdUnreadable: (path: string, detail: string) => {
+      const [code = "", line = ""] = detail.split(":");
+      const reason =
+        code === "bom"
+          ? "it starts with a byte order mark (BOM)"
+          : code === "carriage-return"
+            ? `it contains a carriage return, line ${line}`
+            : `unreadable structure (${code}, line ${line})`;
+      return `This PMD file cannot be read: ${reason}. ${path}`;
+    },
+    pmdNotSavable: (path: string) =>
+      `Saving PMD files is not available yet: nothing was written. ${path}`,
+    pmdPageMissing: "This preview page is no longer available.",
     unknown: (detail: string) => `Unexpected error: ${detail}`,
     dismiss: "Close the message",
   },
