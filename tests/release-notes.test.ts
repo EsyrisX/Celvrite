@@ -224,3 +224,36 @@ describe("S3 (0.2.0) : notes de la version à publier", () => {
     }
   });
 });
+
+describe("S3 (0.3.0) : notes de l'export PMD", () => {
+  const raw = notesFor("0.3.0");
+  const notes = prose(raw);
+
+  it("annonce l'export PMD, le brouillon, les pertes, les refus et la taille", () => {
+    for (const text of [
+      "Export to Portable Markdown.",
+      "[Portable Markdown](https://portablemarkdown.com)",
+      "one of the first editors to write this format",
+      "PMD 0.1, which is still a draft and may change",
+      "commit `aad68c6`",
+      "commit `d2d8b89`",
+      "Export as PMD 0.1 (draft)…",
+      "formulas and diagrams are kept as source text, footnotes become plain text",
+      "GIF, WebP, BMP, ICO, AVIF, and SVG without dimensions",
+      "emoji, arrows",
+      "more than 32 levels deep",
+      "about 75 KB for each face used",
+      "`.pmd` files cannot be opened in Celvrite yet (planned for version 0.4.0)",
+    ]) {
+      expect(notes, text).toContain(text);
+    }
+  });
+
+  it("garde la mise à jour générique et renvoie les utilisateurs de Velin vers la 0.2.0", () => {
+    expect(raw).toContain("## Upgrading from an earlier version");
+    expect(raw).not.toMatch(/^## Upgrading from Velin/mu);
+    expect(notes).toContain(
+      "[notes of version 0.2.0](https://github.com/EsyrisX/Celvrite/releases/tag/v0.2.0)",
+    );
+  });
+});
