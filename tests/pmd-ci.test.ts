@@ -59,6 +59,11 @@ describe("C5 (0.4.0) : pmd_file.rs comparé à pmd, dépendances au même commit
     expect(job).toContain('export PMD_BIN="$HOME/.pmd-tool/bin/pmd"');
     expect(job).toContain("cargo test --locked pmd_file -- --nocapture");
     expect(job).toContain("test pmd_file::fixture_tests::apercu_identique_a_pmd_svg ... ok");
+    // E4 (0.4.0) : fichiers écrits par l'enregistrement d'un PMD, validés par l'outil.
+    expect(job).toContain("cargo test --locked pmd_save_tests -- --nocapture");
+    expect(job).toContain(
+      "test commands::pmd_save_tests::enregistrer_reenregistre_la_section_layout ... ok",
+    );
   });
 
   it("pmd-parser et pmd-layout épinglés au commit de l'outil de la CI (décision 1)", () => {
