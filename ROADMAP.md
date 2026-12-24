@@ -2541,3 +2541,64 @@ Mesures (Linux, release) :
 - [ ] Sécurité de l'aperçu vérifiée dans Chrome seulement (WebView2) ; WebKitGTK et
       WKWebView suivent la même règle, non vérifiée ici.
 - [ ] `release.yml` avec `--locked` : non essayé à blanc.
+
+### Étape 3 : ouvrir et voir les fichiers PMD
+
+Revue de l'étape 2 acceptée (`0f04bb6`, CI réussie, run 51565215123). Découpage
+retenu : étape 3 ouvrir et voir ; étape 4 modifier et enregistrer ; étape 5 exports,
+commandes désactivées restantes, documents, préparation de la sortie.
+
+- [x] **V1** (Rust) : sorte de document dans `registry.rs` (`PmdDoc` : tête et queue
+      gardées côté Rust, le front ne reçoit que le corps ; état valide, ouvrable avec
+      erreurs, lecture seule) ; ouverture par le dialogue (filtres Documents,
+      Markdown, PMD), l'argument de lancement, l'instance unique, les récents (sorte
+      mémorisée) et le glisser-déposer ; garde de taille sur le corps, avant la mise
+      en page ; refus `pmdNotPmd`, `pmdUnsupportedVersion`, `pmdUnreadable` (et
+      `invalidEncoding` pour le non UTF-8), refus d'écriture `pmdNotSavable`, page
+      absente `pmdPageMissing`, testés en Rust et en TS ; commandes `pmd_preview` et
+      `pmd_page` (mise en page une fois par version du corps) ; SVG imbriqués
+      réécrits par liste blanche (`pmd_svg.rs`, `roxmltree`) ; association `.pmd`.
+- [x] **V2** (interface) : aperçu en `<img>` `blob:`, chargé page par page au
+      défilement, numéro et texte alternatif « Page 3 sur 12 », zoom, pages blanches
+      en thème sombre, phrase sur les liens non cliquables ; CSP inchangée (test) ;
+      `Ctrl+E` et le bouton de mode : aperçu ↔ mode brut en lecture seule ; Milkdown
+      jamais chargé pour un PMD ; badge PMD (onglet, récents, barre d'état) ; bandeau
+      (erreurs avec leur ligne du corps, trois au plus puis « et N autres » ; raisons
+      de lecture seule) ; commandes sans objet désactivées avec leur raison
+      (enregistrer, enregistrer sous, mise en forme, export PMD, images déposées,
+      sauvegarde automatique) ; tous les textes en français et en anglais.
+- [x] **V3** : CHANGELOG, ROADMAP, ARCHITECTURE.
+- [x] Sécurité des données : test d'empreinte (SHA-256 du fichier) avant et après
+      ouverture, aperçu de toutes les pages, rechargement, enregistrement refusé et
+      fermeture (`commands::pmd_tests`) ; côté interface, aucune écriture pour
+      enregistrer, enregistrer sous ou fermer (`tests/pmd-open-dom.test.ts`).
+
+Mesures :
+
+- paquet initial (`check-bundle`, octets exacts du fichier `index-*.js`) : 443 841
+  avant l'étape, 454 383 après (+10 542, +2,4 %). Détail : textes français et
+  anglais environ 5 Ko (ils doivent rester dans `fr.ts` et `en.ts`), `main.ts`
+  environ 1,5 Ko, le reste réparti en petits ajouts (mode, fichier, IPC, session,
+  onglets). L'aperçu lui-même est à part (3 Ko), chargé au premier `.pmd`. C'est
+  plus que les « quelques Ko » demandés : à arbitrer par EsyrisX (voir le bilan).
+- `roxmltree` : +67 Ko sur le binaire (mesuré sur une sonde). `resvg`, essayé pour
+  convertir les SVG en PNG : +1,2 Mo, environ 44 crates, sans rendu du texte sans
+  fonctions supplémentaires ; écarté.
+
+### Limites connues de l'étape 3 (0.4.0)
+
+- [ ] La modification du corps et l'enregistrement arrivent à l'étape 4 ; « Enregistrer
+      sous » en `.md` aussi.
+- [ ] Dans l'aperçu, le texte ne peut pas être sélectionné ni copié (les pages sont des
+      images) ; le mode brut permet de lire et de copier le corps.
+- [ ] Liens et champs de l'aperçu non cliquables (décision de principe de C3).
+- [ ] Une page dont un SVG imbriqué contient des éléments hors liste blanche peut
+      différer de `pmd svg` (éléments retirés ; un SVG illisible devient une image
+      vide). Les pages sans SVG imbriqué sont identiques.
+- [ ] **Fichier sans police** (`minimal.pmd`) : s'ouvre en mode brut avec l'erreur
+      `no-font` et sans aperçu ; question ouverte pour EsyrisX (étape 2).
+- [ ] Sécurité de l'aperçu vérifiée dans Chrome seulement (étape 2) ; sur WebKitGTK et
+      WKWebView, la réécriture côté Rust retire maintenant le contenu actif avant
+      l'affichage, ce qui ne dépend plus du navigateur.
+- [ ] Recette Windows à faire : double-clic sur un `.pmd`, aperçu, zoom, thème sombre,
+      lecteur d'écran.
