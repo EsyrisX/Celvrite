@@ -20,18 +20,18 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 ; la 0.1.2 est abandonnée
 (jamais publiée). **Celvrite 0.2.0 publiée** le 23/12/2026 (renommage ; recette
-Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). En cours :
-**0.3.0, export PMD** : **terminée** (étapes 1 à 4), recette Windows de l'export PMD
-faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16), branche `version/0.3.0`. Reste :
-la recette sur le brouillon de release, puis la publication (étiquette `v0.3.0` par
-EsyrisX). Ensuite : **0.4.0, modifier les fichiers PMD** (étude d'abord).
+Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). **Celvrite 0.3.0
+publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30.1 à
+30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `a588d50`). En cours : **0.4.0,
+modifier les fichiers PMD**, branche `feature/pmd-edit` ; étape 1 (étude, sans code)
+livrée le 24/12/2026, en attente de revue et des décisions d'EsyrisX :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 3 : réussi (run 51451789071) ; étape 4 : non exécuté                                  |
-| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 3 : réussi (run 51451789071, essai à blanc de `release.yml` : run 51451580848)        |
-| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16) ; brouillon de release : non faite      |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 1 : non exécuté (seul un document change)                                             |
+| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 1 : non exécuté                                                                       |
+| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16, 31.1 à 31.10) ; 0.4.0 : non faite       |
 
 ## Recette manuelle
 
@@ -2386,9 +2386,12 @@ pas). Les contrôles passent à partir de S3.
 
 ### Sortie de la 0.3.0
 
-- [ ] Étiquette annotée `v0.3.0` posée par EsyrisX après la revue.
-- [ ] Recette sur les installateurs du brouillon de release.
-- [ ] Publication du brouillon ; date posée dans le CHANGELOG ; `main` avancé.
+- [x] Étiquette annotée `v0.3.0` posée par EsyrisX (identité EsyrisX).
+- [x] Recette sur les installateurs du brouillon de release : faite par EsyrisX le
+      24/12/2026 (cas 31.1 à 31.10, `a588d50`).
+- [x] Publication le 24/12/2026 ; `main` = `a588d50`.
+- [ ] Date de la 0.3.0 dans le CHANGELOG (encore « non publiée ») : à poser à une
+      prochaine étape, comme pour la 0.2.0.
 
 ## 0.4.0 : modifier les fichiers PMD
 
@@ -2410,3 +2413,35 @@ Orientation (à confirmer par l'étude) :
 
 Ensuite, si l'étude le permet : le mode formaté pour les PMD qui ne contiennent que du
 Markdown classique, puis plus tard la syntaxe propre au PMD dans le mode formaté.
+
+### Étape 1 : étude, sans code
+
+Feu vert d'EsyrisX le 24/12/2026 (étude seulement), branche `feature/pmd-edit` créée
+par la supervision à `a588d50`.
+
+- [x] **T1** : [`docs/PMD-EDITION-ETUDE.md`](docs/PMD-EDITION-ETUDE.md) : anatomie d'un
+      `.pmd`, découpe, fidélité, ce qu'une modification du corps peut casser,
+      fichiers invalides, intégration, mode formaté plus tard, tests, découpage en
+      cinq étapes, 11 questions avec recommandations.
+
+Constats principaux (essais avec `pmd` `d2d8b89`, hors du dépôt) :
+
+- la découpe de l'enveloppe suffit pour isoler le corps sans toucher au reste :
+  prototype jetable sur 54 fichiers, aller-retour identique et tête et queue
+  intactes après modification pour tous ; `pmd-parser` sert à vérifier ;
+- trois sections ne supportent pas une modification du corps : `layout`
+  (`stale-layout` ; la spécification impose de la réenregistrer ou de la retirer),
+  `comments` (numéros de ligne du corps : erreur, ou **glissement silencieux** vers un
+  autre bloc), `signature` (devient fausse) ;
+- une ligne `%PMD:` tapée dans le corps casse l'enveloppe, parfois sans erreur
+  (`%PMD:style` dans un fichier sans style) : l'invariant « même tête, même queue »
+  le détecte ;
+- un caractère absent des polices du fichier passe `pmd check` et n'est refusé qu'à la
+  mise en page (`missing-glyph`) ; `pmd-layout` coûterait +1,47 Mo.
+
+### Limites connues de l'étape 1 (0.4.0)
+
+- [ ] Décisions d'EsyrisX attendues sur les 11 questions de la section 10 de l'étude.
+- [ ] `pmd-rs` a 22 commits de plus que `d2d8b89` (dont `pmd-parser`) : non relus.
+- [ ] Poids de `pmd-parser` et de `pmd-layout` mesurés sur un programme minimal, pas
+      dans Celvrite.
