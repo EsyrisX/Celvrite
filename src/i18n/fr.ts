@@ -170,6 +170,9 @@ export const fr = {
       `« ${name} » récupéré : non enregistré (marqué comme modifié). Vérifiez-le puis enregistrez-le.`,
     restoredChanged: (name: string) =>
       `« ${name} » récupéré, mais le fichier a changé depuis la copie : « Enregistrer » le remplacerait par la copie.`,
+    // E3 (0.4.0) : corps d'un PMD dont le fichier a changé ou disparu.
+    restoredPmdAsMarkdown: (name: string) =>
+      `Corps de « ${name} » récupéré en document sans titre : le fichier PMD a changé, il n'a pas été touché.`,
   },
 
   /** P2, P4 : parties de l'interface chargées à la demande (fichiers à part). */
@@ -378,7 +381,8 @@ export const fr = {
       nothingToUndo: "Rien à annuler",
       nothingToRedo: "Rien à rétablir",
       notInTable: "Placez le curseur dans un tableau",
-      readOnlyPmd: "Le corps d'un fichier PMD est en lecture seule",
+      readOnlyPmd: "Ce fichier PMD est en lecture seule (commentaires ou signature)",
+      imageInPmd: "Les images ne peuvent pas être ajoutées à un fichier PMD",
     },
     /** Symboles affichés sur les boutons (le nom complet est dans `aria-label`). */
     glyphs: {
@@ -599,8 +603,6 @@ export const fr = {
     badgeTitle: "Document Portable Markdown",
     statusPreview: "PMD, aperçu",
     statusRaw: "PMD, mode brut",
-    notSavable:
-      "L'enregistrement des fichiers PMD arrive bientôt : rien n'a été écrit, le fichier n'est pas modifié.",
     previewButton: "Aperçu",
     previewButtonTitle: "Revenir à l'aperçu des pages (Ctrl+E)",
     rawButton: "Brut",
@@ -608,11 +610,10 @@ export const fr = {
     previewLabel: "Aperçu des pages",
     pageAlt: (page: number, count: number) => `Page ${String(page)} sur ${String(count)}`,
     pageNumber: (page: number, count: number) => `${String(page)} / ${String(count)}`,
+    previewUnsaved: "Modifications non enregistrées.",
     notInteractive:
       "Aperçu fidèle, page par page : les liens et les champs de formulaire ne sont pas cliquables.",
     pageFailed: (page: number) => `La page ${String(page)} n'a pas pu être affichée.`,
-    readOnlyRaw:
-      "Lecture seule : la modification du corps des fichiers PMD arrive bientôt. Ctrl+E revient à l'aperçu.",
     readOnlyComments:
       "Lecture seule : ce fichier contient des commentaires rattachés à des lignes du corps ; le modifier les déplacerait.",
     readOnlySignature:
@@ -631,8 +632,65 @@ export const fr = {
       refused: "Pas d'aperçu : le fichier ne peut pas être lu.",
     },
     noImages: "Les images ne peuvent pas être ajoutées à un fichier PMD.",
-    saveDisabled: "Enregistrer : pas encore disponible pour un fichier PMD",
     exportDisabled: "Ce document est déjà un fichier PMD",
+    // E1 (0.4.0) : enregistrer un PMD.
+    saveReadOnly: "Enregistrer : fichier PMD en lecture seule",
+    refused: {
+      dialogTitle: "Enregistrement refusé",
+      title: "Enregistrement refusé, rien n'a été écrit : le fichier PMD ne serait pas valide.",
+      readOnly: "Enregistrement refusé, rien n'a été écrit : fichier PMD en lecture seule.",
+      layoutNotRecorded:
+        "Enregistrement refusé, rien n'a été écrit : la mise en page n'a pas pu être réenregistrée.",
+      diskNotPmd:
+        "Enregistrement refusé, rien n'a été écrit : sur le disque, le fichier n'est plus du PMD lisible. Utilisez « Enregistrer sous ».",
+      line: (line: number, text: string) => `Ligne ${String(line)} : ${text}`,
+      outside: (text: string) => `Hors du corps : ${text}`,
+      unknownCode: (code: string, message: string) => `erreur « ${code} » (${message}).`,
+      offer: "Enregistrer le corps en Markdown (.md) ?",
+      saveAsMarkdown: "Enregistrer sous… (.md)",
+      close: "Fermer",
+    },
+    /** Un message par code d'erreur de l'outil de référence (repli : `refused.unknownCode`). */
+    codes: {
+      "marker-line": "une ligne ne peut pas commencer par « %PMD: » ; écrivez « \\%PMD: ».",
+      "raw-html": "HTML interdit ; pour afficher « < », écrivez « \\< ».",
+      "relative-link":
+        "lien relatif ; mettez une adresse complète (https://…) ou une ancre (#titre).",
+      "unknown-id": "ancre introuvable dans le document.",
+      "duplicate-id": "identifiant utilisé deux fois.",
+      "duplicate-definition": "définition de lien en double.",
+      "unused-definition": "définition de lien inutilisée.",
+      "unknown-asset": "image intégrée introuvable (« asset: »).",
+      "external-image": "image externe : seules les images intégrées sont permises.",
+      "bad-attribute": "attribut mal écrit ({#id .classe clé=valeur}).",
+      "unclosed-directive": "directive non fermée.",
+      "unclosed-fence": "bloc de code non fermé.",
+      "bad-table": "tableau mal formé.",
+      "too-deep": "plus de 32 niveaux imbriqués.",
+      "missing-glyph": "caractère absent des polices du fichier.",
+      "no-font": "pas de police pour ce style (gras, italique…).",
+    },
+    // E2 (0.4.0) : « Enregistrer sous » en Markdown.
+    losses: {
+      title: "Enregistrer en Markdown",
+      message: (name: string, list: string) =>
+        `« ${name} » ne gardera que le corps. Perdus :\n` + list,
+      confirm: "Enregistrer",
+      cancel: "Annuler",
+      items: {
+        assetImages: "images intégrées",
+        directives: "directives et champs",
+        attributes: "attributs ({#id .classe})",
+        style: "style",
+        fonts: "polices",
+        form: "valeurs du formulaire",
+        comments: "commentaires",
+        signature: "signature",
+      },
+    },
+    // E3 (0.4.0) : sauvegarde automatique refusée (barre d'état, sans fenêtre).
+    autoSaveRefused: (text: string) => `Sauvegarde automatique arrêtée : ${text}`,
+    autoSaveRefusedShort: "fichier PMD non valide",
   },
 
   errors: {
@@ -675,7 +733,7 @@ export const fr = {
       return `Ce fichier PMD ne peut pas être lu : ${reason}. ${path}`;
     },
     pmdNotSavable: (path: string) =>
-      `L'enregistrement des fichiers PMD n'est pas encore disponible : rien n'a été écrit. ${path}`,
+      `Ce fichier PMD ne s'enregistre pas de cette façon (le corps seul remplacerait le fichier) : rien n'a été écrit. ${path}`,
     pmdPageMissing: "Cette page de l'aperçu n'est plus disponible.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,

@@ -17,10 +17,17 @@
  * - après une erreur d'écriture (lecture seule, disque plein...) : UN message, puis
  *   la sauvegarde automatique est suspendue pour ce document jusqu'à un
  *   enregistrement manuel réussi.
+ *
+ * E3 (0.4.0) : un document PMD passe par la même vérification que Ctrl+S. Un refus
+ * (le fichier ne serait pas valide) n'écrit rien et n'ouvre aucune fenêtre : la
+ * sauvegarde automatique s'arrête pour ce document jusqu'à sa prochaine modification,
+ * et la barre d'état le dit (`DocumentState.autoSaveNote`). Les copies de
+ * récupération continuent (6.8).
  */
 import { t } from "../i18n";
 import { noLog, type Logger } from "../ipc/log";
 import { errorMessage } from "../ui/errors";
+import { pmdRefusalShort } from "../ui/pmd-refusal";
 import { displayName } from "../ui/title";
 import type { Clock } from "./recovery";
 import type { Tab, Workspace } from "./workspace";
@@ -45,6 +52,8 @@ interface TabAuto {
   suspended: boolean;
   /** Enregistrement automatique en cours (pour distinguer un enregistrement manuel). */
   saving: boolean;
+  /** E3 : PMD refusé : plus rien jusqu'à la prochaine modification du document. */
+  refused: boolean;
   unsubscribe: () => void;
 }
 
@@ -99,9 +108,15 @@ export class AutoSaver {
       timer: null,
       suspended: false,
       saving: false,
+      refused: false,
       unsubscribe: () => undefined,
     };
     const offContent = tab.session.onChange(() => {
+      // E3 : une modification (ou un enregistrement) lève l'arrêt dû à un refus.
+      if (auto.refused && !auto.saving) {
+        auto.refused = false;
+        tab.store.update({ autoSaveNote: null });
+      }
       this.#schedule(tab);
     });
     const offSaved = tab.files.onSaved(() => {
@@ -127,7 +142,7 @@ export class AutoSaver {
     const auto = this.#tabs.get(tab);
     if (!auto) return;
     this.#cancel(auto);
-    if (!this.#deps.enabled() || auto.suspended) return;
+    if (!this.#deps.enabled() || auto.suspended || auto.refused) return;
     if (tab.store.state.docId === null || !tab.session.isModified()) return;
     auto.timer = this.#clock.setTimeout(() => {
       auto.timer = null;
@@ -137,7 +152,7 @@ export class AutoSaver {
 
   async #run(tab: Tab, auto: TabAuto): Promise<void> {
     const ws = this.#deps.workspace;
-    if (!this.#deps.enabled() || auto.suspended || !ws.tabs.includes(tab)) return;
+    if (!this.#deps.enabled() || auto.suspended || auto.refused || !ws.tabs.includes(tab)) return;
     if (tab.store.state.docId === null || !tab.session.isModified()) return;
     if (ws.closing || this.#deps.blocked(tab) || tab.files.busy) {
       // Fermeture, conflit, fichier disparu, autre opération : on réessaiera à la
@@ -161,6 +176,12 @@ export class AutoSaver {
       return;
     }
     if (result === "skipped") return;
+    if ("refused" in result) {
+      auto.refused = true;
+      this.#log("refusée-pmd", { tab: tab.id, reason: result.refused.reason });
+      tab.store.update({ autoSaveNote: t.pmd.autoSaveRefused(pmdRefusalShort(result.refused)) });
+      return;
+    }
     auto.suspended = true;
     this.#log("suspendue", { tab: tab.id });
     this.#deps.notify(

@@ -183,6 +183,8 @@ pub fn run() {
         .manage(drop::DropRegistry::new())
         // 6.3 : ouvertures de gros fichiers en attente de confirmation.
         .manage(large::PendingOpens::new())
+        // E2 (0.4.0) : chemins de « Enregistrer sous » d'un document PMD en attente.
+        .manage(commands::PendingSaveAs::new())
         // 6.1 : fichiers reçus du système, en attente d'ouverture par le front.
         .manage(launch::LaunchQueue::new())
         .on_window_event(on_window_event)
@@ -268,6 +270,9 @@ pub fn run() {
             commands::reload_file,
             commands::pmd_preview,
             commands::pmd_page,
+            commands::save_pmd,
+            commands::pmd_save_as_pick,
+            commands::pmd_save_as_write,
             commands::confirm_reload,
             commands::ask_choice,
             commands::recovery_save,

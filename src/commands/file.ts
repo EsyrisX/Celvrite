@@ -7,7 +7,16 @@
  * erreurs) : la logique se teste sans Tauri ni DOM.
  */
 import type { DocumentContent } from "../editor/types";
-import type { DocId, FileApi, OpenedFile, SaveRequest } from "../ipc";
+import type {
+  ConfirmText,
+  DocId,
+  FileApi,
+  OpenedFile,
+  PmdFileApi,
+  PmdInfo,
+  PmdRefusal,
+  SaveRequest,
+} from "../ipc";
 import { Listeners } from "../editor/types";
 import type { DocumentStore } from "../state/document";
 import { t } from "../i18n";
@@ -42,7 +51,27 @@ export interface FileControllerDeps {
    * a un, pour qu'un seul message dise tout.
    */
   onDocumentLoaded?: (loaded?: { readonly notice: string }) => void;
+  /**
+   * E1, E2 (0.4.0) : enregistrement des documents PMD (vérifié par Rust). Absent
+   * (tests sans PMD) : un PMD n'est jamais écrit.
+   */
+  pmd?: PmdFileApi;
+  /** E1, E2 (0.4.0) : question à deux boutons (refus, pertes en Markdown). */
+  confirm?: (text: ConfirmText) => Promise<boolean>;
+  /**
+   * E2 (0.4.0) : le document change de sorte (PMD enregistré sous en Markdown) : le
+   * mode formaté redevient possible.
+   */
+  onDocumentKind?: (pmd: boolean) => void;
 }
+
+/** 6.9, E3 : issue d'un enregistrement automatique. */
+export type QuietSaveResult =
+  | "saved"
+  | "skipped"
+  | { readonly error: unknown }
+  /** E3 (0.4.0) : PMD refusé par la vérification (rien d'écrit, aucune fenêtre). */
+  | { readonly refused: PmdRefusal };
 
 /** 6.7 : issue d'un rechargement. */
 export type ReloadResult =
@@ -175,16 +204,20 @@ export class FileController {
     readonly path: string | null;
     readonly lineEnding: OpenedFile["lineEnding"];
     readonly hasBom: boolean;
+    /** E3 (0.4.0) : copie d'un PMD rouverte en PMD (corps récupéré). */
+    readonly pmd?: PmdInfo;
   }): Promise<boolean> {
     const done = await this.#exclusive(async () => {
       const docId = doc.docId;
+      // Un PMD n'est rouvert en PMD qu'avec son chemin (Rust l'a inscrit).
+      const pmd = docId === null ? undefined : doc.pmd;
       await this.#deps.beforeDocumentLoad?.(doc.content, {
         docId,
         path: docId === null ? null : doc.path,
+        pmd: pmd !== undefined,
       });
       this.#deps.editor.load(doc.content);
-      // Une copie de récupération est toujours un document Markdown.
-      this.#restrict({});
+      this.#restrict(pmd === undefined ? {} : { pmd });
       this.#deps.store.update({
         docId: doc.docId,
         path: doc.docId === null ? null : doc.path,
@@ -193,6 +226,9 @@ export class FileController {
         mixedLineEndings: false,
         loneCr: false,
         modified: false,
+        pmd: pmd ?? null,
+        // Le corps récupéré est ce que l'utilisateur tapait : il le retrouve en brut.
+        pmdView: "raw",
       });
       this.#deps.onDocumentLoaded?.();
       return true;
@@ -206,10 +242,15 @@ export class FileController {
    * rien) et sans message : l'erreur est rendue à l'appelant, qui affiche un seul
    * message et suspend la sauvegarde automatique.
    */
-  async saveQuietly(): Promise<"saved" | "skipped" | { readonly error: unknown }> {
+  async saveQuietly(): Promise<QuietSaveResult> {
     if (this.#current !== null || this.#deps.store.state.docId === null) return "skipped";
-    const running = (async (): Promise<"saved" | "skipped" | { readonly error: unknown }> => {
+    const running = (async (): Promise<QuietSaveResult> => {
       try {
+        if (this.#deps.store.state.pmd !== null) {
+          // E3 : même vérification que Ctrl+S, mais sans fenêtre : le refus est rendu.
+          const result = await this.#savePmd();
+          return result === true ? "saved" : { refused: result };
+        }
         return (await this.#save()) ? "saved" : "skipped";
       } catch (error) {
         return { error };
@@ -288,19 +329,16 @@ export class FileController {
    * Rust jusqu'à la fermeture de l'application), il n'est donc pas affiché.
    */
   /**
-   * 0.4.0 (V2) : un document PMD ne passe jamais en mode formaté et, à cette étape,
-   * son corps se lit sans se modifier ; un document Markdown n'a aucune restriction.
+   * 0.4.0 : un document PMD ne passe jamais en mode formaté ; son corps se modifie
+   * (E1), sauf avec des commentaires ou une signature (décision 4). Un document
+   * Markdown n'a aucune restriction.
    */
-  #restrict(file: { readonly pmd?: unknown }): void {
-    const pmd = file.pmd !== undefined;
-    this.#deps.editor.setRestrictions?.({ rawOnly: pmd, readOnly: pmd });
-  }
-
-  /** 0.4.0 : un PMD ne s'enregistre pas encore (étape 4) : rien n'est demandé à Rust. */
-  #refusePmd(): boolean {
-    if (this.#deps.store.state.pmd === null) return false;
-    this.#deps.notifyError(t.pmd.notSavable);
-    return true;
+  #restrict(file: { readonly pmd?: PmdInfo | null | undefined }): void {
+    const pmd = file.pmd ?? null;
+    this.#deps.editor.setRestrictions?.({
+      rawOnly: pmd !== null,
+      readOnly: pmd !== null && pmd.readOnly.length > 0,
+    });
   }
 
   #release(docId: DocId | null): void {
@@ -315,7 +353,10 @@ export class FileController {
   }
 
   async #save(): Promise<boolean> {
-    if (this.#refusePmd()) return false;
+    if (this.#deps.store.state.pmd !== null) {
+      const result = await this.#savePmd();
+      return result === true ? true : this.#offerMarkdown(result);
+    }
     const { docId } = this.#deps.store.state;
     if (docId === null) return this.#saveAs();
     const { req, marker } = this.#request();
@@ -327,7 +368,7 @@ export class FileController {
   }
 
   async #saveAs(): Promise<boolean> {
-    if (this.#refusePmd()) return false;
+    if (this.#deps.store.state.pmd !== null) return this.#saveAsPmd(false);
     const state = this.#deps.store.state;
     const suggested = state.path === null ? `${t.untitled}.md` : displayName(state);
     const { req, marker } = this.#request();
@@ -338,6 +379,70 @@ export class FileController {
     this.#writtenUniform();
     this.#saved.emit();
     return true;
+  }
+
+  /**
+   * E1 (0.4.0) : enregistre un PMD. Rust assemble tête, corps et queue, vérifie tout
+   * (`prepare_save`) puis écrit atomiquement ; « enregistré » seulement après la
+   * réussite, pour la version envoyée (`snapshot` / `markSaved`, règle 1). Un refus
+   * n'écrit rien : le document reste « modifié ».
+   */
+  async #savePmd(): Promise<true | PmdRefusal> {
+    const { docId } = this.#deps.store.state;
+    const api = this.#deps.pmd;
+    if (docId === null || api === undefined) {
+      throw new Error(t.errors.pmdNotSavable(this.#deps.store.state.path ?? ""));
+    }
+    const { content, marker } = this.#deps.editor.snapshot();
+    const outcome = await api.save(docId, content);
+    if (outcome.kind === "refused") return outcome.refusal;
+    this.#deps.editor.markSaved(marker);
+    this.#deps.store.update({ pmd: outcome.info });
+    this.#restrict({ pmd: outcome.info });
+    this.#saved.emit();
+    return true;
+  }
+
+  /**
+   * E1, E2 (0.4.0) : refus (message, sortie en `.md`) et « Enregistrer sous » d'un
+   * PMD : `src/pmd/save-as.ts`, chargé au premier besoin (paquet initial).
+   */
+  async #pmdSaveAs(): Promise<{
+    module: typeof import("../pmd/save-as");
+    context: import("../pmd/save-as").PmdSaveContext;
+  }> {
+    const api = this.#deps.pmd;
+    if (api === undefined) {
+      throw new Error(t.errors.pmdNotSavable(this.#deps.store.state.path ?? ""));
+    }
+    const module = await import("../pmd/save-as");
+    return {
+      module,
+      context: {
+        api,
+        editor: this.#deps.editor,
+        store: this.#deps.store,
+        confirm: this.#deps.confirm,
+        notifyError: this.#deps.notifyError,
+        restrict: (pmd) => {
+          this.#restrict({ pmd });
+        },
+        becameMarkdown: () => this.#deps.onDocumentKind?.(false),
+        saved: () => {
+          this.#saved.emit();
+        },
+      },
+    };
+  }
+
+  async #offerMarkdown(refusal: PmdRefusal): Promise<boolean> {
+    const { module, context } = await this.#pmdSaveAs();
+    return module.offerMarkdown(context, refusal);
+  }
+
+  async #saveAsPmd(markdown: boolean): Promise<boolean> {
+    const { module, context } = await this.#pmdSaveAs();
+    return module.saveAsPmd(context, markdown);
   }
 
   /**

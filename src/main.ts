@@ -27,6 +27,7 @@ import {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriPmdApi,
+  tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
   tauriWatchApi,
@@ -193,6 +194,7 @@ async function startInterface(): Promise<void> {
   const createTab = createTabFactory({
     shared: sharedRich,
     files: fileApi,
+    pmdFiles: tauriPmdFileApi,
     dialogs: dialogApi,
     createRaw: () => createRawEditor(editorHost),
     notify,
@@ -273,7 +275,8 @@ async function startInterface(): Promise<void> {
   const autoSaver = new AutoSaver({
     workspace,
     enabled: () => settings.autoSave,
-    blocked: (tab) => fileWatcher.blocksAutoSave(tab) || tab.store.state.pmd !== null,
+    // E3 (0.4.0) : un PMD aussi (même vérification que Ctrl+S ; un refus l'arrête).
+    blocked: (tab) => fileWatcher.blocksAutoSave(tab),
     notify,
     log: tauriLogger,
   });
@@ -686,9 +689,11 @@ async function startInterface(): Promise<void> {
   };
   const applyPmd = (state: DocumentState): void => {
     const pmd = state.pmd;
-    const notSavable = pmd === null ? null : t.pmd.saveDisabled;
-    setDisabled(saveButton, notSavable, saveTitle);
-    setDisabled(saveAsButton, notSavable, saveAsTitle);
+    // E1 (0.4.0) : un PMD s'enregistre, sauf en lecture seule (commentaires ou
+    // signature) ; « Enregistrer sous » reste toujours possible (PMD ou Markdown).
+    const readOnly = pmd !== null && pmd.readOnly.length > 0;
+    setDisabled(saveButton, readOnly ? t.pmd.saveReadOnly : null, saveTitle);
+    setDisabled(saveAsButton, null, saveAsTitle);
     exportMenu.setUnavailable(
       pmd === null ? new Map() : new Map([["pmd" as const, t.pmd.exportDisabled]]),
     );
@@ -723,7 +728,12 @@ async function startInterface(): Promise<void> {
       }
       module.renderPmdBanner(pmdBanner, { pmd: current.pmd, pmdView: current.pmdView });
       pmdView.element.hidden = current.pmdView !== "preview";
-      if (current.pmdView === "preview" && docId !== null) pmdView.show(docId, current.pmd);
+      if (current.pmdView === "preview" && docId !== null) {
+        // E1 : corps modifié, pas encore enregistré : l'aperçu le montre (ou ses
+        // erreurs). Il ne change pas tant que l'aperçu est affiché.
+        const body = current.modified ? active().session.snapshot().content : null;
+        pmdView.show(docId, current.pmd, body);
+      }
       if (viewChanged) {
         if (current.pmdView === "preview") pmdView.element.focus();
         else target.focus();

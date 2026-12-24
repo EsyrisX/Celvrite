@@ -39,7 +39,8 @@ export interface DocumentContent {
   /**
    * 0.4.0 (V2) : restrictions d'un document PMD. `rawOnly` : le mode formaté n'est
    * jamais chargé (Milkdown ne relit pas le PMD) ; `readOnly` : le corps ne se
-   * modifie pas (étape 3 de la 0.4.0). Absent (faux éditeurs des tests) : aucune.
+   * modifie pas (commentaires ou signature, décision 4). Absent (faux éditeurs des
+   * tests) : aucune.
    */
   setRestrictions?(restrictions: Restrictions): void;
 }
@@ -195,8 +196,13 @@ export function isCommandActive(state: ActiveState, command: EditCommand): boole
 /** Ce que la barre d'outils attend de l'éditeur actif (implémenté par la session). */
 export interface CommandTarget {
   readonly mode: EditorMode;
-  /** 0.4.0 (V2) : document en lecture seule (corps d'un PMD) : aucune commande. */
+  /**
+   * 0.4.0 : document en lecture seule (PMD avec commentaires ou signature, décision
+   * 4) : aucune commande.
+   */
   readonly readOnly?: boolean;
+  /** E1 (0.4.0) : document PMD : les images ne peuvent pas y être ajoutées. */
+  readonly pmd?: boolean;
   /** Exécute la commande ; `false` si elle n'est pas disponible ou ne s'applique pas. */
   execute(command: EditCommand): boolean;
   supports(id: CommandId): boolean;

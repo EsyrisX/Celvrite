@@ -66,9 +66,12 @@ export interface PmdInfo {
   hasLayout: boolean;
 }
 
-/** 0.4.0 : aperçu d'un document PMD (pages demandées une par une). */
+/**
+ * 0.4.0 : aperçu d'un document PMD (pages demandées une par une). E1 : `key` est à
+ * redonner à chaque page (0 : le fichier enregistré ; sinon le corps modifié).
+ */
 export type PmdPreview =
-  | { kind: "pages"; count: number; widthPt: string; heightPt: string }
+  | { kind: "pages"; count: number; widthPt: string; heightPt: string; key: number }
   | {
       kind: "unavailable";
       reason: "refused" | "invalid" | "layout" | "staleLayout";
@@ -260,14 +263,86 @@ export function isAppError(value: unknown): value is AppError {
 
 /** 0.4.0 (V1) : aperçu d'un document PMD, calculé et gardé côté Rust. */
 export interface PmdApi {
-  preview(docId: DocId): Promise<PmdPreview>;
+  /**
+   * E1 : `body` : corps modifié dans l'éditeur, pas encore enregistré (`null` : le
+   * fichier enregistré). Mêmes vérifications que l'enregistrement.
+   */
+  preview(docId: DocId, body: string | null): Promise<PmdPreview>;
   /** Page `index` (de 0) en SVG nettoyé : à afficher seulement dans un `<img>`. */
-  page(docId: DocId, index: number): Promise<string>;
+  page(docId: DocId, key: number, index: number): Promise<string>;
 }
 
 export const tauriPmdApi: PmdApi = {
-  preview: (docId) => invoke<PmdPreview>("pmd_preview", { docId }),
-  page: (docId, index) => invoke<string>("pmd_page", { docId, index }),
+  preview: (docId, body) => invoke<PmdPreview>("pmd_preview", { docId, body }),
+  page: (docId, key, index) => invoke<string>("pmd_page", { docId, key, index }),
+};
+
+/**
+ * E1 (0.4.0) : pourquoi un PMD n'a pas été enregistré (rien n'est écrit, le document
+ * reste « modifié »). `diskNotPmd` (E3) : le fichier a été remplacé sur le disque par
+ * un fichier qu'on ne sait pas découper.
+ */
+export interface PmdRefusal {
+  reason: "readOnly" | "markerLine" | "invalid" | "layoutNotRecorded" | "diskNotPmd";
+  problems: PmdProblem[];
+}
+
+/** E1 (0.4.0) : résultat de l'enregistrement d'un PMD. */
+export type PmdSaveOutcome =
+  | { kind: "saved"; info: PmdInfo; layoutRecorded: boolean }
+  | { kind: "refused"; refusal: PmdRefusal };
+
+/** E2 (0.4.0) : ce qu'un PMD perd en Markdown (le corps seul). */
+export type MarkdownLoss =
+  | "assetImages"
+  | "directives"
+  | "attributes"
+  | "style"
+  | "fonts"
+  | "form"
+  | "comments"
+  | "signature";
+
+/** E2 (0.4.0) : chemin choisi dans « Enregistrer sous », avant l'écriture. */
+export interface PmdSaveAsPick {
+  token: number;
+  format: "pmd" | "markdown";
+  name: string;
+  /** Vide en PMD. */
+  losses: MarkdownLoss[];
+}
+
+/**
+ * E2 (0.4.0) : résultat de l'écriture. `pmd` `null` : le document est désormais un
+ * document Markdown ; sinon, toujours un PMD, à son nouveau chemin.
+ */
+export type PmdSaveAsOutcome =
+  | { kind: "saved"; docId: DocId; path: string; pmd: PmdInfo | null }
+  | { kind: "refused"; refusal: PmdRefusal };
+
+/** E1, E2 (0.4.0) : enregistrer un document PMD. */
+export interface PmdFileApi {
+  save(docId: DocId, body: string): Promise<PmdSaveOutcome>;
+  /** Dialogue « Enregistrer sous » (PMD ou Markdown) ; `null` : annulé. Rien n'est écrit. */
+  pickSaveAs(docId: DocId, suggestedName: string, body: string): Promise<PmdSaveAsPick | null>;
+  writeSaveAs(docId: DocId, token: number, body: string): Promise<PmdSaveAsOutcome>;
+}
+
+export const tauriPmdFileApi: PmdFileApi = {
+  save: (docId, body) => invoke<PmdSaveOutcome>("save_pmd", { docId, body }),
+  pickSaveAs: (docId, suggestedName, body) =>
+    invoke<PmdSaveAsPick | null>("pmd_save_as_pick", {
+      text: {
+        title: t.dialogs.saveAsTitle,
+        pmdFilterName: t.dialogs.pmdFilter,
+        markdownFilterName: t.dialogs.markdownFilter,
+      },
+      docId,
+      suggestedName,
+      body,
+    }),
+  writeSaveAs: (docId, token, body) =>
+    invoke<PmdSaveAsOutcome>("pmd_save_as_write", { docId, token, body }),
 };
 
 /** Dialogues génériques (implémentation réelle). */
@@ -542,6 +617,12 @@ export interface Recovered {
   docId: DocId | null;
   path: string | null;
   fileChanged: boolean;
+  /**
+   * E3 (0.4.0) : copie d'un PMD rouverte en PMD (fichier inchangé depuis la copie) :
+   * `content` est le corps récupéré. Absent : Markdown, ou corps d'un PMD proposé comme
+   * document sans titre.
+   */
+  pmd?: PmdInfo;
 }
 
 export interface RecoveryApi {

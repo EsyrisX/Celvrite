@@ -166,6 +166,9 @@ export const en: Messages = {
       `“${name}” recovered: not saved (marked as modified). Check it, then save it.`,
     restoredChanged: (name: string) =>
       `“${name}” recovered, but the file has changed since the copy: “Save” would replace it with the copy.`,
+    // E3 (0.4.0): body of a PMD file whose file has changed or disappeared.
+    restoredPmdAsMarkdown: (name: string) =>
+      `Body of “${name}” recovered as an untitled document: the PMD file has changed and was not touched.`,
   },
 
   loading: {
@@ -362,7 +365,8 @@ export const en: Messages = {
       nothingToUndo: "Nothing to undo",
       nothingToRedo: "Nothing to redo",
       notInTable: "Place the cursor in a table",
-      readOnlyPmd: "The body of a PMD file is read-only",
+      readOnlyPmd: "This PMD file is read-only (comments or signature)",
+      imageInPmd: "Images cannot be added to a PMD file",
     },
     glyphs: {
       undo: "↶",
@@ -566,7 +570,6 @@ export const en: Messages = {
     badgeTitle: "Portable Markdown document",
     statusPreview: "PMD, preview",
     statusRaw: "PMD, source mode",
-    notSavable: "Saving PMD files is coming soon: nothing was written, the file is unchanged.",
     previewButton: "Preview",
     previewButtonTitle: "Back to the page preview (Ctrl+E)",
     rawButton: "Source",
@@ -574,10 +577,9 @@ export const en: Messages = {
     previewLabel: "Page preview",
     pageAlt: (page: number, count: number) => `Page ${String(page)} of ${String(count)}`,
     pageNumber: (page: number, count: number) => `${String(page)} / ${String(count)}`,
+    previewUnsaved: "Unsaved changes.",
     notInteractive: "Faithful preview, page by page: links and form fields are not clickable.",
     pageFailed: (page: number) => `Page ${String(page)} could not be displayed.`,
-    readOnlyRaw:
-      "Read-only: editing the body of PMD files is coming soon. Ctrl+E goes back to the preview.",
     readOnlyComments:
       "Read-only: this file has comments attached to lines of the body; editing it would move them.",
     readOnlySignature: "Read-only: this file is signed; editing it would break the signature.",
@@ -594,8 +596,62 @@ export const en: Messages = {
       refused: "No preview: the file cannot be read.",
     },
     noImages: "Images cannot be added to a PMD file.",
-    saveDisabled: "Save: not available for a PMD file yet",
     exportDisabled: "This document is already a PMD file",
+    // E1 (0.4.0): saving a PMD file.
+    saveReadOnly: "Save: read-only PMD file",
+    refused: {
+      dialogTitle: "Save refused",
+      title: "Save refused, nothing written: the PMD file would not be valid.",
+      readOnly: "Save refused, nothing written: read-only PMD file.",
+      layoutNotRecorded: "Save refused, nothing written: the layout could not be recorded again.",
+      diskNotPmd:
+        "Save refused, nothing written: on disk, the file is no longer readable PMD. Use “Save as”.",
+      line: (line: number, text: string) => `Line ${String(line)}: ${text}`,
+      outside: (text: string) => `Outside the body: ${text}`,
+      unknownCode: (code: string, message: string) => `error “${code}” (${message}).`,
+      offer: "Save the body as Markdown (.md)?",
+      saveAsMarkdown: "Save as… (.md)",
+      close: "Close",
+    },
+    /** One message per error code of the reference tool (fallback: `refused.unknownCode`). */
+    codes: {
+      "marker-line": "a line cannot start with “%PMD:”; write “\\%PMD:”.",
+      "raw-html": "HTML not allowed; to show “<”, write “\\<”.",
+      "relative-link": "relative link; use a full address (https://…) or an anchor (#heading).",
+      "unknown-id": "anchor not found in the document.",
+      "duplicate-id": "identifier used twice.",
+      "duplicate-definition": "duplicate link definition.",
+      "unused-definition": "unused link definition.",
+      "unknown-asset": "embedded image not found (“asset:”).",
+      "external-image": "external image: only embedded images are allowed.",
+      "bad-attribute": "badly written attribute ({#id .class key=value}).",
+      "unclosed-directive": "unclosed directive.",
+      "unclosed-fence": "unclosed code block.",
+      "bad-table": "badly formed table.",
+      "too-deep": "more than 32 nested levels.",
+      "missing-glyph": "character missing from the file's fonts.",
+      "no-font": "no font for this style (bold, italic…).",
+    },
+    // E2 (0.4.0): “Save as” Markdown.
+    losses: {
+      title: "Save as Markdown",
+      message: (name: string, list: string) => `“${name}” will keep only the body. Lost:\n` + list,
+      confirm: "Save",
+      cancel: "Cancel",
+      items: {
+        assetImages: "embedded images",
+        directives: "directives and fields",
+        attributes: "attributes ({#id .class})",
+        style: "style",
+        fonts: "fonts",
+        form: "form values",
+        comments: "comments",
+        signature: "signature",
+      },
+    },
+    // E3 (0.4.0): auto save refused (status bar, no dialog).
+    autoSaveRefused: (text: string) => `Auto save stopped: ${text}`,
+    autoSaveRefusedShort: "PMD file not valid",
   },
 
   errors: {
@@ -638,7 +694,7 @@ export const en: Messages = {
       return `This PMD file cannot be read: ${reason}. ${path}`;
     },
     pmdNotSavable: (path: string) =>
-      `Saving PMD files is not available yet: nothing was written. ${path}`,
+      `This PMD file is not saved this way (the body alone would replace the file): nothing was written. ${path}`,
     pmdPageMissing: "This preview page is no longer available.",
     unknown: (detail: string) => `Unexpected error: ${detail}`,
     dismiss: "Close the message",
