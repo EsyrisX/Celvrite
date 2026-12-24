@@ -20,10 +20,12 @@ use crate::fs_ops;
 use crate::large::{self, PendingOpens};
 use crate::launch::{LaunchItem, LaunchQueue};
 use crate::paths;
-use crate::pmd_file::{Opened, PreviewError, Problem, ReadOnly, Refusal};
+use crate::pmd_file::{
+    MarkdownLoss, Opened, PreviewError, Problem, ReadOnly, Refusal, SaveRefusal,
+};
 use crate::recent::{RecentEntry, RecentFiles};
 use crate::recovery::{CopyRequest, Recovered, RecoveryItem, RecoveryStore};
-use crate::registry::{DocId, DocumentRegistry, PmdDoc};
+use crate::registry::{DocId, DocumentRegistry, DraftError, PmdDoc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, State, WebviewWindow};
@@ -45,7 +47,7 @@ pub(crate) fn is_pmd_path(path: &std::path::Path) -> bool {
 }
 
 /// 0.4.0 (V1) : état d'un document PMD, pour le front (badge, bandeau).
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PmdInfo {
     pub state: PmdState,
@@ -454,6 +456,167 @@ pub(crate) fn save_entry(
     registry.write_known(doc_id, known, || fs_ops::write_atomic(&path, &bytes))
 }
 
+/// E1 (0.4.0) : pourquoi un document PMD n'a pas été enregistré. Rien n'est écrit, et
+/// le document reste « modifié » (règles 1 et 5).
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PmdRefusal {
+    /// `readOnly` (décision 4), `markerLine` (ligne `%PMD:` dans le corps, décision 7),
+    /// `invalid` (fichier non valide ou non mis en page, décisions 5 et 6),
+    /// `layoutNotRecorded` (décision 3), `diskNotPmd` (le fichier a été remplacé sur
+    /// le disque par un fichier qu'on ne sait pas découper, E3).
+    pub reason: &'static str,
+    pub problems: Vec<PmdProblem>,
+}
+
+/// E1 (0.4.0) : résultat de `save_pmd`.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PmdSaveOutcome {
+    /// Écrit : nouvel état du fichier (badge, bandeau), et si `layout` a été
+    /// réenregistrée.
+    Saved {
+        info: PmdInfo,
+        layout_recorded: bool,
+    },
+    Refused {
+        refusal: PmdRefusal,
+    },
+}
+
+/// Refus de `prepare_save`, pour le front ; les lignes sont celles du corps.
+fn pmd_save_refusal(opened: &Opened, refusal: &SaveRefusal) -> PmdRefusal {
+    match refusal {
+        SaveRefusal::ReadOnly(_) => PmdRefusal {
+            reason: "readOnly",
+            problems: Vec::new(),
+        },
+        SaveRefusal::MarkerLine { body_line } => PmdRefusal {
+            reason: "markerLine",
+            problems: vec![PmdProblem {
+                code: "marker-line".into(),
+                message: String::new(),
+                body_line: Some(*body_line),
+                file_line: opened.parts.file_line(*body_line),
+            }],
+        },
+        SaveRefusal::Invalid(problems) => PmdRefusal {
+            reason: "invalid",
+            problems: problems.iter().map(PmdProblem::from).collect(),
+        },
+        SaveRefusal::LayoutNotRecorded(problem) => PmdRefusal {
+            reason: "layoutNotRecorded",
+            problems: vec![PmdProblem::from(problem)],
+        },
+    }
+}
+
+/// Fichier de disque remplacé par un fichier non découpable (E3) : refus.
+fn disk_not_pmd(path: &std::path::Path, refusal: Refusal) -> PmdRefusal {
+    let detail = match pmd_refusal(path, refusal) {
+        AppError::PmdUnreadable { detail, .. } | AppError::PmdUnsupportedVersion { detail, .. } => {
+            detail
+        }
+        AppError::PmdNotPmd { .. } => "not-pmd".into(),
+        AppError::InvalidEncoding { .. } => "not-utf8".into(),
+        other => format!("{other:?}"),
+    };
+    PmdRefusal {
+        reason: "diskNotPmd",
+        problems: vec![PmdProblem {
+            code: "disk-not-pmd".into(),
+            message: detail,
+            body_line: None,
+            file_line: 0,
+        }],
+    }
+}
+
+/// E1 (0.4.0) : enregistre le corps `body` d'un document PMD dans son fichier.
+#[tauri::command]
+pub async fn save_pmd(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
+    body: String,
+) -> AppResult<PmdSaveOutcome> {
+    save_pmd_entry(&registry, doc_id, &body)
+}
+
+/// Corps de `save_pmd` (testable).
+///
+/// 1. Base : le fichier tel que Celvrite l'a lu ou écrit. E3 : si le disque a changé
+///    depuis (modifié par un autre programme, « Garder ma version »), la tête et la
+///    queue sont celles de la version **actuelle** du disque, pourvu qu'elle se
+///    découpe : l'autre programme a pu changer les métadonnées, le style ou les
+///    images, qu'il n'y a pas lieu d'effacer ; seul le corps est celui de
+///    l'utilisateur. Non découpable : refus (`diskNotPmd`), « Enregistrer sous »
+///    reste possible. Fichier disparu : il est recréé avec la tête et la queue lues.
+/// 2. Vérification complète (`pmd_file::prepare_save`) : enveloppe, `parse`, `check`,
+///    mise en page (`missing-glyph`...), `layout` réenregistrée. Sans modification
+///    d'un fichier valide : les octets lus (règle 3).
+/// 3. Écriture atomique (règle 2) ; la nouvelle version devient la référence du
+///    document et de son aperçu seulement après la réussite (règle 1).
+pub(crate) fn save_pmd_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    body: &str,
+) -> AppResult<PmdSaveOutcome> {
+    let path = path_for(registry, doc_id)?;
+    let doc = registry
+        .pmd(doc_id)
+        .ok_or_else(|| AppError::UnknownDocument {
+            path: path.display().to_string(),
+            detail: serde_json::to_string(&doc_id).unwrap_or_default(),
+        })?;
+    let disk = match std::fs::metadata(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        _ => Some(fs_ops::read_bytes_known(&path)?),
+    };
+    let current;
+    let base = match disk {
+        Some((bytes, fingerprint)) if registry.known(doc_id) != Some(fingerprint) => {
+            match crate::pmd_file::open(&bytes) {
+                Ok(opened) => {
+                    current = opened;
+                    &current
+                }
+                Err(refusal) => {
+                    return Ok(PmdSaveOutcome::Refused {
+                        refusal: disk_not_pmd(&path, refusal),
+                    })
+                }
+            }
+        }
+        _ => &doc.opened,
+    };
+    let prepared = match crate::pmd_file::prepare_save(base, body) {
+        Ok(prepared) => prepared,
+        Err(refusal) => {
+            return Ok(PmdSaveOutcome::Refused {
+                refusal: pmd_save_refusal(base, &refusal),
+            })
+        }
+    };
+    // Relu comme à l'ouverture : nouvelles parties (la queue change si `layout` a été
+    // réenregistrée) et nouvel état. Un échec ici n'arrive pas (le fichier vient d'être
+    // vérifié) ; s'il arrivait, rien ne serait écrit.
+    let opened =
+        crate::pmd_file::open(prepared.content.as_bytes()).map_err(|r| pmd_refusal(&path, r))?;
+    let bytes = prepared.content.into_bytes();
+    let known = crate::document::Fingerprint::of(&bytes);
+    registry.write_known(doc_id, known, || fs_ops::write_atomic(&path, &bytes))?;
+    let info = pmd_info(&opened);
+    registry.set_pmd(doc_id, PmdDoc::new(opened));
+    Ok(PmdSaveOutcome::Saved {
+        info,
+        layout_recorded: prepared.layout_recorded,
+    })
+}
+
 /// Chemin enregistré pour `doc_id`, ou erreur `UnknownDocument`.
 fn path_for(registry: &DocumentRegistry, doc_id: DocId) -> AppResult<PathBuf> {
     registry
@@ -480,8 +643,8 @@ pub async fn save_file_as(
     line_ending: LineEnding,
     has_bom: bool,
 ) -> AppResult<Option<SavedAs>> {
-    // 0.4.0 : « Enregistrer sous » d'un document PMD : à l'étape 4 (en `.pmd` ou en
-    // `.md`) ; d'ici là, refusé avant tout dialogue.
+    // 0.4.0 : un document PMD passe par `pmd_save_as_pick` et `pmd_save_as_write`
+    // (E2) : ici, son corps seul serait écrit sans question des pertes.
     if let Some(path) = doc_id
         .filter(|id| registry.pmd(*id).is_some())
         .and_then(|id| registry.path_of(id))
@@ -520,6 +683,239 @@ pub async fn save_file_as(
         doc_id,
         path: display,
     }))
+}
+
+/// E2 (0.4.0) : textes du dialogue « Enregistrer sous » d'un document PMD.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PmdSaveAsText {
+    pub title: String,
+    pub pmd_filter_name: String,
+    pub markdown_filter_name: String,
+}
+
+/// E2 (0.4.0) : format d'un « Enregistrer sous » de document PMD, d'après le nom
+/// choisi : `.pmd` → PMD ; `.md`, `.markdown` ou toute autre extension → Markdown (le
+/// corps seul, comme `save_file_as`) ; sans extension → PMD, `.pmd` ajouté (le
+/// format du document, sans perte).
+fn pmd_save_as_target(path: PathBuf) -> (PathBuf, &'static str) {
+    match path.extension().and_then(|e| e.to_str()) {
+        None => (path.with_extension("pmd"), "pmd"),
+        Some(e) if e.eq_ignore_ascii_case("pmd") => (path, "pmd"),
+        Some(_) => (path, "markdown"),
+    }
+}
+
+/// E2 (0.4.0) : chemin choisi, en attente de la réponse à la question des pertes.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PmdSaveAsPick {
+    pub token: u64,
+    /// `pmd` ou `markdown`.
+    pub format: &'static str,
+    /// Nom du fichier choisi (affichage).
+    pub name: String,
+    /// Pertes d'un enregistrement en Markdown (vide en PMD) : `assetImages`,
+    /// `directives`, `attributes`, `style`, `fonts`, `form`, `comments`, `signature`.
+    pub losses: Vec<&'static str>,
+}
+
+/// E2 (0.4.0) : chemins choisis dans « Enregistrer sous » d'un document PMD, par
+/// jeton à usage unique (comme les ouvertures en attente, 6.3).
+#[derive(Debug, Default)]
+pub struct PendingSaveAs(PendingOpens);
+
+impl PendingSaveAs {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+fn loss_name(loss: MarkdownLoss) -> &'static str {
+    match loss {
+        MarkdownLoss::AssetImages => "assetImages",
+        MarkdownLoss::Directives => "directives",
+        MarkdownLoss::Attributes => "attributes",
+        MarkdownLoss::Style => "style",
+        MarkdownLoss::Fonts => "fonts",
+        MarkdownLoss::Form => "form",
+        MarkdownLoss::Comments => "comments",
+        MarkdownLoss::Signature => "signature",
+    }
+}
+
+/// E2 (0.4.0) : « Enregistrer sous » d'un document PMD, premier temps : le dialogue
+/// (filtres PMD et Markdown), sans rien écrire. Le front pose la question des pertes
+/// (Markdown), puis appelle `pmd_save_as_write`. `None` : annulé.
+#[tauri::command]
+pub async fn pmd_save_as_pick(
+    window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
+    pending: State<'_, PendingSaveAs>,
+    text: PmdSaveAsText,
+    doc_id: DocId,
+    suggested_name: String,
+    body: String,
+) -> AppResult<Option<PmdSaveAsPick>> {
+    let doc = registry
+        .pmd(doc_id)
+        .ok_or_else(|| AppError::UnknownDocument {
+            path: String::new(),
+            detail: serde_json::to_string(&doc_id).unwrap_or_default(),
+        })?;
+    let picked = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(text.title)
+        .set_file_name(suggested_name)
+        .add_filter(text.pmd_filter_name, PMD_EXTENSIONS)
+        .add_filter(text.markdown_filter_name, MARKDOWN_EXTENSIONS)
+        .blocking_save_file();
+    let Some(fp) = picked else {
+        return Ok(None);
+    };
+    pmd_save_as_pick_entry(
+        &registry,
+        &pending,
+        &doc,
+        doc_id,
+        file_path_to_buf(fp)?,
+        &body,
+    )
+    .map(Some)
+}
+
+/// Suite de `pmd_save_as_pick` après le dialogue (testable).
+pub(crate) fn pmd_save_as_pick_entry(
+    registry: &DocumentRegistry,
+    pending: &PendingSaveAs,
+    doc: &PmdDoc,
+    doc_id: DocId,
+    path: PathBuf,
+    body: &str,
+) -> AppResult<PmdSaveAsPick> {
+    let (path, format) = pmd_save_as_target(path);
+    if registry.find_same_file(&path, Some(doc_id)).is_some() {
+        return Err(AppError::OpenInAnotherTab {
+            path: path.display().to_string(),
+        });
+    }
+    let losses = if format == "markdown" {
+        crate::pmd_file::markdown_losses(&doc.opened, body)
+            .into_iter()
+            .map(loss_name)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok(PmdSaveAsPick {
+        token: pending.0.add(&path),
+        format,
+        name,
+        losses,
+    })
+}
+
+/// E2 (0.4.0) : résultat de `pmd_save_as_write`.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PmdSaveAsOutcome {
+    /// Écrit. `pmd` absent : le document est désormais un document Markdown (corps
+    /// seul) ; présent : toujours un document PMD, à son nouveau chemin.
+    Saved {
+        doc_id: DocId,
+        path: String,
+        pmd: Option<PmdInfo>,
+    },
+    Refused {
+        refusal: PmdRefusal,
+    },
+}
+
+/// E2 (0.4.0) : « Enregistrer sous » d'un document PMD, second temps : écriture au
+/// chemin du jeton.
+#[tauri::command]
+pub async fn pmd_save_as_write(
+    registry: State<'_, DocumentRegistry>,
+    recent: State<'_, RecentFiles>,
+    pending: State<'_, PendingSaveAs>,
+    doc_id: DocId,
+    token: u64,
+    body: String,
+) -> AppResult<PmdSaveAsOutcome> {
+    let path = pending.0.take(token).ok_or(AppError::UnknownPendingOpen {
+        path: String::new(),
+    })?;
+    let outcome = pmd_save_as_write_entry(&registry, doc_id, path.clone(), &body)?;
+    if matches!(outcome, PmdSaveAsOutcome::Saved { .. }) {
+        recent.touch(&path);
+    }
+    Ok(outcome)
+}
+
+/// Corps de `pmd_save_as_write` (testable). En PMD : même tête et même queue que le
+/// fichier ouvert, même vérification que `save_pmd`. En Markdown : le corps seul, en
+/// UTF-8, LF, sans BOM ; le document devient un document Markdown. Le chemin n'est
+/// associé au document qu'après une écriture réussie (règle 1).
+pub(crate) fn pmd_save_as_write_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    path: PathBuf,
+    body: &str,
+) -> AppResult<PmdSaveAsOutcome> {
+    let doc = registry
+        .pmd(doc_id)
+        .ok_or_else(|| AppError::UnknownDocument {
+            path: path.display().to_string(),
+            detail: serde_json::to_string(&doc_id).unwrap_or_default(),
+        })?;
+    if registry.find_same_file(&path, Some(doc_id)).is_some() {
+        return Err(AppError::OpenInAnotherTab {
+            path: path.display().to_string(),
+        });
+    }
+    let (path, format) = pmd_save_as_target(path);
+    let display = path.display().to_string();
+    if format == "markdown" {
+        let bytes = crate::document::encode(body, LineEnding::Lf, false);
+        fs_ops::write_atomic(&path, &bytes)?;
+        let known = crate::document::Fingerprint::of(&bytes);
+        let doc_id = registry.rebind_known(Some(doc_id), path, Some(known));
+        return Ok(PmdSaveAsOutcome::Saved {
+            doc_id,
+            path: display,
+            pmd: None,
+        });
+    }
+    let prepared = match crate::pmd_file::prepare_save(&doc.opened, body) {
+        Ok(prepared) => prepared,
+        Err(refusal) => {
+            return Ok(PmdSaveAsOutcome::Refused {
+                refusal: pmd_save_refusal(&doc.opened, &refusal),
+            })
+        }
+    };
+    let opened =
+        crate::pmd_file::open(prepared.content.as_bytes()).map_err(|r| pmd_refusal(&path, r))?;
+    let bytes = prepared.content.into_bytes();
+    fs_ops::write_atomic(&path, &bytes)?;
+    let known = crate::document::Fingerprint::of(&bytes);
+    let info = pmd_info(&opened);
+    registry.rebind_pmd(doc_id, path, known, PmdDoc::new(opened));
+    Ok(PmdSaveAsOutcome::Saved {
+        doc_id,
+        path: display,
+        pmd: Some(info),
+    })
 }
 
 /// 6.11 : « Exporter sous » puis écriture de l'export (contenu produit par le
@@ -883,15 +1279,19 @@ fn reload_pmd(
     rename_all_fields = "camelCase"
 )]
 pub enum PmdPreview {
-    /// Pages prêtes ; chacune se demande par `pmd_page`. Taille d'une page en points.
+    /// Pages prêtes ; chacune se demande par `pmd_page` avec `key` (0 : le fichier
+    /// enregistré ; sinon le corps modifié, E1). Taille d'une page en points.
     Pages {
         count: usize,
         width_pt: String,
         height_pt: String,
+        key: u32,
     },
     /// Pas d'aperçu : fichier non valide (`invalid`), mise en page impossible
     /// (`layout`, par exemple `missing-glyph` ou `no-font`), section `layout` périmée
-    /// (`staleLayout`), ou enveloppe illisible (`refused`).
+    /// (`staleLayout`), ou enveloppe illisible (`refused`). E1 : corps modifié qui ne
+    /// pourrait pas être enregistré : `invalid` (dont une ligne `%PMD:`, code
+    /// `marker-line`) ou `layout` (`layout` non réenregistrable).
     Unavailable {
         reason: String,
         problems: Vec<PmdProblem>,
@@ -899,18 +1299,37 @@ pub enum PmdPreview {
 }
 
 /// 0.4.0 (V1) : aperçu d'un document PMD : nombre de pages (mise en page calculée une
-/// fois, gardée côté Rust), ou pourquoi il n'y en a pas.
+/// fois, gardée côté Rust), ou pourquoi il n'y en a pas. E1 : `body` est le corps
+/// modifié dans l'éditeur, pas encore enregistré (absent, ou égal au corps lu :
+/// l'aperçu du fichier).
 #[tauri::command]
 pub async fn pmd_preview(
     registry: State<'_, DocumentRegistry>,
     doc_id: DocId,
+    body: Option<String>,
 ) -> AppResult<PmdPreview> {
-    pmd_preview_entry(&registry, doc_id)
+    pmd_preview_entry(&registry, doc_id, body.as_deref())
+}
+
+fn preview_unavailable(error: &PreviewError) -> PmdPreview {
+    let (reason, problems) = match error {
+        PreviewError::Refused(_) => ("refused", Vec::new()),
+        PreviewError::Invalid(problems) => {
+            ("invalid", problems.iter().map(PmdProblem::from).collect())
+        }
+        PreviewError::Layout(problem) => ("layout", vec![PmdProblem::from(problem)]),
+        PreviewError::StaleLayout(problem) => ("staleLayout", vec![PmdProblem::from(problem)]),
+    };
+    PmdPreview::Unavailable {
+        reason: reason.to_string(),
+        problems,
+    }
 }
 
 pub(crate) fn pmd_preview_entry(
     registry: &DocumentRegistry,
     doc_id: DocId,
+    body: Option<&str>,
 ) -> AppResult<PmdPreview> {
     let doc = registry
         .pmd(doc_id)
@@ -918,26 +1337,35 @@ pub(crate) fn pmd_preview_entry(
             path: String::new(),
             detail: String::new(),
         })?;
-    Ok(match doc.pages() {
-        Ok(pages) => PmdPreview::Pages {
-            count: pages.pages.len(),
-            width_pt: pages.width_pt.clone(),
-            height_pt: pages.height_pt.clone(),
-        },
-        Err(error) => {
-            let (reason, problems) = match &error {
-                PreviewError::Refused(_) => ("refused", Vec::new()),
-                PreviewError::Invalid(problems) => {
-                    ("invalid", problems.iter().map(PmdProblem::from).collect())
-                }
-                PreviewError::Layout(problem) => ("layout", vec![PmdProblem::from(problem)]),
-                PreviewError::StaleLayout(problem) => {
-                    ("staleLayout", vec![PmdProblem::from(problem)])
-                }
+    let pages_of = |pages: &crate::registry::PmdPages, key: u32| PmdPreview::Pages {
+        count: pages.pages.len(),
+        width_pt: pages.width_pt.clone(),
+        height_pt: pages.height_pt.clone(),
+        key,
+    };
+    // Un document en lecture seule ne change pas ; un corps identique au fichier lu
+    // montre le fichier.
+    let modified = body.filter(|b| doc.opened.is_editable() && *b != doc.opened.parts.body);
+    let Some(body) = modified else {
+        return Ok(match doc.pages() {
+            Ok(pages) => pages_of(&pages, 0),
+            Err(error) => preview_unavailable(&error),
+        });
+    };
+    let draft = doc.draft(body);
+    Ok(match &draft.result {
+        Ok(pages) => pages_of(pages, draft.key),
+        Err(DraftError::Preview(error)) => preview_unavailable(error),
+        Err(DraftError::Refused(refusal)) => {
+            let refusal = pmd_save_refusal(&doc.opened, refusal);
+            let reason = if refusal.reason == "layoutNotRecorded" {
+                "layout"
+            } else {
+                "invalid"
             };
             PmdPreview::Unavailable {
                 reason: reason.to_string(),
-                problems,
+                problems: refusal.problems,
             }
         }
     })
@@ -945,18 +1373,21 @@ pub(crate) fn pmd_preview_entry(
 
 /// 0.4.0 (V1) : une page de l'aperçu (de 0), en SVG nettoyé (`pmd_svg.rs`), envoyée à
 /// la demande : jamais tout le document d'un coup (environ 190 Ko par page).
+/// E1 : `key` est celle que `pmd_preview` a donnée (une clé périmée : page absente).
 #[tauri::command]
 pub async fn pmd_page(
     registry: State<'_, DocumentRegistry>,
     doc_id: DocId,
+    key: u32,
     index: u32,
 ) -> AppResult<String> {
-    pmd_page_entry(&registry, doc_id, index as usize)
+    pmd_page_entry(&registry, doc_id, key, index as usize)
 }
 
 pub(crate) fn pmd_page_entry(
     registry: &DocumentRegistry,
     doc_id: DocId,
+    key: u32,
     index: usize,
 ) -> AppResult<String> {
     let missing = || AppError::PmdPageMissing {
@@ -964,7 +1395,7 @@ pub(crate) fn pmd_page_entry(
         detail: index.to_string(),
     };
     let doc = registry.pmd(doc_id).ok_or_else(missing)?;
-    let pages = doc.pages().map_err(|_| missing())?;
+    let pages = doc.pages_for(key).ok_or_else(missing)?;
     pages.pages.get(index).cloned().ok_or_else(missing)
 }
 
@@ -1396,6 +1827,8 @@ mod ipc_contract {
             "ConfirmDialogText" => serde_json::from_value::<ConfirmDialogText>(v).map(drop),
             "ChoiceDialogText" => serde_json::from_value::<ChoiceDialogText>(v).map(drop),
             "CopyRequest" => serde_json::from_value::<CopyRequest>(v).map(drop),
+            "PmdSaveAsText" => serde_json::from_value::<PmdSaveAsText>(v).map(drop),
+            "Option<String>" => serde_json::from_value::<Option<String>>(v).map(drop),
             "u32" => serde_json::from_value::<u32>(v).map(drop),
             "DocId" => serde_json::from_value::<DocId>(v).map(drop),
             "Option<DocId>" => serde_json::from_value::<Option<DocId>>(v).map(drop),
@@ -1459,9 +1892,50 @@ mod ipc_contract {
             count: 3,
             width_pt: "595.276".into(),
             height_pt: "841.890".into(),
+            key: 0,
         })
         .unwrap();
         assert_eq!(pages, contract["results"]["PmdPreview"]);
+        // E1, E2 (0.4.0) : enregistrement d'un PMD.
+        let saved = serde_json::to_value(PmdSaveOutcome::Saved {
+            info: PmdInfo {
+                state: PmdState::Valid,
+                read_only: Vec::new(),
+                problems: Vec::new(),
+                has_layout: true,
+            },
+            layout_recorded: true,
+        })
+        .unwrap();
+        assert_eq!(saved, contract["results"]["PmdSaved"]);
+        let refused = serde_json::to_value(PmdSaveOutcome::Refused {
+            refusal: PmdRefusal {
+                reason: "invalid",
+                problems: vec![PmdProblem {
+                    code: "raw-html".into(),
+                    message: "HTML is not allowed in a valid document".into(),
+                    body_line: Some(4),
+                    file_line: 8,
+                }],
+            },
+        })
+        .unwrap();
+        assert_eq!(refused, contract["results"]["PmdSaveRefused"]);
+        let pick = serde_json::to_value(PmdSaveAsPick {
+            token: 3,
+            format: "markdown",
+            name: "rapport.md".into(),
+            losses: vec!["assetImages", "fonts"],
+        })
+        .unwrap();
+        assert_eq!(pick, contract["results"]["PmdSaveAsPick"]);
+        let saved_as = serde_json::to_value(PmdSaveAsOutcome::Saved {
+            doc_id: crate::registry::DocumentRegistry::new().register("/docs/rapport.md".into()),
+            path: "/docs/rapport.md".into(),
+            pmd: None,
+        })
+        .unwrap();
+        assert_eq!(saved_as, contract["results"]["PmdSaveAsSaved"]);
         let unavailable = serde_json::to_value(PmdPreview::Unavailable {
             reason: "layout".into(),
             problems: vec![PmdProblem {
@@ -1530,6 +2004,7 @@ mod ipc_contract {
             doc_id: Some(crate::registry::DocumentRegistry::new().register("/notes.md".into())),
             path: Some("/notes.md".into()),
             file_changed: true,
+            pmd: None,
         })
         .unwrap();
         assert_eq!(&recovered, &contract["results"]["Recovered"]);
@@ -1935,17 +2410,18 @@ mod pmd_tests {
 
         let registry = DocumentRegistry::new();
         let file = opened(open_path(&registry, None, path.clone()).unwrap());
-        let PmdPreview::Pages { count, .. } = pmd_preview_entry(&registry, file.doc_id).unwrap()
+        let PmdPreview::Pages { count, .. } =
+            pmd_preview_entry(&registry, file.doc_id, None).unwrap()
         else {
             panic!("aperçu attendu");
         };
         for index in 0..count {
-            assert!(pmd_page_entry(&registry, file.doc_id, index)
+            assert!(pmd_page_entry(&registry, file.doc_id, 0, index)
                 .unwrap()
                 .starts_with("<svg"));
         }
         assert!(matches!(
-            pmd_page_entry(&registry, file.doc_id, count),
+            pmd_page_entry(&registry, file.doc_id, 0, count),
             Err(AppError::PmdPageMissing { .. })
         ));
         assert!(matches!(
@@ -1995,13 +2471,13 @@ mod pmd_tests {
         for relative in ["pmd-edit/svg-pieges.pmd", "pmd-edit/svg-pieges-2.pmd"] {
             let file = opened(open_path(&registry, None, fixture(relative)).unwrap());
             let PmdPreview::Pages { count, .. } =
-                pmd_preview_entry(&registry, file.doc_id).unwrap()
+                pmd_preview_entry(&registry, file.doc_id, None).unwrap()
             else {
                 panic!("{relative} : aperçu attendu");
             };
             let mut nested = 0;
             for index in 0..count {
-                let page = pmd_page_entry(&registry, file.doc_id, index).unwrap();
+                let page = pmd_page_entry(&registry, file.doc_id, 0, index).unwrap();
                 let marker = "href=\"data:image/svg+xml;base64,";
                 for chunk in page.split(marker).skip(1) {
                     let end = chunk.find('"').unwrap();
@@ -2047,7 +2523,7 @@ mod pmd_tests {
         let registry = DocumentRegistry::new();
         let file = opened(open_path(&registry, None, path.clone()).unwrap());
         let PmdPreview::Pages { count: before, .. } =
-            pmd_preview_entry(&registry, file.doc_id).unwrap()
+            pmd_preview_entry(&registry, file.doc_id, None).unwrap()
         else {
             panic!("aperçu attendu");
         };
@@ -2064,7 +2540,7 @@ mod pmd_tests {
         );
         assert_eq!(reloaded.file.pmd.unwrap().state, PmdState::Valid);
         let PmdPreview::Pages { count: after, .. } =
-            pmd_preview_entry(&registry, file.doc_id).unwrap()
+            pmd_preview_entry(&registry, file.doc_id, None).unwrap()
         else {
             panic!("aperçu attendu");
         };
@@ -2076,7 +2552,7 @@ mod pmd_tests {
         let registry = DocumentRegistry::new();
         let file =
             opened(open_path(&registry, None, fixture("pmd-edit/spec/minimal.pmd")).unwrap());
-        match pmd_preview_entry(&registry, file.doc_id).unwrap() {
+        match pmd_preview_entry(&registry, file.doc_id, None).unwrap() {
             PmdPreview::Unavailable { reason, problems } => {
                 assert_eq!(reason, "layout");
                 assert_eq!(problems[0].code, "no-font");
@@ -2086,7 +2562,7 @@ mod pmd_tests {
         // Document Markdown : pas d'aperçu PMD.
         let markdown = opened(open_path(&registry, None, fixture("02-lists.md")).unwrap());
         assert!(matches!(
-            pmd_preview_entry(&registry, markdown.doc_id),
+            pmd_preview_entry(&registry, markdown.doc_id, None),
             Err(AppError::PmdPageMissing { .. })
         ));
     }
@@ -2101,5 +2577,443 @@ mod pmd_tests {
             crate::drop::classify(Path::new("/a/b.Pmd"), false),
             DroppedKind::Markdown
         );
+    }
+}
+
+/// E1 à E4 (0.4.0) : enregistrer un document PMD (`save_pmd`), « Enregistrer sous »
+/// (`pmd_save_as_*`), aperçu du corps modifié, et la version du disque changée
+/// (« Garder ma version »). Les fichiers écrits passent `pmd check` et `pmd pdf`
+/// quand `PMD_BIN` est défini (obligatoire avec `PMD_REQUIRED=1`, job `pmd` de la CI).
+#[cfg(test)]
+mod pmd_save_tests {
+    use super::*;
+    use crate::document::Fingerprint;
+    use std::path::Path;
+
+    fn fixture(relative: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../tests/fixtures")
+            .join(relative)
+    }
+
+    /// Copie `relative` dans un dossier temporaire et l'ouvre.
+    fn open_copy(relative: &str) -> (tempfile::TempDir, PathBuf, DocumentRegistry, OpenedFile) {
+        let dir = tempfile::tempdir().unwrap();
+        let name = Path::new(relative).file_name().unwrap();
+        let path = dir.path().join(name);
+        std::fs::copy(fixture(relative), &path).unwrap();
+        let registry = DocumentRegistry::new();
+        let file = match open_path(&registry, None, path.clone()).unwrap() {
+            OpenOutcome::Opened(file) => file,
+            other => panic!("attendu un fichier ouvert : {other:?}"),
+        };
+        (dir, path, registry, file)
+    }
+
+    fn fingerprint(path: &Path) -> Fingerprint {
+        Fingerprint::of(&std::fs::read(path).unwrap())
+    }
+
+    /// Fichiers du dossier (pour vérifier qu'aucun temporaire ne reste).
+    fn names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn saved(outcome: PmdSaveOutcome) -> (PmdInfo, bool) {
+        match outcome {
+            PmdSaveOutcome::Saved {
+                info,
+                layout_recorded,
+            } => (info, layout_recorded),
+            PmdSaveOutcome::Refused { refusal } => panic!("refusé : {refusal:?}"),
+        }
+    }
+
+    fn refused(outcome: PmdSaveOutcome) -> PmdRefusal {
+        match outcome {
+            PmdSaveOutcome::Refused { refusal } => refusal,
+            PmdSaveOutcome::Saved { .. } => panic!("attendu un refus"),
+        }
+    }
+
+    /// Outil `pmd` : `PMD_BIN`, sinon absent ; avec `PMD_REQUIRED=1`, son absence est
+    /// une erreur.
+    fn pmd_tool() -> Option<PathBuf> {
+        let tool = std::env::var_os("PMD_BIN").map(PathBuf::from);
+        if tool.is_none() && std::env::var_os("PMD_REQUIRED").is_some_and(|v| v == "1") {
+            panic!("PMD_REQUIRED=1 mais PMD_BIN n'est pas défini");
+        }
+        tool
+    }
+
+    /// `pmd check` puis `pmd pdf` sur un fichier écrit par Celvrite (E4).
+    fn check_with_tool(path: &Path) -> bool {
+        let Some(tool) = pmd_tool() else {
+            eprintln!("PMD_BIN absent : `pmd check` et `pmd pdf` sautés");
+            return false;
+        };
+        let check = std::process::Command::new(&tool)
+            .arg("check")
+            .arg(path)
+            .output()
+            .unwrap();
+        assert!(check.status.success(), "pmd check {path:?} : {check:?}");
+        let pdf = path.with_extension("pdf");
+        let out = std::process::Command::new(&tool)
+            .arg("pdf")
+            .arg(path)
+            .arg(&pdf)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "pmd pdf {path:?} : {out:?}");
+        assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF-"));
+        std::fs::remove_file(pdf).unwrap();
+        true
+    }
+
+    #[test]
+    fn enregistrer_sans_modification_redonne_les_memes_octets() {
+        let (dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let before = std::fs::read(&path).unwrap();
+        let (info, recorded) =
+            saved(save_pmd_entry(&registry, file.doc_id, &file.content).unwrap());
+        assert_eq!(info.state, PmdState::Valid);
+        assert!(!recorded);
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            before,
+            "règle 3 : mêmes octets"
+        );
+        assert_eq!(names(dir.path()), vec!["demo.pmd"]);
+        // Fichier avec `layout` : même résultat, rien n'est réenregistré.
+        let (_dir, path, registry, file) = open_copy("pmd-edit/layout/form-record.pmd");
+        let before = fingerprint(&path);
+        let (_, recorded) = saved(save_pmd_entry(&registry, file.doc_id, &file.content).unwrap());
+        assert!(!recorded);
+        assert_eq!(fingerprint(&path), before);
+    }
+
+    #[test]
+    fn enregistrer_un_corps_modifie_ecrit_un_fichier_valide_et_garde_l_enveloppe() {
+        let mut checked = 0;
+        for relative in ["pmd/demo.pmd", "pmd-edit/compile/16-tables.pmd"] {
+            let (dir, path, registry, file) = open_copy(relative);
+            let doc = registry.pmd(file.doc_id).unwrap();
+            let (head, tail) = (doc.opened.parts.head.clone(), doc.opened.parts.tail.clone());
+            let body = format!("{}\nUn paragraphe ajouté.\n", file.content);
+            let (info, recorded) = saved(save_pmd_entry(&registry, file.doc_id, &body).unwrap());
+            assert_eq!(info.state, PmdState::Valid, "{relative}");
+            assert!(!recorded, "{relative} n'a pas de section layout");
+            let written = std::fs::read_to_string(&path).unwrap();
+            assert_eq!(written, crate::pmd_file::assemble(&head, &body, &tail));
+            // Le registre suit la version écrite : parties, référence de surveillance.
+            let doc = registry.pmd(file.doc_id).unwrap();
+            assert_eq!(doc.opened.parts.body, body);
+            assert_eq!(registry.known(file.doc_id), Some(fingerprint(&path)));
+            assert_eq!(
+                registry.compare(file.doc_id, Some(fingerprint(&path))),
+                Some(crate::registry::DiskState::Same),
+                "notre écriture n'est pas une modification extérieure"
+            );
+            assert_eq!(names(dir.path()).len(), 1, "aucun fichier temporaire");
+            checked += usize::from(check_with_tool(&path));
+        }
+        assert!(checked == 0 || checked == 2);
+    }
+
+    #[test]
+    fn enregistrer_reenregistre_la_section_layout() {
+        let (_dir, path, registry, file) = open_copy("pmd-edit/layout/form-record.pmd");
+        let doc = registry.pmd(file.doc_id).unwrap();
+        let head = doc.opened.parts.head.clone();
+        let body = format!("{}\nUne ligne de plus.\n", file.content);
+        let (info, recorded) = saved(save_pmd_entry(&registry, file.doc_id, &body).unwrap());
+        assert!(recorded, "décision 3 : layout réenregistrée");
+        assert_eq!(info.state, PmdState::Valid);
+        assert!(info.has_layout);
+        let written = std::fs::read(&path).unwrap();
+        let again = crate::pmd_file::open(&written).unwrap();
+        assert!(again.is_valid(), "{:?}", again.problems);
+        assert_eq!(again.parts.head, head);
+        assert_eq!(again.parts.body, body);
+        check_with_tool(&path);
+    }
+
+    #[test]
+    fn un_refus_n_ecrit_rien_et_donne_la_ligne_du_corps() {
+        let (dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let before = fingerprint(&path);
+        let known = registry.known(file.doc_id);
+        let cases: [(&str, &str, &str); 3] = [
+            ("<div>bloc</div>\n", "invalid", "raw-html"),
+            ("[voir](autre.md)\n", "invalid", "relative-link"),
+            ("%PMD:end\n", "markerLine", "marker-line"),
+        ];
+        for (added, reason, code) in cases {
+            let body = format!("{}\n{added}", file.content);
+            let line = body.lines().count();
+            let refusal = refused(save_pmd_entry(&registry, file.doc_id, &body).unwrap());
+            assert_eq!(refusal.reason, reason, "{added:?}");
+            let problem = &refusal.problems[0];
+            assert_eq!(problem.code, code, "{added:?}");
+            assert_eq!(problem.body_line, Some(line), "{added:?}");
+            // Rien d'écrit, rien de changé dans le registre (règles 1 et 5).
+            assert_eq!(fingerprint(&path), before);
+            assert_eq!(registry.known(file.doc_id), known);
+            assert_eq!(
+                registry.pmd(file.doc_id).unwrap().opened.parts.body,
+                file.content
+            );
+            assert_eq!(names(dir.path()), vec!["demo.pmd"]);
+        }
+    }
+
+    #[test]
+    fn un_fichier_en_lecture_seule_n_est_jamais_ecrit() {
+        let (_dir, path, registry, file) = open_copy("pmd-edit/spec/report.pmd");
+        let before = fingerprint(&path);
+        let body = format!("{}\nAjout.\n", file.content);
+        assert_eq!(
+            refused(save_pmd_entry(&registry, file.doc_id, &body).unwrap()).reason,
+            "readOnly"
+        );
+        assert_eq!(fingerprint(&path), before);
+    }
+
+    #[test]
+    fn une_ecriture_echouee_ne_change_ni_la_reference_ni_le_document() {
+        let (dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let known = registry.known(file.doc_id);
+        // Dossier supprimé : l'écriture atomique échoue (même en root).
+        std::fs::remove_dir_all(dir.path()).unwrap();
+        let body = format!("{}\nAjout.\n", file.content);
+        assert!(save_pmd_entry(&registry, file.doc_id, &body).is_err());
+        assert_eq!(registry.known(file.doc_id), known, "règle 1");
+        assert_eq!(
+            registry.pmd(file.doc_id).unwrap().opened.parts.body,
+            file.content
+        );
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn garder_ma_version_prend_la_tete_et_la_queue_actuelles_du_disque() {
+        let (_dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        // Un autre programme change les métadonnées (la tête) du fichier.
+        let original = std::fs::read_to_string(&path).unwrap();
+        let parts = crate::pmd_file::split(&original).unwrap();
+        let new_head =
+            parts
+                .head
+                .replacen("%PMD:meta\n", "%PMD:meta\nsubject: modifié ailleurs\n", 1);
+        assert_ne!(new_head, parts.head);
+        let theirs = crate::pmd_file::assemble(&new_head, &parts.body, &parts.tail);
+        assert!(crate::pmd_file::open(theirs.as_bytes()).unwrap().is_valid());
+        std::fs::write(&path, &theirs).unwrap();
+
+        let mine = format!("{}\nMa version.\n", file.content);
+        saved(save_pmd_entry(&registry, file.doc_id, &mine).unwrap());
+        let written = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            written,
+            crate::pmd_file::assemble(&new_head, &mine, &parts.tail)
+        );
+        assert_eq!(registry.known(file.doc_id), Some(fingerprint(&path)));
+        check_with_tool(&path);
+    }
+
+    #[test]
+    fn disque_remplace_par_un_fichier_non_decoupable_refus_sans_ecriture() {
+        let (_dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        std::fs::write(&path, b"%PMD-0.1\nplus de sections\n").unwrap();
+        let before = fingerprint(&path);
+        let refusal = refused(save_pmd_entry(&registry, file.doc_id, &file.content).unwrap());
+        assert_eq!(refusal.reason, "diskNotPmd");
+        assert_eq!(fingerprint(&path), before);
+    }
+
+    #[test]
+    fn fichier_disparu_recree_avec_la_tete_et_la_queue_lues() {
+        let (_dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let original = std::fs::read(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        saved(save_pmd_entry(&registry, file.doc_id, &file.content).unwrap());
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+    }
+
+    #[test]
+    fn apercu_du_corps_modifie_avant_l_enregistrement() {
+        let (_dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let before = fingerprint(&path);
+        let PmdPreview::Pages {
+            count: saved_count,
+            key: 0,
+            ..
+        } = pmd_preview_entry(&registry, file.doc_id, Some(&file.content)).unwrap()
+        else {
+            panic!("aperçu du fichier attendu (clé 0)");
+        };
+        let long = format!("{}\n{}", file.content, "Paragraphe ajouté.\n\n".repeat(120));
+        let PmdPreview::Pages { count, key, .. } =
+            pmd_preview_entry(&registry, file.doc_id, Some(&long)).unwrap()
+        else {
+            panic!("aperçu du corps modifié attendu");
+        };
+        assert_ne!(key, 0);
+        assert!(count > saved_count, "{count} pages contre {saved_count}");
+        let last = pmd_page_entry(&registry, file.doc_id, key, count - 1).unwrap();
+        assert!(last.starts_with("<svg"));
+        // La clé 0 montre toujours le fichier enregistré ; une clé périmée, rien.
+        assert!(pmd_page_entry(&registry, file.doc_id, 0, saved_count).is_err());
+        let again = pmd_preview_entry(&registry, file.doc_id, Some(&long)).unwrap();
+        assert!(matches!(again, PmdPreview::Pages { key: k, .. } if k == key));
+        let other = format!("{long}Encore.\n");
+        let PmdPreview::Pages { key: newer, .. } =
+            pmd_preview_entry(&registry, file.doc_id, Some(&other)).unwrap()
+        else {
+            panic!("aperçu attendu");
+        };
+        assert_ne!(newer, key);
+        assert!(pmd_page_entry(&registry, file.doc_id, key, 0).is_err());
+        // Corps qui ne pourrait pas être enregistré : les erreurs à la place des pages.
+        let broken = format!("{}\n%PMD:end\n", file.content);
+        let PmdPreview::Unavailable { reason, problems } =
+            pmd_preview_entry(&registry, file.doc_id, Some(&broken)).unwrap()
+        else {
+            panic!("aperçu indisponible attendu");
+        };
+        assert_eq!(reason, "invalid");
+        assert_eq!(problems[0].code, "marker-line");
+        assert_eq!(problems[0].body_line, Some(broken.lines().count()));
+        // Rien n'a été écrit.
+        assert_eq!(fingerprint(&path), before);
+    }
+
+    #[test]
+    fn enregistrer_sous_en_pmd_garde_la_tete_et_la_queue() {
+        let (dir, _path, registry, file) = open_copy("pmd/demo.pmd");
+        let doc = registry.pmd(file.doc_id).unwrap();
+        let pending = PendingSaveAs::new();
+        let body = format!("{}\nCopie.\n", file.content);
+        // Sans extension : `.pmd` ajouté.
+        let pick = pmd_save_as_pick_entry(
+            &registry,
+            &pending,
+            &doc,
+            file.doc_id,
+            dir.path().join("copie"),
+            &body,
+        )
+        .unwrap();
+        assert_eq!((pick.format, pick.name.as_str()), ("pmd", "copie.pmd"));
+        assert!(pick.losses.is_empty());
+        let target = pending.0.take(pick.token).unwrap();
+        let outcome =
+            pmd_save_as_write_entry(&registry, file.doc_id, target.clone(), &body).unwrap();
+        let PmdSaveAsOutcome::Saved {
+            doc_id,
+            pmd: Some(info),
+            ..
+        } = outcome
+        else {
+            panic!("attendu un enregistrement en PMD : {outcome:?}");
+        };
+        assert_eq!(doc_id, file.doc_id);
+        assert_eq!(info.state, PmdState::Valid);
+        assert_eq!(registry.path_of(doc_id), Some(target.clone()));
+        let written = std::fs::read_to_string(&target).unwrap();
+        let parts = &doc.opened.parts;
+        assert_eq!(
+            written,
+            crate::pmd_file::assemble(&parts.head, &body, &parts.tail)
+        );
+        assert_eq!(registry.pmd(doc_id).unwrap().opened.parts.body, body);
+        check_with_tool(&target);
+    }
+
+    #[test]
+    fn enregistrer_sous_en_markdown_annonce_les_pertes_puis_ecrit_le_corps_seul() {
+        let (dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let doc = registry.pmd(file.doc_id).unwrap();
+        let pending = PendingSaveAs::new();
+        let pick = pmd_save_as_pick_entry(
+            &registry,
+            &pending,
+            &doc,
+            file.doc_id,
+            dir.path().join("demo.md"),
+            &file.content,
+        )
+        .unwrap();
+        assert_eq!(pick.format, "markdown");
+        assert!(pick.losses.contains(&"assetImages"), "{:?}", pick.losses);
+        assert!(pick.losses.contains(&"fonts"), "{:?}", pick.losses);
+        assert!(pick.losses.contains(&"style"), "{:?}", pick.losses);
+        // Formulaire : champs (directives) et valeurs (section `form`).
+        let (form_dir, _form_path, form_registry, form) = open_copy("pmd-edit/spec/form.pmd");
+        let form_doc = form_registry.pmd(form.doc_id).unwrap();
+        let form_pick = pmd_save_as_pick_entry(
+            &form_registry,
+            &pending,
+            &form_doc,
+            form.doc_id,
+            form_dir.path().join("form.md"),
+            &form.content,
+        )
+        .unwrap();
+        assert!(
+            form_pick.losses.contains(&"directives"),
+            "{:?}",
+            form_pick.losses
+        );
+        assert!(form_pick.losses.contains(&"form"), "{:?}", form_pick.losses);
+        let original = fingerprint(&path);
+        let target = pending.0.take(pick.token).unwrap();
+        let outcome =
+            pmd_save_as_write_entry(&registry, file.doc_id, target.clone(), &file.content).unwrap();
+        assert!(matches!(outcome, PmdSaveAsOutcome::Saved { pmd: None, .. }));
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), file.content);
+        // Le document est désormais un document Markdown, à son nouveau chemin ; le
+        // fichier PMD d'origine n'a pas été touché.
+        assert!(registry.pmd(file.doc_id).is_none());
+        assert_eq!(registry.path_of(file.doc_id), Some(target));
+        assert_eq!(fingerprint(&path), original);
+    }
+
+    #[test]
+    fn enregistrer_sous_refuse_un_fichier_ouvert_dans_un_autre_onglet() {
+        let (dir, _path, registry, file) = open_copy("pmd/demo.pmd");
+        let other = dir.path().join("autre.md");
+        std::fs::write(&other, "# Autre\n").unwrap();
+        open_path(&registry, None, other.clone()).unwrap();
+        let doc = registry.pmd(file.doc_id).unwrap();
+        let pending = PendingSaveAs::new();
+        assert!(matches!(
+            pmd_save_as_pick_entry(&registry, &pending, &doc, file.doc_id, other.clone(), "x\n"),
+            Err(AppError::OpenInAnotherTab { .. })
+        ));
+        assert!(matches!(
+            pmd_save_as_write_entry(&registry, file.doc_id, other, "x\n"),
+            Err(AppError::OpenInAnotherTab { .. })
+        ));
+    }
+
+    #[test]
+    fn le_format_suit_l_extension_choisie() {
+        let t = |p: &str| pmd_save_as_target(PathBuf::from(p));
+        assert_eq!(t("/d/a.pmd"), (PathBuf::from("/d/a.pmd"), "pmd"));
+        assert_eq!(t("/d/a.PMD"), (PathBuf::from("/d/a.PMD"), "pmd"));
+        assert_eq!(t("/d/a"), (PathBuf::from("/d/a.pmd"), "pmd"));
+        assert_eq!(t("/d/a.md"), (PathBuf::from("/d/a.md"), "markdown"));
+        assert_eq!(
+            t("/d/a.markdown"),
+            (PathBuf::from("/d/a.markdown"), "markdown")
+        );
+        assert_eq!(t("/d/a.txt"), (PathBuf::from("/d/a.txt"), "markdown"));
     }
 }

@@ -38,19 +38,27 @@ function info(over: Partial<PmdInfo> = {}): PmdInfo {
 
 /** Fausse API : 3 pages A4 ; chaque page est un SVG reconnaissable. */
 function fakeApi(
-  preview: PmdPreview = { kind: "pages", count: 3, widthPt: "595.276", heightPt: "841.890" },
+  preview: PmdPreview = {
+    kind: "pages",
+    count: 3,
+    widthPt: "595.276",
+    heightPt: "841.890",
+    key: 0,
+  },
 ) {
   const pages: number[] = [];
+  const keys: number[] = [];
   const api: PmdApi = {
     preview: vi.fn(() => Promise.resolve(preview)),
-    page: vi.fn((_docId: number, index: number) => {
+    page: vi.fn((_docId: number, key: number, index: number) => {
       pages.push(index);
+      keys.push(key);
       return Promise.resolve(
         `<svg xmlns="http://www.w3.org/2000/svg"><!-- page ${String(index)} --></svg>`,
       );
     }),
   };
-  return { api, pages };
+  return { api, pages, keys };
 }
 
 /** Observation manuelle : `visible(i)` fait « apparaître » la page i. */
@@ -84,7 +92,7 @@ describe("V2 (0.4.0) : aperçu page par page", () => {
       },
       revokeUrl: () => undefined,
     });
-    view.show(7, info());
+    view.show(7, info(), null);
     await flush();
     expect(view.element.querySelector(".ml-pmd-notice")?.textContent).toBe(t.pmd.notInteractive);
     const figures = [...view.element.querySelectorAll("figure")];
@@ -118,19 +126,47 @@ describe("V2 (0.4.0) : aperçu page par page", () => {
       createUrl: () => "blob:x",
       revokeUrl: (url) => revoked.push(url),
     });
-    view.show(7, info());
+    view.show(7, info(), null);
     await flush();
     observer.visible(view.element.querySelector("figure") ?? undefined);
     await flush();
     expect(observer.count()).toBe(3);
     const same = info();
-    view.show(8, same);
+    view.show(8, same, null);
     expect(revoked).toEqual(["blob:x"]);
     await flush();
     expect(observer.count()).toBe(3); // les 3 nouvelles pages seulement
     // Même document, même état : rien n'est refait.
-    view.show(8, same);
+    view.show(8, same, null);
     expect(api.preview).toHaveBeenCalledTimes(2);
+  });
+
+  it("E1 : corps modifié envoyé avec l'aperçu, clé redonnée pour chaque page", async () => {
+    const { api, keys } = fakeApi({
+      kind: "pages",
+      count: 2,
+      widthPt: "595.276",
+      heightPt: "841.890",
+      key: 41,
+    });
+    const observer = manualObserver();
+    const view = createPmdView({ api, observe: observer.observe, createUrl: () => "blob:x" });
+    const same = info();
+    view.show(7, same, "# Modifié\n");
+    await flush();
+    expect(api.preview).toHaveBeenLastCalledWith(7, "# Modifié\n");
+    const notices = [...view.element.querySelectorAll(".ml-pmd-notice")].map((p) => p.textContent);
+    expect(notices).toEqual([t.pmd.notInteractive, t.pmd.previewUnsaved]);
+    observer.visible(view.element.querySelector("figure") ?? undefined);
+    await flush();
+    expect(keys).toEqual([41]);
+    // Même corps : rien n'est redemandé ; autre corps, ou fichier enregistré : si.
+    view.show(7, same, "# Modifié\n");
+    expect(api.preview).toHaveBeenCalledTimes(1);
+    view.show(7, same, "# Autre\n");
+    view.show(7, same, null);
+    expect(api.preview).toHaveBeenCalledTimes(3);
+    expect(api.preview).toHaveBeenLastCalledWith(7, null);
   });
 
   it("aperçu indisponible : la raison et les erreurs", async () => {
@@ -140,7 +176,7 @@ describe("V2 (0.4.0) : aperçu page par page", () => {
       problems: [problem(1, "no-font")],
     });
     const view = createPmdView({ api, observe: manualObserver().observe });
-    view.show(7, info());
+    view.show(7, info(), null);
     await flush();
     expect(view.element.querySelector(".ml-pmd-unavailable")?.textContent).toBe(
       t.pmd.previewUnavailable.layout,
@@ -156,7 +192,7 @@ describe("V2 (0.4.0) : aperçu page par page", () => {
     api.page = () => Promise.reject(new Error("perdue"));
     const observer = manualObserver();
     const view = createPmdView({ api, observe: observer.observe });
-    view.show(7, info());
+    view.show(7, info(), null);
     await flush();
     observer.visible(view.element.querySelector("figure") ?? undefined);
     await flush();
@@ -193,7 +229,9 @@ describe("V2 (0.4.0) : bandeau d'un document PMD", () => {
     ]);
   });
 
-  it("lecture seule : la raison ; fichier valide en aperçu : rien ; en brut : le rappel", () => {
+  // Étape 4 (E1) : le rappel « lecture seule » du mode brut a disparu (le corps se
+  // modifie) ; seules les raisons de lecture seule (décision 4) restent.
+  it("lecture seule : la raison ; fichier valide : rien, en aperçu comme en brut", () => {
     const el = banner();
     renderPmdBanner(el, {
       pmd: info({ state: "readOnly", readOnly: ["comments"] }),
@@ -208,7 +246,7 @@ describe("V2 (0.4.0) : bandeau d'un document PMD", () => {
     renderPmdBanner(el, { pmd: info(), pmdView: "preview" });
     expect(el.hidden).toBe(true);
     renderPmdBanner(el, { pmd: info(), pmdView: "raw" });
-    expect(el.textContent).toBe(t.pmd.readOnlyRaw);
+    expect(el.hidden).toBe(true);
   });
 });
 
@@ -242,8 +280,25 @@ describe("V2 (0.4.0) : interface autour d'un document PMD", () => {
     expect(mode?.textContent).toBe(t.pmd.statusRaw);
   });
 
-  it("barre de mise en forme : boutons désactivés, avec la raison", async () => {
+  // Étape 4 (E1) : à l'étape 3, tous les boutons étaient désactivés pour un PMD ; un
+  // PMD modifiable garde désormais la mise en forme du mode brut, sauf l'image.
+  it("barre de mise en forme : PMD modifiable, image désactivée avec sa raison", async () => {
     await openPmd();
+    const toolbar = createFormatToolbar(new ActiveTabTarget(fx.workspace));
+    toolbar.update();
+    const button = (label: string) =>
+      toolbar.element.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+    expect(button(t.format.bold)?.getAttribute("aria-disabled")).toBe("false");
+    const image = button(t.format.image);
+    expect(image?.getAttribute("aria-disabled")).toBe("true");
+    expect(image?.title).toContain(t.format.unavailable.imageInPmd);
+    toolbar.destroy();
+  });
+
+  it("barre de mise en forme : PMD en lecture seule, tout désactivé avec la raison", async () => {
+    fx = createTabsFixture();
+    fx.disk.toOpen = [openedPmd(7, "# A\n", info({ state: "readOnly", readOnly: ["comments"] }))];
+    await fx.workspace.open();
     const toolbar = createFormatToolbar(new ActiveTabTarget(fx.workspace));
     toolbar.update();
     const bold = toolbar.element.querySelector<HTMLElement>("[aria-disabled]");

@@ -199,8 +199,15 @@ export async function restoreAfterCrash(deps: RestoreDeps): Promise<void> {
     if (!tab) continue;
     log("récupération.récupérée", { id: item.id, tab: tab.id });
     const name = item.name;
+    // E3 (0.4.0) : le corps d'un PMD dont le fichier a changé ou disparu devient un
+    // document Markdown sans titre (le fichier n'est pas touché).
+    const pmdAsMarkdown = /\.pmd$/iu.test(name) && tab.store.state.pmd === null;
     deps.notify(
-      item.fileChanged ? t.recovery.restoredChanged(name) : t.recovery.restored(name),
+      pmdAsMarkdown
+        ? t.recovery.restoredPmdAsMarkdown(name)
+        : item.fileChanged
+          ? t.recovery.restoredChanged(name)
+          : t.recovery.restored(name),
       "info",
     );
   }

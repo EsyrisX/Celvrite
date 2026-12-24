@@ -6,7 +6,7 @@
  * fait tourner.
  */
 import type { EditorAdapter } from "../editor/types";
-import type { DialogApi, DocId, FileApi, LoadedImage } from "../ipc";
+import type { DialogApi, DocId, FileApi, LoadedImage, PmdFileApi } from "../ipc";
 import { noLog, type Logger } from "../ipc/log";
 import { FileController } from "../commands/file";
 import { ModeController } from "../commands/mode";
@@ -18,6 +18,8 @@ import type { Tab, Workspace } from "./workspace";
 export interface TabFactoryDeps {
   readonly shared: SharedRich;
   readonly files: FileApi;
+  /** E1 (0.4.0) : enregistrement des PMD ; absent (tests) : jamais écrits. */
+  readonly pmdFiles?: PmdFileApi;
   readonly dialogs: DialogApi;
   /** Crée l'éditeur brut de l'onglet (CodeMirror). */
   createRaw(): EditorAdapter;
@@ -74,6 +76,11 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
       editor: session,
       store,
       notifyError: deps.notifyError,
+      ...(deps.pmdFiles === undefined ? {} : { pmd: deps.pmdFiles }),
+      confirm: (text) => deps.dialogs.confirm(text),
+      onDocumentKind: (pmd) => {
+        if (!pmd) modes.leavePmd();
+      },
       // A2 : le mode est décidé AVANT que le contenu n'entre dans un éditeur.
       beforeDocumentLoad: (content, file) => {
         imageDoc = { docId: file.docId, path: file.path };

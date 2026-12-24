@@ -15,6 +15,7 @@ import type {
   FileApi,
   LoadedImage,
   OpenOutcome,
+  PmdFileApi,
   SaveRequest,
   UnsavedChoice,
 } from "../../src/ipc";
@@ -163,6 +164,10 @@ export interface TabsFixtureOptions {
   openDropped?: (dropId: number) => Promise<OpenOutcome>;
   /** 6.1 : ouverture d'un fichier reçu du système (double de `open_launched`). */
   openLaunched?: (id: number) => Promise<OpenOutcome>;
+  /** E1, E2 (0.4.0) : enregistrement des PMD (double de `save_pmd`, `pmd_save_as_*`). */
+  pmdFiles?: PmdFileApi;
+  /** Questions à deux boutons (défaut : toujours « oui »). */
+  confirm?: DialogApi["confirm"];
   /** 6.3 : question et lecture d'un gros fichier (doubles). */
   largeFiles?: {
     confirm(name: string, size: number): Promise<boolean>;
@@ -235,7 +240,8 @@ export function createTabsFixture(options: TabsFixtureOptions = {}): TabsFixture
   const factory = createTabFactory({
     shared,
     files: api,
-    dialogs: yes,
+    ...(options.pmdFiles ? { pmdFiles: options.pmdFiles } : {}),
+    dialogs: options.confirm ? { confirm: options.confirm } : yes,
     createRaw: () => createRawEditor(host),
     notify,
     notifyError: (m) => errors.push(m),

@@ -414,6 +414,7 @@ export function createFormatToolbar(
   /** Raison pour laquelle `command` est indisponible maintenant (`null` : disponible). */
   const reasonFor = (command: EditCommand, state: ActiveState): Reason | null => {
     if (target.readOnly === true) return "readOnlyPmd";
+    if (command.id === "image" && target.pmd === true) return "imageInPmd";
     if (!target.supports(command.id)) return otherMode();
     if (command.id === "undo" && !state.canUndo) return "nothingToUndo";
     if (command.id === "redo" && !state.canRedo) return "nothingToRedo";

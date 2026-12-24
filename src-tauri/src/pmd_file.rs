@@ -484,6 +484,150 @@ fn record_layout(assembled: &str, record: &str, parts: &Parts) -> Result<String,
     Ok(recorded)
 }
 
+/// E2 (0.4.0) : ce que perd un fichier PMD enregistré en Markdown (le corps seul),
+/// annoncé avant l'écriture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum MarkdownLoss {
+    /// Images intégrées au fichier (`![...](asset:...)`) : leur cible n'existe plus.
+    AssetImages,
+    /// Directives (`::nom`, `:nom[...]`), dont les champs de formulaire.
+    Directives,
+    /// Attributs (`{#id .classe clé=valeur}`) des titres et des lignes de tableau.
+    Attributes,
+    /// Section `style` (mise en page du document).
+    Style,
+    /// Polices intégrées.
+    Fonts,
+    /// Valeurs du formulaire (section `form`).
+    Form,
+    /// Commentaires des lecteurs (section `comments`).
+    Comments,
+    /// Signature (section `signature`).
+    Signature,
+}
+
+/// Pertes d'un enregistrement en Markdown du fichier `opened` avec le corps `body`
+/// (celui de l'éditeur). Si le fichier assemblé n'est pas lisible par `pmd-parser`,
+/// toutes les pertes possibles sont annoncées : rien n'est caché.
+pub fn markdown_losses(opened: &Opened, body: &str) -> Vec<MarkdownLoss> {
+    let parts = &opened.parts;
+    let src = assemble(&parts.head, body, &parts.tail);
+    let mut losses = Vec::new();
+    let Ok(doc) = pmd_parser::parse(&src) else {
+        // Corps illisible (une ligne `%PMD:` par exemple) : on ne sait pas ce qu'il
+        // contient ; on annonce tout ce qu'un fichier PMD peut perdre.
+        return vec![
+            MarkdownLoss::AssetImages,
+            MarkdownLoss::Directives,
+            MarkdownLoss::Attributes,
+            MarkdownLoss::Style,
+            MarkdownLoss::Fonts,
+            MarkdownLoss::Form,
+            MarkdownLoss::Comments,
+            MarkdownLoss::Signature,
+        ];
+    };
+    let mut found = BodyFeatures::default();
+    found.blocks(&doc.body);
+    if found.asset_images {
+        losses.push(MarkdownLoss::AssetImages);
+    }
+    if found.directives {
+        losses.push(MarkdownLoss::Directives);
+    }
+    if found.attributes {
+        losses.push(MarkdownLoss::Attributes);
+    }
+    if doc.style.is_some() {
+        losses.push(MarkdownLoss::Style);
+    }
+    if doc.assets.iter().any(|a| a.media_type.starts_with("font/")) {
+        losses.push(MarkdownLoss::Fonts);
+    }
+    if doc.form.is_some() {
+        losses.push(MarkdownLoss::Form);
+    }
+    if doc.comments.is_some() {
+        losses.push(MarkdownLoss::Comments);
+    }
+    if doc.signature.is_some() {
+        losses.push(MarkdownLoss::Signature);
+    }
+    losses
+}
+
+/// Ce que le corps contient de propre au PMD (parcours de l'arbre de `pmd-parser`).
+#[derive(Default)]
+struct BodyFeatures {
+    asset_images: bool,
+    directives: bool,
+    attributes: bool,
+}
+
+impl BodyFeatures {
+    fn attrs(&mut self, attrs: &pmd_parser::Attrs) {
+        if attrs.id.is_some() || !attrs.classes.is_empty() || !attrs.pairs.is_empty() {
+            self.attributes = true;
+        }
+    }
+
+    fn blocks(&mut self, blocks: &[pmd_parser::Block]) {
+        use pmd_parser::BlockKind;
+        for block in blocks {
+            match &block.kind {
+                BlockKind::Heading { attrs, content, .. } => {
+                    self.attrs(attrs);
+                    self.inlines(content);
+                }
+                BlockKind::Paragraph(content) => self.inlines(content),
+                BlockKind::Quote(children) => self.blocks(children),
+                BlockKind::List { items, .. } => {
+                    for item in items {
+                        self.blocks(item);
+                    }
+                }
+                BlockKind::Table { head, rows, .. } => {
+                    for row in head.iter().chain(rows) {
+                        self.attrs(&row.attrs);
+                        for cell in &row.cells {
+                            self.inlines(&cell.content);
+                        }
+                    }
+                }
+                BlockKind::Directive { children, .. } => {
+                    self.directives = true;
+                    self.blocks(children);
+                }
+                BlockKind::Code { .. } | BlockKind::Rule | BlockKind::Html(_) => {}
+            }
+        }
+    }
+
+    fn inlines(&mut self, inlines: &[pmd_parser::Inline]) {
+        use pmd_parser::Inline;
+        for inline in inlines {
+            match inline {
+                Inline::Emph(c) | Inline::Strong(c) | Inline::Strike(c) => self.inlines(c),
+                Inline::Link { content, .. } => self.inlines(content),
+                Inline::Image { target, .. } => {
+                    if target.starts_with("asset:") {
+                        self.asset_images = true;
+                    }
+                }
+                Inline::Directive { content, .. } => {
+                    self.directives = true;
+                    self.inlines(content);
+                }
+                Inline::Text(_)
+                | Inline::Code(_)
+                | Inline::Html(_)
+                | Inline::SoftBreak
+                | Inline::HardBreak => {}
+            }
+        }
+    }
+}
+
 /// Pourquoi l'aperçu ne peut pas être fait.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PreviewError {
@@ -1121,6 +1265,72 @@ mod fixture_tests {
                 }
             }
         }
+    }
+
+    /// E4 (0.4.0) : corps modifiés au hasard sur un fichier avec une section `layout` :
+    /// chaque enregistrement accepté garde la tête et la queue à l'identique, sauf la
+    /// section `layout`, réenregistrée ; le fichier écrit est valide. Les refus (une
+    /// face absente des polices, par exemple) n'écrivent rien et sont comptés.
+    #[test]
+    fn corps_aleatoires_tete_et_queue_inchangees_sauf_layout() {
+        let opened = open(&read("pmd-edit/layout/form-record.pmd")).unwrap();
+        assert!(opened.has_layout && opened.is_valid());
+        let without_layout = |src: &str| {
+            let stripped = pmd_parser::with_layout(src, None).unwrap();
+            split(&stripped).unwrap()
+        };
+        let before = without_layout(&assemble(
+            &opened.parts.head,
+            &opened.parts.body,
+            &opened.parts.tail,
+        ));
+        let fragments = [
+            "Un paragraphe.",
+            "Une autre ligne de texte, avec des accents : é, à, ç.",
+            "",
+            "# Titre",
+            "## Sous-titre",
+            "- élément",
+            "1. premier",
+            "> citation",
+            "---",
+            "Texte **gras**.",
+            "`code`",
+            "%PMD:end",
+            "<b>html</b>",
+        ];
+        let mut state: u64 = 0x5DEE_CE66_D1CE_4E5B;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let (mut accepted, mut refused) = (0, 0);
+        for _ in 0..60 {
+            let count = 1 + (next() % 8) as usize;
+            let lines: Vec<&str> = (0..count)
+                .map(|_| fragments[(next() % fragments.len() as u64) as usize])
+                .collect();
+            let body = format!("{}\n{}\n", opened.parts.body, lines.join("\n"));
+            match prepare_save(&opened, &body) {
+                Ok(prepared) => {
+                    accepted += 1;
+                    let parts = split(&prepared.content).unwrap();
+                    assert_eq!(parts.head, opened.parts.head);
+                    assert_eq!(parts.body, body);
+                    let after = without_layout(&prepared.content);
+                    assert_eq!(after.head, before.head);
+                    assert_eq!(after.tail, before.tail, "seule `layout` change");
+                    assert!(prepared.layout_recorded);
+                    assert!(open(prepared.content.as_bytes()).unwrap().is_valid());
+                }
+                Err(SaveRefusal::MarkerLine { .. } | SaveRefusal::Invalid(_)) => refused += 1,
+                Err(other) => panic!("refus inattendu : {other:?}"),
+            }
+        }
+        assert!(accepted >= 10, "{accepted} acceptés, {refused} refusés");
+        assert!(refused >= 5, "{accepted} acceptés, {refused} refusés");
     }
 
     /// Outil `pmd` pour les comparaisons : `PMD_BIN`, sinon absent. Avec

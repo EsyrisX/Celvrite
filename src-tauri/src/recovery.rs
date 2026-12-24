@@ -103,6 +103,11 @@ pub struct Recovered {
     pub doc_id: Option<DocId>,
     pub path: Option<String>,
     pub file_changed: bool,
+    /// E3 (0.4.0) : copie d'un document PMD rouverte en PMD (le fichier n'a pas changé
+    /// depuis la copie) : son état ; `content` est alors le corps récupéré. Absent :
+    /// document Markdown, ou corps d'un PMD proposé comme document sans titre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pmd: Option<crate::commands::PmdInfo>,
 }
 
 #[derive(Debug, Default)]
@@ -333,7 +338,37 @@ impl RecoveryStore {
         let (file_changed, missing) = disk_versus_copy(&copy);
         let mut doc_id = None;
         let mut shown = None;
-        if let (Some(path), false) = (&copy.path, missing) {
+        let mut pmd = None;
+        let is_pmd = copy
+            .path
+            .as_deref()
+            .is_some_and(crate::commands::is_pmd_path);
+        if is_pmd {
+            // E3 (0.4.0) : la copie ne contient que le corps ; la tête et la queue sont
+            // celles du fichier. On ne les associe que si le fichier est exactement celui
+            // sur lequel la copie repose (même empreinte) et qu'il se rouvre en PMD
+            // modifiable ; sinon, le corps est proposé comme document Markdown sans titre
+            // (rien n'est perdu, rien n'est mélangé à une autre version du fichier).
+            if let (Some(path), false, false) = (&copy.path, missing, file_changed) {
+                if registry.find_same_file(path, None).is_none() {
+                    if let Some((opened, known)) = fs_ops::read_bytes_known(path)
+                        .ok()
+                        .and_then(|(bytes, known)| {
+                            crate::pmd_file::open(&bytes).ok().map(|o| (o, known))
+                        })
+                        .filter(|(opened, _)| opened.is_editable())
+                    {
+                        pmd = Some(crate::commands::pmd_info(&opened));
+                        doc_id = Some(registry.register_pmd(
+                            path.clone(),
+                            known,
+                            crate::registry::PmdDoc::new(opened),
+                        ));
+                        shown = Some(path.display().to_string());
+                    }
+                }
+            }
+        } else if let (Some(path), false) = (&copy.path, missing) {
             if registry.find_same_file(path, None).is_none() {
                 // Référence : le fichier tel qu'il est maintenant (une modification
                 // extérieure ultérieure sera détectée ; « Enregistrer » écrit la copie).
@@ -353,6 +388,7 @@ impl RecoveryStore {
             doc_id,
             path: shown,
             file_changed,
+            pmd,
         })
     }
 
@@ -517,6 +553,66 @@ mod tests {
         assert!(next.pending().is_empty());
         next.end_session();
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    /// E3 (0.4.0) : copie d'un document PMD (le corps seul). Fichier inchangé : rouvert
+    /// en PMD avec le corps récupéré ; fichier changé (ou disparu) : le corps devient un
+    /// document Markdown sans titre, sans rien associer.
+    #[test]
+    fn copie_d_un_pmd_rouverte_en_pmd_si_le_fichier_n_a_pas_change() {
+        let fixture =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/pmd/demo.pmd");
+        for changed in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let docs = tempfile::tempdir().unwrap();
+            let path = docs.path().join("rapport.pmd");
+            fs::copy(&fixture, &path).unwrap();
+            let registry = DocumentRegistry::new();
+            let (bytes, known) = fs_ops::read_bytes_known(&path).unwrap();
+            let opened = crate::pmd_file::open(&bytes).unwrap();
+            let body = format!("{}\nAjout récupéré.\n", opened.parts.body);
+            let id =
+                registry.register_pmd(path.clone(), known, crate::registry::PmdDoc::new(opened));
+            let crashed = RecoveryStore::open(Some(dir.path().to_path_buf()));
+            let mut copy = request("rapport.pmd", Some(id), &body);
+            copy.line_ending = LineEnding::Lf;
+            copy.has_bom = false;
+            copy.mode = "raw".into();
+            crashed.save(&registry, 4, copy).unwrap();
+            drop(crashed.lock.lock().unwrap().take());
+            if changed {
+                let text = fs::read_to_string(&path).unwrap().replacen(
+                    "%PMD:meta\n",
+                    "%PMD:meta\nsubject: ailleurs\n",
+                    1,
+                );
+                fs::write(&path, text).unwrap();
+            }
+            let disk_before = fs::read(&path).unwrap();
+
+            let next = RecoveryStore::open(Some(dir.path().to_path_buf()));
+            let item = next.pending().pop().unwrap();
+            assert_eq!(item.file_changed, changed);
+            let fresh = DocumentRegistry::new();
+            let restored = next.restore(&fresh, item.id, 1).unwrap();
+            assert_eq!(restored.content, body, "le corps récupéré, intact");
+            if changed {
+                assert!(restored.doc_id.is_none(), "document sans titre");
+                assert!(restored.path.is_none());
+                assert!(restored.pmd.is_none());
+            } else {
+                let doc = restored.doc_id.unwrap();
+                assert_eq!(fresh.path_of(doc), Some(path.clone()));
+                assert!(fresh.pmd(doc).is_some());
+                assert_eq!(
+                    restored.pmd.unwrap().state,
+                    crate::commands::PmdState::Valid
+                );
+            }
+            // La récupération n'écrit jamais dans le fichier du document.
+            assert_eq!(fs::read(&path).unwrap(), disk_before);
+            next.end_session();
+        }
     }
 
     #[test]

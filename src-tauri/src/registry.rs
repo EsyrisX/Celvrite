@@ -13,7 +13,7 @@ use crate::document::Fingerprint;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 /// 0.4.0 (V1) : un document PMD ouvert. La tête et la queue du fichier restent ici,
@@ -22,9 +22,32 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 pub struct PmdDoc {
     pub opened: crate::pmd_file::Opened,
     /// Pages de l'aperçu, calculées une fois pour cette version du fichier (un
-    /// rechargement remplace le document entier, donc l'aperçu).
+    /// rechargement ou un enregistrement remplace le document entier, donc l'aperçu).
     preview: OnceLock<Result<Arc<PmdPages>, crate::pmd_file::PreviewError>>,
+    /// E1 (0.4.0) : aperçu du corps modifié, pas encore enregistré (le dernier
+    /// demandé seulement), avec sa clé.
+    draft: Mutex<Option<Draft>>,
 }
+
+/// E1 (0.4.0) : aperçu d'un corps modifié. Clé unique (jamais 0, réservé à l'aperçu
+/// du fichier enregistré) : une page demandée avec une autre clé est refusée.
+#[derive(Debug, Clone)]
+pub struct Draft {
+    pub key: u32,
+    body: String,
+    pub result: Result<Arc<PmdPages>, DraftError>,
+}
+
+/// Pourquoi un corps modifié n'a pas d'aperçu : il ne pourrait pas être enregistré
+/// (même vérification que l'enregistrement), ou sa mise en page a échoué.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DraftError {
+    Refused(crate::pmd_file::SaveRefusal),
+    Preview(crate::pmd_file::PreviewError),
+}
+
+/// Source des clés de brouillon (1, 2, 3...), communes à tous les documents.
+static DRAFT_KEYS: AtomicU32 = AtomicU32::new(1);
 
 /// Pages de l'aperçu : SVG nettoyés (`pmd_svg.rs`), et taille d'une page en points
 /// telle que `pmd-layout` l'écrit (`595.276` pour un A4).
@@ -40,31 +63,72 @@ impl PmdDoc {
         Self {
             opened,
             preview: OnceLock::new(),
+            draft: Mutex::new(None),
         }
     }
 
-    /// Aperçu (calculé au premier appel, puis gardé).
+    /// Aperçu du fichier enregistré (calculé au premier appel, puis gardé).
     pub fn pages(&self) -> Result<Arc<PmdPages>, crate::pmd_file::PreviewError> {
         self.preview
             .get_or_init(|| {
                 let parts = &self.opened.parts;
                 let src = crate::pmd_file::assemble(&parts.head, &parts.body, &parts.tail);
-                let pages = crate::pmd_file::preview(src.as_bytes())?;
-                let (width_pt, height_pt) = pages
-                    .first()
-                    .map(|page| page_size(page))
-                    .unwrap_or_default();
-                Ok(Arc::new(PmdPages {
-                    pages: pages
-                        .iter()
-                        .map(|page| crate::pmd_svg::sanitize_page(page))
-                        .collect(),
-                    width_pt,
-                    height_pt,
-                }))
+                pages_of(&src)
             })
             .clone()
     }
+
+    /// E1 (0.4.0) : aperçu du corps `body`, modifié dans l'éditeur. Même vérification
+    /// que l'enregistrement (`prepare_save`, `layout` réenregistrée comprise) : les
+    /// pages sont celles du fichier qui serait écrit. Le même corps redemandé réutilise
+    /// le dernier calcul.
+    pub fn draft(&self, body: &str) -> Draft {
+        let mut slot = self.draft.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(draft) = slot.as_ref().filter(|d| d.body == body) {
+            return draft.clone();
+        }
+        let result = match crate::pmd_file::prepare_save(&self.opened, body) {
+            Ok(prepared) => pages_of(&prepared.content).map_err(DraftError::Preview),
+            Err(refusal) => Err(DraftError::Refused(refusal)),
+        };
+        let draft = Draft {
+            key: DRAFT_KEYS.fetch_add(1, Ordering::Relaxed),
+            body: body.to_string(),
+            result,
+        };
+        *slot = Some(draft.clone());
+        draft
+    }
+
+    /// Pages de la clé `key` : 0 = fichier enregistré, sinon le dernier brouillon
+    /// (une clé périmée ne donne rien).
+    pub fn pages_for(&self, key: u32) -> Option<Arc<PmdPages>> {
+        if key == 0 {
+            return self.pages().ok();
+        }
+        let slot = self.draft.lock().unwrap_or_else(|e| e.into_inner());
+        slot.as_ref()
+            .filter(|d| d.key == key)
+            .and_then(|d| d.result.as_ref().ok().cloned())
+    }
+}
+
+/// Pages d'un fichier PMD complet : mise en page (`pmd svg`), puis SVG imbriqués
+/// nettoyés (`pmd_svg.rs`).
+fn pages_of(src: &str) -> Result<Arc<PmdPages>, crate::pmd_file::PreviewError> {
+    let pages = crate::pmd_file::preview(src.as_bytes())?;
+    let (width_pt, height_pt) = pages
+        .first()
+        .map(|page| page_size(page))
+        .unwrap_or_default();
+    Ok(Arc::new(PmdPages {
+        pages: pages
+            .iter()
+            .map(|page| crate::pmd_svg::sanitize_page(page))
+            .collect(),
+        width_pt,
+        height_pt,
+    }))
 }
 
 /// Largeur et hauteur en points d'une page de `pmd-layout` (`width="595.276pt"`).
@@ -203,6 +267,23 @@ impl DocumentRegistry {
         if let Some(entry) = self.lock().get_mut(&id).filter(|e| e.pmd.is_some()) {
             entry.pmd = Some(Arc::new(doc));
         }
+    }
+
+    /// E2 (0.4.0) : « Enregistrer sous » en `.pmd` : même identifiant, nouveau chemin,
+    /// nouvelles parties, empreinte de ce qui a été écrit. Sans effet (faux) si `id`
+    /// est inconnu.
+    pub fn rebind_pmd(&self, id: DocId, path: PathBuf, known: Fingerprint, doc: PmdDoc) -> bool {
+        let version = self.bump();
+        let mut paths = self.lock();
+        let Some(slot) = paths.get_mut(&id) else {
+            return false;
+        };
+        let mut entry = Entry::new(path, Some(known), version);
+        entry.pmd = Some(Arc::new(doc));
+        *slot = entry;
+        drop(paths);
+        self.changed();
+        true
     }
 
     /// Chemin associé, ou `None` si l'identifiant est inconnu ou libéré.

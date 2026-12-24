@@ -97,8 +97,10 @@ export function createStatusBar(workspace: Workspace, options: StatusBarOptions 
           : t.status.modeRaw;
     mode.classList.toggle("ml-statusbar__mode--pmd", state.pmd !== null);
     mode.title = state.pmd !== null ? t.pmd.badgeTitle : "";
-    warning.hidden = !state.loneCr;
-    warning.textContent = state.loneCr ? t.status.loneCr : "";
+    // E3 (0.4.0) : sauvegarde automatique arrêtée (PMD refusé) : dit ici, sans fenêtre.
+    const note = state.autoSaveNote ?? (state.loneCr ? t.status.loneCr : null);
+    warning.hidden = note === null;
+    warning.textContent = note ?? "";
   };
 
   const follow = (): void => {

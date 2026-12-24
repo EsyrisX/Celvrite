@@ -13,6 +13,9 @@ import type {
   LaunchItem,
   OpenOutcome,
   PmdPreview,
+  PmdSaveAsOutcome,
+  PmdSaveAsPick,
+  PmdSaveOutcome,
   Recovered,
   RecoveryItem,
   ReloadOutcome,
@@ -38,6 +41,7 @@ const {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriPmdApi,
+  tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
   tauriWatchApi,
@@ -122,8 +126,12 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["recovery_restore", () => tauriRecoveryApi.restore(2, 3)],
     ["recovery_discard", () => tauriRecoveryApi.discard(2)],
     ["reload_file", () => tauriWatchApi.reload(1, false)],
-    ["pmd_preview", () => tauriPmdApi.preview(1)],
-    ["pmd_page", () => tauriPmdApi.page(1, 0)],
+    // E1 (0.4.0) : corps modifié envoyé avec l'aperçu, clé avec chaque page.
+    ["pmd_preview", () => tauriPmdApi.preview(1, "# Titre modifié\n")],
+    ["pmd_page", () => tauriPmdApi.page(1, 0, 0)],
+    ["save_pmd", () => tauriPmdFileApi.save(1, "# Titre\n")],
+    ["pmd_save_as_pick", () => tauriPmdFileApi.pickSaveAs(1, "rapport.pmd", "# Titre\n")],
+    ["pmd_save_as_write", () => tauriPmdFileApi.writeSaveAs(1, 3, "# Titre\n")],
     ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
     [
       "ask_choice",
@@ -226,7 +234,13 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
       },
     };
     expect(pmd).toEqual(contract.results.OpenedPmd);
-    const pages: PmdPreview = { kind: "pages", count: 3, widthPt: "595.276", heightPt: "841.890" };
+    const pages: PmdPreview = {
+      kind: "pages",
+      count: 3,
+      widthPt: "595.276",
+      heightPt: "841.890",
+      key: 0,
+    };
     expect(pages).toEqual(contract.results.PmdPreview);
     const unavailable: PmdPreview = {
       kind: "unavailable",
@@ -241,6 +255,44 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
       ],
     };
     expect(unavailable).toEqual(contract.results.PmdPreviewUnavailable);
+  });
+
+  it("E1, E2 (0.4.0) : enregistrer un PMD, mêmes champs que Rust", () => {
+    const saved: PmdSaveOutcome = {
+      kind: "saved",
+      info: { state: "valid", readOnly: [], problems: [], hasLayout: true },
+      layoutRecorded: true,
+    };
+    expect(saved).toEqual(contract.results.PmdSaved);
+    const refused: PmdSaveOutcome = {
+      kind: "refused",
+      refusal: {
+        reason: "invalid",
+        problems: [
+          {
+            code: "raw-html",
+            message: "HTML is not allowed in a valid document",
+            bodyLine: 4,
+            fileLine: 8,
+          },
+        ],
+      },
+    };
+    expect(refused).toEqual(contract.results.PmdSaveRefused);
+    const pick: Required<PmdSaveAsPick> = {
+      token: 3,
+      format: "markdown",
+      name: "rapport.md",
+      losses: ["assetImages", "fonts"],
+    };
+    expect(pick).toEqual(contract.results.PmdSaveAsPick);
+    const savedAs: PmdSaveAsOutcome = {
+      kind: "saved",
+      docId: 1,
+      path: "/docs/rapport.md",
+      pmd: null,
+    };
+    expect(savedAs).toEqual(contract.results.PmdSaveAsSaved);
   });
 
   it("6.3 : TooLarge, mêmes champs que Rust", () => {
@@ -292,7 +344,8 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
       fileMissing: false,
     };
     expect(item).toEqual(contract.results.RecoveryItem);
-    const recovered: Required<Recovered> = {
+    // E3 (0.4.0) : `pmd` est absent d'une copie Markdown.
+    const recovered: Required<Omit<Recovered, "pmd">> = {
       content: "# Brouillon\n",
       lineEnding: "crlf",
       hasBom: true,

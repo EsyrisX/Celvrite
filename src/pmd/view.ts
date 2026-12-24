@@ -38,8 +38,12 @@ export interface PmdViewDeps {
 export interface PmdView {
   /** Volet de l'aperçu, à placer dans la zone d'édition. */
   readonly element: HTMLElement;
-  /** Affiche l'aperçu du document `docId` (rien ne change si c'est déjà lui). */
-  show(docId: DocId, info: PmdInfo): void;
+  /**
+   * Affiche l'aperçu du document `docId` (rien ne change si c'est déjà lui). E1 :
+   * `body` est le corps modifié, pas encore enregistré (`null` : le fichier) ;
+   * l'aperçu montre alors ce que l'enregistrement écrirait, ou ses erreurs.
+   */
+  show(docId: DocId, info: PmdInfo, body: string | null): void;
   /** Oublie l'aperçu affiché (adresses `blob:` révoquées). */
   clear(): void;
 }
@@ -109,7 +113,7 @@ export function createPmdView(deps: PmdViewDeps): PmdView {
   element.tabIndex = 0;
   element.hidden = true;
 
-  let shown: { docId: DocId; info: PmdInfo } | null = null;
+  let shown: { docId: DocId; info: PmdInfo; body: string | null } | null = null;
   /** Numéro du document affiché : une réponse arrivée pour un autre est ignorée. */
   let generation = 0;
   let urls: string[] = [];
@@ -157,7 +161,7 @@ export function createPmdView(deps: PmdViewDeps): PmdView {
       pages.append(figure);
       stops.push(
         observe(figure, element, () => {
-          void deps.api.page(docId, index).then(
+          void deps.api.page(docId, preview.key, index).then(
             (svg) => {
               if (current !== generation) return;
               const url = createUrl(new Blob([svg], { type: "image/svg+xml" }));
@@ -181,13 +185,14 @@ export function createPmdView(deps: PmdViewDeps): PmdView {
   return {
     element,
     clear,
-    show(docId, info) {
-      if (shown?.docId === docId && shown.info === info) return;
+    show(docId, info, body) {
+      if (shown?.docId === docId && shown.info === info && shown.body === body) return;
       clear();
-      shown = { docId, info };
+      shown = { docId, info, body };
       const current = generation;
       element.append(paragraph("ml-pmd-notice", t.pmd.notInteractive));
-      void deps.api.preview(docId).then(
+      if (body !== null) element.append(paragraph("ml-pmd-notice", t.pmd.previewUnsaved));
+      void deps.api.preview(docId, body).then(
         (preview) => {
           if (current !== generation) return;
           if (preview.kind === "unavailable") showUnavailable(preview);
@@ -203,9 +208,10 @@ export function createPmdView(deps: PmdViewDeps): PmdView {
 }
 
 /**
- * Bandeau d'un document PMD : pourquoi il est en lecture seule, ses erreurs (au plus
- * `BANNER_MAX`, puis « et N autres »), et en mode brut le rappel de la lecture seule.
- * Masqué s'il n'y a rien à dire.
+ * Bandeau d'un document PMD : pourquoi il est en lecture seule, et les erreurs du
+ * fichier enregistré (au plus `BANNER_MAX`, puis « et N autres »). Masqué s'il n'y a
+ * rien à dire. E1 : celles d'un corps modifié s'affichent dans l'aperçu (et au refus
+ * d'enregistrer).
  */
 export function renderPmdBanner(
   banner: HTMLElement,
@@ -222,9 +228,6 @@ export function renderPmdBanner(
   if (pmd.problems.length > 0) {
     lines.push(paragraph("ml-pmd-banner__line ml-pmd-banner__title", t.pmd.errorsTitle));
     lines.push(problemList(pmd.problems));
-  }
-  if (state.pmdView === "raw" && pmd.readOnly.length === 0) {
-    lines.push(paragraph("ml-pmd-banner__line", t.pmd.readOnlyRaw));
   }
   banner.replaceChildren(...lines);
   banner.hidden = lines.length === 0;

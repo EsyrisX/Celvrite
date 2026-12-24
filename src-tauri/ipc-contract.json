@@ -131,11 +131,32 @@
       "id": 2
     },
     "pmd_preview": {
-      "docId": 1
+      "docId": 1,
+      "body": "# Titre modifié\n"
     },
     "pmd_page": {
       "docId": 1,
+      "key": 0,
       "index": 0
+    },
+    "save_pmd": {
+      "docId": 1,
+      "body": "# Titre\n"
+    },
+    "pmd_save_as_pick": {
+      "text": {
+        "title": "Enregistrer sous",
+        "pmdFilterName": "Portable Markdown (PMD)",
+        "markdownFilterName": "Markdown"
+      },
+      "docId": 1,
+      "suggestedName": "rapport.pmd",
+      "body": "# Titre\n"
+    },
+    "pmd_save_as_write": {
+      "docId": 1,
+      "token": 3,
+      "body": "# Titre\n"
     }
   },
   "results": {
@@ -225,7 +246,8 @@
       "kind": "pages",
       "count": 3,
       "widthPt": "595.276",
-      "heightPt": "841.890"
+      "heightPt": "841.890",
+      "key": 0
     },
     "PmdPreviewUnavailable": {
       "kind": "unavailable",
@@ -238,6 +260,42 @@
           "fileLine": 5
         }
       ]
+    },
+    "PmdSaved": {
+      "kind": "saved",
+      "info": {
+        "state": "valid",
+        "readOnly": [],
+        "problems": [],
+        "hasLayout": true
+      },
+      "layoutRecorded": true
+    },
+    "PmdSaveRefused": {
+      "kind": "refused",
+      "refusal": {
+        "reason": "invalid",
+        "problems": [
+          {
+            "code": "raw-html",
+            "message": "HTML is not allowed in a valid document",
+            "bodyLine": 4,
+            "fileLine": 8
+          }
+        ]
+      }
+    },
+    "PmdSaveAsPick": {
+      "token": 3,
+      "format": "markdown",
+      "name": "rapport.md",
+      "losses": ["assetImages", "fonts"]
+    },
+    "PmdSaveAsSaved": {
+      "kind": "saved",
+      "docId": 1,
+      "path": "/docs/rapport.md",
+      "pmd": null
     }
   }
 }

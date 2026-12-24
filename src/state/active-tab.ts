@@ -44,6 +44,11 @@ export class ActiveTabTarget implements CommandTarget {
     return this.#workspace.active.session.restrictions.readOnly;
   }
 
+  /** E1 (0.4.0) : l'onglet actif affiche un document PMD (pas d'images). */
+  get pmd(): boolean {
+    return this.#workspace.active.store.state.pmd !== null;
+  }
+
   getActiveState(): ActiveState {
     return this.#workspace.active.session.getActiveState();
   }

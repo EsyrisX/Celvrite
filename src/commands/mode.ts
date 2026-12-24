@@ -148,6 +148,15 @@ export class ModeController {
   }
 
   /** Le document de l'onglet est un PMD (0.4.0) : jamais de mode formaté. */
+  /**
+   * E2 (0.4.0) : le document n'est plus un PMD (enregistré sous en Markdown) : le
+   * mode formaté redevient possible. L'inverse n'arrive qu'au chargement
+   * (`prepareForContent`).
+   */
+  leavePmd(): void {
+    this.#pmd = false;
+  }
+
   get pmd(): boolean {
     return this.#pmd;
   }

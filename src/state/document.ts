@@ -33,6 +33,11 @@ export interface DocumentState {
   readonly pmd: PmdInfo | null;
   /** 0.4.0 (V2) : vue d'un document PMD : aperçu fidèle (par défaut) ou mode brut. */
   readonly pmdView: PmdView;
+  /**
+   * E3 (0.4.0) : sauvegarde automatique arrêtée par un refus (PMD qui ne serait pas
+   * valide) : texte de la barre d'état, `null` sinon.
+   */
+  readonly autoSaveNote: string | null;
 }
 
 /** 0.4.0 (V2) : vue d'un document PMD (Ctrl+E bascule de l'une à l'autre). */
@@ -52,6 +57,7 @@ export function initialDocumentState(mode: EditorMode = "raw"): DocumentState {
     mode,
     pmd: null,
     pmdView: "preview",
+    autoSaveNote: null,
   };
 }
 
