@@ -32,6 +32,12 @@ format existant encore **en brouillon** : Celvrite suit la spécification au com
   caractères absents des polices intégrées (par exemple grec, cyrillique, émojis ; les
   cinq premiers sont cités avec leur code `U+XXXX`), ou plus de 32 niveaux de
   citations ou de listes imbriqués (limite du format).
+- Identifiants des titres écrits en ASCII dans le fichier PMD (accents retirés,
+  `œ` devient `oe`...), seule forme acceptée par l'outil de référence ; les liens
+  internes du document (`#ancre`) sont réécrits vers ces identifiants.
+- Taille : les polices sont intégrées, environ 75 Ko par face utilisée (romain, gras,
+  italique, gras italique, chasse fixe) ; un document court avec un titre donne un
+  fichier d'environ 150 Ko.
 - Pendant la préparation de l'export, un message d'attente ; un seul export à la fois.
 
 ### Modifié
@@ -45,6 +51,9 @@ format existant encore **en brouillon** : Celvrite suit la spécification au com
   `src/export/fonts/charset.txt`), vérifiées par leurs empreintes.
 - Fichiers PMD de référence (`tests/fixtures/pmd/`), validés par `pmd check` et
   `pmd pdf` dans un job de la CI.
+- Publication : `release.yml` refuse une étiquette simple ou posée sous une autre
+  identité qu'EsyrisX (`scripts/check-tag-identity.mjs`), sans afficher l'identité
+  trouvée dans les journaux publics, et donne les commandes pour la recréer.
 - Commandes de réparation d'une étiquette (`release.yml`) écrites une par ligne,
   valables dans Windows PowerShell 5.1.
 
