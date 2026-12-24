@@ -1,32 +1,29 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 4 de la 0.3.0 (préparation de la sortie), le
-24/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 1 de la 0.4.0 (étude de la modification des
+fichiers PMD), le 24/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
-  développement). **0.2.0 publiée** le 23/12/2026 (`main` = `edc9bbe`). Dépôt :
-  `EsyrisX/Celvrite`. Rust 1.100.1 figé par `rust-toolchain.toml`.
-- **0.3.0, export vers le format PMD existant** (spécification 0.1 en brouillon,
-  commit `aad68c6` ; outil `pmd` commit `d2d8b89`) : **terminée** côté développement.
-  Branche `version/0.3.0` (créée par la supervision à `fa75a09`). Étape 3 acceptée
-  (`d0feeef`, CI run 51451789071, essai à blanc de `release.yml` run 51451580848) ;
-  recette Windows de l'export PMD faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16).
-- **Étape 4** livrée, en attente de revue :
-  - `docs(S2)` : CHANGELOG 0.3.0 (toujours « non publiée ») et README relus ;
-  - `chore(S1)` : version 0.3.0 dans les quatre fichiers ;
-  - `docs(S3)` : `.github/whats-new/0.3.0.md`, tests des notes et du nom ;
-  - `docs(S4)` : ROADMAP (0.3.0 terminée, 0.4.0, site) et HANDOVER.
-  - Ordre S2, S1, S3, S4 : `chore(S1)` seul fait échouer `tests/release-notes.test.ts`
-    (la version 0.3.0 exige ses notes) ; tout passe à partir de `docs(S3)`.
-- **Reste pour la 0.3.0 (EsyrisX et supervision)** : étiquette annotée `v0.3.0` après
-  la revue, recette sur le brouillon de release, publication, puis date du CHANGELOG.
-- **Ensuite : 0.4.0, modifier les fichiers PMD** (décidée le 24/12/2026) : étude
-  d'abord sur le modèle de `docs/PMD-ETUDE.md`, puis décisions, puis construction.
-  Ne pas commencer sans validation.
-- Livraison : `celvrite-0.3.0-etape-4-<hash>.bundle` (`origin/main..main`). Le
+  développement). **0.3.0 publiée** le 24/12/2026 (export PMD ; étiquette `v0.3.0` ;
+  `main` = `a588d50`). Dépôt : `EsyrisX/Celvrite`. Rust 1.100.1 figé par
+  `rust-toolchain.toml`.
+- En cours : **0.4.0, modifier les fichiers PMD** (ouvrir un `.pmd`, modifier le corps
+  en mode brut, le reste intact octet pour octet), branche `feature/pmd-edit` créée à
+  `a588d50`.
+- **Étape 1** livrée, en attente de revue et des décisions d'EsyrisX :
+  - `docs(T1)` : `docs/PMD-EDITION-ETUDE.md` (aucun code, aucune dépendance) ;
+  - `docs(1)` : ROADMAP et HANDOVER.
+- Constats clés de l'étude : découpe de l'enveloppe fiable (prototype jetable sur
+  54 fichiers) ; `layout`, `comments` et `signature` ne supportent pas une
+  modification du corps ; une ligne `%PMD:` dans le corps casse l'enveloppe, parfois
+  sans erreur ; `missing-glyph` n'est vu qu'à la mise en page (`pmd-layout`, +1,47 Mo).
+- **Étape 2 (ne pas commencer sans validation)** : d'après les réponses aux 11
+  questions (section 10 de l'étude) ; proposition : Rust seul, `pmd-parser` épinglé,
+  `pmd_file.rs`, fichiers de référence `tests/fixtures/pmd-edit/`, job CI.
+- Livraison : `celvrite-0.4.0-etape-1-<hash>.bundle` (`origin/main..main`). Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
@@ -34,27 +31,28 @@ de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 4
 | Niveau                                       | Statut                                                                                                                                                          |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 366 tests TS + 1 mesure ignorée ; 146 tests Rust, clippy (Linux, cible Windows), fmt |
-| Tests automatisés (CI Linux, Windows, macOS) | étape 3 : réussi (run 51451789071) ; étape 4 : non exécuté                                                                                                      |
-| Compilation (CI, 3 systèmes)                 | étape 3 : réussi (run 51451789071 ; essai à blanc de `release.yml` : run 51451580848) ; étape 4 : non exécuté                                                   |
-| Recette manuelle Windows                     | 0.3.0 (export PMD) : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16) ; brouillon de release 0.3.0 : non faite                                                |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 1 : non exécuté (seul un document change)                                                                                                          |
+| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 1 : non exécuté                                                                                                                                    |
+| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16 et 31.1 à 31.10) ; 0.4.0 : non faite                                                                  |
 
-Paquet initial : 443 841 octets, inchangé depuis l'étape 3 (l'étape 4 ne touche pas
-au code de l'application).
+Paquet initial : 443 841 octets, inchangé (aucun code modifié).
 
 ## Non vérifié
 
-- Étape 4 dans la CI ; essai à blanc de `release.yml` avec la version 0.3.0.
-- Liens des notes en `/blob/v0.3.0/` : valides seulement une fois l'étiquette posée.
-- « One of the first editors to write this format » (notes) : plausible, non prouvé.
-- Question au projet PMD sur les caractères d'un identifiant (non posée).
+- Les 22 commits de `pmd-rs` après `d2d8b89` (dont `pmd-parser`).
+- Des `.pmd` écrits par d'autres logiciels (aucun connu) ; `bad-cell` (lu, pas essayé) ;
+  type MIME de PMD.
+- Poids de `pmd-parser` et de `pmd-layout` dans Celvrite (mesurés sur un programme
+  minimal).
 
 ## Décisions en attente d'EsyrisX
 
-- Grec ou cyrillique dans les polices (tailles mesurées dans
+- **0.4.0** : les 11 questions de la section 10 de `docs/PMD-EDITION-ETUDE.md`.
+- Date de la 0.3.0 dans le CHANGELOG (encore « non publiée »).
+- Grec ou cyrillique dans les polices de l'export (tailles mesurées dans
   `src/export/fonts/README.md`) ; trait d'union conditionnel (U+00AD) refusé.
-- 0.4.0 : décisions après l'étude (dont : `.pmd` invalide refusé ou en lecture seule).
 - SignPath : plus tard (`docs/SIGNPATH.md`). Site : partie 1 en ligne depuis le
-  23/12/2026, partie 2 après la sortie de la 0.3.0.
+  23/12/2026, partie 2 après la sortie de la 0.3.0 (sortie faite).
 - Avant le 23/03/2027 : job Linux de `release.yml` sur `ubuntu-24.04` ou base 22.04
   en conteneur.
 - Toujours ouvertes : différer le langage du mode brut ; second dictionnaire à la
@@ -94,7 +92,9 @@ D-Bus de session (`dbus-run-session -- ...`).
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git.
 - `ARCHITECTURE.md` : « 0.2.0 : Celvrite » (renommage, migration, images, notes de
   version, scripts lancés par la CI) et « Pièges connus ».
-- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étapes 1 à 4, limites) et « 0.4.0 : modifier les fichiers PMD ».
+- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étapes 1 à 4, limites) et « 0.4.0 : modifier les fichiers PMD » (étape 1).
 - `ARCHITECTURE.md` : « Format PMD (0.3.0) » (révisions suivies, mise à jour).
 - `docs/PMD-ETUDE.md` : étude du format PMD et questions pour EsyrisX.
+- `docs/PMD-EDITION-ETUDE.md` : étude de la modification des fichiers PMD (0.4.0),
+  questions pour EsyrisX (section 10).
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
