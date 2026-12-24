@@ -70,6 +70,7 @@ src/
   export/pmd-writer.ts P2 (0.3.0) : écrivain PMD (pur, services injectés)
   export/pmd.ts        R2 (0.3.0) : format d'export PMD (ExportFormat), chargé au premier export PMD
   export/pmd-fonts.ts  P1 (0.3.0) : faces intégrables, chargées par import() ?inline
+  pmd/view.ts          V2 (0.4.0) : aperçu d'un PMD (pages en <img> blob:, au défilement) et bandeau, import() seulement
   export/sfnt.ts       P1 (0.3.0) : lecture des polices (tables, cmap) sans dépendance
   export/fonts/        P1 (0.3.0) : sous-ensembles de Noto 2.015, jeu de caractères, OFL, SHA256SUMS
   ui/export-menu.ts    6.11 : menu « Exporter »
@@ -137,6 +138,7 @@ src-tauri/src/
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   pmd_file.rs          0.4.0 : fichiers PMD : découpe, vérification, layout réenregistrée, aperçu SVG (sans E/S)
+  pmd_svg.rs           V1 (0.4.0) : SVG imbriqués des pages réécrits par liste blanche (roxmltree, sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
 assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons) ;
@@ -175,6 +177,7 @@ tests/fixtures/pmd-edit/  0.4.0 : fichiers PMD de référence de pmd_file.rs (pr
 | ------------------ | --------------------------------------------------------------------------- | --------------------------------------- |
 | `document.rs`      | Octets <-> texte, BOM, LF / CRLF                                            | Faire des E/S                           |
 | `pmd_file.rs`      | Fichiers PMD : découper, classer, vérifier, réenregistrer `layout`, aperçu  | Faire des E/S, réécrire hors du corps   |
+| `pmd_svg.rs`       | Retirer le contenu actif des SVG imbriqués d'une page d'aperçu              | Laisser passer un élément non listé     |
 | `fs_ops.rs`        | Lire, écrire de façon atomique                                              | Connaître Tauri                         |
 | `commands.rs`      | Dialogues natifs, validation, délégation                                    | Contenir de la logique métier           |
 | `registry.rs`      | Associer un `DocId` aux chemins obtenus par Rust                            | Accepter un chemin venant du front      |
@@ -1185,7 +1188,8 @@ Un `.pmd` peut contenir un asset SVG écrit par n'importe qui (`utf8` ou `base64
   vérifie le balisage (éléments et adresses permis, rien d'actif) et documente ce qui
   reste : les SVG piégés sont recopiés dans les adresses `data:`. Si `pmd-layout`
   changeait sa façon de les recopier, le test le dirait.
-- **Nettoyage côté Rust : proposé, non fait.** Comme `pmd-layout` recopie le contenu
+- **Nettoyage côté Rust : fait à l'étape 3** (V1, voir « Défense en profondeur »
+  plus bas). Raisonnement de départ : comme `pmd-layout` recopie le contenu
   actif, un nettoyage serait nécessaire si les pages devaient un jour être insérées
   dans le DOM (pour rendre les liens cliquables, par exemple) : remplacer chaque
   adresse `data:image/svg+xml` par une image PNG rendue, ou retirer les éléments et
@@ -1197,6 +1201,72 @@ Provenance de `svg-pieges.pmd` : `tests/fixtures/pmd/06-front-matter.pmd` (expor
 Celvrite 0.3.0), avec quatre images ajoutées au corps et quatre assets SVG `utf8`
 (`svg-script`, `svg-onload`, `svg-foreign`, `svg-external`) qui visent l'hôte
 `127.0.0.1:47811` de la vérification ; valide pour `pmd check`.
+
+### Ouvrir et voir un PMD : flux des commandes (V1, V2)
+
+- **Ouverture** : `open_path` (dialogue, argument de lancement, instance unique,
+  récents, dépôt) reconnaît un `.pmd` à son extension, sans tenir compte de la casse
+  (`is_pmd_path`), et passe par `open_pmd_path` : lecture des octets
+  (`fs_ops::read_bytes_known`) ; **garde de taille sur le corps** par une simple
+  découpe (`pmd_body_size`), avant toute vérification ou mise en page ;
+  `pmd_file::open` ; un refus devient un `AppError` (`pmdNotPmd`,
+  `pmdUnsupportedVersion`, `pmdUnreadable`, `invalidEncoding`). Sinon,
+  `registry.register_pmd` garde un `PmdDoc` : le fichier découpé (tête, corps,
+  queue) et l'état (valide, erreurs, lecture seule). **Le front ne reçoit que le
+  corps**, dans `content`, et un champ `pmd` (`PmdInfo` : état, raisons de lecture
+  seule, erreurs avec leur ligne du corps et du fichier). Un document Markdown n'a
+  pas ce champ (contrat inchangé).
+- **Aperçu** : `pmd_preview(docId)` renvoie le nombre de pages et leur taille (points),
+  ou `unavailable` avec la raison (`refused`, `invalid`, `layout`, `staleLayout`) et
+  les erreurs ; `pmd_page(docId, index)` renvoie une page en SVG (`pmdPageMissing`
+  hors limites). La mise en page est calculée **une fois par version du corps**
+  (`OnceLock` dans `PmdDoc`) ; un rechargement remplace le `PmdDoc`, donc l'aperçu.
+- **Écriture** : `save_file`, `save_file_as` et la sauvegarde automatique refusent un
+  PMD (`pmdNotSavable`) : le corps seul remplacerait le fichier. Côté front,
+  `FileController` refuse aussi avant tout appel (règle 1 de sécurité des données).
+- **Front** : `FileController.adopt` transmet `pmd` à la session
+  (`setRestrictions({ rawOnly, readOnly })`) et au `DocumentStore` (`pmd`, `pmdView`).
+  `ModeController` force le mode brut sans message et fait de `Ctrl+E` la bascule
+  aperçu ↔ brut (`togglePmdView`) ; `switchTo("rich")` est refusé, donc Milkdown
+  n'est jamais chargé ni rempli. Le mode brut passe CodeMirror en lecture seule
+  (`EditorState.readOnly`, `aria-readonly`) et les commandes d'édition sont refusées.
+  `main.ts` (`applyPmd`, appelé par `followActiveDocument`) charge `src/pmd/view.ts` au
+  premier PMD (`lazyModule`, contrôlé par `check-bundle`), affiche le bandeau, le
+  badge et désactive les commandes sans objet avec leur raison.
+- **Vue** : une `<figure>` par page avec un `<img>` vide ; un `IntersectionObserver`
+  (marge d'un écran) demande la page à l'approche, la met dans un `Blob`
+  `image/svg+xml` et pose l'adresse `blob:`. Le SVG n'est jamais inséré dans le DOM.
+  Un compteur de génération écarte les réponses d'un document précédent ; les
+  adresses sont révoquées au changement de document. Largeur : points × 96/72 ×
+  `--ml-zoom` ; fond blanc quel que soit le thème.
+
+### Défense en profondeur de l'aperçu (V1)
+
+L'affichage en `<img>` suffit dans Chromium (C3). Comme WebKitGTK et WKWebView n'ont
+pas été vérifiés, Rust retire en plus le contenu actif **avant** l'envoi au front :
+
+- `pmd_svg::sanitize_page` remplace chaque `href="data:image/svg+xml;base64,…"` d'une
+  page par le SVG réécrit ; un SVG illisible devient un SVG vide (rien n'est laissé
+  tel quel).
+- `sanitize_svg` analyse le SVG avec **`roxmltree`** (DTD refusée, donc pas
+  d'entités) et le **réécrit** depuis une **liste blanche** : éléments de dessin et
+  primitives de filtre ; `a` et `switch` remplacés par leur contenu ; attributs de
+  présentation et de géométrie seulement (aucun `on…`) ; une valeur contenant
+  `javascript:`, `vbscript:`, `@import`, `expression(`, une barre oblique inverse,
+  `data:` ou un `url(` vers autre chose qu'un `#` est retirée ; un `href` n'est gardé
+  que vers `#…` ou une image PNG ou JPEG en `data:` base64. Pas d'expressions
+  régulières sur le XML.
+- **Pourquoi pas une conversion en PNG** : `resvg` 0.51 ajoutait environ 1,2 Mo au
+  binaire et 44 crates, et ne rend pas le texte sans fonctions supplémentaires (et
+  leurs polices). `roxmltree` : +67 Ko, une seule dépendance (`memchr`, déjà présente).
+- **Conséquence** : une page dont un SVG imbriqué contient des éléments hors liste
+  diffère de `pmd svg`. Le test de fidélité de C4 compare la sortie de
+  `pmd_file::preview` (avant nettoyage), qui reste identique.
+- **Tests** : `pmd_svg::tests` (éléments, attributs, adresses, entités) ;
+  `commands::pmd_tests` sur `svg-pieges.pmd` (C3) et `svg-pieges-2.pmd` (animate et
+  set vers `javascript:`, `style` avec `url(http…)`, script en CDATA, `svg:script`,
+  `use` externe, SVG imbriqué en `data:`, entités DTD) : aucune trace de contenu
+  actif dans les pages envoyées au front.
 
 ## Phase 2 : décisions (réalisé)
 

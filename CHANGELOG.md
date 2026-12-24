@@ -12,8 +12,28 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.4.0] - non publiée
 
-Ouvrir, voir et modifier les fichiers PMD : en cours. Rien n'est encore visible dans
-l'application. La date sera posée après la publication.
+Ouvrir, voir et modifier les fichiers PMD : en cours. On peut déjà ouvrir et regarder
+un fichier PMD ; la modification arrive ensuite. La date sera posée après la
+publication.
+
+### Ajouté
+
+- Ouverture des fichiers **PMD** (`.pmd`) : dialogue d'ouverture (filtre « Portable
+  Markdown »), glisser-déposer, fichiers récents, double-clic sur un `.pmd` (le
+  fichier est associé à Celvrite par les installateurs), argument de lancement.
+- **Aperçu** fidèle, page par page, tel que l'imprimerait l'outil de référence
+  `pmd` ; les pages se chargent au défilement et suivent le zoom. Les liens et les
+  champs de l'aperçu ne sont pas cliquables.
+- `Ctrl+E` (ou le bouton de mode) passe de l'aperçu au **corps en Markdown**, en
+  lecture seule pour l'instant.
+- Badge « PMD » dans l'onglet, les fichiers récents et la barre d'état. Un fichier
+  qui contient des erreurs s'ouvre avec un bandeau qui les liste (avec leur ligne) ;
+  un fichier commenté ou signé indique qu'il ne sera pas modifiable.
+- Refus clairs : fichier `.pmd` qui n'est pas du Portable Markdown, autre version du
+  format, enveloppe illisible, texte non UTF-8.
+- Ouvrir, regarder, changer de vue, zoomer et fermer ne modifient **aucun octet** du
+  fichier. Enregistrer, insérer une image, mettre en forme, exporter en PMD et le
+  mode formaté sont désactivés pour un PMD, avec une infobulle qui dit pourquoi.
 
 ### Développement
 
@@ -28,6 +48,11 @@ l'application. La date sera posée après la publication.
 - Fichiers de référence `tests/fixtures/pmd-edit/` (exemples de la spécification,
   fichiers de `pmd compile` et `pmd record`, pièges, SVG piégés) ; aperçu comparé à
   `pmd svg` dans la CI ; construction avec `--locked`.
+- Commandes `pmd_preview` et `pmd_page` : mise en page calculée une fois par version
+  du corps, mémorisée côté Rust, pages envoyées une par une. Les SVG imbriqués des
+  pages sont réécrits par une liste blanche (`roxmltree`, licence MIT ou Apache-2.0)
+  avant tout envoi à l'interface (défense en profondeur, `pmd_svg.rs`).
+- Aperçu chargé à la demande au premier `.pmd` ouvert (3 Ko à part).
 
 ## [0.3.0] - 2026-12-24
 
