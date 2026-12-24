@@ -645,6 +645,119 @@ mod tests {
         ));
     }
 
+    /// Décode le base64 standard (avec `=`), pour lire ce que portent les adresses
+    /// `data:` des pages.
+    fn base64_decode(text: &str) -> Vec<u8> {
+        let value = |c: u8| match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            _ => 63,
+        };
+        let digits: Vec<u8> = text.bytes().filter(|&c| c != b'=').map(value).collect();
+        let mut out = Vec::new();
+        for chunk in digits.chunks(4) {
+            let group = chunk
+                .iter()
+                .enumerate()
+                .fold(0u32, |g, (i, &d)| g | u32::from(d) << (18 - 6 * i));
+            for i in 0..chunk.len().saturating_sub(1) {
+                out.push((group >> (16 - 8 * i)) as u8);
+            }
+        }
+        out
+    }
+
+    /// C3 (0.4.0) : sécurité de l'aperçu. `svg-pieges.pmd` porte quatre images SVG
+    /// malveillantes (`<script>`, `onload`, `<foreignObject>` avec `<iframe>`, `href`
+    /// vers `http`, `https` et `file`, `@import` CSS).
+    ///
+    /// Constat : `pmd-layout` (`svg.rs`) recopie chaque image **telle quelle**, encodée
+    /// en base64 dans `<image href="data:image/svg+xml;base64,…">`. Le balisage de la
+    /// page elle-même ne contient ni script, ni attribut `on…`, ni adresse externe ;
+    /// le contenu actif reste dans les adresses `data:`. L'étape 3 affiche les pages
+    /// **uniquement en `<img>`** (`blob:` ou `data:`, déjà permis par la CSP) : une
+    /// image SVG n'y exécute aucun script et ne charge rien (vérifié dans Chrome 158,
+    /// moteur de WebView2 : ARCHITECTURE.md, « Sécurité de l'aperçu PMD »).
+    #[test]
+    fn apercu_des_svg_pieges_balisage_sans_contenu_actif() {
+        let src = include_str!("../../tests/fixtures/pmd-edit/svg-pieges.pmd");
+        let pages = preview(src.as_bytes()).unwrap();
+        assert_eq!(pages.len(), 1);
+        let page = &pages[0];
+
+        // Adresses `data:` mises à part : seul le balisage de la page reste.
+        let mut markup = String::new();
+        let mut payloads = Vec::new();
+        let mut rest = page.as_str();
+        while let Some(at) = rest.find("href=\"data:") {
+            let (before, after) = rest.split_at(at);
+            markup.push_str(before);
+            let end = after[6..].find('"').unwrap() + 6;
+            let address = &after[6..end];
+            assert!(
+                address.starts_with("data:image/svg+xml;base64,")
+                    || address.starts_with("data:image/png;base64,")
+                    || address.starts_with("data:image/jpeg;base64,"),
+                "{address:.40}"
+            );
+            payloads.push(base64_decode(address.split_once(',').unwrap().1));
+            rest = &after[end..];
+        }
+        markup.push_str(rest);
+        assert_eq!(payloads.len(), 4);
+
+        // Balisage : éléments et adresses permis, rien d'actif.
+        for tag in markup.split('<').skip(1) {
+            let name: String = tag
+                .trim_start_matches('/')
+                .chars()
+                .take_while(char::is_ascii_alphanumeric)
+                .collect();
+            assert!(
+                ["svg", "rect", "defs", "path", "g", "use", "image"].contains(&name.as_str()),
+                "élément inattendu : {name}"
+            );
+        }
+        let lower = markup.to_ascii_lowercase();
+        assert!(!lower.contains("<script"));
+        assert!(!lower.contains("foreignobject"));
+        assert!(!lower.contains("https:") && !lower.contains("file:"));
+        // Seule adresse `http` : l'espace de noms SVG, qui ne se charge pas.
+        assert_eq!(
+            lower
+                .replace("xmlns=\"http://www.w3.org/2000/svg\"", "")
+                .find("http:"),
+            None
+        );
+        for word in lower.split(|c: char| c.is_whitespace() || c == '<') {
+            assert!(!word.starts_with("on"), "attribut d'événement : {word}");
+        }
+        for href in lower.split("href=\"").skip(1) {
+            assert!(href.starts_with('#'), "adresse inattendue : {href:.30}");
+        }
+
+        // Ce qui reste, documenté : les images piégées sont recopiées octet pour octet.
+        let carried: Vec<String> = payloads
+            .iter()
+            .map(|p| String::from_utf8(p.clone()).unwrap())
+            .collect();
+        for needle in [
+            "<script>",
+            "onload=",
+            "<foreignObject",
+            "http://127.0.0.1:47811/image.png",
+            "file:///etc/passwd",
+            "@import",
+        ] {
+            assert!(
+                carried.iter().any(|svg| svg.contains(needle)),
+                "{needle} n'est plus recopié : relire ARCHITECTURE.md"
+            );
+        }
+    }
+
     #[test]
     fn un_fichier_non_valide_s_ouvre_avec_ses_erreurs_en_lignes_du_corps() {
         let src = MINIMAL.replace("Texte.", "Voir [ici](#nulle).");
