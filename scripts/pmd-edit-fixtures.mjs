@@ -48,6 +48,43 @@ const SVG_TRAPS = [
   ],
 ];
 
+/**
+ * V1 (0.4.0) : autres vecteurs, pour le nettoyage des SVG imbriqués côté Rust
+ * (`pmd_svg.rs`) : animations qui réécrivent une adresse, `javascript:`, `url()`
+ * externe dans `style`, script en CDATA ou préfixé, `use` externe, SVG imbriqué en
+ * `data:`, DTD avec entités.
+ */
+const NESTED = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><script>fetch("${HOST}/nested")</script></svg>`,
+).toString("base64");
+const SVG_TRAPS_2 = [
+  [
+    "animate",
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="20"><a xlink:href="javascript:fetch('${HOST}/js')"><rect width="40" height="20" fill="#c0c"><set attributeName="fill" to="url(${HOST}/set)"/><animate attributeName="href" values="javascript:fetch('${HOST}/anim')"/></rect></a></svg>`,
+  ],
+  [
+    "style",
+    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" style="fill:#0cc;background:url(${HOST}/style.png)"/><rect width="10" height="10" style="fill:#c00"/></svg>`,
+  ],
+  [
+    "cdata",
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" width="40" height="20"><script><![CDATA[fetch("${HOST}/cdata")]]></script><svg:script>fetch("${HOST}/prefixed")</svg:script><use href="${HOST}/use.svg#a"/><image href="data:image/svg+xml;base64,${NESTED}" width="4" height="4"/><rect width="40" height="20" fill="#cc0"/></svg>`,
+  ],
+  [
+    "dtd",
+    `<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;">]><svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><text y="15">&b;</text><script>fetch("${HOST}/dtd")</script></svg>`,
+  ],
+];
+
+/** Le fichier `base` avec des images SVG piégées : une image dans le corps, un asset `utf8` chacune. */
+function withSvgTraps(base, traps) {
+  const body = `\n${traps.map(([k]) => `![piège ${k}](asset:svg-${k})`).join("\n\n")}\n`;
+  const assets = traps
+    .map(([k, svg]) => `%PMD:asset svg-${k} image/svg+xml utf8\n${svg}\n`)
+    .join("");
+  return beforeEnd(withBodyEnd(base, body), assets);
+}
+
 /** Le fichier `base` avec `text` ajouté à la fin de son corps (avant `%PMD:style`). */
 function withBodyEnd(base, text) {
   const at = base.indexOf("%PMD:style\n");
@@ -81,6 +118,7 @@ export function buildFixtures(base) {
   /** @type {Array<[string, string | Uint8Array]>} */
   const files = [
     ["svg-pieges.pmd", beforeEnd(withBodyEnd(base, svgBody), svgAssets)],
+    ["svg-pieges-2.pmd", withSvgTraps(base, SVG_TRAPS_2)],
     // Section 3.3 de l'étude : découpe.
     ["pieges/corps-vide.pmd", withBody(base, "")],
     ["pieges/corps-ligne-vide.pmd", withBody(base, "\n")],

@@ -41,7 +41,39 @@ export interface OpenedFile {
   mixedLineEndings: boolean;
   /** `\r` isolés convertis en LF au prochain enregistrement (signalé, 4.8). */
   loneCr: boolean;
+  /**
+   * 0.4.0 : document PMD : `content` est alors son corps seul (la tête et la queue du
+   * fichier restent côté Rust). Absent pour un fichier Markdown.
+   */
+  pmd?: PmdInfo;
 }
+
+/** 0.4.0 : une erreur d'un fichier PMD (code de l'outil de référence, ligne du corps). */
+export interface PmdProblem {
+  code: string;
+  /** Message de l'outil, en anglais (affiché en détail). */
+  message: string;
+  /** Ligne dans le corps (celle de l'éditeur), `null` hors du corps. */
+  bodyLine: number | null;
+  fileLine: number;
+}
+
+/** 0.4.0 : état d'un document PMD (`pmd_file.rs`, décisions 4 et 6). */
+export interface PmdInfo {
+  state: "valid" | "errors" | "readOnly";
+  readOnly: ("comments" | "signature")[];
+  problems: PmdProblem[];
+  hasLayout: boolean;
+}
+
+/** 0.4.0 : aperçu d'un document PMD (pages demandées une par une). */
+export type PmdPreview =
+  | { kind: "pages"; count: number; widthPt: string; heightPt: string }
+  | {
+      kind: "unavailable";
+      reason: "refused" | "invalid" | "layout" | "staleLayout";
+      problems: PmdProblem[];
+    };
 
 /** Format exact de `AppError` sérialisé par Rust (voir `src-tauri/src/error.rs`). */
 export type AppError =
@@ -70,6 +102,16 @@ export type AppError =
   | { kind: "unknownDrop"; path: string }
   /** 6.3 : jeton d'ouverture d'un gros fichier inconnu ou déjà utilisé. */
   | { kind: "unknownPendingOpen"; path: string }
+  /** V1 (0.4.0) : fichier `.pmd` qui n'est pas du Portable Markdown (PageMaker...). */
+  | { kind: "pmdNotPmd"; path: string }
+  /** V1 (0.4.0) : version de PMD autre que 0.1 (`detail` : la version lue). */
+  | { kind: "pmdUnsupportedVersion"; path: string; detail: string }
+  /** V1 (0.4.0) : enveloppe illisible : `bom`, ou `<code>:<ligne du fichier>`. */
+  | { kind: "pmdUnreadable"; path: string; detail: string }
+  /** V1 (0.4.0) : enregistrement d'un PMD refusé (pas encore possible). Rien n'est écrit. */
+  | { kind: "pmdNotSavable"; path: string }
+  /** V1 (0.4.0) : page d'aperçu inexistante (`detail` : son numéro). */
+  | { kind: "pmdPageMissing"; path: string; detail: string }
   | { kind: "io"; path: string; detail: string };
 
 export interface SavedAs {
@@ -132,6 +174,8 @@ export interface RecentEntry {
   name: string;
   /** Dossier, pour l'infobulle seulement. */
   dir: string;
+  /** 0.4.0 : sorte du document, d'après son extension (badge « PMD » du menu). */
+  kind: "markdown" | "pmd";
 }
 
 export interface RecentApi {
@@ -199,6 +243,11 @@ const APP_ERROR_KINDS = new Set<string>([
   "invalidExportContent",
   "unknownDrop",
   "unknownPendingOpen",
+  "pmdNotPmd",
+  "pmdUnsupportedVersion",
+  "pmdUnreadable",
+  "pmdNotSavable",
+  "pmdPageMissing",
   "io",
 ]);
 
@@ -208,6 +257,18 @@ export function isAppError(value: unknown): value is AppError {
   const v = value as Record<string, unknown>;
   return typeof v.kind === "string" && APP_ERROR_KINDS.has(v.kind) && typeof v.path === "string";
 }
+
+/** 0.4.0 (V1) : aperçu d'un document PMD, calculé et gardé côté Rust. */
+export interface PmdApi {
+  preview(docId: DocId): Promise<PmdPreview>;
+  /** Page `index` (de 0) en SVG nettoyé : à afficher seulement dans un `<img>`. */
+  page(docId: DocId, index: number): Promise<string>;
+}
+
+export const tauriPmdApi: PmdApi = {
+  preview: (docId) => invoke<PmdPreview>("pmd_preview", { docId }),
+  page: (docId, index) => invoke<string>("pmd_page", { docId, index }),
+};
 
 /** Dialogues génériques (implémentation réelle). */
 export const tauriDialogApi: DialogApi = {
@@ -261,7 +322,12 @@ export const tauriExportApi: ExportApi = {
 export const tauriFileApi: FileApi = {
   openDialog: () =>
     invoke<OpenOutcome | null>("open_file_dialog", {
-      text: { title: t.dialogs.openTitle, filterName: t.dialogs.markdownFilter },
+      text: {
+        title: t.dialogs.openTitle,
+        filterName: t.dialogs.markdownFilter,
+        documentsFilterName: t.dialogs.documentsFilter,
+        pmdFilterName: t.dialogs.pmdFilter,
+      },
     }),
 
   save: (docId, req) => invoke<undefined>("save_file", { docId, ...req }),

@@ -24,6 +24,7 @@ mod migrate;
 mod panic_log;
 mod paths;
 mod pmd_file;
+mod pmd_svg;
 mod recent;
 mod recovery;
 mod registry;
@@ -262,6 +263,8 @@ pub fn run() {
             commands::install_app_menu,
             commands::file_status,
             commands::reload_file,
+            commands::pmd_preview,
+            commands::pmd_page,
             commands::confirm_reload,
             commands::ask_choice,
             commands::recovery_save,

@@ -212,7 +212,13 @@ describe("L3 : dialogues natifs en français", () => {
     await tauriFileApi.askUnsavedChanges("notes.md");
     await tauriImageApi.chooseImage(1);
     expect(calls.map((c) => (c.args as { text?: unknown }).text)).toEqual([
-      { title: "Ouvrir un fichier Markdown", filterName: "Fichiers Markdown" },
+      // 0.4.0 (V1) : « Ouvrir » propose aussi les PMD (premier filtre : tous les documents).
+      {
+        title: "Ouvrir un document (Markdown ou PMD)",
+        filterName: "Fichiers Markdown",
+        documentsFilterName: "Documents (Markdown, PMD)",
+        pmdFilterName: "Portable Markdown (PMD)",
+      },
       {
         title: "Modifications non enregistrées",
         message: "Voulez-vous enregistrer les modifications apportées à « notes.md » ?",

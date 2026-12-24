@@ -218,7 +218,13 @@ describe("L3 : Celvrite démarré en anglais", () => {
     await tauriImageApi.chooseImage(1);
     const texts = calls.map((c) => (c.args as { text?: Record<string, string> }).text);
     expect(texts).toEqual([
-      { title: en.dialogs.openTitle, filterName: en.dialogs.markdownFilter },
+      // 0.4.0 (V1) : « Ouvrir » propose aussi les PMD (premier filtre : tous les documents).
+      {
+        title: en.dialogs.openTitle,
+        filterName: en.dialogs.markdownFilter,
+        documentsFilterName: "Documents (Markdown, PMD)",
+        pmdFilterName: "Portable Markdown (PMD)",
+      },
       { title: en.dialogs.saveAsTitle, filterName: en.dialogs.markdownFilter },
       {
         title: "Unsaved changes",

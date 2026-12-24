@@ -572,9 +572,11 @@ export const fr = {
   },
 
   dialogs: {
-    openTitle: "Ouvrir un fichier Markdown",
+    openTitle: "Ouvrir un document (Markdown ou PMD)",
     saveAsTitle: "Enregistrer sous",
     markdownFilter: "Fichiers Markdown",
+    documentsFilter: "Documents (Markdown, PMD)",
+    pmdFilter: "Portable Markdown (PMD)",
     unsavedTitle: "Modifications non enregistrées",
     unsavedMessage: (fileName: string) =>
       `Voulez-vous enregistrer les modifications apportées à « ${fileName} » ?`,
@@ -614,6 +616,23 @@ export const fr = {
       `Export annulé : le contenu produit n'a pas la forme d'un fichier ${format.toUpperCase()}. Rien n'a été écrit.`,
     unknownDrop: "Cet élément déposé n'est plus disponible. Déposez-le de nouveau.",
     unknownPendingOpen: "Cette ouverture n'est plus disponible. Ouvrez le fichier de nouveau.",
+    pmdNotPmd: (path: string) =>
+      `Ce fichier .pmd n'est pas du Portable Markdown (il ne commence pas par « %PMD- ») : ${path}`,
+    pmdUnsupportedVersion: (path: string, version: string) =>
+      `Version de Portable Markdown non prise en charge (${version}) : Celvrite lit PMD 0.1. ${path}`,
+    pmdUnreadable: (path: string, detail: string) => {
+      const [code = "", line = ""] = detail.split(":");
+      const reason =
+        code === "bom"
+          ? "il commence par une marque d'ordre des octets (BOM)"
+          : code === "carriage-return"
+            ? `il contient un retour chariot, ligne ${line}`
+            : `structure illisible (${code}, ligne ${line})`;
+      return `Ce fichier PMD ne peut pas être lu : ${reason}. ${path}`;
+    },
+    pmdNotSavable: (path: string) =>
+      `L'enregistrement des fichiers PMD n'est pas encore disponible : rien n'a été écrit. ${path}`,
+    pmdPageMissing: "Cette page de l'aperçu n'est plus disponible.",
     io: (path: string, detail: string) => `Erreur de lecture/écriture sur ${path} (${detail})`,
     unknown: (detail: string) => `Erreur inattendue : ${detail}`,
     dismiss: "Fermer le message",

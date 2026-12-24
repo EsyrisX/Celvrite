@@ -20,9 +20,10 @@ use crate::fs_ops;
 use crate::large::{self, PendingOpens};
 use crate::launch::{LaunchItem, LaunchQueue};
 use crate::paths;
+use crate::pmd_file::{Opened, PreviewError, Problem, ReadOnly, Refusal};
 use crate::recent::{RecentEntry, RecentFiles};
 use crate::recovery::{CopyRequest, Recovered, RecoveryItem, RecoveryStore};
-use crate::registry::{DocId, DocumentRegistry};
+use crate::registry::{DocId, DocumentRegistry, PmdDoc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, State, WebviewWindow};
@@ -31,6 +32,117 @@ use tauri_plugin_dialog::{
 };
 
 const MARKDOWN_EXTENSIONS: &[&str] = &["md", "markdown"];
+/// 0.4.0 : fichiers Portable Markdown (lus par `pmd_file.rs`).
+const PMD_EXTENSIONS: &[&str] = &["pmd"];
+/// 0.4.0 : premier filtre du dialogue « Ouvrir » : tous les documents lisibles.
+const DOCUMENT_EXTENSIONS: &[&str] = &["md", "markdown", "pmd"];
+
+/// 0.4.0 : `path` est un fichier PMD (extension `.pmd`, sans tenir compte de la casse).
+pub(crate) fn is_pmd_path(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("pmd"))
+}
+
+/// 0.4.0 (V1) : état d'un document PMD, pour le front (badge, bandeau).
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PmdInfo {
+    pub state: PmdState,
+    /// Raisons de la lecture seule (`comments`, `signature`), vide sinon.
+    pub read_only: Vec<PmdReadOnly>,
+    /// Erreurs de `pmd-parser` et de `pmd-layout` (vide : fichier valide).
+    pub problems: Vec<PmdProblem>,
+    pub has_layout: bool,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PmdState {
+    Valid,
+    /// Découpable mais non valide (décision 6).
+    Errors,
+    /// `comments` ou `signature` (décision 4) ; peut aussi avoir des erreurs.
+    ReadOnly,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PmdReadOnly {
+    Comments,
+    Signature,
+}
+
+/// Une erreur du fichier : code de l'outil de référence, message (anglais, affiché
+/// en détail), ligne du corps (celle de l'éditeur) si elle est dans le corps.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PmdProblem {
+    pub code: String,
+    pub message: String,
+    pub body_line: Option<usize>,
+    pub file_line: usize,
+}
+
+impl From<&Problem> for PmdProblem {
+    fn from(p: &Problem) -> Self {
+        Self {
+            code: p.code.to_string(),
+            message: p.message.clone(),
+            body_line: p.body_line,
+            file_line: p.file_line,
+        }
+    }
+}
+
+pub(crate) fn pmd_info(opened: &Opened) -> PmdInfo {
+    let read_only: Vec<PmdReadOnly> = opened
+        .read_only
+        .iter()
+        .map(|r| match r {
+            ReadOnly::Comments => PmdReadOnly::Comments,
+            ReadOnly::Signature => PmdReadOnly::Signature,
+        })
+        .collect();
+    let state = if !read_only.is_empty() {
+        PmdState::ReadOnly
+    } else if opened.problems.is_empty() {
+        PmdState::Valid
+    } else {
+        PmdState::Errors
+    };
+    PmdInfo {
+        state,
+        read_only,
+        problems: opened.problems.iter().map(PmdProblem::from).collect(),
+        has_layout: opened.has_layout,
+    }
+}
+
+/// Refus à l'ouverture d'un `.pmd` (décisions 6 et 10) : erreur typée pour le front.
+pub(crate) fn pmd_refusal(path: &std::path::Path, refusal: Refusal) -> AppError {
+    let path = path.display().to_string();
+    match refusal {
+        Refusal::NotUtf8 => AppError::InvalidEncoding { path },
+        Refusal::NotPmd => AppError::PmdNotPmd { path },
+        Refusal::Bom => AppError::PmdUnreadable {
+            path,
+            detail: "bom".into(),
+        },
+        Refusal::CarriageReturn { file_line } => AppError::PmdUnreadable {
+            path,
+            detail: format!("carriage-return:{file_line}"),
+        },
+        Refusal::UnsupportedVersion { version } => AppError::PmdUnsupportedVersion {
+            path,
+            detail: version,
+        },
+        Refusal::Envelope(problem) => AppError::PmdUnreadable {
+            path,
+            detail: format!("{}:{}", problem.code, problem.file_line),
+        },
+    }
+}
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg"];
 
 /// Document chargé, renvoyé au front.
@@ -48,6 +160,10 @@ pub struct OpenedFile {
     pub mixed_line_endings: bool,
     /// `\r` isolés convertis en LF au prochain enregistrement (signalé).
     pub lone_cr: bool,
+    /// 0.4.0 : document PMD (`content` est alors son corps seul) ; absent pour un
+    /// fichier Markdown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pmd: Option<PmdInfo>,
 }
 
 /// Résultat de « Ouvrir » (4.4) : le fichier lu, ou l'onglet qui l'affiche déjà.
@@ -85,6 +201,9 @@ pub(crate) fn open_path(
     if let Some(doc_id) = registry.find_same_file(&path, None) {
         return Ok(OpenOutcome::AlreadyOpen { doc_id });
     }
+    if is_pmd_path(&path) {
+        return open_pmd_path(registry, pending, path);
+    }
     if let Some(pending) = pending {
         let size = std::fs::metadata(&path)
             .map_err(|e| AppError::from_io(&path, &e))?
@@ -111,6 +230,59 @@ pub(crate) fn open_path(
         has_bom: doc.has_bom,
         mixed_line_endings: doc.mixed_line_endings,
         lone_cr: doc.lone_cr,
+        pmd: None,
+    }))
+}
+
+/// Taille du corps d'un fichier PMD, par la seule découpe ; 0 si le fichier ne se
+/// découpe pas (il sera refusé ensuite par `pmd_file::open`).
+fn pmd_body_size(bytes: &[u8]) -> u64 {
+    std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|src| crate::pmd_file::split(src).ok())
+        .map_or(0, |parts| parts.body.len() as u64)
+}
+
+/// 0.4.0 (V1) : ouvre un fichier `.pmd` (même suite que `open_path`). Les octets sont
+/// lus tels quels, puis classés par `pmd_file::open` : refus, ou document inscrit au
+/// registre avec sa tête et sa queue (gardées ici), le front ne recevant que le
+/// corps. 6.3 : la garde de taille porte sur le corps, seul texte envoyé à l'éditeur
+/// (le reste du fichier, polices et images, n'y entre jamais).
+fn open_pmd_path(
+    registry: &DocumentRegistry,
+    pending: Option<&PendingOpens>,
+    path: PathBuf,
+) -> AppResult<OpenOutcome> {
+    let (bytes, known) = fs_ops::read_bytes_known(&path)?;
+    // La taille du corps est connue par la seule découpe (rapide) : un gros corps est
+    // signalé AVANT toute vérification et toute mise en page.
+    if let Some(pending) = pending {
+        let size = pmd_body_size(&bytes);
+        if large::needs_confirmation(size) {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            return Ok(OpenOutcome::TooLarge {
+                token: pending.add(&path),
+                name,
+                size,
+            });
+        }
+    }
+    let opened = crate::pmd_file::open(&bytes).map_err(|r| pmd_refusal(&path, r))?;
+    let info = pmd_info(&opened);
+    let content = opened.parts.body.clone();
+    let display = path.display().to_string();
+    Ok(OpenOutcome::Opened(OpenedFile {
+        doc_id: registry.register_pmd(path, known, PmdDoc::new(opened)),
+        path: display,
+        content,
+        line_ending: LineEnding::Lf,
+        has_bom: false,
+        mixed_line_endings: false,
+        lone_cr: false,
+        pmd: Some(info),
     }))
 }
 
@@ -122,6 +294,12 @@ pub(crate) fn open_path(
 pub struct FileDialogText {
     pub title: String,
     pub filter_name: String,
+    /// 0.4.0 : dialogue « Ouvrir » seulement : nom du filtre de tous les documents
+    /// (Markdown et PMD), proposé en premier, et du filtre PMD.
+    #[serde(default)]
+    pub documents_filter_name: Option<String>,
+    #[serde(default)]
+    pub pmd_filter_name: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -175,13 +353,19 @@ pub async fn open_file_dialog(
     pending: State<'_, PendingOpens>,
     text: FileDialogText,
 ) -> AppResult<Option<OpenOutcome>> {
-    let picked = window
+    let mut dialog = window
         .dialog()
         .file()
         .set_parent(&window)
-        .set_title(text.title)
-        .add_filter(text.filter_name, MARKDOWN_EXTENSIONS)
-        .blocking_pick_file();
+        .set_title(text.title);
+    if let Some(name) = text.documents_filter_name {
+        dialog = dialog.add_filter(name, DOCUMENT_EXTENSIONS);
+    }
+    dialog = dialog.add_filter(text.filter_name, MARKDOWN_EXTENSIONS);
+    if let Some(name) = text.pmd_filter_name {
+        dialog = dialog.add_filter(name, PMD_EXTENSIONS);
+    }
+    let picked = dialog.blocking_pick_file();
 
     let Some(fp) = picked else {
         return Ok(None);
@@ -258,6 +442,13 @@ pub(crate) fn save_entry(
     has_bom: bool,
 ) -> AppResult<()> {
     let path = path_for(registry, doc_id)?;
+    // 0.4.0 : un document PMD ne s'écrit jamais ici : `content` est son corps seul,
+    // qui remplacerait le fichier entier (tête, polices, images...).
+    if registry.pmd(doc_id).is_some() {
+        return Err(AppError::PmdNotSavable {
+            path: path.display().to_string(),
+        });
+    }
     let bytes = crate::document::encode(content, line_ending, has_bom);
     let known = crate::document::Fingerprint::of(&bytes);
     registry.write_known(doc_id, known, || fs_ops::write_atomic(&path, &bytes))
@@ -289,6 +480,16 @@ pub async fn save_file_as(
     line_ending: LineEnding,
     has_bom: bool,
 ) -> AppResult<Option<SavedAs>> {
+    // 0.4.0 : « Enregistrer sous » d'un document PMD : à l'étape 4 (en `.pmd` ou en
+    // `.md`) ; d'ici là, refusé avant tout dialogue.
+    if let Some(path) = doc_id
+        .filter(|id| registry.pmd(*id).is_some())
+        .and_then(|id| registry.path_of(id))
+    {
+        return Err(AppError::PmdNotSavable {
+            path: path.display().to_string(),
+        });
+    }
     let picked = window
         .dialog()
         .file()
@@ -614,6 +815,9 @@ pub(crate) fn reload_entry(
     allow_large: bool,
 ) -> AppResult<ReloadOutcome> {
     let path = path_for(registry, doc_id)?;
+    if registry.pmd(doc_id).is_some() {
+        return reload_pmd(registry, doc_id, path, allow_large);
+    }
     if !allow_large {
         let size = std::fs::metadata(&path)
             .map_err(|e| AppError::from_io(&path, &e))?
@@ -632,9 +836,136 @@ pub(crate) fn reload_entry(
             has_bom: doc.has_bom,
             mixed_line_endings: doc.mixed_line_endings,
             lone_cr: doc.lone_cr,
+            pmd: None,
         },
         stamp: known.to_hex(),
     }))
+}
+
+/// 0.4.0 : relit un document PMD (même identifiant) : nouvelles parties et nouvel
+/// aperçu dans le registre ; refus comme à l'ouverture (le front garde alors son
+/// contenu). Garde de taille sur le corps.
+fn reload_pmd(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    path: PathBuf,
+    allow_large: bool,
+) -> AppResult<ReloadOutcome> {
+    let (bytes, known) = fs_ops::read_bytes_known(&path)?;
+    let size = pmd_body_size(&bytes);
+    if !allow_large && large::needs_confirmation(size) {
+        return Ok(ReloadOutcome::TooLarge { size });
+    }
+    let opened = crate::pmd_file::open(&bytes).map_err(|r| pmd_refusal(&path, r))?;
+    let info = pmd_info(&opened);
+    let content = opened.parts.body.clone();
+    registry.set_pmd(doc_id, PmdDoc::new(opened));
+    Ok(ReloadOutcome::Reloaded(ReloadedFile {
+        file: OpenedFile {
+            doc_id,
+            path: path.display().to_string(),
+            content,
+            line_ending: LineEnding::Lf,
+            has_bom: false,
+            mixed_line_endings: false,
+            lone_cr: false,
+            pmd: Some(info),
+        },
+        stamp: known.to_hex(),
+    }))
+}
+
+/// 0.4.0 (V1) : ce que l'aperçu peut montrer.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PmdPreview {
+    /// Pages prêtes ; chacune se demande par `pmd_page`. Taille d'une page en points.
+    Pages {
+        count: usize,
+        width_pt: String,
+        height_pt: String,
+    },
+    /// Pas d'aperçu : fichier non valide (`invalid`), mise en page impossible
+    /// (`layout`, par exemple `missing-glyph` ou `no-font`), section `layout` périmée
+    /// (`staleLayout`), ou enveloppe illisible (`refused`).
+    Unavailable {
+        reason: String,
+        problems: Vec<PmdProblem>,
+    },
+}
+
+/// 0.4.0 (V1) : aperçu d'un document PMD : nombre de pages (mise en page calculée une
+/// fois, gardée côté Rust), ou pourquoi il n'y en a pas.
+#[tauri::command]
+pub async fn pmd_preview(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
+) -> AppResult<PmdPreview> {
+    pmd_preview_entry(&registry, doc_id)
+}
+
+pub(crate) fn pmd_preview_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+) -> AppResult<PmdPreview> {
+    let doc = registry
+        .pmd(doc_id)
+        .ok_or_else(|| AppError::PmdPageMissing {
+            path: String::new(),
+            detail: String::new(),
+        })?;
+    Ok(match doc.pages() {
+        Ok(pages) => PmdPreview::Pages {
+            count: pages.pages.len(),
+            width_pt: pages.width_pt.clone(),
+            height_pt: pages.height_pt.clone(),
+        },
+        Err(error) => {
+            let (reason, problems) = match &error {
+                PreviewError::Refused(_) => ("refused", Vec::new()),
+                PreviewError::Invalid(problems) => {
+                    ("invalid", problems.iter().map(PmdProblem::from).collect())
+                }
+                PreviewError::Layout(problem) => ("layout", vec![PmdProblem::from(problem)]),
+                PreviewError::StaleLayout(problem) => {
+                    ("staleLayout", vec![PmdProblem::from(problem)])
+                }
+            };
+            PmdPreview::Unavailable {
+                reason: reason.to_string(),
+                problems,
+            }
+        }
+    })
+}
+
+/// 0.4.0 (V1) : une page de l'aperçu (de 0), en SVG nettoyé (`pmd_svg.rs`), envoyée à
+/// la demande : jamais tout le document d'un coup (environ 190 Ko par page).
+#[tauri::command]
+pub async fn pmd_page(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
+    index: u32,
+) -> AppResult<String> {
+    pmd_page_entry(&registry, doc_id, index as usize)
+}
+
+pub(crate) fn pmd_page_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    index: usize,
+) -> AppResult<String> {
+    let missing = || AppError::PmdPageMissing {
+        path: String::new(),
+        detail: index.to_string(),
+    };
+    let doc = registry.pmd(doc_id).ok_or_else(missing)?;
+    let pages = doc.pages().map_err(|_| missing())?;
+    pages.pages.get(index).cloned().ok_or_else(missing)
 }
 
 /// 6.7 : le contenu relu (`stamp`) est chargé dans l'onglet : il devient la
@@ -1094,12 +1425,54 @@ mod ipc_contract {
             has_bom: false,
             mixed_line_endings: false,
             lone_cr: false,
+            pmd: None,
         }))
         .unwrap();
         assert_eq!(
             &opened, expected,
             "résultat d'ouverture différent du contrat"
         );
+        // 0.4.0 : un document PMD a en plus son état (corps seul dans `content`).
+        let pmd = serde_json::to_value(OpenOutcome::Opened(OpenedFile {
+            doc_id: crate::registry::DocumentRegistry::new().register("/a.pmd".into()),
+            path: "/a.pmd".into(),
+            content: "# a\n".into(),
+            line_ending: LineEnding::Lf,
+            has_bom: false,
+            mixed_line_endings: false,
+            lone_cr: false,
+            pmd: Some(PmdInfo {
+                state: PmdState::Errors,
+                read_only: Vec::new(),
+                problems: vec![PmdProblem {
+                    code: "unknown-id".into(),
+                    message: "nothing in the document has the id `x`".into(),
+                    body_line: Some(3),
+                    file_line: 7,
+                }],
+                has_layout: false,
+            }),
+        }))
+        .unwrap();
+        assert_eq!(pmd, contract["results"]["OpenedPmd"]);
+        let pages = serde_json::to_value(PmdPreview::Pages {
+            count: 3,
+            width_pt: "595.276".into(),
+            height_pt: "841.890".into(),
+        })
+        .unwrap();
+        assert_eq!(pages, contract["results"]["PmdPreview"]);
+        let unavailable = serde_json::to_value(PmdPreview::Unavailable {
+            reason: "layout".into(),
+            problems: vec![PmdProblem {
+                code: "no-font".into(),
+                message: "no embedded face at weight 700: no `font-family` is set".into(),
+                body_line: Some(1),
+                file_line: 5,
+            }],
+        })
+        .unwrap();
+        assert_eq!(unavailable, contract["results"]["PmdPreviewUnavailable"]);
     }
 
     #[test]
@@ -1128,6 +1501,7 @@ mod ipc_contract {
                 has_bom: false,
                 mixed_line_endings: false,
                 lone_cr: false,
+                pmd: None,
             },
             stamp: "ab".repeat(32),
         }))
@@ -1459,5 +1833,273 @@ mod ipc_contract {
         ] {
             assert_eq!(map_choice(&later, safe, risky), Choice::Later, "{later:?}");
         }
+    }
+}
+
+/// V1 (0.4.0) : ouverture et aperçu des fichiers PMD par les commandes.
+#[cfg(test)]
+mod pmd_tests {
+    use super::*;
+    use std::path::Path;
+
+    fn fixture(relative: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../tests/fixtures")
+            .join(relative)
+    }
+
+    fn opened(outcome: OpenOutcome) -> OpenedFile {
+        match outcome {
+            OpenOutcome::Opened(file) => file,
+            other => panic!("attendu un fichier ouvert : {other:?}"),
+        }
+    }
+
+    #[test]
+    fn un_pmd_s_ouvre_avec_son_corps_seul_et_son_etat() {
+        let registry = DocumentRegistry::new();
+        let file = opened(open_path(&registry, None, fixture("pmd/demo.pmd")).unwrap());
+        let doc = registry.pmd(file.doc_id).unwrap();
+        // Le front ne reçoit que le corps : ni tête, ni polices, ni marqueurs.
+        assert_eq!(file.content, doc.opened.parts.body);
+        assert!(!file.content.contains("%PMD:") && !file.content.contains("%PMD-0.1"));
+        assert_eq!(file.pmd.unwrap().state, PmdState::Valid);
+
+        let errors = opened(
+            open_path(
+                &registry,
+                None,
+                fixture("pmd-edit/spec/invalid/relative-link.pmd"),
+            )
+            .unwrap(),
+        );
+        let info = errors.pmd.unwrap();
+        assert_eq!(info.state, PmdState::Errors);
+        assert_eq!(info.problems[0].code, "relative-link");
+        assert!(info.problems[0].body_line.is_some());
+
+        let report =
+            opened(open_path(&registry, None, fixture("pmd-edit/spec/report.pmd")).unwrap());
+        let info = report.pmd.unwrap();
+        assert_eq!(info.state, PmdState::ReadOnly);
+        assert_eq!(info.read_only, vec![PmdReadOnly::Comments]);
+
+        // Un fichier Markdown reste un fichier Markdown.
+        let markdown = opened(open_path(&registry, None, fixture("02-lists.md")).unwrap());
+        assert!(markdown.pmd.is_none());
+        assert!(registry.pmd(markdown.doc_id).is_none());
+    }
+
+    #[test]
+    fn refus_clairs_a_l_ouverture_et_rien_d_inscrit() {
+        let registry = DocumentRegistry::new();
+        let refused = |relative: &str| open_path(&registry, None, fixture(relative)).unwrap_err();
+        let detail = |err: AppError| match err {
+            AppError::PmdUnreadable { detail, .. } => detail,
+            other => panic!("attendu pmdUnreadable : {other:?}"),
+        };
+        assert!(matches!(
+            refused("pmd-edit/pieges/pagemaker.pmd"),
+            AppError::PmdNotPmd { .. }
+        ));
+        assert!(matches!(
+            refused("pmd-edit/pieges/version-1.0.pmd"),
+            AppError::PmdUnsupportedVersion { ref detail, .. } if detail == "1.0"
+        ));
+        assert!(matches!(
+            refused("pmd-edit/pieges/non-utf8.pmd"),
+            AppError::InvalidEncoding { .. }
+        ));
+        assert_eq!(detail(refused("pmd-edit/pieges/bom.pmd")), "bom");
+        assert_eq!(
+            detail(refused("pmd-edit/pieges/crlf.pmd")),
+            "carriage-return:1"
+        );
+        assert_eq!(
+            detail(refused("pmd-edit/pieges/cr-isole.pmd")),
+            "carriage-return:5"
+        );
+        assert!(detail(refused("pmd-edit/pieges/sans-end.pmd")).starts_with("missing-end:"));
+        assert!(detail(refused("pmd-edit/pieges/apres-end.pmd")).starts_with("trailing-data:"));
+        assert!(registry.all_paths().is_empty());
+    }
+
+    /// Règles de sécurité des données : ouvrir, voir les pages, recharger, tenter
+    /// d'enregistrer et fermer ne modifient aucun octet du fichier (empreinte).
+    #[test]
+    fn ouvrir_voir_recharger_et_fermer_ne_modifient_aucun_octet() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("formulaire.pmd");
+        std::fs::copy(fixture("pmd-edit/layout/form-record.pmd"), &path).unwrap();
+        let before = crate::document::Fingerprint::of(&std::fs::read(&path).unwrap());
+
+        let registry = DocumentRegistry::new();
+        let file = opened(open_path(&registry, None, path.clone()).unwrap());
+        let PmdPreview::Pages { count, .. } = pmd_preview_entry(&registry, file.doc_id).unwrap()
+        else {
+            panic!("aperçu attendu");
+        };
+        for index in 0..count {
+            assert!(pmd_page_entry(&registry, file.doc_id, index)
+                .unwrap()
+                .starts_with("<svg"));
+        }
+        assert!(matches!(
+            pmd_page_entry(&registry, file.doc_id, count),
+            Err(AppError::PmdPageMissing { .. })
+        ));
+        assert!(matches!(
+            reload_entry(&registry, file.doc_id, false).unwrap(),
+            ReloadOutcome::Reloaded(_)
+        ));
+        // `save_file` n'écrit jamais un PMD : son corps seul remplacerait le fichier.
+        assert!(matches!(
+            save_entry(&registry, file.doc_id, &file.content, LineEnding::Lf, false),
+            Err(AppError::PmdNotSavable { .. })
+        ));
+        registry.release(file.doc_id);
+
+        let after = crate::document::Fingerprint::of(&std::fs::read(&path).unwrap());
+        assert_eq!(after, before);
+        // Aucun fichier temporaire laissé à côté.
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn garde_de_taille_sur_le_corps_avant_toute_verification() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("gros.pmd");
+        let body = "a\n".repeat(11 * 1024 * 1024);
+        std::fs::write(
+            &path,
+            format!("%PMD-0.1\n%PMD:meta\n%PMD:body\n{body}%PMD:end\n"),
+        )
+        .unwrap();
+        let registry = DocumentRegistry::new();
+        let pending = PendingOpens::new();
+        match open_path(&registry, Some(&pending), path).unwrap() {
+            OpenOutcome::TooLarge { size, name, .. } => {
+                assert_eq!(size, body.len() as u64);
+                assert_eq!(name, "gros.pmd");
+            }
+            other => panic!("attendu tooLarge : {other:?}"),
+        }
+        assert!(registry.all_paths().is_empty());
+    }
+
+    /// V1 : défense en profondeur. Dans les pages envoyées au front, les SVG
+    /// imbriqués (C3 et `svg-pieges-2.pmd`) ne gardent rien d'actif.
+    #[test]
+    fn pages_envoyees_sans_contenu_actif() {
+        let registry = DocumentRegistry::new();
+        for relative in ["pmd-edit/svg-pieges.pmd", "pmd-edit/svg-pieges-2.pmd"] {
+            let file = opened(open_path(&registry, None, fixture(relative)).unwrap());
+            let PmdPreview::Pages { count, .. } =
+                pmd_preview_entry(&registry, file.doc_id).unwrap()
+            else {
+                panic!("{relative} : aperçu attendu");
+            };
+            let mut nested = 0;
+            for index in 0..count {
+                let page = pmd_page_entry(&registry, file.doc_id, index).unwrap();
+                let marker = "href=\"data:image/svg+xml;base64,";
+                for chunk in page.split(marker).skip(1) {
+                    let end = chunk.find('"').unwrap();
+                    let svg = crate::pmd_svg::base64_decode(&chunk[..end]).unwrap();
+                    let svg = String::from_utf8(svg).unwrap().to_ascii_lowercase();
+                    for bad in [
+                        "script",
+                        "onload",
+                        "onclick",
+                        "foreignobject",
+                        "iframe",
+                        "javascript",
+                        "@import",
+                        "127.0.0.1",
+                        "https:",
+                        "file:",
+                        "<set",
+                        "<animate",
+                        "data:image/svg",
+                    ] {
+                        assert!(
+                            !svg.contains(bad),
+                            "{relative} : « {bad} » reste dans {svg}"
+                        );
+                    }
+                    assert_eq!(
+                        svg.matches("url(").count(),
+                        svg.matches("url(#").count(),
+                        "{relative} : url() externe dans {svg}"
+                    );
+                    nested += 1;
+                }
+            }
+            assert_eq!(nested, 4, "{relative}");
+        }
+    }
+
+    #[test]
+    fn rechargement_d_un_pmd_meme_identifiant_nouvel_apercu() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("doc.pmd");
+        std::fs::copy(fixture("pmd/demo.pmd"), &path).unwrap();
+        let registry = DocumentRegistry::new();
+        let file = opened(open_path(&registry, None, path.clone()).unwrap());
+        let PmdPreview::Pages { count: before, .. } =
+            pmd_preview_entry(&registry, file.doc_id).unwrap()
+        else {
+            panic!("aperçu attendu");
+        };
+        std::fs::copy(fixture("pmd/06-front-matter.pmd"), &path).unwrap();
+        let ReloadOutcome::Reloaded(reloaded) =
+            reload_entry(&registry, file.doc_id, false).unwrap()
+        else {
+            panic!("rechargement attendu");
+        };
+        assert_eq!(reloaded.file.doc_id, file.doc_id);
+        assert_eq!(
+            reloaded.file.content,
+            "# Article\n\nContenu de l'article.\n"
+        );
+        assert_eq!(reloaded.file.pmd.unwrap().state, PmdState::Valid);
+        let PmdPreview::Pages { count: after, .. } =
+            pmd_preview_entry(&registry, file.doc_id).unwrap()
+        else {
+            panic!("aperçu attendu");
+        };
+        assert_eq!((before, after), (3, 1));
+    }
+
+    #[test]
+    fn apercu_indisponible_dit_pourquoi() {
+        let registry = DocumentRegistry::new();
+        let file =
+            opened(open_path(&registry, None, fixture("pmd-edit/spec/minimal.pmd")).unwrap());
+        match pmd_preview_entry(&registry, file.doc_id).unwrap() {
+            PmdPreview::Unavailable { reason, problems } => {
+                assert_eq!(reason, "layout");
+                assert_eq!(problems[0].code, "no-font");
+            }
+            other => panic!("{other:?}"),
+        }
+        // Document Markdown : pas d'aperçu PMD.
+        let markdown = opened(open_path(&registry, None, fixture("02-lists.md")).unwrap());
+        assert!(matches!(
+            pmd_preview_entry(&registry, markdown.doc_id),
+            Err(AppError::PmdPageMissing { .. })
+        ));
+    }
+
+    #[test]
+    fn extension_pmd_sans_tenir_compte_de_la_casse() {
+        assert!(is_pmd_path(Path::new("/a/b.pmd")));
+        assert!(is_pmd_path(Path::new("C:/a/B.PMD")));
+        assert!(!is_pmd_path(Path::new("/a/b.md")));
+        assert!(!is_pmd_path(Path::new("/a/pmd")));
+        assert_eq!(
+            crate::drop::classify(Path::new("/a/b.Pmd"), false),
+            DroppedKind::Markdown
+        );
     }
 }

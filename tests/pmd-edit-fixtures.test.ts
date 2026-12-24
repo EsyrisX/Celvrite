@@ -13,7 +13,7 @@ describe("fichiers de référence fabriqués (C4, 0.4.0)", () => {
   const files = buildFixtures(base);
 
   it("couvrent les pièges de la section 3.3 de l'étude et les SVG piégés", () => {
-    expect(files.length).toBe(15);
+    expect(files.length).toBe(16);
     expect(files.map(([path]) => path)).toContain("svg-pieges.pmd");
   });
 

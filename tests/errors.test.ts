@@ -34,4 +34,35 @@ describe("erreurs venant de Rust", () => {
       "Export annulé : le contenu produit n'a pas la forme d'un fichier PMD. Rien n'a été écrit.",
     );
   });
+
+  // V1 (0.4.0) : nouveaux kind, aussi dans error.rs (test pmd_errors_keep_common_shape).
+  it("refus d'un fichier PMD : messages clairs, en français et en anglais", async () => {
+    const cases = [
+      { kind: "pmdNotPmd", path: "/a.pmd" },
+      { kind: "pmdUnsupportedVersion", path: "/a.pmd", detail: "1.0" },
+      { kind: "pmdUnreadable", path: "/a.pmd", detail: "bom" },
+      { kind: "pmdUnreadable", path: "/a.pmd", detail: "carriage-return:3" },
+      { kind: "pmdUnreadable", path: "/a.pmd", detail: "missing-end:12" },
+      { kind: "pmdNotSavable", path: "/a.pmd" },
+      { kind: "pmdPageMissing", path: "", detail: "7" },
+    ];
+    for (const err of cases) expect(isAppError(err), err.kind).toBe(true);
+    const [notPmd, version, bom, cr, envelope, notSavable, page] = cases.map(errorMessage);
+    expect(notPmd).toBe(
+      "Ce fichier .pmd n'est pas du Portable Markdown (il ne commence pas par « %PMD- ») : /a.pmd",
+    );
+    expect(version).toBe(
+      "Version de Portable Markdown non prise en charge (1.0) : Celvrite lit PMD 0.1. /a.pmd",
+    );
+    expect(bom).toContain("marque d'ordre des octets (BOM)");
+    expect(cr).toContain("retour chariot, ligne 3");
+    expect(envelope).toContain("structure illisible (missing-end, ligne 12)");
+    expect(notSavable).toContain("rien n'a été écrit");
+    expect(page).toBe("Cette page de l'aperçu n'est plus disponible.");
+    const { en } = await import("../src/i18n/en");
+    expect(en.errors.pmdUnreadable("/a.pmd", "carriage-return:3")).toBe(
+      "This PMD file cannot be read: it contains a carriage return, line 3. /a.pmd",
+    );
+    expect(en.errors.pmdNotPmd("/a.pmd")).toContain("not Portable Markdown");
+  });
 });

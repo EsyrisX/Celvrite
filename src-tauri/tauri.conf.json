@@ -53,6 +53,14 @@
         "role": "Editor",
         "mimeType": "text/markdown",
         "rank": "Default"
+      },
+      {
+        "ext": ["pmd"],
+        "name": "Celvrite.PortableMarkdown",
+        "description": "Document Portable Markdown",
+        "role": "Editor",
+        "mimeType": "text/x-pmd",
+        "rank": "Default"
       }
     ],
     "windows": {

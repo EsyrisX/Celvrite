@@ -35,6 +35,16 @@ export function errorMessage(err: unknown): string {
         return t.errors.unknownDrop;
       case "unknownPendingOpen":
         return t.errors.unknownPendingOpen;
+      case "pmdNotPmd":
+        return t.errors.pmdNotPmd(err.path);
+      case "pmdUnsupportedVersion":
+        return t.errors.pmdUnsupportedVersion(err.path, err.detail);
+      case "pmdUnreadable":
+        return t.errors.pmdUnreadable(err.path, err.detail);
+      case "pmdNotSavable":
+        return t.errors.pmdNotSavable(err.path);
+      case "pmdPageMissing":
+        return t.errors.pmdPageMissing;
       case "io":
         return t.errors.io(err.path, err.detail);
     }

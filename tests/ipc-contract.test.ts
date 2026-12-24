@@ -12,6 +12,7 @@ import type {
   FileStatus,
   LaunchItem,
   OpenOutcome,
+  PmdPreview,
   Recovered,
   RecoveryItem,
   ReloadOutcome,
@@ -36,6 +37,7 @@ const {
   tauriImageApi,
   tauriLargeFileApi,
   tauriLaunchApi,
+  tauriPmdApi,
   tauriRecentApi,
   tauriRecoveryApi,
   tauriWatchApi,
@@ -120,6 +122,8 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["recovery_restore", () => tauriRecoveryApi.restore(2, 3)],
     ["recovery_discard", () => tauriRecoveryApi.discard(2)],
     ["reload_file", () => tauriWatchApi.reload(1, false)],
+    ["pmd_preview", () => tauriPmdApi.preview(1)],
+    ["pmd_page", () => tauriPmdApi.page(1, 0)],
     ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
     [
       "ask_choice",
@@ -182,7 +186,8 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
   it("OpenedFile : les champs attendus par le front sont exactement ceux du contrat", () => {
     // Le type impose tous les champs (Required) et refuse les champs en trop :
     // un champ ajouté côté Rust sans le type TS (ou l'inverse) casse ce test.
-    const example: Required<Extract<OpenOutcome, { kind: "opened" }>> = {
+    // 0.4.0 : `pmd` est absent pour un fichier Markdown (test suivant pour un PMD).
+    const example: Required<Omit<Extract<OpenOutcome, { kind: "opened" }>, "pmd">> = {
       kind: "opened",
       docId: 1,
       path: "/a.md",
@@ -194,6 +199,48 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
     };
     expect(shape(example)).toEqual(shape(contract.results.OpenedFile));
     expect(example).toEqual(contract.results.OpenedFile);
+  });
+
+  it("V1 (0.4.0) : document PMD ouvert et aperçu, mêmes champs que Rust", () => {
+    const pmd: Required<Extract<OpenOutcome, { kind: "opened" }>> = {
+      kind: "opened",
+      docId: 1,
+      path: "/a.pmd",
+      content: "# a\n",
+      lineEnding: "lf",
+      hasBom: false,
+      mixedLineEndings: false,
+      loneCr: false,
+      pmd: {
+        state: "errors",
+        readOnly: [],
+        problems: [
+          {
+            code: "unknown-id",
+            message: "nothing in the document has the id `x`",
+            bodyLine: 3,
+            fileLine: 7,
+          },
+        ],
+        hasLayout: false,
+      },
+    };
+    expect(pmd).toEqual(contract.results.OpenedPmd);
+    const pages: PmdPreview = { kind: "pages", count: 3, widthPt: "595.276", heightPt: "841.890" };
+    expect(pages).toEqual(contract.results.PmdPreview);
+    const unavailable: PmdPreview = {
+      kind: "unavailable",
+      reason: "layout",
+      problems: [
+        {
+          code: "no-font",
+          message: "no embedded face at weight 700: no `font-family` is set",
+          bodyLine: 1,
+          fileLine: 5,
+        },
+      ],
+    };
+    expect(unavailable).toEqual(contract.results.PmdPreviewUnavailable);
   });
 
   it("6.3 : TooLarge, mêmes champs que Rust", () => {

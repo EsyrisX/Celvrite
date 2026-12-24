@@ -14,7 +14,72 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+
+/// 0.4.0 (V1) : un document PMD ouvert. La tête et la queue du fichier restent ici,
+/// côté Rust : le front ne reçoit que le corps (`pmd_file.rs`, décision 2).
+#[derive(Debug)]
+pub struct PmdDoc {
+    pub opened: crate::pmd_file::Opened,
+    /// Pages de l'aperçu, calculées une fois pour cette version du fichier (un
+    /// rechargement remplace le document entier, donc l'aperçu).
+    preview: OnceLock<Result<Arc<PmdPages>, crate::pmd_file::PreviewError>>,
+}
+
+/// Pages de l'aperçu : SVG nettoyés (`pmd_svg.rs`), et taille d'une page en points
+/// telle que `pmd-layout` l'écrit (`595.276` pour un A4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PmdPages {
+    pub pages: Vec<String>,
+    pub width_pt: String,
+    pub height_pt: String,
+}
+
+impl PmdDoc {
+    pub fn new(opened: crate::pmd_file::Opened) -> Self {
+        Self {
+            opened,
+            preview: OnceLock::new(),
+        }
+    }
+
+    /// Aperçu (calculé au premier appel, puis gardé).
+    pub fn pages(&self) -> Result<Arc<PmdPages>, crate::pmd_file::PreviewError> {
+        self.preview
+            .get_or_init(|| {
+                let parts = &self.opened.parts;
+                let src = crate::pmd_file::assemble(&parts.head, &parts.body, &parts.tail);
+                let pages = crate::pmd_file::preview(src.as_bytes())?;
+                let (width_pt, height_pt) = pages
+                    .first()
+                    .map(|page| page_size(page))
+                    .unwrap_or_default();
+                Ok(Arc::new(PmdPages {
+                    pages: pages
+                        .iter()
+                        .map(|page| crate::pmd_svg::sanitize_page(page))
+                        .collect(),
+                    width_pt,
+                    height_pt,
+                }))
+            })
+            .clone()
+    }
+}
+
+/// Largeur et hauteur en points d'une page de `pmd-layout` (`width="595.276pt"`).
+fn page_size(page: &str) -> (String, String) {
+    let attr = |name: &str| {
+        let key = format!(" {name}=\"");
+        page.split('\n')
+            .next()
+            .and_then(|head| head.split_once(&key))
+            .and_then(|(_, rest)| rest.split_once("pt\""))
+            .map(|(value, _)| value.to_string())
+            .unwrap_or_default()
+    };
+    (attr("width"), attr("height"))
+}
 
 /// Identifiant opaque d'un document. Sérialisé comme un simple nombre JSON
 /// (`transparent`) ; les valeurs restent bien en dessous de 2^53, limite des
@@ -54,6 +119,8 @@ struct Entry {
     /// enregistrement terminé entre la lecture et la comparaison ne peut pas passer
     /// pour une modification extérieure.
     version: u64,
+    /// 0.4.0 : document PMD (`None` : Markdown).
+    pmd: Option<Arc<PmdDoc>>,
 }
 
 #[derive(Default)]
@@ -113,6 +180,29 @@ impl DocumentRegistry {
         self.lock().insert(id, entry);
         self.changed();
         id
+    }
+
+    /// 0.4.0 : enregistre un fichier PMD ouvert (`pmd_file::open`).
+    pub fn register_pmd(&self, path: PathBuf, known: Fingerprint, doc: PmdDoc) -> DocId {
+        let id = DocId(self.next_id.fetch_add(1, Ordering::Relaxed) + 1);
+        let mut entry = Entry::new(path, Some(known), self.bump());
+        entry.pmd = Some(Arc::new(doc));
+        self.lock().insert(id, entry);
+        self.changed();
+        id
+    }
+
+    /// 0.4.0 : le document PMD de `id`, ou `None` (Markdown, inconnu ou libéré).
+    pub fn pmd(&self, id: DocId) -> Option<Arc<PmdDoc>> {
+        self.lock().get(&id).and_then(|e| e.pmd.clone())
+    }
+
+    /// 0.4.0 : fichier PMD relu (rechargement) : nouvelles parties, nouvel aperçu.
+    /// Sans effet si `id` est inconnu ou n'est pas un document PMD.
+    pub fn set_pmd(&self, id: DocId, doc: PmdDoc) {
+        if let Some(entry) = self.lock().get_mut(&id).filter(|e| e.pmd.is_some()) {
+            entry.pmd = Some(Arc::new(doc));
+        }
     }
 
     /// Chemin associé, ou `None` si l'identifiant est inconnu ou libéré.
@@ -290,6 +380,7 @@ impl Entry {
             writing: 0,
             reported: known.map(|k| (DiskState::Same, Some(k))),
             version,
+            pmd: None,
         }
     }
 }
