@@ -23,6 +23,7 @@ mod menu;
 mod migrate;
 mod panic_log;
 mod paths;
+mod pmd_file;
 mod recent;
 mod recovery;
 mod registry;
