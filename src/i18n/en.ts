@@ -176,6 +176,7 @@ export const en: Messages = {
     find: "search",
     insert: "the insert dialog",
     export: "export",
+    pmd: "the PMD file preview",
   },
 
   appMenu: {
@@ -361,6 +362,7 @@ export const en: Messages = {
       nothingToUndo: "Nothing to undo",
       nothingToRedo: "Nothing to redo",
       notInTable: "Place the cursor in a table",
+      readOnlyPmd: "The body of a PMD file is read-only",
     },
     glyphs: {
       undo: "↶",
@@ -556,6 +558,44 @@ export const en: Messages = {
     unsavedDiscardAll: "Don't save any",
     chooseImageTitle: "Choose an image",
     imageFilter: "Images",
+  },
+
+  // 0.4.0 (V2): Portable Markdown files opened in Celvrite.
+  pmd: {
+    badge: "PMD",
+    badgeTitle: "Portable Markdown document",
+    statusPreview: "PMD, preview",
+    statusRaw: "PMD, source mode",
+    notSavable: "Saving PMD files is coming soon: nothing was written, the file is unchanged.",
+    previewButton: "Preview",
+    previewButtonTitle: "Back to the page preview (Ctrl+E)",
+    rawButton: "Source",
+    rawButtonTitle: "Show the body of the file in source mode (Ctrl+E)",
+    previewLabel: "Page preview",
+    pageAlt: (page: number, count: number) => `Page ${String(page)} of ${String(count)}`,
+    pageNumber: (page: number, count: number) => `${String(page)} / ${String(count)}`,
+    notInteractive: "Faithful preview, page by page: links and form fields are not clickable.",
+    pageFailed: (page: number) => `Page ${String(page)} could not be displayed.`,
+    readOnlyRaw:
+      "Read-only: editing the body of PMD files is coming soon. Ctrl+E goes back to the preview.",
+    readOnlyComments:
+      "Read-only: this file has comments attached to lines of the body; editing it would move them.",
+    readOnlySignature: "Read-only: this file is signed; editing it would break the signature.",
+    errorsTitle: "This PMD file is not valid:",
+    problem: (line: number | null, message: string, code: string) =>
+      line === null
+        ? `outside the body: ${message} (${code})`
+        : `line ${String(line)}: ${message} (${code})`,
+    more: (count: number) => (count === 1 ? "and 1 more" : `and ${String(count)} more`),
+    previewUnavailable: {
+      invalid: "No preview: the file is not valid.",
+      layout: "No preview: this file cannot be laid out.",
+      staleLayout: "No preview: the layout recorded in the file no longer matches its content.",
+      refused: "No preview: the file cannot be read.",
+    },
+    noImages: "Images cannot be added to a PMD file.",
+    saveDisabled: "Save: not available for a PMD file yet",
+    exportDisabled: "This document is already a PMD file",
   },
 
   errors: {

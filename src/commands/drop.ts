@@ -27,6 +27,11 @@ export interface DropDeps {
   readonly insertImage: (docId: DocId | null, dropId: number) => Promise<ChosenImage>;
   readonly openMarkdown: (dropId: number) => Promise<unknown>;
   readonly notify: (message: string, kind: "error" | "info") => void;
+  /**
+   * 0.4.0 (V2) : raison de refuser les images déposées pour le document actif
+   * (document PMD), ou `null`. Absent : jamais refusées.
+   */
+  readonly imagesRefused?: () => string | null;
 }
 
 /** Texte alternatif proposé : le nom du fichier sans son extension. */
@@ -40,7 +45,9 @@ export async function handleDrop(payload: DropPayload, deps: DropDeps): Promise<
   const markdown = payload.items.filter((item) => item.kind === "markdown");
   const ignored = payload.items.filter((item) => item.kind === "folder" || item.kind === "other");
 
-  if (images.length > 0) {
+  const refused = images.length > 0 ? (deps.imagesRefused?.() ?? null) : null;
+  if (refused !== null) deps.notify(refused, "info");
+  if (images.length > 0 && refused === null) {
     // Le document qui reçoit les images est celui affiché AU MOMENT du dépôt.
     const docId = deps.docId();
     deps.placeCursorAt(payload.x, payload.y);

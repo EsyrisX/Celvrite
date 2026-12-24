@@ -29,7 +29,12 @@ export interface FileControllerDeps {
    */
   beforeDocumentLoad?: (
     content: string,
-    file: { readonly docId: DocId | null; readonly path: string | null },
+    file: {
+      readonly docId: DocId | null;
+      readonly path: string | null;
+      /** 0.4.0 : le document qui arrive est un PMD (jamais en mode formaté). */
+      readonly pmd?: boolean;
+    },
   ) => Promise<void>;
   /**
    * Appelé après le chargement d'un document (ex. vérifier le mode formaté). `notice` (6.15) : message de l'appelant à
@@ -82,8 +87,10 @@ export class FileController {
       await this.#deps.beforeDocumentLoad?.(file.content, {
         docId: file.docId,
         path: file.path,
+        pmd: file.pmd !== undefined,
       });
       this.#deps.editor.load(file.content);
+      this.#restrict(file);
       this.#deps.store.update({
         docId: file.docId,
         path: file.path,
@@ -92,6 +99,9 @@ export class FileController {
         mixedLineEndings: file.mixedLineEndings,
         loneCr: file.loneCr,
         modified: false,
+        // 0.4.0 : un PMD s'ouvre en aperçu (décision 12).
+        pmd: file.pmd ?? null,
+        pmdView: "preview",
       });
       if (previous !== file.docId) this.#release(previous);
       this.#deps.onDocumentLoaded?.();
@@ -119,9 +129,12 @@ export class FileController {
       await this.#deps.beforeDocumentLoad?.(file.content, {
         docId: file.docId,
         path: file.path,
+        pmd: file.pmd !== undefined,
       });
       if (!options.force && editor.isModified()) return "modified";
       editor.load(file.content);
+      this.#restrict(file);
+      // La vue d'un PMD (aperçu ou brut) est gardée : le rechargement ne la change pas.
       this.#deps.store.update({
         docId: file.docId,
         path: file.path,
@@ -130,6 +143,7 @@ export class FileController {
         mixedLineEndings: file.mixedLineEndings,
         loneCr: file.loneCr,
         modified: false,
+        pmd: file.pmd ?? null,
       });
       this.#deps.onDocumentLoaded?.(
         options.notice === undefined ? undefined : { notice: options.notice },
@@ -169,6 +183,8 @@ export class FileController {
         path: docId === null ? null : doc.path,
       });
       this.#deps.editor.load(doc.content);
+      // Une copie de récupération est toujours un document Markdown.
+      this.#restrict({});
       this.#deps.store.update({
         docId: doc.docId,
         path: doc.docId === null ? null : doc.path,
@@ -271,6 +287,22 @@ export class FileController {
    * échec ne gêne pas l'utilisateur (l'entrée restera simplement en mémoire côté
    * Rust jusqu'à la fermeture de l'application), il n'est donc pas affiché.
    */
+  /**
+   * 0.4.0 (V2) : un document PMD ne passe jamais en mode formaté et, à cette étape,
+   * son corps se lit sans se modifier ; un document Markdown n'a aucune restriction.
+   */
+  #restrict(file: { readonly pmd?: unknown }): void {
+    const pmd = file.pmd !== undefined;
+    this.#deps.editor.setRestrictions?.({ rawOnly: pmd, readOnly: pmd });
+  }
+
+  /** 0.4.0 : un PMD ne s'enregistre pas encore (étape 4) : rien n'est demandé à Rust. */
+  #refusePmd(): boolean {
+    if (this.#deps.store.state.pmd === null) return false;
+    this.#deps.notifyError(t.pmd.notSavable);
+    return true;
+  }
+
   #release(docId: DocId | null): void {
     if (docId === null) return;
     this.#deps.api.release(docId).catch(() => undefined);
@@ -283,6 +315,7 @@ export class FileController {
   }
 
   async #save(): Promise<boolean> {
+    if (this.#refusePmd()) return false;
     const { docId } = this.#deps.store.state;
     if (docId === null) return this.#saveAs();
     const { req, marker } = this.#request();
@@ -294,6 +327,7 @@ export class FileController {
   }
 
   async #saveAs(): Promise<boolean> {
+    if (this.#refusePmd()) return false;
     const state = this.#deps.store.state;
     const suggested = state.path === null ? `${t.untitled}.md` : displayName(state);
     const { req, marker } = this.#request();

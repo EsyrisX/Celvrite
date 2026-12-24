@@ -413,6 +413,7 @@ export function createFormatToolbar(
   // --- Mise à jour de l'état ------------------------------------------------
   /** Raison pour laquelle `command` est indisponible maintenant (`null` : disponible). */
   const reasonFor = (command: EditCommand, state: ActiveState): Reason | null => {
+    if (target.readOnly === true) return "readOnlyPmd";
     if (!target.supports(command.id)) return otherMode();
     if (command.id === "undo" && !state.canUndo) return "nothingToUndo";
     if (command.id === "redo" && !state.canRedo) return "nothingToRedo";
@@ -433,7 +434,11 @@ export function createFormatToolbar(
       setUnavailable(button, title, reason);
     }
     const headings = target.supports("heading") || target.supports("paragraph");
-    setUnavailable(menuButton, menuTitle, headings ? null : otherMode());
+    setUnavailable(
+      menuButton,
+      menuTitle,
+      target.readOnly === true ? "readOnlyPmd" : headings ? null : otherMode(),
+    );
     if (!headings && !menu.hidden) closeMenu(false);
     let current: string = f.paragraph;
     for (const { element, command } of items) {

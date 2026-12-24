@@ -75,6 +75,15 @@ export function createRecentMenu(options: RecentMenuOptions): RecentMenu {
       item.tabIndex = -1;
       item.textContent = entry.name;
       item.title = entry.dir;
+      // 0.4.0 (V2) : badge « PMD » (sorte mémorisée par Rust, d'après l'extension).
+      if (entry.kind === "pmd") {
+        const badge = document.createElement("span");
+        badge.className = "ml-badge ml-badge--pmd";
+        badge.textContent = t.pmd.badge;
+        badge.setAttribute("aria-hidden", "true");
+        item.append(" ", badge);
+        item.setAttribute("aria-label", `${entry.name}, ${t.pmd.badgeTitle}`);
+      }
       item.addEventListener("click", () => {
         close(false);
         options.onOpen(entry.id);

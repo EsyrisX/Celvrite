@@ -63,6 +63,11 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
       onLoading: deps.onLoading,
       log,
       label: `onglet-${String(id)}`,
+      // 0.4.0 (V2) : document PMD : Ctrl+E et le bouton de mode passent de l'aperçu
+      // au mode brut (et inversement) ; Milkdown n'est jamais chargé.
+      togglePmdView: () => {
+        store.update({ pmdView: store.state.pmdView === "preview" ? "raw" : "preview" });
+      },
     });
     const files = new FileController({
       api: deps.files,
@@ -73,7 +78,7 @@ export function createTabFactory(deps: TabFactoryDeps): (id: number) => Tab {
       beforeDocumentLoad: (content, file) => {
         imageDoc = { docId: file.docId, path: file.path };
         images.clear();
-        return modes.prepareForContent(content);
+        return modes.prepareForContent(content, { pmd: file.pmd === true });
       },
       onDocumentLoaded: (loaded) => {
         // Le message du document précédent ne vaut plus (G3) ; documentLoaded

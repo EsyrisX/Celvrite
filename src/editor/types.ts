@@ -36,6 +36,18 @@ export interface DocumentContent {
    */
   onChange(listener: () => void): () => void;
   focus(): void;
+  /**
+   * 0.4.0 (V2) : restrictions d'un document PMD. `rawOnly` : le mode formaté n'est
+   * jamais chargé (Milkdown ne relit pas le PMD) ; `readOnly` : le corps ne se
+   * modifie pas (étape 3 de la 0.4.0). Absent (faux éditeurs des tests) : aucune.
+   */
+  setRestrictions?(restrictions: Restrictions): void;
+}
+
+/** 0.4.0 (V2) : voir `DocumentContent.setRestrictions`. */
+export interface Restrictions {
+  readonly rawOnly: boolean;
+  readonly readOnly: boolean;
 }
 
 /**
@@ -183,6 +195,8 @@ export function isCommandActive(state: ActiveState, command: EditCommand): boole
 /** Ce que la barre d'outils attend de l'éditeur actif (implémenté par la session). */
 export interface CommandTarget {
   readonly mode: EditorMode;
+  /** 0.4.0 (V2) : document en lecture seule (corps d'un PMD) : aucune commande. */
+  readonly readOnly?: boolean;
   /** Exécute la commande ; `false` si elle n'est pas disponible ou ne s'applique pas. */
   execute(command: EditCommand): boolean;
   supports(id: CommandId): boolean;
@@ -274,6 +288,11 @@ export interface EditorAdapter extends DocumentContent {
   onSelectionChange(listener: () => void): () => void;
   /** Affiche ou masque l'éditeur sans le détruire (il garde contenu, historique, curseur). */
   setVisible(visible: boolean): void;
+  /**
+   * 0.4.0 (V2) : lecture seule (le texte reste lisible, sélectionnable et
+   * copiable ; aucune saisie ni commande ne le modifie). Absent : jamais.
+   */
+  setReadOnly?(readOnly: boolean): void;
   destroy(): void;
 }
 

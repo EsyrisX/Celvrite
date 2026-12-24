@@ -54,6 +54,22 @@ describe("4.7 : menu « Récents »", () => {
     expect(items().map((i) => i.textContent)).toEqual(["cours.md"]);
   });
 
+  // V2 (0.4.0) : sorte mémorisée par Rust, d'après l'extension.
+  it("un fichier PMD a son badge, aussi pour les lecteurs d'écran", async () => {
+    entries = [
+      { id: 4, name: "notes.md", dir: "/docs", kind: "markdown" },
+      { id: 5, name: "rapport.pmd", dir: "/docs", kind: "pmd" },
+    ];
+    button().click();
+    await flush();
+    const [md, pmd] = items();
+    expect(md?.querySelector(".ml-badge")).toBeNull();
+    expect(pmd?.querySelector(".ml-badge")?.textContent).toBe("PMD");
+    expect(pmd?.getAttribute("aria-label")).toBe("rapport.pmd, Document Portable Markdown");
+    pmd?.click();
+    expect(onOpen).toHaveBeenCalledWith(5);
+  });
+
   it("clavier : flèches puis Entrée ouvrent l'entrée par son identifiant (jamais un chemin)", async () => {
     button().focus();
     key("ArrowDown");
