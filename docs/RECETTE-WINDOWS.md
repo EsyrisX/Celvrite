@@ -855,6 +855,35 @@ Préparation :
 | 30.15 | Réglages : langue « English », redémarrer, ouvrir le menu Exporter | Entrée « Export to PMD 0.1 (draft)… » ; refaire 30.8 : message en anglais. Remettre la langue d'origine |
 | 30.16 | Envoyer à la supervision `simple-pmd.pmd`, `demo.pmd` et `ancres.pmd` | La supervision les valide avec l'outil de référence (`pmd check` et `pmd pdf`) : résultat noté ici |
 
+## Version 0.3.0 (export PMD) : recette du brouillon de release
+
+Cette recette se fait sur les installateurs **du brouillon** « Celvrite 0.3.0 », créé
+par `release.yml` après la pose de l'étiquette `v0.3.0`. L'export PMD a déjà été
+recetté (cas 30.1 à 30.16) : on vérifie surtout la mise à jour et que le brouillon
+contient bien la même application.
+
+Préparation : Celvrite **0.2.0** installé (celui de la release publiée, ou
+l'installateur d'essai des cas 30.x), avec le thème « Sombre » et au moins deux
+fichiers dans les récents. Garder `simple-pmd.md` et `emoji.md` des cas 30.x.
+Télécharger le `.exe`, les deux `.msi` et `SHA256SUMS.txt` du brouillon dans un dossier
+vide, puis lancer la commande de vérification de la préparation des cas 7.44 à 7.50.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 31.1 | Commande de vérification des sommes | Chaque fichier téléchargé affiche « OK » |
+| 31.2 | Page du brouillon | Titre « Celvrite 0.3.0 » ; 7 installateurs `Celvrite_0.3.0_…` et `SHA256SUMS.txt` ; notes en anglais : « What's new in 0.3.0 » (Export to Portable Markdown, format en brouillon, pertes, refus, taille), lien vers les notes de la 0.2.0 pour Velin, « Upgrading from an earlier version » |
+| 31.3 | Page Actions du run déclenché par l'étiquette | Le travail « Étiquette et version » est vert : l'étiquette est annotée et signée EsyrisX (contrôle P3) |
+| 31.4 | **Sans désinstaller la 0.2.0**, lancer `Celvrite_0.3.0_x64-setup.exe` (SmartScreen : « Exécuter quand même ») | L'installateur met à jour la version installée, sans erreur |
+| 31.5 | Paramètres Windows, Applications | **Une seule** entrée Celvrite, version 0.3.0, éditeur EsyrisX |
+| 31.6 | Lancer Celvrite | Thème et fichiers récents conservés ; « À propos de Celvrite » : version 0.3.0 |
+| 31.7 | Ouvrir `simple-pmd.md`, menu Exporter, « Exporter en PMD 0.1 (brouillon)… », enregistrer sous `simple-pmd-031.pmd`, puis `Get-FileHash simple-pmd-031.pmd` | Aucune question de pertes ; empreinte SHA-256 **`A3FF7C5E673D2AD12533DB2DEA7F587CA308A4309F50203FC5943C46A39F993D`**, identique au fichier du cas 30.16 (même écrivain, mêmes polices) |
+| 31.8 | Ouvrir `emoji.md`, exporter en PMD | Message « Export PMD refusé… » avec U+1F600 et U+2192 ; aucune boîte d'enregistrement |
+| 31.9 | Passage rapide : double-clic sur un `.md`, Ctrl+E dans les deux sens, export HTML, 6.28 (avec `Stop-Process -Name celvrite -Force`) | Tous OK |
+| 31.10 | (Facultatif) Désinstaller, installer `Celvrite_0.3.0_x64_fr-FR.msi`, lancer | Installation et lancement normaux |
+
+Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
+supervision.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
