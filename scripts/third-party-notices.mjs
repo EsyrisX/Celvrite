@@ -147,6 +147,19 @@ function javascriptPackages() {
 
 // --- Rust ---------------------------------------------------------------------------
 
+/**
+ * Dossier où chercher les licences d'une crate. C1 (0.4.0) : une crate d'un dépôt git
+ * (`pmd-parser`, `pmd-layout`, `pmd-style` de `pmd-rs`) n'a souvent pas de fichier de
+ * licence dans son propre dossier, mais à la racine de son espace de travail : on
+ * remonte alors jusqu'au premier dossier qui en a un (au plus trois niveaux).
+ */
+function crateDir(p) {
+  let dir = dirname(p.manifest_path);
+  if (!String(p.source ?? "").startsWith("git+")) return dir;
+  for (let up = 0; up < 3 && licenseTexts(dir).length === 0; up += 1) dir = dirname(dir);
+  return licenseTexts(dir).length > 0 ? dir : dirname(p.manifest_path);
+}
+
 function rustCrates() {
   const found = new Map();
   for (const target of TARGETS) {
@@ -175,7 +188,7 @@ function rustCrates() {
       const p = packages.get(id);
       const key = `${p.name}@${p.version}`;
       if (found.has(key)) continue;
-      const texts = licenseTexts(dirname(p.manifest_path));
+      const texts = licenseTexts(crateDir(p));
       const license = p.license ?? "(see license file)";
       found.set(key, {
         name: p.name,
@@ -265,6 +278,25 @@ Version 1.1:
 ${fence(readFileSync(join(ROOT, "src", "export", "fonts", "OFL.txt"), "utf8").trimEnd())}
 `;
 
+// C1 (0.4.0) : données intégrées à `pmd-parser` (lecture et vérification des fichiers
+// PMD), signalées par le README de `pmd-rs` (« Licence ») en plus de sa licence MIT.
+const PMD_DATA = `## Data in pmd-parser
+
+\`pmd-parser\` (part of \`pmd-rs\`, MIT License, listed below), used by Celvrite to
+read, check and lay out PMD files, holds two data tables:
+
+- The names of characters of the HTML Standard (\`crates/pmd-parser/src/entities.txt\`).
+  The standard is © WHATWG (Apple, Google, Mozilla, Microsoft), licensed under the
+  Creative Commons Attribution 4.0 International License:
+  <https://creativecommons.org/licenses/by/4.0/>. Source:
+  <https://html.spec.whatwg.org/multipage/named-characters.html>.
+- A table of the characters that Unicode 16.0.0 puts in its general categories of
+  punctuation and of symbols (\`crates/pmd-parser/src/unicode.rs\`), from the Unicode
+  Character Database, © Unicode, Inc., licensed under the Unicode License v3:
+
+${fence(reference("Unicode-3.0.txt"))}
+`;
+
 const js = javascriptPackages();
 const rust = rustCrates();
 const document = [
@@ -283,6 +315,7 @@ const document = [
   section("JavaScript packages", "J", js),
   KATEX_FONTS,
   NOTO_FONTS,
+  PMD_DATA,
   section("Rust crates", "R", rust),
 ].join("\n");
 

@@ -35,6 +35,13 @@ log = "0.4"
 notify = "9.0.1"
 # 6.7 / 6.8 : empreinte du contenu (déjà présente dans les dépendances de Tauri).
 sha2 = "0.11.3"
+# 0.4.0 (C1) : lecture, vérification (`pmd-parser`) et mise en page (`pmd-layout`) des
+# fichiers PMD, par l'implémentation de référence `pmd-rs` (MIT). Non publiées sur
+# crates.io : dépendances git épinglées au commit de l'outil `pmd` de la CI, pour que
+# l'application accepte ce que la CI vérifie. Une mise à jour change les deux ensemble
+# (ARCHITECTURE.md, « Dépendances PMD »).
+pmd-parser = { git = "https://github.com/portable-markdown/pmd-rs", rev = "d2d8b89101725925fecb42447e7e737c010c9bab" }
+pmd-layout = { git = "https://github.com/portable-markdown/pmd-rs", rev = "d2d8b89101725925fecb42447e7e737c010c9bab" }
 
 # Profil release (en place depuis la phase 1, mesuré en P3, phase 7) : binaire Linux de
 # 9,18 Mo, contre 25,6 Mo avec le profil par défaut (opt-level 3, sans LTO, 16 unités,
