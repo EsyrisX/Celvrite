@@ -21,18 +21,17 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 ; la 0.1.2 est abandonnée
 (jamais publiée). **Celvrite 0.2.0 publiée** le 23/12/2026 (renommage ; recette
 Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). En cours :
-**0.3.0, export PMD**, branche `feature/pmd` ; étape 1 (étude, documents, contrôle de
-l'identité des étiquettes) validée par la revue (`9ca4c82`, CI réussie, run 51373698333) ; étape 2 (moteur d'export PMD, polices, références, job CI ; rien de
-visible dans l'application) revue (`cab6743`, CI run 51394494086) ; étape 2 bis
-validée (`6e26971`, CI run 51433467681) ; étape 3 (l'export PMD dans l'application)
-livrée le 23/12/2026, en attente de revue et de recette :
+**0.3.0, export PMD** : **terminée** (étapes 1 à 4), recette Windows de l'export PMD
+faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16), branche `version/0.3.0`. Reste :
+la recette sur le brouillon de release, puis la publication (étiquette `v0.3.0` par
+EsyrisX). Ensuite : **0.4.0, modifier les fichiers PMD** (étude d'abord).
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 2 bis : réussi (run 51433467681) ; étape 3 : non exécuté                              |
-| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 2 bis : réussi (run 51433467681) ; étape 3 : non exécuté                              |
-| Recette manuelle Windows                     | 0.2.0 : faite par EsyrisX le 23/12/2026 (cas 20.1 à 20.15) ; 0.3.0 : non faite                     |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.3.0, étape 3 : réussi (run 51451789071) ; étape 4 : non exécuté                                  |
+| Compilation (CI, 3 systèmes)                 | 0.3.0, étape 3 : réussi (run 51451789071, essai à blanc de `release.yml` : run 51451580848)        |
+| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16) ; brouillon de release : non faite      |
 
 ## Recette manuelle
 
@@ -1967,9 +1966,9 @@ Git ») ; `main` est toujours la dernière version publiée.
 - [~] **Site web de Celvrite** (ancien nom prévu : site de Velin) :
   <https://celvrite.github.io>, dépôt `celvrite/celvrite.github.io` de
   l'organisation GitHub « celvrite ». **Partie 1 lancée par EsyrisX le
-  23/12/2026** (page d'accueil bilingue), avec un chat développeur dédié du même
-  projet Claude ; **la suite du site viendra après la 0.3.0**, pour présenter toutes
-  les fonctionnalités, export PMD compris. (Correction de la revue de l'étape 1 de
+  23/12/2026** (page d'accueil bilingue), **en ligne depuis le 23/12/2026**, avec un
+  chat développeur dédié du même projet Claude ; **partie 2 après la sortie de la
+  0.3.0**, pour présenter toutes les fonctionnalités, export PMD compris. (Correction de la revue de l'étape 1 de
   la 0.3.0 : il était écrit « après la 0.3.0 » pour tout le site.)
 - [ ] **Demande à SignPath Foundation : plus tard**, une fois que le projet aura un
       peu de visibilité (décision d'EsyrisX du 23/12/2026, qui remplace « après la
@@ -2337,8 +2336,10 @@ polices (48 à 77 Ko chacune, à part).
 
 ### Limites connues de l'étape 3 (0.3.0)
 
-- [ ] Recette Windows de l'export PMD à faire (dialogue, filtre, message de refus,
-      fichier relu par `pmd`).
+- [x] Recette Windows de l'export PMD : faite par EsyrisX le 24/12/2026 (cas 30.1 à
+      30.16) ; les trois fichiers produits sous Windows validés par la supervision
+      avec `pmd` (`check` et `pdf`) ; `demo.pmd` identique octet pour octet à la
+      référence des tests, au nom de l'application près.
 - [ ] Rust ne vérifie que la forme du fichier (première et dernière lignes) ; la
       validité complète est garantie par les tests et la CI (`pmd check`, `pmd pdf`),
       pas à l'exécution (garde-fou `pmd-parser` reporté, décision 1).
@@ -2346,4 +2347,66 @@ polices (48 à 77 Ko chacune, à part).
 - [ ] Pendant la question des pertes et le dialogue, le bouton « Exporter » reste
       désactivé (un seul export à la fois) ; l'indicateur de la barre d'état ne
       s'affiche que pendant la préparation.
-- [ ] Notes de version de la 0.3.0 et avertissement « brouillon » : étape 4.
+- [x] Notes de version de la 0.3.0 et avertissement « brouillon » : étape 4.
+
+### Étape 4 : préparation de la sortie
+
+Revue de l'étape 3 (`d0feeef`) acceptée : CI réussie (run 51451789071), essai à blanc
+de `release.yml` complet (run 51451580848, 7 installateurs, sommes correctes). Commits
+de la supervision : `1c1f8d5` (recette 30.x), `fa75a09` (taille attendue au cas 30.3,
+environ 147 Ko : deux faces de police) ; branche `version/0.3.0` créée à `fa75a09`.
+
+- [x] **S1** : version **0.3.0** dans `package.json`, `src-tauri/Cargo.toml`,
+      `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json` ; verrou vérifié par
+      `cargo metadata --locked` ; `check-release-version.mjs` accepte `v0.3.0` et le
+      lancement manuel, refuse `v0.2.0`.
+- [x] **S2** : entrée « 0.3.0 (non publiée) » relue face à la recette ; ajoutés :
+      identifiants ASCII et liens internes réécrits, taille des fichiers (environ
+      75 Ko par face), contrôle de l'identité des étiquettes. README : taille typique,
+      flèches parmi les caractères refusés, `.pmd` pas encore ouverts par Celvrite.
+- [x] **S3** : `.github/whats-new/0.3.0.md` (export PMD, brouillon, pertes, refus,
+      taille, limites, phrase pour qui utilise encore Velin avec le lien vers les
+      notes de la 0.2.0) ; section « Upgrading » générique du modèle conservée ;
+      notes générées sans marqueur ; test des notes de la 0.3.0.
+- [x] **S4** : ROADMAP (0.3.0 terminée, 0.4.0, site), HANDOVER.
+
+Ordre des commits : S2, S1, S3, S4. Le commit S1 seul fait échouer
+`tests/release-notes.test.ts` (la version 0.3.0 exige ses notes, ajoutées par S3) ;
+dans l'autre ordre, S3 seul échouerait de même (notes d'une version que le dépôt n'a
+pas). Les contrôles passent à partir de S3.
+
+### Limites connues de l'étape 4 (0.3.0)
+
+- [ ] Étape 4 dans la CI : non exécutée.
+- [ ] Les liens des notes en `/blob/v0.3.0/` ne marchent qu'une fois l'étiquette
+      posée.
+- [ ] « One of the first editors to write this format » (notes) : affirmation reprise
+      de la demande, plausible (le format a été présenté dans la presse spécialisée
+      mi-décembre 2026) mais sans liste des éditeurs qui l'écrivent pour la prouver.
+
+### Sortie de la 0.3.0
+
+- [ ] Étiquette annotée `v0.3.0` posée par EsyrisX après la revue.
+- [ ] Recette sur les installateurs du brouillon de release.
+- [ ] Publication du brouillon ; date posée dans le CHANGELOG ; `main` avancé.
+
+## 0.4.0 : modifier les fichiers PMD
+
+Décidée par EsyrisX le 24/12/2026. Méthode : **étude d'abord**, sur le modèle de
+`docs/PMD-ETUDE.md`, puis décisions d'EsyrisX, puis construction.
+
+Orientation (à confirmer par l'étude) :
+
+- [ ] Ouvrir un `.pmd` et ne permettre de modifier **que le corps**, en **mode brut**
+      au départ.
+- [ ] Métadonnées, styles, polices, images, commentaires et directives gardés
+      **intacts, octet pour octet**.
+- [ ] À l'enregistrement, seul le corps est réécrit, et le fichier est vérifié avant
+      l'écriture (écriture atomique, comme tout fichier).
+- [ ] Lecture fiable, probablement par `pmd-parser` en Rust (le garde-fou C3 de
+      l'étude, reporté à la 0.3.0 par la décision 1), avec des tests d'aller-retour
+      octet pour octet.
+- [ ] À étudier : que faire d'un `.pmd` invalide (refus ou lecture seule).
+
+Ensuite, si l'étude le permet : le mode formaté pour les PMD qui ne contiennent que du
+Markdown classique, puis plus tard la syntaxe propre au PMD dans le mode formaté.
