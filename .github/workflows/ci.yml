@@ -65,6 +65,8 @@ jobs:
             echo "::error::rustc n'est pas la version de rust-toolchain.toml (${expected})"
             exit 1
           }
+      # La clé du cache contient Cargo.lock, donc le commit des dépendances git
+      # (pmd-parser, pmd-layout : C1, 0.4.0) ; ~/.cargo/git est gardé aussi.
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -81,11 +83,13 @@ jobs:
 
       - name: cargo clippy
         working-directory: src-tauri
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
+      # Les tests de pmd_file.rs tournent ici sur les trois systèmes ; la comparaison
+      # de l'aperçu avec `pmd svg` est sautée sans PMD_BIN (job « pmd » de ci.yml).
       - name: cargo test
         working-directory: src-tauri
-        run: cargo test
+        run: cargo test --locked
 
       # Le test du dossier en lecture seule est sauté quand on est root (les droits
       # ne s'appliquent pas). Les runners GitHub ne sont pas root : on vérifie dans
@@ -95,7 +99,7 @@ jobs:
         working-directory: src-tauri
         shell: bash
         run: |
-          cargo test read_only_directory_fails_cleanly -- --nocapture 2>&1 | tee read-only.log
+          cargo test --locked read_only_directory_fails_cleanly -- --nocapture 2>&1 | tee read-only.log
           grep -q "test fs_ops::tests::read_only_directory_fails_cleanly ... ok" read-only.log
           if grep -q "test du dossier en lecture seule sauté" read-only.log; then
             echo "::error::Le test du dossier en lecture seule a été sauté (exécution en root ?)"
@@ -109,7 +113,7 @@ jobs:
         working-directory: src-tauri
         shell: bash
         run: |
-          cargo test read_only_file_is_refused -- --nocapture 2>&1 | tee read-only-file.log
+          cargo test --locked read_only_file_is_refused -- --nocapture 2>&1 | tee read-only-file.log
           grep -q "test fs_ops::tests::read_only_file_is_refused ... ok" read-only-file.log
           if grep -q "test du fichier en lecture seule sauté" read-only-file.log; then
             echo "::error::Le test du fichier en lecture seule a été sauté (droits non appliqués)"
@@ -125,6 +129,9 @@ jobs:
     # `pmd pdf` sur chaque fichier de référence, sans jamais être sautés. Linux seulement :
     # le format est du texte, identique sur les trois systèmes (les tests de l'écrivain
     # tournent aussi dans « Tests automatisés », sur les trois systèmes, sans pmd).
+    # C5 (0.4.0) : aussi les tests Rust de pmd_file.rs avec PMD_BIN, dont l'aperçu
+    # identique octet pour octet à `pmd svg` ; il faut alors Rust et les dépendances
+    # système de Tauri (la bibliothèque de Celvrite se compile pour ses tests).
     name: Export PMD validé par pmd (Linux)
     runs-on: ubuntu-latest
     permissions:
@@ -148,8 +155,13 @@ jobs:
           path: ~/.pmd-tool
           key: pmd-cli-${{ env.PMD_REV }}-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
 
+      - name: Dépendances système de Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
       - name: Rust (version de rust-toolchain.toml)
-        if: steps.pmd-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           rustup toolchain install || rustup show
@@ -181,6 +193,24 @@ jobs:
         run: >-
           pnpm exec vitest run tests/pmd-references.test.ts tests/pmd-writer.test.ts
           tests/pmd-fonts.test.ts tests/pmd-export-dom.test.ts
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - name: Tests Rust de pmd_file.rs (aperçu comparé à pmd svg, obligatoire)
+        working-directory: src-tauri
+        shell: bash
+        env:
+          PMD_REQUIRED: "1"
+        run: |
+          export PMD_BIN="$HOME/.pmd-tool/bin/pmd"
+          cargo test --locked pmd_file -- --nocapture 2>&1 | tee pmd-file.log
+          grep -q "test pmd_file::fixture_tests::apercu_identique_a_pmd_svg ... ok" pmd-file.log
+          if grep -q "comparaison avec \`pmd svg\` sautée" pmd-file.log; then
+            echo "::error::La comparaison avec pmd svg a été sautée"
+            exit 1
+          fi
 
   build:
     name: Compilation (ne valide pas le fonctionnement) (${{ matrix.os }})
@@ -222,6 +252,8 @@ jobs:
             echo "::error::rustc n'est pas la version de rust-toolchain.toml (${expected})"
             exit 1
           }
+      # La clé du cache contient Cargo.lock, donc le commit des dépendances git
+      # (pmd-parser, pmd-layout : C1, 0.4.0) ; ~/.cargo/git est gardé aussi.
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -230,7 +262,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: pnpm tauri build
-        run: pnpm tauri build
+        run: pnpm tauri build -- --locked
 
       # Installateurs non signés (.msi/.exe, .deb/.rpm/.AppImage, .dmg/.app),
       # téléchargeables depuis la page du run pendant 14 jours.

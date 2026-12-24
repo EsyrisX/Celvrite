@@ -50,3 +50,41 @@ describe("P4 : job CI « Export PMD validé par pmd »", () => {
     expect(architecture).toContain(SPEC_REV);
   });
 });
+
+describe("C5 (0.4.0) : pmd_file.rs comparé à pmd, dépendances au même commit que l'outil", () => {
+  const cargoToml = readFileSync(join(root, "src-tauri/Cargo.toml"), "utf8");
+  const cargoLock = readFileSync(join(root, "src-tauri/Cargo.lock"), "utf8");
+
+  it("le job pmd lance les tests de pmd_file.rs avec l'outil, comparaison jamais sautée", () => {
+    expect(job).toContain('export PMD_BIN="$HOME/.pmd-tool/bin/pmd"');
+    expect(job).toContain("cargo test --locked pmd_file -- --nocapture");
+    expect(job).toContain("test pmd_file::fixture_tests::apercu_identique_a_pmd_svg ... ok");
+  });
+
+  it("pmd-parser et pmd-layout épinglés au commit de l'outil de la CI (décision 1)", () => {
+    for (const crate of ["pmd-parser", "pmd-layout"]) {
+      expect(cargoToml).toContain(
+        `${crate} = { git = "https://github.com/portable-markdown/pmd-rs", rev = "${TOOL_REV}" }`,
+      );
+    }
+    const sources = [
+      ...cargoLock.matchAll(
+        /source = "git\+https:\/\/github\.com\/portable-markdown\/pmd-rs\?rev=([0-9a-f]+)#([0-9a-f]+)"/gu,
+      ),
+    ];
+    expect(sources.length).toBe(3); // pmd-parser, pmd-layout, pmd-style
+    for (const [, rev, commit] of sources) {
+      expect(rev).toBe(TOOL_REV);
+      expect(commit).toBe(TOOL_REV);
+    }
+  });
+
+  it("construction et tests Rust avec --locked (ci.yml et release.yml)", () => {
+    const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+    expect(ci).toContain("run: cargo test --locked\n");
+    expect(ci).toContain("run: pnpm tauri build -- --locked\n");
+    expect(release).toContain("run: cargo test --locked\n");
+    expect(release).toContain('args: "-- --locked"');
+    expect(release).toContain("args: --target universal-apple-darwin -- --locked");
+  });
+});

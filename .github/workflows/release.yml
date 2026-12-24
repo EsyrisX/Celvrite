@@ -157,11 +157,13 @@ jobs:
 
       - name: cargo clippy
         working-directory: src-tauri
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
+      # Les tests de pmd_file.rs tournent ici sur les trois systèmes ; la comparaison
+      # de l'aperçu avec `pmd svg` est sautée sans PMD_BIN (job « pmd » de ci.yml).
       - name: cargo test
         working-directory: src-tauri
-        run: cargo test
+        run: cargo test --locked
 
       # Le test du dossier en lecture seule est sauté quand on est root (les droits
       # ne s'appliquent pas). Les runners GitHub ne sont pas root : on vérifie dans
@@ -171,7 +173,7 @@ jobs:
         working-directory: src-tauri
         shell: bash
         run: |
-          cargo test read_only_directory_fails_cleanly -- --nocapture 2>&1 | tee read-only.log
+          cargo test --locked read_only_directory_fails_cleanly -- --nocapture 2>&1 | tee read-only.log
           grep -q "test fs_ops::tests::read_only_directory_fails_cleanly ... ok" read-only.log
           if grep -q "test du dossier en lecture seule sauté" read-only.log; then
             echo "::error::Le test du dossier en lecture seule a été sauté (exécution en root ?)"
@@ -185,7 +187,7 @@ jobs:
         working-directory: src-tauri
         shell: bash
         run: |
-          cargo test read_only_file_is_refused -- --nocapture 2>&1 | tee read-only-file.log
+          cargo test --locked read_only_file_is_refused -- --nocapture 2>&1 | tee read-only-file.log
           grep -q "test fs_ops::tests::read_only_file_is_refused ... ok" read-only-file.log
           if grep -q "test du fichier en lecture seule sauté" read-only-file.log; then
             echo "::error::Le test du fichier en lecture seule a été sauté (droits non appliqués)"
@@ -201,8 +203,10 @@ jobs:
       fail-fast: true
       matrix:
         include:
+          # C1 (0.4.0) : `-- --locked` est passé à cargo par la CLI de Tauri : la
+          # construction suit Cargo.lock (dépendances git épinglées comprises).
           - os: windows-latest
-            args: ""
+            args: "-- --locked"
             files: |
               src-tauri/target/release/bundle/nsis/*.exe
               src-tauri/target/release/bundle/msi/*.msi
@@ -213,7 +217,7 @@ jobs:
           # Avant : passer à ubuntu-24.04 (glibc 2.39), changer les deux `glibc-*` ici, les notes
           # de version et le README (tests/release-workflow.test.ts le vérifie).
           - os: ubuntu-22.04
-            args: ""
+            args: "-- --locked"
             # S4 (0.1.1) : glibc minimale annoncée par paquet (notes, README), mesurée
             # par la CI : .deb et .rpm (programme seul), AppImage (bibliothèques
             # embarquées comprises). Un paquet qui en demande plus bloque la publication.
@@ -225,7 +229,7 @@ jobs:
               src-tauri/target/release/bundle/appimage/*.AppImage
           - os: macos-latest
             # Un seul .dmg pour Intel et Apple Silicon.
-            args: --target universal-apple-darwin
+            args: --target universal-apple-darwin -- --locked
             files: |
               src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
     steps:
