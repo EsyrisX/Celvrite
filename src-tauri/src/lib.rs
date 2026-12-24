@@ -16,6 +16,9 @@ mod drop;
 mod error;
 mod export;
 mod fs_ops;
+// G1 (0.4.0) : paquets Linux compatibles glibc 2.34 (voir le module et `build.rs`).
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod glibc_compat;
 mod image;
 mod large;
 mod launch;
