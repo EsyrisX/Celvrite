@@ -86,7 +86,17 @@ export function createStatusBar(workspace: Workspace, options: StatusBarOptions 
         ? t.status.eolCrlf
         : t.status.eolLf;
     eol.title = state.mixedLineEndings ? t.status.eolMixedTitle : "";
-    mode.textContent = state.mode === "rich" ? t.status.modeRich : t.status.modeRaw;
+    // 0.4.0 (V2) : document PMD : badge et vue (aperçu ou brut) à la place du mode.
+    mode.textContent =
+      state.pmd !== null
+        ? state.pmdView === "preview"
+          ? t.pmd.statusPreview
+          : t.pmd.statusRaw
+        : state.mode === "rich"
+          ? t.status.modeRich
+          : t.status.modeRaw;
+    mode.classList.toggle("ml-statusbar__mode--pmd", state.pmd !== null);
+    mode.title = state.pmd !== null ? t.pmd.badgeTitle : "";
     warning.hidden = !state.loneCr;
     warning.textContent = state.loneCr ? t.status.loneCr : "";
   };

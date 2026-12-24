@@ -5,7 +5,7 @@
  * stocke le texte dans un arbre de blocs : c'est ce qui permet d'éditer des
  * fichiers de plusieurs Mo sans ralentissement.
  */
-import { EditorSelection, EditorState, Text, type Extension } from "@codemirror/state";
+import { Compartment, EditorSelection, EditorState, Text, type Extension } from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
@@ -222,6 +222,16 @@ export function createRawEditor(
 
   const listeners = new Listeners();
   const selectionListeners = new Listeners();
+  // 0.4.0 (V2) : lecture seule (corps d'un PMD), gardée d'un `EditorState` à l'autre.
+  const readOnlyConf = new Compartment();
+  let readOnly = false;
+  const readOnlyExtension = (): Extension =>
+    readOnly
+      ? [
+          EditorState.readOnly.of(true),
+          EditorView.contentAttributes.of({ "aria-readonly": "true" }),
+        ]
+      : [];
   let revision = 0;
   let saved: RevisionMarker = { markdown: "", revision: 0 };
   // Cache « chaîne -> Text » : comparer à la version enregistrée sans reconstruire
@@ -243,6 +253,7 @@ export function createRawEditor(
       doc: content,
       extensions: [
         ...(options.extraExtensions ?? []),
+        readOnlyConf.of(readOnlyExtension()),
         highlightSpecialChars(),
         history(),
         drawSelection(),
@@ -322,6 +333,9 @@ export function createRawEditor(
     },
     commands: RAW_COMMANDS,
     execute(command) {
+      // `EditorState.readOnly` n'arrête que la saisie : une commande s'écrit par
+      // `dispatch`, elle est donc refusée ici.
+      if (readOnly) return false;
       if (command.id === "undo") return undo(view);
       if (command.id === "redo") return redo(view);
       const spec = rawCommand(view.state, command);
@@ -391,6 +405,11 @@ export function createRawEditor(
         selection: EditorSelection.cursor(pos),
         effects: EditorView.scrollIntoView(pos, { y: "center" }),
       });
+    },
+    setReadOnly(next) {
+      if (next === readOnly) return;
+      readOnly = next;
+      view.dispatch({ effects: readOnlyConf.reconfigure(readOnlyExtension()) });
     },
     setVisible(visible) {
       pane.hidden = !visible;

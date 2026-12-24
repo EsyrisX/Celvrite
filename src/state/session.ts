@@ -35,6 +35,7 @@ import {
   type EditorMode,
   type EditorSearch,
   type EditorSnapshot,
+  type Restrictions,
 } from "../editor/types";
 
 export type RichLoader = () => Promise<EditorAdapter>;
@@ -162,6 +163,8 @@ export class DocumentSession implements DocumentContent, CommandTarget {
   #muted = false;
   /** 6.7 : fichier disparu du disque : « modifié » quel que soit le contenu. */
   #diverged = false;
+  /** 0.4.0 (V2) : restrictions d'un document PMD (`setRestrictions`). */
+  #restrictions: Restrictions = { rawOnly: false, readOnly: false };
 
   /**
    * `rich` : l'éditeur formaté partagé, ou une fonction de chargement (une
@@ -354,8 +357,29 @@ export class DocumentSession implements DocumentContent, CommandTarget {
 
   // --- Commandes d'édition (barre d'outils) ---------------------------------
 
+  /**
+   * 0.4.0 (V2) : document PMD : `rawOnly`, le mode formaté n'est jamais chargé
+   * (`setMode` et `ensureRich` refusent) ; `readOnly`, l'éditeur brut est en lecture
+   * seule et aucune commande ne s'exécute. Appelé à chaque document chargé.
+   */
+  setRestrictions(restrictions: Restrictions): void {
+    this.#restrictions = restrictions;
+    this.#raw.setReadOnly?.(restrictions.readOnly);
+    this.#selectionListeners.emit();
+  }
+
+  get restrictions(): Restrictions {
+    return this.#restrictions;
+  }
+
+  /** `CommandTarget` : lecture seule (aucune commande ne s'exécute). */
+  get readOnly(): boolean {
+    return this.#restrictions.readOnly;
+  }
+
   /** Exécute la commande dans l'éditeur actif. */
   execute(command: EditCommand): boolean {
+    if (this.#restrictions.readOnly) return false;
     if (!this.#active.commands.has(command.id)) return false;
     return this.#active.execute(command);
   }
@@ -381,6 +405,9 @@ export class DocumentSession implements DocumentContent, CommandTarget {
 
   /** Charge l'éditeur formaté (une seule fois) sans changer de mode. */
   ensureRich(): Promise<EditorAdapter> {
+    if (this.#restrictions.rawOnly) {
+      return Promise.reject(new Error("document PMD : pas de mode formaté"));
+    }
     return this.#shared.load();
   }
 
@@ -394,6 +421,8 @@ export class DocumentSession implements DocumentContent, CommandTarget {
    */
   async setMode(target: EditorMode, stillWanted?: () => boolean): Promise<void> {
     if (target === this.mode) return;
+    // 0.4.0 : un document PMD ne passe jamais par Milkdown (pas même son chargement).
+    if (target === "rich" && this.#restrictions.rawOnly) return;
     const rich = await this.ensureRich();
     // Une autre bascule a pu avoir lieu pendant le chargement.
     if (target === this.mode) return;

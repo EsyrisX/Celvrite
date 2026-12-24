@@ -103,6 +103,25 @@ export function opened(docId: DocId, content: string): OpenOutcome {
   };
 }
 
+/** V2 (0.4.0) : document PMD ouvert (corps seul dans `content`, état de Rust). */
+export function openedPmd(
+  docId: DocId,
+  content: string,
+  pmd: NonNullable<Extract<OpenOutcome, { kind: "opened" }>["pmd"]>,
+): Extract<OpenOutcome, { kind: "opened" }> {
+  return {
+    kind: "opened",
+    docId,
+    path: `/doc${String(docId)}.pmd`,
+    content,
+    lineEnding: "lf",
+    hasBom: false,
+    mixedLineEndings: false,
+    loneCr: false,
+    pmd,
+  };
+}
+
 export interface TabsFixture {
   workspace: Workspace;
   disk: FakeDisk;

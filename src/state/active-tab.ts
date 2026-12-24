@@ -40,6 +40,10 @@ export class ActiveTabTarget implements CommandTarget {
     return this.#workspace.active.session.supports(id);
   }
 
+  get readOnly(): boolean {
+    return this.#workspace.active.session.restrictions.readOnly;
+  }
+
   getActiveState(): ActiveState {
     return this.#workspace.active.session.getActiveState();
   }

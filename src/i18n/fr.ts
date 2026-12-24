@@ -181,6 +181,7 @@ export const fr = {
     find: "la recherche",
     insert: "le dialogue d'insertion",
     export: "l'export",
+    pmd: "l'aperçu des fichiers PMD",
   },
 
   /** 6.4 : menu de l'application (macOS seulement). */
@@ -377,6 +378,7 @@ export const fr = {
       nothingToUndo: "Rien à annuler",
       nothingToRedo: "Rien à rétablir",
       notInTable: "Placez le curseur dans un tableau",
+      readOnlyPmd: "Le corps d'un fichier PMD est en lecture seule",
     },
     /** Symboles affichés sur les boutons (le nom complet est dans `aria-label`). */
     glyphs: {
@@ -589,6 +591,48 @@ export const fr = {
     unsavedDiscardAll: "Ne rien enregistrer",
     chooseImageTitle: "Choisir une image",
     imageFilter: "Images",
+  },
+
+  // 0.4.0 (V2) : fichiers Portable Markdown ouverts dans Celvrite.
+  pmd: {
+    badge: "PMD",
+    badgeTitle: "Document Portable Markdown",
+    statusPreview: "PMD, aperçu",
+    statusRaw: "PMD, mode brut",
+    notSavable:
+      "L'enregistrement des fichiers PMD arrive bientôt : rien n'a été écrit, le fichier n'est pas modifié.",
+    previewButton: "Aperçu",
+    previewButtonTitle: "Revenir à l'aperçu des pages (Ctrl+E)",
+    rawButton: "Brut",
+    rawButtonTitle: "Afficher le corps du fichier en mode brut (Ctrl+E)",
+    previewLabel: "Aperçu des pages",
+    pageAlt: (page: number, count: number) => `Page ${String(page)} sur ${String(count)}`,
+    pageNumber: (page: number, count: number) => `${String(page)} / ${String(count)}`,
+    notInteractive:
+      "Aperçu fidèle, page par page : les liens et les champs de formulaire ne sont pas cliquables.",
+    pageFailed: (page: number) => `La page ${String(page)} n'a pas pu être affichée.`,
+    readOnlyRaw:
+      "Lecture seule : la modification du corps des fichiers PMD arrive bientôt. Ctrl+E revient à l'aperçu.",
+    readOnlyComments:
+      "Lecture seule : ce fichier contient des commentaires rattachés à des lignes du corps ; le modifier les déplacerait.",
+    readOnlySignature:
+      "Lecture seule : ce fichier est signé ; le modifier rendrait la signature fausse.",
+    errorsTitle: "Ce fichier PMD n'est pas valide :",
+    problem: (line: number | null, message: string, code: string) =>
+      line === null
+        ? `hors du corps : ${message} (${code})`
+        : `ligne ${String(line)} : ${message} (${code})`,
+    more: (count: number) => (count === 1 ? "et 1 autre" : `et ${String(count)} autres`),
+    previewUnavailable: {
+      invalid: "Pas d'aperçu : le fichier n'est pas valide.",
+      layout: "Pas d'aperçu : la mise en page de ce fichier est impossible.",
+      staleLayout:
+        "Pas d'aperçu : la mise en page enregistrée dans le fichier ne correspond plus à son contenu.",
+      refused: "Pas d'aperçu : le fichier ne peut pas être lu.",
+    },
+    noImages: "Les images ne peuvent pas être ajoutées à un fichier PMD.",
+    saveDisabled: "Enregistrer : pas encore disponible pour un fichier PMD",
+    exportDisabled: "Ce document est déjà un fichier PMD",
   },
 
   errors: {

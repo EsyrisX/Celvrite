@@ -27,6 +27,7 @@ interface TabView {
   readonly item: HTMLElement;
   readonly tab: HTMLButtonElement;
   readonly label: HTMLSpanElement;
+  readonly badge: HTMLSpanElement;
   readonly close: HTMLButtonElement;
   readonly unsubscribe: () => void;
 }
@@ -100,7 +101,15 @@ export function createTabBar(workspace: Workspace, options: TabBarOptions = {}):
     button.setAttribute("role", "tab");
     const label = document.createElement("span");
     label.className = "ml-tabs__label";
-    button.append(label);
+    // 0.4.0 (V2) : badge « PMD » d'un document Portable Markdown.
+    const badge = document.createElement("span");
+    badge.className = "ml-badge ml-badge--pmd";
+    // Texte posé seulement pour un PMD : un badge masqué ne doit rien ajouter au texte
+    // de l'onglet d'un document Markdown.
+    badge.title = t.pmd.badgeTitle;
+    badge.setAttribute("aria-hidden", "true");
+    badge.hidden = true;
+    button.append(label, badge);
     button.addEventListener("click", () => {
       activate(tab, false);
     });
@@ -128,7 +137,7 @@ export function createTabBar(workspace: Workspace, options: TabBarOptions = {}):
     const unsubscribe = tab.store.subscribe(() => {
       refresh(tab);
     });
-    return { item, tab: button, label, close: closeButton, unsubscribe };
+    return { item, tab: button, label, badge, close: closeButton, unsubscribe };
   };
 
   const onKey = (event: KeyboardEvent, tab: Tab): void => {
@@ -166,7 +175,11 @@ export function createTabBar(workspace: Workspace, options: TabBarOptions = {}):
     const state = tab.store.state;
     const name = displayName(state);
     view.label.textContent = state.modified ? `● ${name}` : name;
-    view.tab.setAttribute("aria-label", state.modified ? t.tabs.modified(name) : name);
+    const pmd = state.pmd !== null;
+    view.badge.hidden = !pmd;
+    view.badge.textContent = pmd ? t.pmd.badge : "";
+    const spoken = state.modified ? t.tabs.modified(name) : name;
+    view.tab.setAttribute("aria-label", pmd ? `${spoken}, ${t.pmd.badgeTitle}` : spoken);
     view.tab.title = state.path ?? t.untitled;
     view.close.setAttribute("aria-label", t.tabs.close(name));
     view.close.title = `${t.tabs.close(name)} (Ctrl+W)`;

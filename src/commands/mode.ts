@@ -49,6 +49,8 @@ export interface ModeControllerDeps {
   log?: Logger;
   /** Nom de l'onglet dans le journal. */
   label?: string;
+  /** 0.4.0 (V2) : document PMD : bascule entre l'aperçu et le mode brut. */
+  togglePmdView?: () => void;
 }
 
 /** Raisons de déconseiller le mode formaté pour ce contenu. */
@@ -111,6 +113,11 @@ export class ModeController {
   #richAfterLoad = false;
   /** Mode voulu pour le prochain document, imposé par l'appelant (H3), ou `null`. */
   #intended: EditorMode | null = null;
+  /**
+   * 0.4.0 (V2) : le document de l'onglet est un PMD : jamais de mode formaté ;
+   * basculer (Ctrl+E, bouton) passe de l'aperçu au mode brut (`togglePmdView`).
+   */
+  #pmd = false;
 
   constructor(deps: ModeControllerDeps) {
     this.#deps = deps;
@@ -132,11 +139,25 @@ export class ModeController {
   }
 
   toggle(): Promise<boolean> {
+    if (this.#pmd) {
+      this.#trace("toggle.pmd");
+      this.#deps.togglePmdView?.();
+      return Promise.resolve(true);
+    }
     return this.switchTo(this.mode === "raw" ? "rich" : "raw");
+  }
+
+  /** Le document de l'onglet est un PMD (0.4.0) : jamais de mode formaté. */
+  get pmd(): boolean {
+    return this.#pmd;
   }
 
   /** Renvoie `true` si le mode demandé est actif à la fin. */
   async switchTo(target: EditorMode): Promise<boolean> {
+    if (target === "rich" && this.#pmd) {
+      this.#trace("switchTo.refusée-pmd");
+      return false;
+    }
     const generation = this.#generation;
     this.#trace("switchTo", { target });
     const done = await this.#switch(target);
@@ -218,10 +239,24 @@ export class ModeController {
    * démarrage n'est pas terminée. Si le retour en brut échoue, le chargement est
    * refusé (règle n° 5) plutôt que de risquer l'analyse par Milkdown.
    */
-  async prepareForContent(markdown: string): Promise<void> {
+  async prepareForContent(markdown: string, options?: { readonly pmd?: boolean }): Promise<void> {
     const { session } = this.#deps;
     const intended = this.#intended;
     this.#intended = null;
+    this.#pmd = options?.pmd === true;
+    if (this.#pmd) {
+      // 0.4.0 : un PMD reste en brut, sans message (rien n'est « déconseillé »).
+      this.#documentToken++;
+      this.#richAfterLoad = false;
+      this.#pendingNotice = null;
+      this.#trace("prepareForContent.pmd");
+      while (this.#running !== null && this.#runningTarget !== "rich") await this.#running;
+      if (session.mode === "rich") {
+        await this.#settle();
+        if (!(await this.#switch("raw"))) throw new Error(t.mode.loadFailed);
+      }
+      return;
+    }
     const wantsRich =
       intended !== null
         ? intended === "rich"
@@ -303,7 +338,7 @@ export class ModeController {
    */
   async applyDefaultMode(mode: EditorMode): Promise<void> {
     this.#trace("applyDefaultMode", { requested: mode });
-    if (mode !== "rich" || this.#deps.session.mode === "rich") return;
+    if (mode !== "rich" || this.#deps.session.mode === "rich" || this.#pmd) return;
     const lines = concernLines(this.#deps.session.getMarkdown());
     if (lines.length > 0) {
       this.#trace("applyDefaultMode.décision", {

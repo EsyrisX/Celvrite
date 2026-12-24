@@ -176,6 +176,7 @@ const MUST_BE_LAZY = [
     ["cadre d'impression (P2)", "export[\\\\/]print-frame"],
     ["export PMD (R2, 0.3.0)", "export[\\\\/]pmd"],
     ["écrivain PMD (R2, 0.3.0)", "export[\\\\/]pmd-writer"],
+    ["aperçu des fichiers PMD (V2, 0.4.0)", "pmd[\\\\/]view"],
   ].map(([name, path]) => {
     const pattern = new RegExp(`src[\\\\/]${path}\\.ts$`);
     return { name, pattern, entry: pattern };

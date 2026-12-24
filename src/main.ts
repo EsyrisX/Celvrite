@@ -26,6 +26,7 @@ import {
   tauriImageApi,
   tauriLargeFileApi,
   tauriLaunchApi,
+  tauriPmdApi,
   tauriRecentApi,
   tauriRecoveryApi,
   tauriWatchApi,
@@ -64,6 +65,8 @@ import { createLazyFindPanel, createLazyInsertDialogs } from "./ui/lazy-ui";
 import { lazyModule } from "./ui/lazy";
 import { revealWindow, syncNativeTheme, type NativeWindow } from "./ui/native-window";
 import { createFocusMode, installEscapeHandler } from "./ui/focus-mode";
+import type { PmdView } from "./pmd/view";
+import type { DocumentState } from "./state/document";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -266,10 +269,11 @@ async function startInterface(): Promise<void> {
   // 6.8 : copies de récupération des documents modifiés (dossier de données).
   new RecoveryWriter({ workspace, api: tauriRecoveryApi, log: tauriLogger });
   // 6.9 : sauvegarde automatique dans le fichier (réglage, désactivé par défaut).
+  // 0.4.0 : jamais pour un document PMD (son enregistrement arrive à l'étape 4).
   const autoSaver = new AutoSaver({
     workspace,
     enabled: () => settings.autoSave,
-    blocked: (tab) => fileWatcher.blocksAutoSave(tab),
+    blocked: (tab) => fileWatcher.blocksAutoSave(tab) || tab.store.state.pmd !== null,
     notify,
     log: tauriLogger,
   });
@@ -365,6 +369,8 @@ async function startInterface(): Promise<void> {
       insertImage: (docId, dropId) => tauriDropApi.insertDroppedImage(docId, dropId),
       openMarkdown: (dropId) => workspace.openDropped(dropId),
       notify,
+      // 0.4.0 : un document PMD ne reçoit pas d'image (décision 9).
+      imagesRefused: () => (active().store.state.pmd !== null ? t.pmd.noImages : null),
     });
   });
 
@@ -401,6 +407,13 @@ async function startInterface(): Promise<void> {
     },
     loadFailed(t.loading.find),
   );
+  // 0.4.0 (V2) : bandeau d'un document PMD (lecture seule, erreurs), au-dessus de
+  // la zone d'édition ; rempli par le module de l'aperçu.
+  const pmdBanner = document.createElement("div");
+  pmdBanner.className = "ml-pmd-banner";
+  pmdBanner.setAttribute("role", "status");
+  pmdBanner.hidden = true;
+  root.insertBefore(pmdBanner, editorHost);
   root.append(createStatusBar(workspace).element);
 
   // 4.13 : mode concentration. Les barres sont masquées par CSS (classe sur #app) :
@@ -568,6 +581,11 @@ async function startInterface(): Promise<void> {
     },
   };
 
+  const saveTitle = `${t.toolbar.save} (Ctrl+S)`;
+  const saveAsTitle = `${t.toolbar.saveAs} (Ctrl+Maj+S)`;
+  const saveButton = button(t.toolbar.save, saveTitle, run["file.save"]);
+  const saveAsButton = button(t.toolbar.saveAs, saveAsTitle, run["file.saveAs"]);
+
   // Icône seule (barre déjà pleine à la largeur par défaut), nom accessible complet.
   const settingsButton = button(t.settings.icon, t.settings.buttonTitle, openSettings);
   settingsButton.setAttribute("aria-label", t.settings.button);
@@ -600,8 +618,8 @@ async function startInterface(): Promise<void> {
       button(t.toolbar.newFile, `${t.toolbar.newFile} (Ctrl+N)`, run["file.new"]),
       button(t.toolbar.open, `${t.toolbar.open} (Ctrl+O)`, run["file.open"]),
       recentMenu.element,
-      button(t.toolbar.save, `${t.toolbar.save} (Ctrl+S)`, run["file.save"]),
-      button(t.toolbar.saveAs, `${t.toolbar.saveAs} (Ctrl+Maj+S)`, run["file.saveAs"]),
+      saveButton,
+      saveAsButton,
       exportMenu.element,
     ),
     formatToolbar.element,
@@ -653,6 +671,66 @@ async function startInterface(): Promise<void> {
   });
   let shownTitle = "";
   let shownMode = "";
+
+  // 0.4.0 (V2) : document PMD : aperçu (par défaut) ou mode brut en lecture seule,
+  // bandeau, commandes sans objet désactivées avec leur raison. Le module de
+  // l'aperçu n'est chargé qu'au premier document PMD affiché.
+  const pmdModule = lazyModule(() => import("./pmd/view"), loadFailed(t.loading.pmd));
+  let pmdView: PmdView | null = null;
+  let shownPmdView: DocumentState["pmdView"] | null = null;
+  const setDisabled = (el: HTMLButtonElement, reason: string | null, title: string): void => {
+    // `aria-disabled` (et non `disabled`) : le bouton reste atteignable au clavier,
+    // avec son explication en infobulle (comme la barre de mise en forme, 6.14).
+    el.setAttribute("aria-disabled", String(reason !== null));
+    el.title = reason ?? title;
+  };
+  const applyPmd = (state: DocumentState): void => {
+    const pmd = state.pmd;
+    const notSavable = pmd === null ? null : t.pmd.saveDisabled;
+    setDisabled(saveButton, notSavable, saveTitle);
+    setDisabled(saveAsButton, notSavable, saveAsTitle);
+    exportMenu.setUnavailable(
+      pmd === null ? new Map() : new Map([["pmd" as const, t.pmd.exportDisabled]]),
+    );
+    if (pmd === null) {
+      delete editorHost.dataset.pmdView;
+      pmdBanner.hidden = true;
+      pmdView?.clear();
+      shownPmdView = null;
+      modeButton.textContent = t.toolbar.richMode;
+      modeButton.setAttribute("aria-label", t.toolbar.richMode);
+      modeButton.title = t.toolbar.richModeTitle;
+      modeButton.setAttribute("aria-pressed", String(state.mode === "rich"));
+      return;
+    }
+    editorHost.dataset.pmdView = state.pmdView;
+    modeButton.textContent = t.pmd.previewButton;
+    modeButton.setAttribute("aria-label", t.pmd.previewButton);
+    modeButton.title =
+      state.pmdView === "preview" ? t.pmd.rawButtonTitle : t.pmd.previewButtonTitle;
+    modeButton.setAttribute("aria-pressed", String(state.pmdView === "preview"));
+    const viewChanged = shownPmdView !== null && shownPmdView !== state.pmdView;
+    shownPmdView = state.pmdView;
+    const docId = state.docId;
+    void pmdModule.load().then((module) => {
+      if (!module) return;
+      // L'onglet ou sa vue ont pu changer pendant le chargement : état actuel.
+      const current = active().store.state;
+      if (current.pmd === null || current.docId !== docId) return;
+      if (pmdView === null) {
+        pmdView = module.createPmdView({ api: tauriPmdApi });
+        editorHost.append(pmdView.element);
+      }
+      module.renderPmdBanner(pmdBanner, { pmd: current.pmd, pmdView: current.pmdView });
+      pmdView.element.hidden = current.pmdView !== "preview";
+      if (current.pmdView === "preview" && docId !== null) pmdView.show(docId, current.pmd);
+      if (viewChanged) {
+        if (current.pmdView === "preview") pmdView.element.focus();
+        else target.focus();
+      }
+    });
+  };
+
   followActiveDocument(workspace, (state) => {
     const title = windowTitle(state);
     if (title !== shownTitle) {
@@ -665,6 +743,7 @@ async function startInterface(): Promise<void> {
       modeButton.setAttribute("aria-pressed", String(state.mode === "rich"));
       document.body.dataset.mode = state.mode;
     }
+    applyPmd(state);
   });
 
   // Fermeture : si le gestionnaire appelle `preventDefault()`, la fenêtre reste ouverte.

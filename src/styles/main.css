@@ -414,6 +414,115 @@ body {
   display: none;
 }
 
+/* 0.4.0 (V2) : document PMD en aperçu : les éditeurs de l'onglet laissent la place au
+   volet des pages (seul affiché). En mode brut, le volet est masqué (hidden). */
+.ml-editor[data-pmd-view="preview"] > .ml-pane:not(.ml-pane--pmd) {
+  display: none;
+}
+
+.ml-pane--pmd {
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--ml-toolbar-bg);
+}
+
+.ml-pmd-notice,
+.ml-pmd-unavailable {
+  margin: 0 auto 12px;
+  max-width: 60ch;
+  text-align: center;
+  color: var(--ml-muted);
+  font-size: 0.9em;
+}
+
+.ml-pmd-unavailable {
+  color: var(--ml-fg);
+}
+
+.ml-pmd-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.ml-pmd-page {
+  margin: 0;
+}
+
+/* Taille d'une page (points convertis en pixels par view.ts) multipliée par le zoom de
+   l'application. Les pages restent blanches, comme du papier, en thème sombre aussi. */
+.ml-pmd-page img {
+  display: block;
+  width: calc(var(--ml-pmd-page-width, 794px) * var(--ml-zoom, 1));
+  max-width: none;
+  height: auto;
+  aspect-ratio: var(--ml-pmd-page-ratio, 210 / 297);
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.ml-pmd-page figcaption {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.8em;
+  color: var(--ml-muted);
+}
+
+.ml-pmd-page.is-failed figcaption {
+  color: var(--ml-danger-fg);
+}
+
+.ml-pmd-problems {
+  margin: 4px 0 0;
+  padding-left: 1.4em;
+}
+
+.ml-pmd-banner {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--ml-border);
+  background: var(--ml-toolbar-bg);
+  color: var(--ml-fg);
+  font-size: 0.9em;
+}
+
+.ml-pmd-banner[hidden] {
+  display: none;
+}
+
+.ml-pmd-banner--errors {
+  background: var(--ml-danger-bg);
+  color: var(--ml-danger-fg);
+}
+
+.ml-pmd-banner__line {
+  margin: 0;
+}
+
+.ml-pmd-banner__title {
+  font-weight: 600;
+}
+
+.ml-badge {
+  display: inline-block;
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 0.7em;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.ml-badge[hidden] {
+  display: none;
+}
+
+.ml-statusbar__mode--pmd {
+  font-weight: 600;
+}
+
 .ml-editor .cm-activeLine {
   background: var(--ml-active-line);
 }

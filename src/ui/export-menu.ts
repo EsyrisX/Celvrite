@@ -16,6 +16,12 @@ export interface ExportMenu {
    * annonce l'attente (`aria-busy`) ; le menu se ferme.
    */
   setBusy(busy: boolean): void;
+  /**
+   * 0.4.0 (V2) : formats indisponibles pour le document actif (export PMD d'un
+   * document PMD) : l'entrée reste visible, désactivée (`aria-disabled`), avec la
+   * raison en infobulle ; un clic ne fait rien.
+   */
+  setUnavailable(unavailable: ReadonlyMap<ExportFormatId, string>): void;
 }
 
 export interface ExportMenuOptions {
@@ -50,6 +56,7 @@ export function createExportMenu(options: ExportMenuOptions): ExportMenu {
     item.textContent = format.menuLabel;
     item.dataset.format = format.id;
     item.addEventListener("click", () => {
+      if (item.getAttribute("aria-disabled") === "true") return;
       close(false);
       options.onChoose(format.id);
     });
@@ -133,6 +140,20 @@ export function createExportMenu(options: ExportMenuOptions): ExportMenu {
       if (busy) close(false);
       button.disabled = busy;
       button.setAttribute("aria-busy", String(busy));
+    },
+    setUnavailable: (unavailable) => {
+      options.formats.forEach((format, index) => {
+        const item = items[index];
+        if (!item) return;
+        const reason = unavailable.get(format.id);
+        if (reason === undefined) {
+          item.removeAttribute("aria-disabled");
+          item.removeAttribute("title");
+        } else {
+          item.setAttribute("aria-disabled", "true");
+          item.title = reason;
+        }
+      });
     },
   };
 }

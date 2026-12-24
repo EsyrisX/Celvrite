@@ -7,7 +7,7 @@
  * contenu (lu à la demande via `EditorAdapter.snapshot()`), et l'état ne garde
  * que les métadonnées utiles au reste de l'interface.
  */
-import type { DocId, LineEnding } from "../ipc";
+import type { DocId, LineEnding, PmdInfo } from "../ipc";
 import type { EditorMode } from "../editor/types";
 
 export type { EditorMode };
@@ -26,7 +26,17 @@ export interface DocumentState {
   /** Vrai si le contenu diffère de la dernière version enregistrée/ouverte. */
   readonly modified: boolean;
   readonly mode: EditorMode;
+  /**
+   * 0.4.0 (V2) : document PMD (état reçu de Rust : valide, avec erreurs, lecture
+   * seule), ou `null` pour un document Markdown.
+   */
+  readonly pmd: PmdInfo | null;
+  /** 0.4.0 (V2) : vue d'un document PMD : aperçu fidèle (par défaut) ou mode brut. */
+  readonly pmdView: PmdView;
 }
+
+/** 0.4.0 (V2) : vue d'un document PMD (Ctrl+E bascule de l'une à l'autre). */
+export type PmdView = "preview" | "raw";
 
 export type Listener = (state: DocumentState, previous: DocumentState) => void;
 
@@ -40,6 +50,8 @@ export function initialDocumentState(mode: EditorMode = "raw"): DocumentState {
     loneCr: false,
     modified: false,
     mode,
+    pmd: null,
+    pmdView: "preview",
   };
 }
 
