@@ -2602,3 +2602,63 @@ Mesures :
       l'affichage, ce qui ne dépend plus du navigateur.
 - [ ] Recette Windows à faire : double-clic sur un `.pmd`, aperçu, zoom, thème sombre,
       lecteur d'écran.
+
+### Étape 4 : modifier et enregistrer les fichiers PMD
+
+Revue de l'étape 3 acceptée (`fce6d69`), recette 40.1 à 40.18 ajoutée par la
+supervision (`4b95d77`, CI réussie, run 51574446603). L'essai à blanc de la
+publication (run 51574289919) a trouvé `hypotf@GLIBC_2.35` dans les `.deb` et `.rpm` ;
+décision d'EsyrisX : garder glibc 2.34.
+
+- [x] **G1** : `hypotf` en Rust pur (`src-tauri/src/glibc_compat.rs`), cible de
+      `-Wl,--wrap=hypotf` (`build.rs`, Linux glibc seulement) ; identique bit pour bit
+      à la libm (cas limites, 200 000 couples aléatoires), preuve par `errno` que
+      `f32::hypot` passe par elle ; aperçu toujours identique à `pmd svg`. Binaire
+      release local : plus aucun `GLIBC` au-delà de 2.34 qui ne soit pas WEAK.
+- [x] **E1** : `save_pmd` (vérification complète, écriture atomique, « enregistré »
+      après la réussite seulement) ; mode brut modifiable sauf `comments` et
+      `signature` ; refus avec la ligne du corps, une phrase par code (repli
+      générique) et la correction pour `raw-html`, `relative-link` et `%PMD:` ;
+      sortie de secours en `.md` ; aperçu du corps modifié ; mêmes octets sans
+      modification.
+- [x] **E2** : « Enregistrer sous » en `.pmd` (même tête, même queue) ou en `.md`
+      (corps seul, pertes annoncées avant l'écriture, document devenu Markdown).
+- [x] **E3** : sauvegarde automatique vérifiée (refus : arrêtée jusqu'à la prochaine
+      modification, barre d'état, aucune fenêtre) ; récupération (fichier inchangé :
+      PMD ; sinon document sans titre) ; « Garder ma version » avec la tête et la
+      queue actuelles du disque, refus s'il ne se découpe pas.
+- [x] **E4** : job `pmd` de la CI : fichiers écrits passés à `pmd check` et `pmd pdf`
+      (`commands::pmd_save_tests`) ; règles 1, 2, 4 et 5 testées pour un PMD ; test
+      aléatoire des corps (tête et queue inchangées, sauf `layout`).
+- [x] **E5** : CHANGELOG, ROADMAP, ARCHITECTURE (glibc, flux d'enregistrement),
+      HANDOVER.
+
+Mesures :
+
+- paquet initial : 454 383 octets à la fin de l'étape 3 ; 465 056 avec l'étape 4
+  avant réduction (au-delà de 450 Ko) ; 459 901 après : code des refus et
+  d'« Enregistrer sous » chargé à la demande (`src/pmd/save-as.ts`, 1 Ko), phrases
+  par code limitées aux erreurs qu'une modification du corps peut causer (16 codes,
+  les autres gardent le message de l'outil), textes resserrés. **Marge : 899 octets
+  sous 450 Ko.**
+- binaire Linux release (Ubuntu 24.04) : 8 099 568 octets avant G1, 8 173 560 à la
+  fin de l'étape ; `objdump -T` : plus haute version GLIBC non WEAK 2.34, aucun
+  `hypot` dans la table dynamique (seuls `pidfd_spawnp` et `pidfd_getpid`, WEAK,
+  en 2.39, ignorés par `check-glibc.sh` comme avant).
+
+### Limites connues de l'étape 4 (0.4.0)
+
+- [ ] **Paquet initial à 899 octets de la limite de 450 Ko** : l'étape 5 (textes des
+      exports) la dépassera sans décision d'EsyrisX (dictionnaire anglais à la
+      demande, déjà en question, ou autre limite).
+- [ ] Phrases par code : 16 codes de l'outil (ceux d'une modification du corps) ; les
+      autres affichent le code et le message anglais de l'outil (repli générique).
+- [ ] Un refus de la sauvegarde automatique est levé à toute modification du document
+      (aussi une frappe qui ne corrige pas l'erreur : nouvel essai 5 s plus tard).
+- [ ] Format d'« Enregistrer sous » choisi d'après l'extension tapée (le dialogue
+      natif ne dit pas quel filtre est choisi) : sans extension, `.pmd` est ajouté.
+- [ ] Recette Windows à faire : enregistrer, refus et message, Enregistrer sous en
+      `.pmd` et `.md`, sauvegarde automatique, récupération, « Garder ma version ».
+- [ ] G1 : vérifié sur un binaire construit sous Ubuntu 24.04 (glibc 2.39) ; le
+      contrôle de vérité reste `check-glibc.sh` dans un essai à blanc de
+      `release.yml` (Ubuntu 22.04).

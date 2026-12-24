@@ -71,6 +71,8 @@ src/
   export/pmd.ts        R2 (0.3.0) : format d'export PMD (ExportFormat), chargé au premier export PMD
   export/pmd-fonts.ts  P1 (0.3.0) : faces intégrables, chargées par import() ?inline
   pmd/view.ts          V2 (0.4.0) : aperçu d'un PMD (pages en <img> blob:, au défilement) et bandeau, import() seulement
+  pmd/save-as.ts       E1, E2 (0.4.0) : refus (message, sortie en .md) et « Enregistrer sous » d'un PMD, import() seulement
+  ui/pmd-refusal.ts    E1 (0.4.0) : phrase d'une erreur de PMD (ligne du corps, correction) ; note de la sauvegarde auto
   export/sfnt.ts       P1 (0.3.0) : lecture des polices (tables, cmap) sans dépendance
   export/fonts/        P1 (0.3.0) : sous-ensembles de Noto 2.015, jeu de caractères, OFL, SHA256SUMS
   ui/export-menu.ts    6.11 : menu « Exporter »
@@ -1222,15 +1224,16 @@ Celvrite 0.3.0), avec quatre images ajoutées au corps et quatre assets SVG `utf
   les erreurs ; `pmd_page(docId, index)` renvoie une page en SVG (`pmdPageMissing`
   hors limites). La mise en page est calculée **une fois par version du corps**
   (`OnceLock` dans `PmdDoc`) ; un rechargement remplace le `PmdDoc`, donc l'aperçu.
-- **Écriture** : `save_file`, `save_file_as` et la sauvegarde automatique refusent un
-  PMD (`pmdNotSavable`) : le corps seul remplacerait le fichier. Côté front,
-  `FileController` refuse aussi avant tout appel (règle 1 de sécurité des données).
+- **Écriture** : `save_file` et `save_file_as` refusent toujours un PMD
+  (`pmdNotSavable`) : le corps seul remplacerait le fichier. Un PMD s'enregistre par
+  `save_pmd` et `pmd_save_as_*` (étape 4, « Enregistrer un PMD » ci-dessous).
 - **Front** : `FileController.adopt` transmet `pmd` à la session
   (`setRestrictions({ rawOnly, readOnly })`) et au `DocumentStore` (`pmd`, `pmdView`).
   `ModeController` force le mode brut sans message et fait de `Ctrl+E` la bascule
   aperçu ↔ brut (`togglePmdView`) ; `switchTo("rich")` est refusé, donc Milkdown
-  n'est jamais chargé ni rempli. Le mode brut passe CodeMirror en lecture seule
-  (`EditorState.readOnly`, `aria-readonly`) et les commandes d'édition sont refusées.
+  n'est jamais chargé ni rempli. Un PMD avec `comments` ou `signature` passe
+  CodeMirror en lecture seule (`EditorState.readOnly`, `aria-readonly`) et les
+  commandes d'édition sont refusées (décision 4) ; les autres se modifient (étape 4).
   `main.ts` (`applyPmd`, appelé par `followActiveDocument`) charge `src/pmd/view.ts` au
   premier PMD (`lazyModule`, contrôlé par `check-bundle`), affiche le bandeau, le
   badge et désactive les commandes sans objet avec leur raison.
@@ -1240,6 +1243,63 @@ Celvrite 0.3.0), avec quatre images ajoutées au corps et quatre assets SVG `utf
   Un compteur de génération écarte les réponses d'un document précédent ; les
   adresses sont révoquées au changement de document. Largeur : points × 96/72 ×
   `--ml-zoom` ; fond blanc quel que soit le thème.
+
+### Enregistrer un PMD (E1 à E3, étape 4)
+
+```
+Ctrl+S, sauvegarde auto   FileController.#savePmd : snapshot() → save_pmd(docId, corps)
+  Rust save_pmd_entry :
+    base = fichier lu ou écrit par Celvrite (PmdDoc) ;
+           disque changé depuis (empreinte ≠ known) → version actuelle découpée (E3,
+           « Garder ma version »), non découpable → refus diskNotPmd ;
+           fichier disparu → recréé avec la tête et la queue lues
+    pmd_file::prepare_save(base, corps) : ligne %PMD:, enveloppe, parse, check,
+           mise en page (missing-glyph, no-font...), layout réenregistrée
+    refus → Refused { reason, problems (ligne du corps) } : rien d'écrit
+    sinon pmd_file::open(contenu) (nouvelles parties) → write_known(write_atomic)
+          → set_pmd (nouvel aperçu) → Saved { info, layoutRecorded }
+  front : Saved → markSaved(marqueur) ; Refused → message + « Enregistrer sous (.md) »
+          (Ctrl+S), ou note de la barre d'état (sauvegarde auto, aucune fenêtre)
+Enregistrer sous  pmd_save_as_pick (dialogue PMD + Markdown, pertes, jeton)
+                  → question des pertes (Markdown) → pmd_save_as_write(jeton, corps)
+                  .pmd : prepare_save sur la tête et la queue lues → rebind_pmd
+                  .md  : corps seul (LF, sans BOM) → rebind_known : document Markdown
+Aperçu modifié    pmd_preview(docId, corps) → PmdDoc::draft : prepare_save puis pages
+                  (clé ≠ 0) ; pmd_page(docId, clé, index)
+```
+
+- **Règle 1** : le marqueur de `snapshot()` est pris AVANT l'envoi ; un texte tapé
+  pendant l'écriture laisse le document « modifié ». Côté Rust, la référence de
+  surveillance (`known`) et le `PmdDoc` ne changent qu'après une écriture réussie
+  (`write_known`, puis `set_pmd`).
+- **Règle 3** : sans modification d'un fichier valide, `prepare_save` rend les octets
+  lus (test d'empreinte).
+- **Pourquoi relire le disque à chaque enregistrement** : « Garder ma version » ne
+  doit pas effacer ce qu'un autre programme a changé hors du corps (métadonnées,
+  style, images, `layout` refaite par `pmd record`...). Le corps est celui de
+  l'utilisateur ; tout le reste vient de la version actuelle, vérifiée comme les
+  autres. Un fichier qui ne se découpe plus n'est jamais écrasé par un mélange :
+  refus, « Enregistrer sous » reste possible. Coût : une lecture du fichier par
+  enregistrement (quelques centaines de Ko avec les polices).
+- **Format d'« Enregistrer sous »** : d'après l'extension choisie (`.pmd` → PMD ;
+  `.md`, `.markdown` ou autre → Markdown ; sans extension → `.pmd` ajouté), le
+  dialogue natif ne disant pas quel filtre a été choisi. Les pertes viennent de
+  l'arbre de `pmd-parser` (`pmd_file::markdown_losses`) ; corps illisible : toutes
+  annoncées.
+- **Récupération** (`recovery.rs`) : la copie d'un PMD garde le corps, le chemin et
+  l'empreinte (comme toute copie). Fichier inchangé et modifiable : rouvert en PMD
+  (`register_pmd`), corps récupéré, en mode brut, « modifié » ; sinon le corps devient
+  un document Markdown sans titre, et le fichier n'est pas touché.
+- **Sauvegarde automatique** (`auto-save.ts`) : refus → `TabAuto.refused` et
+  `DocumentState.autoSaveNote` (barre d'état), levés à la modification suivante. Une
+  erreur d'écriture garde l'ancien comportement (suspendue jusqu'à un Ctrl+S réussi).
+- **Paquet initial** : les phrases des refus sont dans `fr.ts` et `en.ts` (règle de
+  `CLAUDE.md`), le code des refus et d'« Enregistrer sous » dans `src/pmd/save-as.ts`,
+  chargé à la demande (`MUST_BE_LAZY`).
+- **Tests** : `commands::pmd_save_tests` (fichiers écrits passés à `pmd check` et
+  `pmd pdf` avec `PMD_BIN`, job `pmd`), `recovery` (copie d'un PMD),
+  `pmd_file::fixture_tests::corps_aleatoires_tete_et_queue_inchangees_sauf_layout`,
+  `tests/pmd-save-dom.test.ts`.
 
 ### Défense en profondeur de l'aperçu (V1)
 
@@ -1807,3 +1867,10 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Les copies de récupération contiennent le texte des documents : ne jamais les
   journaliser, ni les écrire ailleurs que dans le dossier de données.
   (`src-tauri/src/recovery.rs`)
+- glibc des paquets Linux (G1, 0.4.0) : ne pas retirer `-Wl,--wrap=hypotf` de
+  `build.rs` ni `KEEP` de `glibc_compat.rs` ; une nouvelle dépendance peut amener une
+  autre fonction de la libm versionnée après 2.34 : `objdump -T` sur le binaire
+  release, et `check-glibc.sh` dans `release.yml` font foi. (`src-tauri/build.rs`)
+- Enregistrement d'un PMD : ne jamais écrire un PMD par `save_file` (le corps seul
+  remplacerait le fichier) ; `save_pmd` relit le disque pour « Garder ma version ».
+  (`src-tauri/src/commands.rs`, `save_pmd_entry`)

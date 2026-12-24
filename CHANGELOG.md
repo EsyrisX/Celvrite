@@ -12,9 +12,9 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.4.0] - non publiée
 
-Ouvrir, voir et modifier les fichiers PMD : en cours. On peut déjà ouvrir et regarder
-un fichier PMD ; la modification arrive ensuite. La date sera posée après la
-publication.
+Ouvrir, voir et modifier les fichiers PMD : en cours. On peut ouvrir, regarder,
+modifier et enregistrer un fichier PMD ; les exports et la préparation de la sortie
+suivent. La date sera posée après la publication.
 
 ### Ajouté
 
@@ -24,16 +24,36 @@ publication.
 - **Aperçu** fidèle, page par page, tel que l'imprimerait l'outil de référence
   `pmd` ; les pages se chargent au défilement et suivent le zoom. Les liens et les
   champs de l'aperçu ne sont pas cliquables.
-- `Ctrl+E` (ou le bouton de mode) passe de l'aperçu au **corps en Markdown**, en
-  lecture seule pour l'instant.
+- `Ctrl+E` (ou le bouton de mode) passe de l'aperçu au **corps en Markdown**, qui se
+  **modifie** en mode brut. Un fichier avec des commentaires ou une signature reste
+  en lecture seule.
+- **Enregistrer** (`Ctrl+S`) : seul le corps change ; métadonnées, style, polices,
+  images et formulaire sont gardés à l'octet près, et la mise en page enregistrée
+  dans le fichier est refaite s'il en a une. Le fichier est entièrement vérifié avant
+  l'écriture ; s'il ne serait pas valide, **rien n'est écrit** : un message donne la
+  ligne du corps et comment corriger (HTML, lien relatif, ligne `%PMD:`...), et
+  propose d'enregistrer le corps en Markdown. Enregistrer sans rien modifier redonne
+  exactement le même fichier.
+- L'aperçu montre les modifications pas encore enregistrées (ou leurs erreurs).
+- **Enregistrer sous** : en PMD (copie avec le corps modifié) ou en Markdown (le corps
+  seul ; ce qui sera perdu, images intégrées, polices, style, formulaire,
+  commentaires..., est annoncé avant l'écriture).
+- Sauvegarde automatique des fichiers PMD, avec la même vérification : un refus
+  l'arrête jusqu'à la modification suivante et la barre d'état le dit, sans fenêtre.
+- Récupération après un plantage : un PMD se rouvre avec le corps récupéré si son
+  fichier n'a pas changé ; sinon le corps est proposé comme document Markdown sans
+  titre.
+- Fichier modifié par un autre programme pendant qu'on le modifie : « Garder ma
+  version » enregistre le corps de Celvrite avec les métadonnées et le reste de la
+  version actuelle du fichier.
 - Badge « PMD » dans l'onglet, les fichiers récents et la barre d'état. Un fichier
   qui contient des erreurs s'ouvre avec un bandeau qui les liste (avec leur ligne) ;
   un fichier commenté ou signé indique qu'il ne sera pas modifiable.
 - Refus clairs : fichier `.pmd` qui n'est pas du Portable Markdown, autre version du
   format, enveloppe illisible, texte non UTF-8.
 - Ouvrir, regarder, changer de vue, zoomer et fermer ne modifient **aucun octet** du
-  fichier. Enregistrer, insérer une image, mettre en forme, exporter en PMD et le
-  mode formaté sont désactivés pour un PMD, avec une infobulle qui dit pourquoi.
+  fichier. Insérer une image, exporter en PMD et le mode formaté sont désactivés pour
+  un PMD, avec une infobulle qui dit pourquoi.
 
 ### Développement
 
@@ -52,7 +72,14 @@ publication.
   du corps, mémorisée côté Rust, pages envoyées une par une. Les SVG imbriqués des
   pages sont réécrits par une liste blanche (`roxmltree`, licence MIT ou Apache-2.0)
   avant tout envoi à l'interface (défense en profondeur, `pmd_svg.rs`).
-- Aperçu chargé à la demande au premier `.pmd` ouvert (3 Ko à part).
+- Aperçu chargé à la demande au premier `.pmd` ouvert (3 Ko à part) ; « Enregistrer
+  sous » et les refus d'un PMD aussi (1 Ko).
+- Paquets Linux : la mise en page PMD demandait `hypotf@GLIBC_2.35` (glibc 2.35) ;
+  une version de `hypotf` en Rust pur, identique bit pour bit, garde les `.deb` et
+  `.rpm` compatibles avec glibc 2.34 (trouvé par l'essai à blanc de la publication,
+  aucune version publiée touchée).
+- CI : les fichiers écrits par l'enregistrement d'un PMD passent `pmd check` et
+  `pmd pdf`.
 
 ## [0.3.0] - 2026-12-24
 
