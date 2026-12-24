@@ -884,6 +884,45 @@ vide, puis lancer la commande de vérification de la préparation des cas 7.44 �
 Après la recette : « Publish release » sur la page du brouillon, puis prévenir la
 supervision.
 
+## Version 0.4.0, étape 3 : ouvrir et voir les fichiers PMD
+
+Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
+lancé sur `feature/pmd-edit` (artefact `celvrite-release` du run indiqué par la
+supervision). La version n'est pas encore changée : l'application s'affiche **0.3.0**,
+mais elle sait ouvrir les `.pmd`. Rien n'est encore enregistrable dans un PMD (étape 4).
+
+Préparation :
+
+1. Installer `Celvrite_0.3.0_x64-setup.exe` de l'artefact par-dessus Celvrite 0.3.0.
+2. Décompresser le dossier de test `recette-pmd` fourni par la supervision : exemples
+   de la spécification (`report`, `invoice`, `form`, `article`), `demo.pmd` et
+   `ancres.pmd` (exports de Celvrite), `invalide.pmd` (du HTML dans le corps),
+   `pas-du-pmd.pmd` (un simple texte), `crlf.pmd` (fins de ligne Windows), `piege.pmd`
+   (une image SVG qui contient un script), `long.pmd` (67 pages), et le dossier
+   `reference/` (PDF produits par l'outil officiel `pmd`).
+3. Dans PowerShell, dans ce dossier : `Get-FileHash *.pmd > avant.txt`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 40.1 | Double-cliquer sur `report.pmd` (si Windows demande avec quelle application l'ouvrir, choisir Celvrite) | Celvrite s'ouvre sur l'**aperçu** : 2 pages blanches au format A4, numérotées ; badge « PMD » dans l'onglet et dans la barre d'état ; une phrase indique que liens et champs ne sont pas cliquables |
+| 40.2 | Comparer les pages avec `reference/report.pdf` ouvert à côté | Même mise en page, page par page : titres, tableau, graphique, listes, surlignage, citation encadrée, pied de page « 1 / 2 » |
+| 40.3 | `report.pmd` contient des commentaires | Une indication dit que le fichier est en **lecture seule**, et pourquoi |
+| 40.4 | Thème « Sombre » dans les Paramètres, puis revenir à l'aperçu | L'interface est sombre, les pages restent blanches comme du papier |
+| 40.5 | Ctrl+Plus, Ctrl+Moins, Ctrl+0 dans l'aperçu | Les pages grossissent, rapetissent, puis reviennent à la taille par défaut |
+| 40.6 | Ctrl+E | Le **mode brut** montre le texte du corps (titres en `#`, directives `:::`) ; taper du texte ne change rien ; un message dit que la modification arrive plus tard ; Ctrl+E revient à l'aperçu |
+| 40.7 | Ouvrir `invoice.pmd`, puis `form.pmd`, puis `article.pmd` (Ctrl+O : le dialogue propose un filtre PMD) | Les trois s'affichent, conformes à `reference/invoice.pdf` et `reference/form.pdf` (tableaux, montants, champs de formulaire non cliquables) |
+| 40.8 | Ouvrir `demo.pmd` et `ancres.pmd` | `demo.pmd` : 3 pages, conformes à `reference/demo.pdf` ; `ancres.pmd` : 1 page avec « Été à l'école » |
+| 40.9 | Ouvrir `long.pmd` et faire défiler jusqu'à la fin | 67 pages ; le défilement reste fluide, les pages apparaissent au fur et à mesure |
+| 40.10 | Ouvrir `invalide.pmd` | Le fichier s'ouvre, avec un **bandeau** qui signale l'erreur (HTML) et sa ligne dans le corps |
+| 40.11 | Ouvrir `pas-du-pmd.pmd`, puis `crlf.pmd` | Refus clair pour chacun (« n'est pas du Portable Markdown », ou fichier illisible), aucun onglet ouvert |
+| 40.12 | Ouvrir `piege.pmd` | L'aperçu montre un petit rectangle rouge ; **aucune fenêtre d'alerte** ne s'ouvre, rien d'autre ne se passe |
+| 40.13 | Glisser `form.pmd` depuis l'Explorateur sur la fenêtre | Il s'ouvre en aperçu dans un nouvel onglet |
+| 40.14 | Fermer Celvrite, le relancer, menu des récents, choisir `report.pmd` | Il se rouvre en aperçu |
+| 40.15 | Dans un PMD ouvert : Ctrl+S, bouton Enregistrer, menu Exporter, barre de mise en forme, insertion d'image | Commandes désactivées, avec une infobulle qui dit pourquoi ; Ctrl+S ne fait rien et n'affiche aucune erreur |
+| 40.16 | Fermer tous les onglets, puis `Get-FileHash *.pmd > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Aucune différence : ouvrir, basculer, zoomer et fermer n'ont modifié **aucun octet** |
+| 40.17 | Non-régression : ouvrir un `.md`, Ctrl+E dans les deux sens, modifier, Ctrl+S, export HTML | Tout fonctionne comme en 0.3.0 |
+| 40.18 | Paramètres, langue « English », redémarrer, rouvrir `report.pmd` | Badge, messages et infobulles en anglais. Remettre la langue d'origine |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
