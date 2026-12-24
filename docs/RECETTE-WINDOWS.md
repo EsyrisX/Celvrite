@@ -840,7 +840,7 @@ Préparation :
 |---|---|---|
 | 30.1 | Ouvrir `simple-pmd.md`, ouvrir le menu Exporter | L'entrée « Exporter en PMD 0.1 (brouillon)… » est présente, après les exports existants ; l'infobulle du bouton cite « PMD » |
 | 30.2 | Choisir l'export PMD | **Aucune question de pertes** ; la boîte d'enregistrement s'ouvre, titre « Exporter en PMD 0.1 (brouillon) », type « PMD 0.1 (brouillon) », nom proposé `simple-pmd.pmd` |
-| 30.3 | Enregistrer, puis ouvrir `simple-pmd.pmd` dans le Bloc-notes | Première ligne `%PMD-0.1`, dernière ligne `%PMD:end` ; le texte « Un cœur, 5 €, « bonjour ». » est lisible avec ses accents ; fichier d'environ 70 à 80 Ko (polices intégrées) |
+| 30.3 | Enregistrer, puis ouvrir `simple-pmd.pmd` dans le Bloc-notes | Première ligne `%PMD-0.1`, dernière ligne `%PMD:end` ; le texte « Un cœur, 5 €, « bonjour ». » est lisible avec ses accents ; fichier d'environ 147 Ko (deux faces de police intégrées : normale, et grasse pour le titre) |
 | 30.4 | Revenir dans Celvrite | Le document n'est **pas** marqué modifié, l'onglet et le mode n'ont pas changé ; aucun message d'erreur |
 | 30.5 | Ouvrir `demo.md`, exporter en PMD | La question des pertes s'affiche d'abord et liste au moins les formules et les diagrammes ; « Continuer » ouvre la boîte d'enregistrement ; le fichier est écrit |
 | 30.6 | Refaire 30.5, mais choisir « Annuler » dans la question, puis refaire en annulant la boîte d'enregistrement | Rien n'est écrit, aucun message d'erreur, le document reste inchangé |
