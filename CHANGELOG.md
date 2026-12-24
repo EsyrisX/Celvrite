@@ -1,6 +1,7 @@
 # Journal des modifications
 
-Toutes les modifications notables de Velin sont consignées ici.
+Toutes les modifications notables de Celvrite (anciennement Velin) sont consignées
+ici.
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 numéros de version `v0.x.x` sont réservés aux vraies publications. La première,
@@ -9,12 +10,31 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.3.0] - non publiée
+## [0.4.0] - non publiée
+
+Ouvrir, voir et modifier les fichiers PMD : en cours. Rien n'est encore visible dans
+l'application. La date sera posée après la publication.
+
+### Développement
+
+- Lecture, vérification et mise en page des fichiers PMD par l'implémentation de
+  référence : `pmd-parser` et `pmd-layout` (`pmd-rs`, licence MIT), dépendances git
+  épinglées au commit `d2d8b89`, celui de l'outil `pmd` de la CI. Le binaire grossit
+  d'environ 1,5 Mo. `THIRD-PARTY-NOTICES.md` cite aussi les données de `pmd-parser`
+  (noms de caractères du HTML Standard, CC BY 4.0 ; table Unicode, Unicode License v3).
+- `src-tauri/src/pmd_file.rs` : découpe d'un fichier PMD en tête, corps et queue,
+  vérification avant l'écriture, réenregistrement de la section `layout`, aperçu des
+  pages en SVG identique à `pmd svg` (pas encore branché à l'application).
+- Fichiers de référence `tests/fixtures/pmd-edit/` (exemples de la spécification,
+  fichiers de `pmd compile` et `pmd record`, pièges, SVG piégés) ; aperçu comparé à
+  `pmd svg` dans la CI ; construction avec `--locked`.
+
+## [0.3.0] - 2026-12-24
 
 Export vers le format **PMD** (Portable Markdown, <https://portablemarkdown.com>),
 format existant encore **en brouillon** : Celvrite suit la spécification au commit
 `aad68c6` (PMD 0.1) et vérifie ses fichiers avec l'outil de référence `pmd` au commit
-`d2d8b89`. La date sera posée après la publication.
+`d2d8b89`.
 
 ### Ajouté
 

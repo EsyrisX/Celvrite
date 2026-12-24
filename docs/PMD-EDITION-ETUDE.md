@@ -13,6 +13,16 @@ fichier est vérifié avant l'écriture.
 Suite de [`PMD-ETUDE.md`](PMD-ETUDE.md) (étude de l'export, 0.3.0), dont les
 conventions sont reprises.
 
+## Décisions (24/12/2026)
+
+EsyrisX a répondu aux questions de la section 10 le 24/12/2026 : voir `ROADMAP.md`,
+« 0.4.0 », « Décisions d'EsyrisX ». Le texte de l'étude n'est pas réécrit ; trois
+réponses s'écartent de ses recommandations : la section `layout` est **réenregistrée**
+par `pmd-layout` (et non retirée, question 3), les caractères absents des polices sont
+vérifiés **exactement** par `pmd-layout` (et non par l'union des `cmap`, question 5),
+et une décision nouvelle ajoute un **aperçu page par page** en SVG à la 0.4.0. Le
+découpage de la section 9 est remplacé par celui de la ROADMAP.
+
 ## 0. Sources et conventions
 
 | Repère | Source                                                                                                                                  | Version consultée                                      |

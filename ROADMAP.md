@@ -23,14 +23,15 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). **Celvrite 0.3.0
 publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30.1 à
 30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `a588d50`). En cours : **0.4.0,
-modifier les fichiers PMD**, branche `feature/pmd-edit` ; étape 1 (étude, sans code)
-livrée le 24/12/2026, en attente de revue et des décisions d'EsyrisX :
+modifier les fichiers PMD**, branche `feature/pmd-edit` ; étape 1 (étude) acceptée
+(`2193e63`, CI run 51549909263) et décisions d'EsyrisX reçues le 24/12/2026 ; étape 2
+(cœur en Rust, rien de visible) livrée le 24/12/2026, en attente de revue :
 
 | Niveau                                       | Statut                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 1 : non exécuté (seul un document change)                                             |
-| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 1 : non exécuté                                                                       |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 1 : réussi (run 51549909263) ; étape 2 : non exécuté                                  |
+| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 2 : non exécuté                                                                       |
 | Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16, 31.1 à 31.10) ; 0.4.0 : non faite       |
 
 ## Recette manuelle
@@ -2390,8 +2391,8 @@ pas). Les contrôles passent à partir de S3.
 - [x] Recette sur les installateurs du brouillon de release : faite par EsyrisX le
       24/12/2026 (cas 31.1 à 31.10, `a588d50`).
 - [x] Publication le 24/12/2026 ; `main` = `a588d50`.
-- [ ] Date de la 0.3.0 dans le CHANGELOG (encore « non publiée ») : à poser à une
-      prochaine étape, comme pour la 0.2.0.
+- [x] Date de la 0.3.0 dans le CHANGELOG : posée à l'étape 2 de la 0.4.0 (C6), avec un
+      test qui empêche l'oubli de se reproduire.
 
 ## 0.4.0 : modifier les fichiers PMD
 
@@ -2413,6 +2414,51 @@ Orientation (à confirmer par l'étude) :
 
 Ensuite, si l'étude le permet : le mode formaté pour les PMD qui ne contiennent que du
 Markdown classique, puis plus tard la syntaxe propre au PMD dans le mode formaté.
+
+### Décisions d'EsyrisX (24/12/2026)
+
+Réponses aux questions de la section 10 de `docs/PMD-EDITION-ETUDE.md`, plus une
+décision nouvelle (12) :
+
+1. `pmd-parser` en dépendance git épinglée à `d2d8b89`, le commit de l'outil de la CI.
+   Une mise à jour change les deux ensemble.
+2. Découpe D3 : D1 pour couper, `pmd-parser` pour vérifier.
+3. Section `layout` : **réenregistrée** avec `pmd-layout` quand le corps change. Si le
+   réenregistrement échoue, l'enregistrement en PMD est refusé, sans rien perdre.
+4. Fichiers avec `comments` ou `signature` : **lecture seule** en 0.4.0 (aperçu et
+   mode brut visibles), avec « Enregistrer sous » en `.md` possible.
+5. Caractères absents des polices : vérification **exacte** par `pmd-layout` (G3), qui
+   remplace l'union des `cmap` (G1).
+6. Fichier découpable mais non valide : ouvert avec un bandeau d'erreurs ;
+   enregistrement en PMD seulement une fois le fichier valide. Enveloppe illisible,
+   autre version ou fichier non UTF-8 : refus.
+7. Ligne `%PMD:` tapée dans le corps : refus, avec le numéro de ligne du corps et la
+   correction (`\%PMD:`).
+8. « Enregistrer sous… » en `.pmd` (même enveloppe) et en `.md` (corps seul, pertes
+   annoncées).
+9. Dans un PMD ouvert : insertion et dépôt d'images désactivés, export PMD désactivé,
+   exports HTML et PDF permis (images `asset:` en pertes), `title` des métadonnées
+   jamais modifié.
+10. Association `.pmd` dans les installateurs, avec un refus clair d'un `.pmd` qui
+    n'est pas du PMD.
+11. Mode formaté Milkdown pour les PMD : plus tard (0.5.0 au plus tôt), avec le
+    critère de la section 7 de l'étude.
+12. **Aperçu fidèle dans la 0.4.0** : pour un `.pmd`, Ctrl+E bascule entre le mode brut
+    (modification du corps) et un **aperçu en lecture seule, page par page**, rendu par
+    `pmd-layout` en SVG (identique à `pmd svg` et `pmd pdf`). Un `.pmd` ouvert par
+    double-clic s'ouvre **en aperçu** ; Celvrite sert aussi de simple visionneuse PMD.
+    Liens et champs de formulaire non cliquables au départ. Coût accepté : environ
+    1,5 Mo.
+
+Découpage (remplace celui de la section 9 de l'étude) :
+
+| Étape | Contenu                                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------ |
+| 1     | étude (fait)                                                                                     |
+| 2     | cœur en Rust : dépendances, `pmd_file.rs`, sécurité de l'aperçu, fichiers de référence, CI       |
+| 3     | ouvrir et voir : aperçu, mode brut en lecture seule, association, récents, dépôt, bandeau, badge |
+| 4     | modifier et enregistrer                                                                          |
+| 5     | exports, commandes désactivées, documents, préparation de la sortie                              |
 
 ### Étape 1 : étude, sans code
 
@@ -2441,7 +2487,57 @@ Constats principaux (essais avec `pmd` `d2d8b89`, hors du dépôt) :
 
 ### Limites connues de l'étape 1 (0.4.0)
 
-- [ ] Décisions d'EsyrisX attendues sur les 11 questions de la section 10 de l'étude.
+- [x] Décisions d'EsyrisX : reçues le 24/12/2026 (ci-dessus).
 - [ ] `pmd-rs` a 22 commits de plus que `d2d8b89` (dont `pmd-parser`) : non relus.
-- [ ] Poids de `pmd-parser` et de `pmd-layout` mesurés sur un programme minimal, pas
-      dans Celvrite.
+- [x] Poids de `pmd-parser` et de `pmd-layout` dans Celvrite : mesuré à l'étape 2
+      (+1 479 808 octets).
+
+### Étape 2 : le cœur en Rust
+
+Revue de l'étape 1 acceptée (`2193e63`, CI réussie, run 51549909263) ; la supervision a
+refait la découpe sur 23 fichiers et confirmé les cas 4.1, 4.8 et 4.14. Rien de visible
+dans l'application à cette étape.
+
+- [x] **C1** : `pmd-parser` et `pmd-layout` en dépendances git épinglées à `d2d8b89`
+      (10 crates ajoutées au verrou, toutes MIT, Apache-2.0 ou Zlib) ;
+      `THIRD-PARTY-NOTICES.md` (licence de `pmd-rs` lue à la racine de son dépôt,
+      données HTML en CC BY 4.0 et Unicode en Unicode License v3) ; construction avec
+      `--locked`.
+- [x] **C2** : `src-tauri/src/pmd_file.rs`, logique pure : découpe D1, assemblage,
+      invariant d'enveloppe, lignes du fichier et du corps ; classement à l'ouverture
+      (refus, lecture seule, erreurs, valide) ; vérification avant l'écriture et
+      réenregistrement de `layout` ; aperçu SVG comme `pmd svg`.
+- [x] **C3** : sécurité de l'aperçu (ARCHITECTURE.md) : `pmd-layout` recopie les SVG
+      tels quels en `data:` ; affichage en `<img>` seulement, CSP inchangée ; vérifié
+      dans Chrome 158 avec un témoin ; test du balisage.
+- [x] **C4** : `tests/fixtures/pmd-edit/` (spécification, `pmd compile`, `pmd record`,
+      pièges, SVG piégés ; `scripts/pmd-edit-fixtures.mjs`) ; tests Rust (aller-retour,
+      classement, corps modifié, cas 4.1 à 4.19, test aléatoire, aperçu identique à
+      `pmd svg` sur 36 fichiers).
+- [x] **C5** : CI : tests de `pmd_file.rs` sur les trois systèmes, comparaison avec
+      `pmd` dans le job `pmd` (`PMD_REQUIRED=1`), `--locked` dans `ci.yml` et
+      `release.yml`.
+- [x] **C6** : CHANGELOG (0.3.0 datée du 24/12/2026, « Celvrite » dans
+      l'introduction, entrée 0.4.0 ouverte, test de la dernière version publiée),
+      ROADMAP, ARCHITECTURE, section « Décisions » de l'étude.
+
+Mesures (Linux, release) :
+
+- binaire : 6 527 712 octets avant, 8 007 520 avec le code PMD appelé (+1 479 808,
+  +22,7 %) ; sans appel (état de cette étape, rien n'est branché), le LTO retire tout ;
+- compilation des 10 crates ajoutées : 52 s cumulées en local (2 cœurs) ; temps réel
+  ajouté en CI : à lire sur le prochain run ;
+- aperçu : `demo.pmd` (3 pages) en 6 ms ; document de 103 pages en 145 ms, 20 Mo de
+  SVG ; mémoire maximale 52,4 Mio (13,8 Mio pour un test témoin).
+
+### Limites connues de l'étape 2 (0.4.0)
+
+- [ ] Rien n'est branché : `pmd_file.rs` n'est appelé que par les tests (étape 3).
+- [ ] **Fichier sans police** (`minimal.pmd` de la spécification) : valide pour
+      `pmd check`, mais sans mise en page (`no-font`). Avec la décision 5, il s'ouvre
+      avec cette erreur, sans aperçu, et ne s'enregistre pas en PMD.
+- [ ] Une page SVG fait environ 190 Ko (glyphes en tracés, répétés sur chaque page) :
+      l'étape 3 devra envoyer les pages une par une, pas un document entier.
+- [ ] Sécurité de l'aperçu vérifiée dans Chrome seulement (WebView2) ; WebKitGTK et
+      WKWebView suivent la même règle, non vérifiée ici.
+- [ ] `release.yml` avec `--locked` : non essayé à blanc.

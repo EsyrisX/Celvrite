@@ -32,7 +32,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
+      # C6 (0.4.0) : historique et branches complets, pour que tests/changelog.test.ts
+      # lise la version publiée dans le package.json de origin/main.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Dépendances système de Tauri (Linux)
         if: runner.os == 'Linux'

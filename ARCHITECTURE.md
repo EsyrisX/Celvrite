@@ -136,6 +136,7 @@ src-tauri/src/
   migrate.rs           7.1, N2 : premier lancement : copie depuis l'ancien identifiant le plus récent (Velin, sinon MarkLite)
   fs_ops.rs            lecture, écriture atomique
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
+  pmd_file.rs          0.4.0 : fichiers PMD : découpe, vérification, layout réenregistrée, aperçu SVG (sans E/S)
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
 assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons) ;
@@ -146,6 +147,7 @@ docs/images/           D3 : image locale du document de démonstration
 docs/SIGNPATH.md       G5 (0.1.2) : conditions de SignPath Foundation, démarches, changements prévus
 scripts/check-bundle.mjs  vérifie que le paquet initial ne contient pas Milkdown
 scripts/third-party-notices.mjs  D4 : génère THIRD-PARTY-NOTICES.md (pnpm notices)
+scripts/pmd-edit-fixtures.mjs  C4 (0.4.0) : fichiers de référence de tests/fixtures/pmd-edit/
 scripts/measure-bundle.mjs  P1 : composition du paquet initial, module par module
 scripts/measure-startup.mjs  P1 : temps jusqu'à la fenêtre utilisable, mémoire au repos (Linux)
 build-report/          P1 : rapport de composition écrit par vite.config.ts (hors de dist/, ignoré)
@@ -164,6 +166,7 @@ scripts/subset-pmd-fonts.mjs P1 (0.3.0) : sous-ensembles des polices des fichier
 THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Celvrite (bundle.resources)
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
+tests/fixtures/pmd-edit/  0.4.0 : fichiers PMD de référence de pmd_file.rs (provenance : README.md)
 ```
 
 ## Responsabilités
@@ -171,6 +174,7 @@ tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.ri
 | Module             | Rôle                                                                        | Ne doit pas                             |
 | ------------------ | --------------------------------------------------------------------------- | --------------------------------------- |
 | `document.rs`      | Octets <-> texte, BOM, LF / CRLF                                            | Faire des E/S                           |
+| `pmd_file.rs`      | Fichiers PMD : découper, classer, vérifier, réenregistrer `layout`, aperçu  | Faire des E/S, réécrire hors du corps   |
 | `fs_ops.rs`        | Lire, écrire de façon atomique                                              | Connaître Tauri                         |
 | `commands.rs`      | Dialogues natifs, validation, délégation                                    | Contenir de la logique métier           |
 | `registry.rs`      | Associer un `DocId` aux chemins obtenus par Rust                            | Accepter un chemin venant du front      |
@@ -1096,6 +1100,56 @@ l'outil) :
 
 Étude : [`docs/PMD-EDITION-ETUDE.md`](docs/PMD-EDITION-ETUDE.md) ; décisions d'EsyrisX du
 24/12/2026 dans `ROADMAP.md` (« 0.4.0 »).
+
+### `pmd_file.rs` (C2)
+
+Logique pure, sans E/S (comme `document.rs`) ; appelée seulement par les tests à
+l'étape 2, par les commandes à partir de l'étape 3.
+
+- **Découpe D1** (`split`) : tête (jusqu'à la ligne `%PMD:body` comprise), corps
+  (jusqu'au début du marqueur suivant : vide, ou fini par `\n`), queue, en octets bruts.
+  Le lecteur de référence donne des contenus, pas des octets (`%PMD:body\n%PMD:end\n`
+  et `%PMD:body\n\n%PMD:end\n` ont le même contenu vide) : on ne reconstruit jamais
+  le fichier à partir de lui. `assemble` ajoute un `\n` final à un corps modifié qui
+  n'en a pas. Invariant d'enveloppe (`envelope_kept`) : redécouper le fichier assemblé
+  redonne la même tête et la même queue.
+- **Lignes** : `pmd-parser` compte les lignes du fichier ; chaque `Problem` porte
+  `file_line` et `body_line` (ligne de l'éditeur, absente hors du corps).
+- **Ouverture** (`open`) : l'en-tête est regardé sur les octets avant l'UTF-8 (un
+  fichier binaire d'un autre format, PageMaker, est « pas du PMD ») ; refus (`Refusal`) :
+  pas du PMD, BOM, version autre que 0.1, retour chariot, non UTF-8, enveloppe
+  illisible (codes de structure de `pmd-parser` : `ENVELOPE_CODES`) ; sinon `Opened`
+  avec lecture seule (`comments`, `signature`), erreurs de `parse`, `check`, puis de la
+  mise en page (`missing-glyph`, `no-font`, `stale-layout`...) dans l'ordre de
+  `pmd check`, et avertissements de mise en page.
+- **Enregistrement** (`prepare_save`) : lecture seule refusée ; sans modification d'un
+  fichier valide, les octets lus (règle 3) ; sinon ligne `%PMD:` (refus, ligne du
+  corps), invariant, `parse`, `check`, mise en page, puis, s'il y a une section
+  `layout`, réenregistrement (`pmd_parser::with_layout` + `Layout::record`, comme
+  `pmd record`) vérifié : même tête, même corps, fichier valide, section confirmée.
+  Le résultat est un texte à écrire par `fs_ops::write_atomic` (règle 2).
+- **Aperçu** (`preview`) : mêmes fonctions et même ordre que `pmd svg` (fichier valide
+  exigé ; avec `layout` : `confirm`, puis `paint` ; sinon `layout`), donc des pages
+  identiques octet pour octet (test de C4 avec l'outil).
+- Piège : un fichier **sans police** est valide pour `pmd check` mais n'a pas de mise
+  en page (`no-font`) : il s'ouvre avec cette erreur (décision 5).
+
+### Dépendances PMD et leur mise à jour (C1)
+
+- `pmd-parser` et `pmd-layout` (`pmd-rs`, MIT ; `pmd-style` vient avec) : dépendances
+  git épinglées dans `src-tauri/Cargo.toml` à `d2d8b89101725925fecb42447e7e737c010c9bab`,
+  le commit de l'outil `pmd` de la CI (`PMD_REV` du job `pmd` de `ci.yml`) ; `Cargo.lock`
+  versionné, construction avec `--locked` (CI et `release.yml`). Non publiées sur
+  crates.io.
+- Le dépôt `pmd-rs` a un sous-module `spec` (adresse relative) que cargo récupère avec
+  la dépendance : la construction a besoin d'accéder à GitHub, comme pour l'outil.
+- **Mise à jour** (décision 1 : les deux ensemble) : changer le commit dans
+  `Cargo.toml` (deux lignes) et `PMD_REV` dans `ci.yml`, `cargo update -p pmd-parser`,
+  relire le diff de `pmd-rs`, `pnpm notices`, régénérer les fichiers de l'outil
+  (`node scripts/pmd-edit-fixtures.mjs --outils …`), relancer les tests avec
+  `PMD_BIN`. `tests/pmd-ci.test.ts` refuse des commits différents.
+- Poids : +1 479 808 octets sur le binaire Linux release (mesuré avec le code appelé) ;
+  52 s de compilation cumulées pour les 10 crates ajoutées (2 cœurs).
 
 ### Sécurité de l'aperçu PMD (C3)
 
