@@ -329,17 +329,16 @@ fn header_version(src: &str) -> Option<&str> {
 /// Classement à l'ouverture (décisions 4 et 6) : refus, ou fichier ouvert (modifiable
 /// ou en lecture seule, valide ou avec ses erreurs).
 pub fn open(bytes: &[u8]) -> Result<Opened, Refusal> {
+    // L'en-tête d'abord, sur les octets : un fichier d'un autre format (un document
+    // PageMaker est binaire) est « pas du PMD », pas « non UTF-8 ».
+    const BOM: &[u8] = b"\xEF\xBB\xBF";
+    match bytes.strip_prefix(BOM) {
+        Some(rest) if rest.starts_with(MAGIC.as_bytes()) => return Err(Refusal::Bom),
+        Some(_) => return Err(Refusal::NotPmd),
+        None if !bytes.starts_with(MAGIC.as_bytes()) => return Err(Refusal::NotPmd),
+        None => {}
+    }
     let src = std::str::from_utf8(bytes).map_err(|_| Refusal::NotUtf8)?;
-    if let Some(rest) = src.strip_prefix('\u{feff}') {
-        return Err(if rest.starts_with(MAGIC) {
-            Refusal::Bom
-        } else {
-            Refusal::NotPmd
-        });
-    }
-    if !src.starts_with(MAGIC) {
-        return Err(Refusal::NotPmd);
-    }
     // Version avant le retour chariot : `%PMD-0.1\r\n` est un fichier 0.1 en CRLF.
     let header = src.split('\n').next().unwrap_or_default();
     match header_version(header.trim_end_matches('\r')) {
@@ -604,7 +603,8 @@ mod tests {
 
     #[test]
     fn refus_a_l_ouverture() {
-        assert_eq!(open(&[0xff, 0xfe]), Err(Refusal::NotUtf8));
+        assert_eq!(open(&[0xff, 0xfe]), Err(Refusal::NotPmd));
+        assert_eq!(open(b"%PMD-0.1\n\xe9"), Err(Refusal::NotUtf8));
         assert_eq!(open(b"# Markdown\n"), Err(Refusal::NotPmd));
         let bom = format!("\u{feff}{MINIMAL}");
         assert_eq!(open(bom.as_bytes()), Err(Refusal::Bom));
@@ -766,5 +766,438 @@ mod tests {
         assert_eq!(opened.problems[0].code, "unknown-id");
         assert_eq!(opened.problems[0].body_line, Some(3));
         assert_eq!(opened.problems[0].file_line, 7);
+    }
+}
+
+/// C4 (0.4.0) : tests sur les fichiers de référence (`tests/fixtures/pmd/` et
+/// `tests/fixtures/pmd-edit/`, voir son README.md). Les tests lisent les fichiers ; le
+/// module, lui, n'en lit aucun.
+#[cfg(test)]
+mod fixture_tests {
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    fn fixtures() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures")
+    }
+
+    /// Tous les `.pmd` des deux dossiers, triés.
+    fn all_files() -> Vec<PathBuf> {
+        fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path.extension().is_some_and(|e| e == "pmd") {
+                    out.push(path);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(&fixtures().join("pmd"), &mut out);
+        walk(&fixtures().join("pmd-edit"), &mut out);
+        out.sort();
+        out
+    }
+
+    fn name(path: &Path) -> String {
+        path.strip_prefix(fixtures())
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/")
+    }
+
+    fn read(relative: &str) -> Vec<u8> {
+        std::fs::read(fixtures().join(relative)).unwrap()
+    }
+
+    #[test]
+    fn aller_retour_octet_pour_octet_sur_chaque_fichier() {
+        let mut cut = 0;
+        for path in all_files() {
+            let bytes = std::fs::read(&path).unwrap();
+            let Ok(src) = std::str::from_utf8(&bytes) else {
+                assert!(open(&bytes).is_err(), "{}", name(&path));
+                continue;
+            };
+            match split(src) {
+                Ok(parts) => {
+                    assert_eq!(
+                        assemble(&parts.head, &parts.body, &parts.tail).as_bytes(),
+                        bytes,
+                        "{}",
+                        name(&path)
+                    );
+                    cut += 1;
+                }
+                // Ce que la découpe ne sait pas couper est refusé à l'ouverture.
+                Err(_) => assert!(open(&bytes).is_err(), "{}", name(&path)),
+            }
+        }
+        assert!(cut >= 60, "{cut} fichiers découpés seulement");
+    }
+
+    #[test]
+    fn meme_ligne_de_debut_du_corps_que_pmd_parser() {
+        let mut compared = 0;
+        for path in all_files() {
+            let bytes = std::fs::read(&path).unwrap();
+            let Ok(src) = std::str::from_utf8(&bytes) else {
+                continue;
+            };
+            if let (Ok(parts), Ok(doc)) = (split(src), pmd_parser::parse(src)) {
+                assert_eq!(doc.body_line(1), parts.body_first_line(), "{}", name(&path));
+                compared += 1;
+            }
+        }
+        assert!(compared >= 50, "{compared}");
+    }
+
+    /// Ce qu'on attend de l'ouverture de chaque fichier.
+    fn expected(name: &str) -> &'static str {
+        match name {
+            "pmd-edit/pieges/bom.pmd" => "refus Bom",
+            "pmd-edit/pieges/crlf.pmd" => "refus CarriageReturn",
+            "pmd-edit/pieges/cr-isole.pmd" => "refus CarriageReturn",
+            "pmd-edit/pieges/non-utf8.pmd" => "refus NotUtf8",
+            "pmd-edit/pieges/pagemaker.pmd" => "refus NotPmd",
+            "pmd-edit/pieges/version-1.0.pmd" => "refus UnsupportedVersion",
+            "pmd-edit/spec/invalid/unsupported-version.pmd" => "refus UnsupportedVersion",
+            "pmd-edit/pieges/sans-end.pmd" | "pmd-edit/spec/invalid/missing-end.pmd" => {
+                "refus missing-end"
+            }
+            "pmd-edit/pieges/apres-end.pmd" => "refus trailing-data",
+            "pmd-edit/spec/invalid/section-order.pmd" => "refus section-order",
+            "pmd-edit/spec/report.pmd" => "lecture seule Comments",
+            "pmd-edit/pieges/signature.pmd" => "lecture seule Signature",
+            "pmd-edit/spec/invalid/bad-comment.pmd" => "erreurs bad-comment",
+            "pmd-edit/spec/minimal.pmd" => "erreurs no-font",
+            _ if name.starts_with("pmd-edit/spec/invalid/") => "erreurs (nom du fichier)",
+            _ => "valide modifiable",
+        }
+    }
+
+    #[test]
+    fn classement_a_l_ouverture() {
+        for path in all_files() {
+            let file = name(&path);
+            let want = expected(&file);
+            let got = open(&std::fs::read(&path).unwrap());
+            match (want.split_once(' ').unwrap(), &got) {
+                (("refus", kind), Err(refusal)) => {
+                    let text = format!("{refusal:?}");
+                    assert!(text.contains(kind), "{file} : {text}");
+                }
+                (("lecture", reason), Ok(opened)) => {
+                    let text = format!("{:?}", opened.read_only);
+                    assert!(text.contains(&reason["seule ".len()..]), "{file} : {text}");
+                }
+                (("erreurs", code), Ok(opened)) => {
+                    let code = if code.starts_with('(') {
+                        file.rsplit('/').next().unwrap().trim_end_matches(".pmd")
+                    } else {
+                        code
+                    };
+                    assert!(
+                        opened.problems.iter().any(|p| p.code == code),
+                        "{file} : {:?}",
+                        opened.problems
+                    );
+                }
+                (("valide", _), Ok(opened)) => {
+                    assert!(opened.is_valid(), "{file} : {:?}", opened.problems);
+                    assert!(opened.is_editable(), "{file}");
+                }
+                (_, other) => panic!("{file} : attendu « {want} », obtenu {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn corps_modifie_seul_le_corps_change_sauf_layout_reenregistree() {
+        let mut edited = 0;
+        for path in all_files() {
+            let file = name(&path);
+            let bytes = std::fs::read(&path).unwrap();
+            let Ok(opened) = open(&bytes) else { continue };
+            if !opened.is_valid() || !opened.is_editable() {
+                continue;
+            }
+            let body = format!("{}\nAdded paragraph.\n", opened.parts.body);
+            let prepared =
+                prepare_save(&opened, &body).unwrap_or_else(|e| panic!("{file} : {e:?}"));
+            let again = split(&prepared.content).unwrap();
+            assert_eq!(again.head, opened.parts.head, "{file}");
+            assert_eq!(again.body, body, "{file}");
+            assert_eq!(prepared.layout_recorded, opened.has_layout, "{file}");
+            if opened.has_layout {
+                let strip = |src: &str| pmd_parser::with_layout(src, None).unwrap();
+                let original = std::str::from_utf8(&bytes).unwrap();
+                let before = split(&strip(original)).unwrap().tail;
+                assert_eq!(
+                    split(&strip(&prepared.content)).unwrap().tail,
+                    before,
+                    "{file}"
+                );
+                assert_ne!(again.tail, opened.parts.tail, "{file}");
+            } else {
+                assert_eq!(again.tail, opened.parts.tail, "{file}");
+            }
+            // Le fichier écrit est valide, sa section `layout` comprise.
+            let reopened = open(prepared.content.as_bytes()).unwrap();
+            assert!(reopened.is_valid(), "{file} : {:?}", reopened.problems);
+            edited += 1;
+        }
+        // 18 exports de Celvrite, 6 de `pmd compile`, 1 avec `layout`, 5 pièges valides,
+        // 3 exemples de la spécification, les SVG piégés.
+        assert_eq!(edited, 34);
+    }
+
+    /// Le fichier `relative` ouvert, puis son corps changé par `edit` et vérifié.
+    fn save_edited(relative: &str, edit: impl Fn(&str) -> String) -> Result<Prepared, SaveRefusal> {
+        let opened = open(&read(relative)).unwrap();
+        let body = edit(&opened.parts.body);
+        prepare_save(&opened, &body)
+    }
+
+    /// Le corps de `demo.pmd` (toutes les faces de police) avec `text` ajouté.
+    fn demo_with(text: &str) -> Result<Prepared, SaveRefusal> {
+        save_edited("pmd/demo.pmd", |body| format!("{body}\n{text}\n"))
+    }
+
+    fn codes(refusal: &SaveRefusal) -> Vec<&'static str> {
+        match refusal {
+            SaveRefusal::Invalid(problems) => problems.iter().map(|p| p.code).collect(),
+            SaveRefusal::MarkerLine { .. } => vec!["marker-line"],
+            SaveRefusal::ReadOnly(_) => vec!["read-only"],
+            SaveRefusal::LayoutNotRecorded(p) => vec![p.code],
+        }
+    }
+
+    /// Section 4 de l'étude : un cas par ligne, avec la réponse décidée.
+    #[test]
+    fn ce_qu_une_modification_du_corps_peut_casser() {
+        let refused = |result: Result<Prepared, SaveRefusal>| codes(&result.unwrap_err());
+        // 4.1 ligne `%PMD:` (et `%PMD:style`, accepté sans erreur par l'outil).
+        assert_eq!(refused(demo_with("%PMD:note")), ["marker-line"]);
+        assert_eq!(refused(demo_with("%PMD:style")), ["marker-line"]);
+        // 4.2 caractère absent des polices du fichier : `pmd check` l'accepte.
+        assert_eq!(refused(demo_with("Une flèche →.")), ["missing-glyph"]);
+        // 4.3 identifiant absent.
+        assert_eq!(refused(demo_with("[ici](#nulle)")), ["unknown-id"]);
+        assert_eq!(refused(demo_with("Page :page{of=zz}.")), ["unknown-id"]);
+        // 4.4 image retirée : l'asset reste, le fichier est valide.
+        let removed = save_edited("pmd-edit/svg-pieges.pmd", |body| {
+            body.replace("![piège script](asset:svg-script)\n", "")
+        });
+        assert!(removed.is_ok(), "{removed:?}");
+        // 4.5 image ajoutée.
+        assert_eq!(refused(demo_with("![x](image.png)")), ["external-image"]);
+        assert_eq!(refused(demo_with("![x](asset:nulle)")), ["unknown-asset"]);
+        // 4.6 plus de 32 niveaux.
+        assert_eq!(
+            refused(demo_with(&format!("{}x", "> ".repeat(33)))),
+            ["too-deep"]
+        );
+        // 4.7 emphasis « refusée » par `pmd compile` : du texte pour PMD, accepté.
+        assert!(demo_with("a*\"b\"* et entie&#x72;*.*").is_ok());
+        // 4.8 section `layout` : réenregistrée.
+        let recorded = save_edited("pmd-edit/layout/form-record.pmd", |body| {
+            body.replace("Fill in this form", "Please fill in this form")
+        })
+        .unwrap();
+        assert!(recorded.layout_recorded);
+        assert!(open(recorded.content.as_bytes()).unwrap().is_valid());
+        // 4.9 `comments` et 4.10 `signature` : lecture seule.
+        assert_eq!(
+            refused(save_edited("pmd-edit/spec/report.pmd", |b| format!(
+                "{b}x\n"
+            ))),
+            ["read-only"]
+        );
+        assert_eq!(
+            refused(save_edited("pmd-edit/pieges/signature.pmd", |b| format!(
+                "{b}x\n"
+            ))),
+            ["read-only"]
+        );
+        // 4.11 champ de formulaire retiré.
+        let no_field = save_edited("pmd-edit/spec/form.pmd", |b| {
+            b.replace("| Email | :field{name=email} |\n", "")
+        });
+        assert_eq!(refused(no_field), ["bad-form"]);
+        // 4.12 cellule d'une colonne avec formule, 4.13 cellule typée mal écrite.
+        let qty = save_edited("pmd-edit/spec/invoice.pmd", |b| {
+            b.replace("| 1200 |", "| 1300 |")
+        });
+        assert_eq!(refused(qty), ["wrong-value"]);
+        let cell = save_edited("pmd-edit/spec/invoice.pmd", |b| b.replace("4.50", "4,50"));
+        assert!(refused(cell).contains(&"bad-cell"));
+        // 4.14 HTML, 4.15 lien relatif, 4.16 tableau sans barre finale.
+        assert_eq!(refused(demo_with("a <br> b")), ["raw-html"]);
+        assert_eq!(refused(demo_with("[x](autre.md)")), ["relative-link"]);
+        assert_eq!(
+            refused(demo_with("| a | b |\n|---|---|\n| 1 | 2")),
+            ["bad-table"]
+        );
+        // 4.17 identifiant en double, définition inutilisée, bloc de code non fermé.
+        assert_eq!(refused(demo_with("# Double {#tables}")), ["duplicate-id"]);
+        assert_eq!(
+            refused(demo_with("[n]: https://example.org")),
+            ["unused-definition"]
+        );
+        assert_eq!(refused(demo_with("```\ncode")), ["unclosed-fence"]);
+        // 4.18 formules et notes de bas de page : du texte, acceptés.
+        assert!(demo_with("$x^2$ et une note[^1].").is_ok());
+        // 4.19 retour chariot : impossible depuis l'éditeur, refusé quand même.
+        assert_eq!(refused(demo_with("a\rb")), ["carriage-return"]);
+    }
+
+    #[test]
+    fn les_erreurs_sont_donnees_en_lignes_du_corps() {
+        let opened = open(&read("pmd/demo.pmd")).unwrap();
+        let lines = opened.parts.body.matches('\n').count();
+        let refusal = demo_with("[ici](#nulle)").unwrap_err();
+        let SaveRefusal::Invalid(problems) = refusal else {
+            panic!("{refusal:?}")
+        };
+        // Le corps lu, une ligne vide, puis le lien : ligne `lines + 2` du corps.
+        assert_eq!(problems[0].body_line, Some(lines + 2));
+        assert_eq!(problems[0].file_line, opened.parts.file_line(lines + 2));
+    }
+
+    /// Test aléatoire : corps tirés au hasard. Sans ligne `%PMD:`, l'enveloppe est
+    /// gardée et la découpe redonne le corps ; avec, l'enregistrement est refusé.
+    #[test]
+    fn test_aleatoire_de_l_enveloppe() {
+        let opened = open(&read("pmd/06-front-matter.pmd")).unwrap();
+        let fragments = [
+            "texte",
+            "",
+            "%PMD:end",
+            "%PMD:style",
+            "\\%PMD:end",
+            " %PMD:end",
+            "```",
+            "%PMD-0.1",
+            "# titre",
+            "> citation",
+            "- liste",
+            "%PMD",
+            "%pmd:end",
+            "é",
+            "\t",
+        ];
+        let mut state: u64 = 0x2545_f491_4f6c_dd1d;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        for _ in 0..2000 {
+            let count = (next() % 12) as usize;
+            let lines: Vec<&str> = (0..count)
+                .map(|_| fragments[(next() % fragments.len() as u64) as usize])
+                .collect();
+            let body = if lines.is_empty() {
+                String::new()
+            } else {
+                lines.join("\n") + "\n"
+            };
+            let parts = &opened.parts;
+            let assembled = assemble(&parts.head, &body, &parts.tail);
+            match marker_line(&body) {
+                None => {
+                    assert!(envelope_kept(parts, &assembled), "{body:?}");
+                    assert_eq!(split(&assembled).unwrap().body, body);
+                }
+                Some(line) => {
+                    assert!(lines[line - 1].starts_with(MARKER));
+                    assert_eq!(
+                        prepare_save(&opened, &body),
+                        Err(SaveRefusal::MarkerLine { body_line: line })
+                    );
+                }
+            }
+        }
+    }
+
+    /// Outil `pmd` pour les comparaisons : `PMD_BIN`, sinon absent. Avec
+    /// `PMD_REQUIRED=1` (job `pmd` de la CI), son absence est une erreur.
+    fn pmd_tool() -> Option<PathBuf> {
+        let tool = std::env::var_os("PMD_BIN").map(PathBuf::from);
+        if tool.is_none() && std::env::var_os("PMD_REQUIRED").is_some_and(|v| v == "1") {
+            panic!("PMD_REQUIRED=1 mais PMD_BIN n'est pas défini");
+        }
+        tool
+    }
+
+    /// Fidélité de l'aperçu : pour chaque fichier valide, les pages de [`preview`] sont
+    /// identiques octet pour octet à celles de `pmd svg` (outil `d2d8b89`).
+    #[test]
+    fn apercu_identique_a_pmd_svg() {
+        let Some(tool) = pmd_tool() else {
+            eprintln!("PMD_BIN absent : comparaison avec `pmd svg` sautée");
+            return;
+        };
+        let out = tempfile::tempdir().unwrap();
+        let mut compared = 0;
+        for path in all_files() {
+            let bytes = std::fs::read(&path).unwrap();
+            let Ok(pages) = preview(&bytes) else { continue };
+            let dir = out.path().join(compared.to_string());
+            let status = std::process::Command::new(&tool)
+                .arg("svg")
+                .arg(&path)
+                .arg(&dir)
+                .output()
+                .unwrap();
+            assert!(status.status.success(), "{} : {:?}", name(&path), status);
+            let mut written: Vec<PathBuf> = std::fs::read_dir(&dir)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .collect();
+            written.sort();
+            assert_eq!(written.len(), pages.len(), "{}", name(&path));
+            for (file, page) in written.iter().zip(&pages) {
+                assert!(
+                    std::fs::read(file).unwrap() == page.as_bytes(),
+                    "{}",
+                    name(&path)
+                );
+            }
+            compared += 1;
+        }
+        // Les 34 fichiers modifiables, plus `report.pmd` et `signature.pmd` (lecture seule).
+        assert_eq!(compared, 36);
+    }
+
+    /// Mesures de l'aperçu (non lancées par défaut) :
+    /// `cargo test --release --locked pmd_file::fixture_tests::mesure -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "mesure, lancée à la main"]
+    fn mesure_de_l_apercu() {
+        let time = |label: &str, bytes: &[u8]| {
+            let start = std::time::Instant::now();
+            let pages = preview(bytes).unwrap();
+            let elapsed = start.elapsed();
+            let size: usize = pages.iter().map(String::len).sum();
+            eprintln!(
+                "{label} : {} octets lus, {} pages, {} octets de SVG, {elapsed:?}",
+                bytes.len(),
+                pages.len(),
+                size
+            );
+        };
+        time("demo.pmd", &read("pmd/demo.pmd"));
+        let opened = open(&read("pmd/demo.pmd")).unwrap();
+        let paragraph = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do \
+            eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim \
+            veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.\n\n";
+        let long = paragraph.repeat(1200);
+        let parts = &opened.parts;
+        let src = assemble(&parts.head, &format!("{}\n{long}", parts.body), &parts.tail);
+        time("document long", src.as_bytes());
     }
 }
