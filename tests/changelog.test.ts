@@ -1,6 +1,7 @@
 // R4 (phase 7, étape 5) puis E2 (0.1.1, étape 1) : entrées de version du CHANGELOG.
 // La plus récente en premier ; au plus une entrée « non publiée », en tête ; une
 // version publiée porte sa date (AAAA-MM-JJ) ; l'historique par phase vient après.
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -63,6 +64,43 @@ describe("CHANGELOG.md", () => {
         (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0) || (a[2] ?? 0) - (b[2] ?? 0);
       expect(cmp).toBeGreaterThan(0);
     }
+  });
+
+  // C6 (0.4.0, étape 2) : la 0.3.0, publiée le 24/12/2026, était restée « non publiée »
+  // (oubli de la sortie) ; l'introduction donnait encore l'ancien nom du projet.
+  it("0.3.0 publiée le 2026-12-24 ; l'introduction nomme Celvrite", () => {
+    expect(headings.find((h) => h.version === "0.3.0")?.when).toBe("2026-12-24");
+    expect(entry("0.3.0")).not.toContain("La date sera posée");
+    const intro = changelog.slice(0, changelog.indexOf("\n## "));
+    expect(intro).toContain("Toutes les modifications notables de Celvrite");
+  });
+
+  /**
+   * C6 (0.4.0) : la dernière version publiée n'est jamais « non publiée ».
+   *
+   * « Dernière version publiée » = la version du `package.json` de `origin/main` :
+   * `main` n'avance qu'à la sortie d'une version (CLAUDE.md, « Règles Git »). Pas la
+   * plus récente étiquette `v*` : pendant que release.yml construit `v<X.Y.Z>`, cette
+   * version est encore « non publiée » (sa date est posée après la publication), et
+   * le test échouerait dans la publication elle-même. La CI récupère `origin/main`
+   * (`fetch-depth: 0` dans ci.yml et release.yml).
+   */
+  it("la dernière version publiée (package.json de origin/main) est datée", () => {
+    let mainPkg: string;
+    try {
+      mainPkg = execFileSync("git", ["show", "origin/main:package.json"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch {
+      throw new Error("origin/main introuvable : faire `git fetch origin` (CI : fetch-depth 0)");
+    }
+    const published = (JSON.parse(mainPkg) as { version: string }).version;
+    const heading = headings.find((h) => h.version === published);
+    expect(heading, `entrée ${published} absente du CHANGELOG`).toBeDefined();
+    expect(heading?.when, `${published} est sur main mais « non publiée »`).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/u,
+    );
   });
 
   // P2 (0.3.0, étape 1) : la 0.2.0, publiée le 23/12/2026, n'est plus « non publiée »,
