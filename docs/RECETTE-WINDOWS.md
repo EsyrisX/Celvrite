@@ -923,6 +923,48 @@ Préparation :
 | 40.17 | Non-régression : ouvrir un `.md`, Ctrl+E dans les deux sens, modifier, Ctrl+S, export HTML | Tout fonctionne comme en 0.3.0 |
 | 40.18 | Paramètres, langue « English », redémarrer, rouvrir `report.pmd` | Badge, messages et infobulles en anglais. Remettre la langue d'origine |
 
+## Version 0.4.0, étape 4 : modifier et enregistrer les fichiers PMD
+
+Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
+lancé sur `feature/pmd-edit` à `6cdc9a2` (run 51588657456, artefact
+`celvrite-installers-Windows`). L'application s'affiche toujours **0.3.0**. Si la
+recette 40 n'est pas finie, la terminer sur ce nouvel installateur : 40.6 et 40.15 sont
+remplacés par les cas ci-dessous (un PMD se modifie et s'enregistre désormais) ; les
+exports d'un PMD restent désactivés jusqu'à l'étape 5.
+
+Préparation :
+
+1. Installer `Celvrite_0.3.0_x64-setup.exe` de l'artefact par-dessus la version
+   installée.
+2. Décompresser le dossier de test `recette-pmd-edition` fourni par la supervision :
+   `modifier.pmd` (copie de `demo.pmd`), `facture.pmd` (copie de `invoice.pmd`),
+   `avec-layout.pmd` (une section `layout` enregistrée par `pmd record`),
+   `commentaires.pmd` (copie de `report.pmd`, lecture seule) et `signature.pmd`
+   (lecture seule).
+3. Dans PowerShell, dans ce dossier : `Get-FileHash *.pmd > avant.txt`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 41.1 | Ouvrir `modifier.pmd`, Ctrl+E (mode brut), puis Ctrl+S **sans rien taper** | Rien ne change : l'onglet n'est pas marqué « modifié ». `Get-FileHash modifier.pmd` donne la même empreinte que dans `avant.txt` |
+| 41.2 | En mode brut, sous le titre `# Celvrite demo`, ajouter une ligne vide puis `Phrase ajoutée en recette : é à ç.` | L'onglet est marqué « modifié » ; l'aperçu (Ctrl+E) montre la phrase, avec une mention « Modifications non enregistrées. » |
+| 41.3 | Ctrl+S | Enregistré sans message d'erreur, l'onglet n'est plus « modifié ». Fermer l'onglet, rouvrir `modifier.pmd` : la phrase est dans l'aperçu, les images et le reste du document n'ont pas changé |
+| 41.4 | Ajouter la ligne `<b>gras</b>`, puis Ctrl+S | Fenêtre « Enregistrement refusé » : rien n'a été écrit, « Ligne … : HTML interdit… » avec le bon numéro de ligne du corps, et la proposition « Enregistrer sous… (.md) ». Cliquer « Fermer » : l'onglet reste « modifié » |
+| 41.5 | Remplacer cette ligne par `%PMD:body`, puis Ctrl+S | Refus : « une ligne ne peut pas commencer par « %PMD: » … » avec sa ligne. Fermer |
+| 41.6 | Remplacer par `Une étoile : ★`, puis Ctrl+S | Refus : « caractère absent des polices du fichier », avec sa ligne. Fermer |
+| 41.7 | Remplacer par `Lien [relatif](notes.md).`, puis Ctrl+S | Refus : « lien relatif ; mettez une adresse complète… ». Supprimer la ligne, Ctrl+S : enregistré |
+| 41.8 | Sauvegarde automatique activée (Paramètres), taper `<b>x</b>` et attendre quelques secondes | Aucune fenêtre ; la barre d'état indique « Sauvegarde automatique arrêtée : … ». Supprimer la ligne : le message disparaît et la sauvegarde automatique reprend (l'onglet repasse « enregistré ») |
+| 41.9 | Ouvrir `avec-layout.pmd`, ajouter une phrase dans le corps, Ctrl+S | Enregistré. Le fichier se rouvre en aperçu avec la phrase. Si l'outil `pmd` est installé : `pmd check avec-layout.pmd` dit que la section `layout` est celle du document (sinon, le noter et passer) |
+| 41.10 | Ouvrir `commentaires.pmd`, puis `signature.pmd`, Ctrl+E | Mode brut **non modifiable** (taper ne change rien) ; le bouton Enregistrer est désactivé, avec l'infobulle « Enregistrer : fichier PMD en lecture seule » ; Ctrl+S n'écrit rien |
+| 41.11 | Dans `commentaires.pmd` : Fichier, Enregistrer sous, nom `copie-commentaires.md` | Question « Enregistrer en Markdown » qui liste les pertes, dont images intégrées, style, polices et commentaires. « Annuler » : rien n'est écrit. Recommencer, « Enregistrer » : `copie-commentaires.md` est créé, l'onglet devient un document Markdown (le mode formaté redevient possible) |
+| 41.12 | Ouvrir `facture.pmd`, ajouter une phrase, Enregistrer sous, nom `facture-2.pmd` | `facture-2.pmd` créé et ouvert dans le même onglet (badge PMD, aperçu avec la phrase) ; `facture.pmd` n'a pas changé (empreinte de `avant.txt`) |
+| 41.13 | Enregistrer sous avec le nom d'un PMD déjà ouvert dans un autre onglet | Refus : fichier déjà ouvert dans un autre onglet, rien n'est écrit |
+| 41.14 | `modifier.pmd` ouvert et modifié (non enregistré) : dans le Bloc-notes, ouvrir `modifier.pmd`, changer la 3e ligne `title: Celvrite demo` en `title: Celvrite demo modifiée`, enregistrer. Revenir dans Celvrite | Question du fichier modifié ailleurs. Choisir « Garder ma version », puis Ctrl+S : enregistré. Rouvrir : votre texte est là, **et** la ligne `title:` changée dans le Bloc-notes aussi (vérifier dans le Bloc-notes : seul le corps vient de Celvrite) |
+| 41.15 | `facture-2.pmd` modifié : dans l'Explorateur, le remplacer par un fichier texte quelconque renommé `facture-2.pmd` ; « Garder ma version » puis Ctrl+S | Refus : « sur le disque, le fichier n'est plus du PMD lisible. Utilisez « Enregistrer sous » » ; rien n'est écrit |
+| 41.16 | Modifier `modifier.pmd` sans enregistrer, fermer l'onglet, choisir « Enregistrer » alors que le corps contient `<b>x</b>` | Refus avec proposition du `.md` ; « Fermer » : l'onglet **ne se ferme pas** (aucun travail perdu) |
+| 41.17 | Modifier `modifier.pmd`, puis terminer Celvrite par le Gestionnaire des tâches et le relancer | Le texte tapé est récupéré, en mode brut, toujours en PMD (badge) ; Ctrl+S l'enregistre |
+| 41.18 | Fermer Celvrite. `Get-FileHash *.pmd > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Seuls `modifier.pmd`, `avec-layout.pmd` (et `facture-2.pmd`, nouveau ou remplacé) diffèrent ; `facture.pmd`, `commentaires.pmd` et `signature.pmd` sont **identiques** |
+| 41.19 | Non-régression : un `.md`, modifier, Ctrl+S, sauvegarde automatique, export HTML | Tout fonctionne comme en 0.3.0 |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
