@@ -1,67 +1,78 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 2 de la 0.4.0 (le cœur en Rust), le 24/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : fin de l'étape 3 de la 0.4.0
+(ouvrir et voir les fichiers PMD), le 24/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
   développement). **0.3.0 publiée** le 24/12/2026 (export PMD ; étiquette `v0.3.0` ;
-  `main` = `a588d50`). Dépôt : `EsyrisX/Celvrite`. Rust 1.100.1 figé par
+  `main` de GitHub = `a588d50`). Dépôt : `EsyrisX/Celvrite`. Rust 1.100.1 figé par
   `rust-toolchain.toml`.
 - En cours : **0.4.0, ouvrir, voir et modifier les fichiers PMD**, branche
-  `feature/pmd-edit`. Étape 1 (étude) acceptée (`2193e63`, CI run 51549909263).
-  **Décisions d'EsyrisX du 24/12/2026** (12, dont l'aperçu page par page en SVG) dans
-  `ROADMAP.md`, « 0.4.0 ».
-- **Étape 2** livrée (rien de visible dans l'application), en attente de revue :
-  - `chore(C1)` : `pmd-parser` et `pmd-layout` en git épinglé à `d2d8b89`, notices ;
-  - `feat(C2)` : `src-tauri/src/pmd_file.rs` (découpe, ouverture, vérification,
-    `layout` réenregistrée, aperçu SVG), appelé seulement par les tests ;
-  - `test(C3)` : sécurité de l'aperçu (SVG piégés, `<img>` seulement, vérifié dans
-    Chrome) ;
-  - `test(C4)` : `tests/fixtures/pmd-edit/`, tests Rust, aperçu identique à `pmd svg` ;
-  - `ci(C5)` : tests de `pmd_file.rs` en CI, comparaison avec `pmd`, `--locked` ;
-  - `docs(C6)` : CHANGELOG (0.3.0 datée, 0.4.0 ouverte, test), ROADMAP, ARCHITECTURE,
-    étude ;
-  - `docs(2)` : HANDOVER.
-- **Étape 3 (ne pas commencer sans validation)** : ouvrir et voir (aperçu en `<img>`,
-  pages envoyées une par une, mode brut en lecture seule, association `.pmd`, récents,
-  dépôt, bandeau, badge).
-- Livraison : `celvrite-0.4.0-etape-2-<hash>.bundle` (`origin/main..main`). Le
+  `feature/pmd-edit` (à `0f04bb6`, fin de l'étape 2). Étapes 1 et 2 acceptées (CI
+  runs 51549909263 et 51565215123). **Décisions d'EsyrisX du 24/12/2026** (12) dans
+  `ROADMAP.md`, « 0.4.0 ». Découpage : étape 3 ouvrir et voir ; étape 4 modifier et
+  enregistrer ; étape 5 exports, documents, préparation de la sortie.
+- **Étape 3** livrée, en attente de revue :
+  - `feat(V1)` : côté Rust, ouverture d'un `.pmd` par tous les chemins (dialogue,
+    argument, instance unique, récents, dépôt), `PmdDoc` dans `registry.rs` (le front
+    ne reçoit que le corps), refus et nouveaux `kind`, `pmd_preview` et `pmd_page`,
+    SVG imbriqués réécrits par liste blanche (`pmd_svg.rs`, `roxmltree`), association
+    `.pmd`, fichier piégé `svg-pieges-2.pmd` ;
+  - `feat(V2)` : interface, aperçu en `<img>` `blob:` chargé au défilement
+    (`src/pmd/view.ts`, à part), mode brut en lecture seule, badge, bandeau,
+    commandes désactivées avec leur raison ;
+  - `docs(V3)` : CHANGELOG, ROADMAP, ARCHITECTURE (flux des commandes, défense en
+    profondeur) ;
+  - `docs(3)` : HANDOVER.
+- **Étape 4 (ne pas commencer sans validation)** : modifier le corps en mode brut,
+  enregistrer en PMD (vérification, `layout` réenregistrée), « Enregistrer sous » en
+  `.pmd` et `.md`, bandeau mis à jour.
+- Livraison : `celvrite-0.4.0-etape-3-<hash>.bundle` (`origin/main..main`). Comme
+  `main` de GitHub est encore à `a588d50`, le paquet contient aussi les commits des
+  étapes 1 et 2 ; il s'applique en avance rapide sur `feature/pmd-edit`. Le
   développeur ne pousse jamais sur GitHub et ne crée aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                                             |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 387 tests TS + 1 mesure ignorée ; 164 tests Rust + 1 mesure ignorée, clippy (Linux, cible Windows), fmt |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 1 : réussi (run 51549909263) ; étape 2 : non exécuté                                                                                                                  |
-| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 2 : non exécuté                                                                                                                                                       |
-| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16 et 31.1 à 31.10) ; 0.4.0 : non faite                                                                                     |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 410 tests TS + 1 mesure ignorée ; 179 tests Rust + 1 mesure ignorée, clippy (Linux, cible Windows), fmt |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 2 : réussi (run 51565215123) ; étape 3 : non exécuté                                                                                                                  |
+| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 3 : non exécuté                                                                                                                                                       |
+| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 ; 0.4.0 : non faite (double-clic sur un `.pmd`, aperçu, zoom, thème sombre, lecteur d'écran)                                               |
 
-Mesures (Linux, release) : binaire 6 527 712 octets avant, 8 007 520 avec le code PMD
-appelé (+1 479 808) ; compilation des 10 crates ajoutées : 52 s cumulées (2 cœurs) ;
-aperçu : `demo.pmd` 6 ms, 103 pages 145 ms et 20 Mo de SVG, mémoire maximale 52,4 Mio.
-Paquet initial du front : 443 841 octets, inchangé.
+Mesures : paquet initial du front 443 841 octets avant l'étape, 454 383 après
+(+10 542, dont environ 5 Ko de textes français et anglais) ; aperçu à part, 3 Ko.
+`roxmltree` : +67 Ko sur le binaire (sonde) ; `resvg` écarté (+1,2 Mo).
 
 ## Non vérifié
 
-- Étape 2 dans la CI (temps de compilation réel ajouté, cache des dépendances git,
-  `fetch-depth: 0`) ; `release.yml` avec `--locked` non essayé à blanc.
-- Sécurité de l'aperçu dans WebKitGTK et WKWebView (vérifiée dans Chrome seulement).
-- Les 22 commits de `pmd-rs` après `d2d8b89`.
+- Étape 3 dans la CI et dans une vraie fenêtre : l'aperçu, le défilement, le zoom et
+  l'association `.pmd` sont testés sous jsdom et en Rust, pas encore à l'écran.
+- Sécurité de l'aperçu dans WebKitGTK et WKWebView (Chrome seulement) ; la réécriture
+  Rust des SVG imbriqués couvre maintenant ce cas sans dépendre du navigateur.
+- `release.yml` avec `--locked` non essayé à blanc ; les 22 commits de `pmd-rs` après
+  `d2d8b89`.
 
 ## Décisions en attente d'EsyrisX
 
-- **Fichier sans police** (`minimal.pmd` de la spécification) : valide pour
-  `pmd check`, mais sans mise en page (`no-font`) ; avec la décision 5, il s'ouvre avec
-  cette erreur, sans aperçu, et ne s'enregistre pas en PMD. À confirmer ou assouplir.
-- Grec ou cyrillique dans les polices de l'export (tailles mesurées dans
-  `src/export/fonts/README.md`) ; trait d'union conditionnel (U+00AD) refusé.
-- SignPath : plus tard (`docs/SIGNPATH.md`). Site : partie 1 en ligne depuis le
-  23/12/2026, partie 2 après la sortie de la 0.3.0 (sortie faite).
-- Avant le 23/03/2027 : job Linux de `release.yml` sur `ubuntu-24.04` ou base 22.04
-  en conteneur.
+- **Paquet initial +10,5 Ko** (« quelques Ko » demandés) : surtout les textes, qui
+  doivent rester dans `fr.ts` et `en.ts` (`CLAUDE.md`). Accepter, ou déplacer les
+  textes PMD dans un dictionnaire chargé à la demande (changement de règle).
+- **Fichier sans police** (`minimal.pmd`) : s'ouvre en mode brut avec l'erreur
+  `no-font`, sans aperçu, et ne s'enregistrera pas en PMD. À confirmer ou assouplir.
+- **Chemins d'exemple `/home/jo/…`** dans des tests antérieurs à la 0.4.0
+  (`src-tauri/src/paths.rs`, `tests/recent-menu-dom.test.ts`) : à remplacer par un
+  nom neutre si EsyrisX le juge utile pour l'anonymat.
+- Avertissement de Cargo `redundant_homepage` (`homepage` identique à `repository`
+  dans `Cargo.toml`) : sans effet sur clippy ; retirer `homepage` ou le garder.
+- Grec ou cyrillique dans les polices de l'export ; trait d'union conditionnel
+  (U+00AD) refusé.
+- SignPath : plus tard (`docs/SIGNPATH.md`). Avant le 23/03/2027 : job Linux de
+  `release.yml` sur `ubuntu-24.04` ou base 22.04 en conteneur.
 - Toujours ouvertes : différer le langage du mode brut ; second dictionnaire à la
   demande ; captures Windows ; textes en français dans les installateurs ; termes
   « Source mode » et « Formatted mode » ; phrase de `CLAUDE.md` sur `src/i18n/fr.ts` ;
@@ -101,8 +112,11 @@ D-Bus de session (`dbus-run-session -- ...`).
 - `CLAUDE.md` : conventions, anonymat, règles de sécurité des données, règles Git.
 - `ARCHITECTURE.md` : « 0.2.0 : Celvrite » (renommage, migration, images, notes de
   version, scripts lancés par la CI) et « Pièges connus ».
-- `ROADMAP.md` : « 0.3.0 : export PMD » (décisions, étapes 1 à 4, limites) et « 0.4.0 : modifier les fichiers PMD » (étape 1).
-- `ARCHITECTURE.md` : « Format PMD (0.3.0) » (révisions suivies, mise à jour).
+- `ROADMAP.md` : « 0.4.0 : modifier les fichiers PMD » (décisions, étapes 1 à 3,
+  limites).
+- `ARCHITECTURE.md` : « Format PMD (0.3.0) » et « Modification des fichiers PMD
+  (0.4.0) » (`pmd_file.rs`, sécurité de l'aperçu, flux des commandes, défense en
+  profondeur).
 - `docs/PMD-ETUDE.md` : étude du format PMD et questions pour EsyrisX.
 - `docs/PMD-EDITION-ETUDE.md` : étude de la modification des fichiers PMD (0.4.0),
   questions pour EsyrisX (section 10).
