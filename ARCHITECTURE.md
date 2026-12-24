@@ -139,6 +139,7 @@ src-tauri/src/
   document.rs          décodage UTF-8, BOM, fins de ligne (sans E/S)
   pmd_file.rs          0.4.0 : fichiers PMD : découpe, vérification, layout réenregistrée, aperçu SVG (sans E/S)
   pmd_svg.rs           V1 (0.4.0) : SVG imbriqués des pages réécrits par liste blanche (roxmltree, sans E/S)
+  glibc_compat.rs      G1 (0.4.0) : hypotf en Rust pur (cible de --wrap, Linux glibc) : paquets compatibles glibc 2.34
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
 assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons) ;
@@ -1267,6 +1268,49 @@ pas été vérifiés, Rust retire en plus le contenu actif **avant** l'envoi au 
   set vers `javascript:`, `style` avec `url(http…)`, script en CDATA, `svg:script`,
   `use` externe, SVG imbriqué en `data:`, entités DTD) : aucune trace de contenu
   actif dans les pages envoyées au front.
+
+### Compatibilité glibc 2.34 (G1)
+
+Constat de la supervision (essai à blanc de `release.yml`, run 51574289919) : les
+`.deb` et `.rpm` construits sur Ubuntu 22.04 exigeaient `hypotf@GLIBC_2.35`, au-delà
+de la limite de 2.34 de `check-glibc.sh`. Origine : `read-fonts` (dépendance de
+`pmd-layout`) appelle `f32::hypot`, que la bibliothèque standard confie à `hypotf` de
+la libm ; glibc 2.35 a donné à `hypotf` **et à `hypot`** une nouvelle version par
+défaut (`GLIBC_2.35`, ancienne gestion d'erreur SVID retirée), et l'éditeur de liens
+choisit toujours la version par défaut de la machine qui construit. Décision
+d'EsyrisX : garder glibc 2.34.
+
+- **Choix** : `-Wl,--wrap=hypotf` (`build.rs`, cibles Linux glibc seulement) renomme à
+  l'édition de liens toute référence à `hypotf` en `__wrap_hypotf`, défini en Rust pur
+  dans `src-tauri/src/glibc_compat.rs` (sans appel à la libm : `sqrt` est une
+  instruction). C'est la piste 1 (définition propre), sous un autre nom.
+- **Pourquoi pas `hypot` en `f64`** : il a lui aussi une version par défaut
+  `GLIBC_2.35` ; l'appeler recréerait le même problème.
+- **Pourquoi pas une définition nommée `hypotf`** : un exécutable qui définit un
+  symbole que des bibliothèques partagées du système utilisent (WebKitGTK, cairo...)
+  peut le leur imposer (le symbole est exporté et les remplace) ; avec `--wrap`,
+  Celvrite ne définit aucun `hypotf` et la libm des autres bibliothèques est intacte.
+- **Pourquoi pas `.symver`** : une directive d'assembleur ne vaut que pour le fichier
+  objet qui la contient, alors que les appels viennent de `read-fonts` et de la
+  bibliothèque standard (code d'autres crates) ; elle dépendrait aussi de
+  l'architecture (`GLIBC_2.2.5` sur x86-64, `GLIBC_2.17` sur ARM64).
+- **Précision** : calcul identique à glibc 2.35 et suivantes
+  (`sysdeps/ieee754/flt-32/e_hypotf.c` : carrés et somme en `f64`, racine, arrondi en
+  `f32` ; infini dès qu'un argument est infini, sauf avec un NaN signalant ; NaN
+  sinon). Les carrés d'un `f32` sont exacts en `f64`, sans débordement ni sous-normal.
+  Vérifié bit pour bit contre la libm (`dlvsym`, version `GLIBC_2.35`) sur les cas
+  limites (zéros signés, sous-normaux, `f32::MAX`, infinis, NaN, NaN signalant) et
+  sur 200 000 couples aléatoires. Seule différence : `errno` n'est pas mis à `ERANGE`
+  en cas de débordement (Rust ne le lit pas) ; un test s'en sert pour prouver que
+  `f32::hypot` passe bien par `__wrap_hypotf`.
+- **Portée** : tout le binaire Linux glibc (l'application et les tests), y compris un
+  futur appel à `f32::hypot` ailleurs ; Windows, macOS et Linux musl ne sont pas
+  concernés (rien n'est compilé ni passé à l'éditeur de liens). `#[used]` garde la
+  fonction malgré le LTO (aucun appel visible avant le renommage).
+- **Risques** : une nouvelle fonction de la libm versionnée après 2.34 dans une
+  dépendance future reviendrait de la même façon ; `check-glibc.sh` dans
+  `release.yml` reste le contrôle de vérité. En local : `objdump -T` sur le binaire
+  release, voir la commande dans `HANDOVER.md`.
 
 ## Phase 2 : décisions (réalisé)
 
