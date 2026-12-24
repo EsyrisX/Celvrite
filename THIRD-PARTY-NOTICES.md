@@ -3575,9 +3575,63 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ````
 
+## Data in pmd-parser
+
+`pmd-parser` (part of `pmd-rs`, MIT License, listed below), used by Celvrite to
+read, check and lay out PMD files, holds two data tables:
+
+- The names of characters of the HTML Standard (`crates/pmd-parser/src/entities.txt`).
+  The standard is © WHATWG (Apple, Google, Mozilla, Microsoft), licensed under the
+  Creative Commons Attribution 4.0 International License:
+  <https://creativecommons.org/licenses/by/4.0/>. Source:
+  <https://html.spec.whatwg.org/multipage/named-characters.html>.
+- A table of the characters that Unicode 16.0.0 puts in its general categories of
+  punctuation and of symbols (`crates/pmd-parser/src/unicode.rs`), from the Unicode
+  Character Database, © Unicode, Inc., licensed under the Unicode License v3:
+
+````text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+````
+
 ## Rust crates
 
-335 packages.
+345 packages.
 
 | Package | Version | License | Texts |
 | --- | --- | --- | --- |
@@ -3609,79 +3663,82 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 | blocking | 1.7.0 | Apache-2.0 OR MIT | R12, R3 |
 | brotli | 9.1.5 | BSD-3-Clause AND MIT | R7, R20 |
 | brotli-decompressor | 6.4.2 | BSD-3-Clause/MIT | R7 |
+| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | R12, R21, R22 |
+| bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT | R12, R21, R22 |
 | byteorder | 1.5.1 | Unlicense OR MIT | R4, R5, R6 |
-| bytes | 1.12.2 | MIT | R21 |
+| bytes | 1.12.2 | MIT | R23 |
 | cairo-rs | 0.22.11 | MIT | R3 |
 | cairo-sys-rs | 0.22.9 | MIT | R3 |
 | camino | 1.2.6 | MIT OR Apache-2.0 | R12, R3 |
 | cargo_metadata | 0.23.1 | MIT | R3 |
 | cargo-platform | 0.3.3 | MIT OR Apache-2.0 | R2, R3 |
-| cfb | 0.14.0 | MIT | R22 |
-| cfg-if | 1.0.5 | MIT OR Apache-2.0 | R12, R23 |
+| cfb | 0.14.0 | MIT | R24 |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | R12, R25 |
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT | R12, R3 |
-| const-oid | 0.10.3 | Apache-2.0 OR MIT | R12, R24 |
-| cookie | 0.18.4 | MIT OR Apache-2.0 | R25, R26 |
-| core-foundation | 0.10.1 | MIT OR Apache-2.0 | R12, R27 |
-| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | R12, R27 |
-| core-graphics | 0.25.0 | MIT OR Apache-2.0 | R12, R27 |
-| core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | R12, R27 |
-| cpufeatures | 0.3.2 | MIT OR Apache-2.0 | R12, R24 |
-| crc32fast | 1.5.6 | MIT OR Apache-2.0 | R28, R29 |
-| crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 | R12, R30, R31 |
-| crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | R12, R30 |
-| crypto-common | 0.2.2 | MIT OR Apache-2.0 | R12, R32 |
-| cssparser | 0.38.0 | MPL-2.0 | R33 |
-| cssparser-macros | 0.7.1 | MPL-2.0 | R33 |
-| ctor | 1.0.14 | Apache-2.0 OR MIT | R28, R3 |
-| darling | 0.24.1 | MIT | R34 |
-| darling_core | 0.24.1 | MIT | R34 |
-| darling_macro | 0.24.1 | MIT | R34 |
-| dbus | 0.9.12 | Apache-2.0/MIT | R35, R36 |
-| deranged | 0.5.9 | MIT OR Apache-2.0 | R37, R38 |
-| derive_more | 2.1.1 | MIT | R39 |
-| derive_more-impl | 2.1.1 | MIT | R39 |
-| digest | 0.11.3 | MIT OR Apache-2.0 | R12, R40 |
-| dirs | 7.0.0 | MIT OR Apache-2.0 | R41, R42 |
-| dirs-sys | 0.5.0 | MIT OR Apache-2.0 | R41, R42 |
-| dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT | R43 |
+| const-oid | 0.10.3 | Apache-2.0 OR MIT | R12, R26 |
+| cookie | 0.18.4 | MIT OR Apache-2.0 | R27, R28 |
+| core-foundation | 0.10.1 | MIT OR Apache-2.0 | R12, R29 |
+| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | R12, R29 |
+| core-graphics | 0.25.0 | MIT OR Apache-2.0 | R12, R29 |
+| core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | R12, R29 |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 | R12, R26 |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | R30, R31 |
+| crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 | R12, R32, R33 |
+| crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | R12, R32 |
+| crypto-common | 0.2.2 | MIT OR Apache-2.0 | R12, R34 |
+| cssparser | 0.38.0 | MPL-2.0 | R35 |
+| cssparser-macros | 0.7.1 | MPL-2.0 | R35 |
+| ctor | 1.0.14 | Apache-2.0 OR MIT | R30, R3 |
+| darling | 0.24.1 | MIT | R36 |
+| darling_core | 0.24.1 | MIT | R36 |
+| darling_macro | 0.24.1 | MIT | R36 |
+| dbus | 0.9.12 | Apache-2.0/MIT | R37, R38 |
+| deranged | 0.5.9 | MIT OR Apache-2.0 | R39, R40 |
+| derive_more | 2.1.1 | MIT | R41 |
+| derive_more-impl | 2.1.1 | MIT | R41 |
+| digest | 0.11.3 | MIT OR Apache-2.0 | R12, R42 |
+| dirs | 7.0.0 | MIT OR Apache-2.0 | R43, R44 |
+| dirs-sys | 0.5.0 | MIT OR Apache-2.0 | R43, R44 |
+| dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT | R45 |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 | R12, R3 |
-| dlopen2 | 0.8.2 | MIT | R44 |
-| dlopen2_derive | 0.4.3 | MIT | R45 |
-| dom_query | 0.30.0 | MIT | R46 |
-| dpi | 0.1.2 | Apache-2.0 AND MIT | R28, R47 |
+| dlopen2 | 0.8.2 | MIT | R46 |
+| dlopen2_derive | 0.4.3 | MIT | R47 |
+| dom_query | 0.30.0 | MIT | R48 |
+| dpi | 0.1.2 | Apache-2.0 AND MIT | R30, R49 |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 | R9, R3 |
-| dtoa-short | 0.3.5 | MPL-2.0 | R33 |
-| dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 | R48 |
+| dtoa-short | 0.3.5 | MPL-2.0 | R35 |
+| dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 | R50 |
 | dyn-clone | 1.0.20 | MIT OR Apache-2.0 | R9, R3 |
-| embed_plist | 1.2.2 | MIT OR Apache-2.0 | R12, R49 |
+| embed_plist | 1.2.2 | MIT OR Apache-2.0 | R12, R51 |
 | endi | 1.1.1 | MIT | R3 |
-| enumflags2 | 0.7.12 | MIT OR Apache-2.0 | R50, R51 |
-| enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | R52, R53 |
-| equivalent | 1.0.3 | Apache-2.0 OR MIT | R12, R54 |
+| enumflags2 | 0.7.12 | MIT OR Apache-2.0 | R52, R53 |
+| enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | R54, R55 |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | R12, R56 |
 | erased-serde | 0.4.11 | MIT OR Apache-2.0 | R9, R3 |
-| errno | 0.3.15 | MIT OR Apache-2.0 | R12, R55 |
+| errno | 0.3.15 | MIT OR Apache-2.0 | R12, R57 |
 | event-listener | 5.4.2 | Apache-2.0 OR MIT | R12, R3 |
 | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT | R12, R3 |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | R12, R3 |
-| fdeflate | 0.3.7 | MIT OR Apache-2.0 | R9, R56 |
-| fern | 0.7.1 | MIT | R57 |
-| field-offset | 0.3.6 | MIT OR Apache-2.0 | R9, R58 |
-| flate2 | 1.1.11 | MIT OR Apache-2.0 | R12, R59 |
-| fnv | 1.0.7 | Apache-2.0 / MIT | R12, R60 |
-| foldhash | 0.2.0 | Zlib | R61 |
-| foreign-types | 0.5.0 | MIT/Apache-2.0 | R28, R62 |
-| foreign-types-macros | 0.2.4 | MIT/Apache-2.0 | R28, R62 |
-| foreign-types-shared | 0.3.1 | MIT/Apache-2.0 | R28, R62 |
-| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | R12, R63 |
-| futures-channel | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
-| futures-core | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
-| futures-executor | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
-| futures-io | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
+| fdeflate | 0.3.7 | MIT OR Apache-2.0 | R9, R58 |
+| fern | 0.7.1 | MIT | R59 |
+| field-offset | 0.3.6 | MIT OR Apache-2.0 | R9, R60 |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | R12, R61 |
+| fnv | 1.0.7 | Apache-2.0 / MIT | R12, R62 |
+| foldhash | 0.2.0 | Zlib | R63 |
+| font-types | 0.12.7 | MIT OR Apache-2.0 | R64, R65 |
+| foreign-types | 0.5.0 | MIT/Apache-2.0 | R30, R66 |
+| foreign-types-macros | 0.2.4 | MIT/Apache-2.0 | R30, R66 |
+| foreign-types-shared | 0.3.1 | MIT/Apache-2.0 | R30, R66 |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | R12, R67 |
+| futures-channel | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
+| futures-core | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
+| futures-executor | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
+| futures-io | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
 | futures-lite | 2.7.0 | Apache-2.0 OR MIT | R12, R3, R13 |
-| futures-macro | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
-| futures-sink | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
-| futures-task | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
-| futures-util | 0.3.34 | MIT OR Apache-2.0 | R64, R65 |
+| futures-macro | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
+| futures-sink | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
+| futures-task | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
+| futures-util | 0.3.34 | MIT OR Apache-2.0 | R68, R69 |
 | gdk | 0.19.0 | MIT | R3 |
 | gdk-pixbuf | 0.22.11 | MIT | R3 |
 | gdk-pixbuf-sys | 0.22.9 | MIT | R3 |
@@ -3689,8 +3746,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 | gdkwayland-sys | 0.19.0 | MIT | R3 |
 | gdkx11 | 0.19.0 | MIT | R3 |
 | gdkx11-sys | 0.19.0 | MIT | R3 |
-| getrandom | 0.3.4 | MIT OR Apache-2.0 | R66, R67 |
-| getrandom | 0.4.4 | MIT OR Apache-2.0 | R66, R68 |
+| getrandom | 0.3.4 | MIT OR Apache-2.0 | R70, R71 |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | R70, R72 |
 | gio | 0.22.11 | MIT | R3 |
 | gio-sys | 0.22.11 | MIT | R3 |
 | glib | 0.22.11 | MIT | R3 |
@@ -3701,106 +3758,111 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 | gtk | 0.19.0 | MIT | R3 |
 | gtk-sys | 0.19.0 | MIT | R3 |
 | gtk3-macros | 0.19.0 | MIT | R3 |
-| hashbrown | 0.12.3 | MIT OR Apache-2.0 | R12, R69 |
-| hashbrown | 0.17.2 | MIT OR Apache-2.0 | R12, R69 |
-| heck | 0.5.0 | MIT OR Apache-2.0 | R12, R70 |
-| hex | 0.4.3 | MIT OR Apache-2.0 | R28, R71 |
-| html5ever | 0.40.1 | MIT OR Apache-2.0 | R12, R72 |
-| http | 1.6.0 | MIT OR Apache-2.0 | R73, R74 |
-| hybrid-array | 0.4.16 | MIT OR Apache-2.0 | R12, R75 |
-| ico | 0.6.0 | MIT | R76 |
-| icu_collections | 2.4.0 | Unicode-3.0 | R77 |
-| icu_locale_core | 2.4.0 | Unicode-3.0 | R77 |
-| icu_normalizer | 2.4.0 | Unicode-3.0 | R77 |
-| icu_normalizer_data | 2.4.0 | Unicode-3.0 | R77 |
-| icu_properties | 2.4.0 | Unicode-3.0 | R77 |
-| icu_properties_data | 2.4.0 | Unicode-3.0 | R77 |
-| icu_provider | 2.4.0 | Unicode-3.0 | R77 |
-| ident_case | 1.0.1 | MIT/Apache-2.0 | R56 |
-| idna | 1.1.0 | MIT OR Apache-2.0 | R12, R78 |
-| idna_adapter | 1.2.2 | Apache-2.0 OR MIT | R12, R79 |
-| indexmap | 1.9.3 | Apache-2.0 OR MIT | R12, R80 |
-| indexmap | 2.15.0 | Apache-2.0 OR MIT | R12, R80 |
-| infer | 0.22.0 | MIT | R81 |
-| inotify | 0.11.5 | ISC | R82 |
-| inotify-sys | 0.1.8 | ISC | R82 |
+| harfrust | 0.16.2 | MIT | R73, R74 |
+| hashbrown | 0.12.3 | MIT OR Apache-2.0 | R12, R75 |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | R12, R75 |
+| heck | 0.5.0 | MIT OR Apache-2.0 | R12, R76 |
+| hex | 0.4.3 | MIT OR Apache-2.0 | R30, R77 |
+| html5ever | 0.40.1 | MIT OR Apache-2.0 | R12, R78 |
+| http | 1.6.0 | MIT OR Apache-2.0 | R79, R80 |
+| hybrid-array | 0.4.16 | MIT OR Apache-2.0 | R12, R81 |
+| ico | 0.6.0 | MIT | R82 |
+| icu_collections | 2.4.0 | Unicode-3.0 | R83 |
+| icu_locale_core | 2.4.0 | Unicode-3.0 | R83 |
+| icu_normalizer | 2.4.0 | Unicode-3.0 | R83 |
+| icu_normalizer_data | 2.4.0 | Unicode-3.0 | R83 |
+| icu_properties | 2.4.0 | Unicode-3.0 | R83 |
+| icu_properties_data | 2.4.0 | Unicode-3.0 | R83 |
+| icu_provider | 2.4.0 | Unicode-3.0 | R83 |
+| ident_case | 1.0.1 | MIT/Apache-2.0 | R58 |
+| idna | 1.1.0 | MIT OR Apache-2.0 | R12, R84 |
+| idna_adapter | 1.2.2 | Apache-2.0 OR MIT | R12, R85 |
+| indexmap | 1.9.3 | Apache-2.0 OR MIT | R12, R86 |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | R12, R86 |
+| infer | 0.22.0 | MIT | R87 |
+| inotify | 0.11.5 | ISC | R88 |
+| inotify-sys | 0.1.8 | ISC | R88 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 | R9, R3 |
-| javascriptcore-rs | 2.1.0 | MIT | R83 |
-| javascriptcore-rs-sys | 2.1.0 | MIT | R84 |
-| json-patch | 5.0.0 | MIT/Apache-2.0 | R28, R85 |
-| jsonptr | 0.8.2 | MIT OR Apache-2.0 | R86, R87 |
-| keyboard-types | 0.8.3 | MIT OR Apache-2.0 | R12, R88 |
-| libappindicator | 0.10.0 | Apache-2.0 OR MIT | R12, R89 |
-| libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | R90 |
-| libc | 0.2.191 | MIT OR Apache-2.0 | R9, R91 |
-| libdbus-sys | 0.2.7 | Apache-2.0/MIT | R35, R36 |
-| libloading | 0.9.1 | ISC | R92 |
-| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | R12, R93, R3 |
-| litemap | 0.8.3 | Unicode-3.0 | R77 |
-| lock_api | 0.4.14 | MIT OR Apache-2.0 | R12, R94 |
+| javascriptcore-rs | 2.1.0 | MIT | R89 |
+| javascriptcore-rs-sys | 2.1.0 | MIT | R90 |
+| json-patch | 5.0.0 | MIT/Apache-2.0 | R30, R91 |
+| jsonptr | 0.8.2 | MIT OR Apache-2.0 | R92, R93 |
+| keyboard-types | 0.8.3 | MIT OR Apache-2.0 | R12, R94 |
+| libappindicator | 0.10.0 | Apache-2.0 OR MIT | R12, R95 |
+| libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | R96 |
+| libc | 0.2.191 | MIT OR Apache-2.0 | R9, R97 |
+| libdbus-sys | 0.2.7 | Apache-2.0/MIT | R37, R38 |
+| libloading | 0.9.1 | ISC | R98 |
+| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | R12, R99, R3 |
+| litemap | 0.8.3 | Unicode-3.0 | R83 |
+| lock_api | 0.4.14 | MIT OR Apache-2.0 | R12, R100 |
 | log | 0.4.35 | MIT OR Apache-2.0 | R12, R17 |
-| markup5ever | 0.40.0 | MIT OR Apache-2.0 | R12, R72 |
+| markup5ever | 0.40.0 | MIT OR Apache-2.0 | R12, R78 |
 | memchr | 2.8.4 | Unlicense OR MIT | R4, R5, R6 |
-| memoffset | 0.9.1 | MIT | R95 |
-| mime | 0.3.18 | MIT OR Apache-2.0 | R12, R96 |
-| miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | R97, R9, R97, R98 |
-| miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | R97, R9, R97, R98 |
-| mio | 1.2.6 | MIT | R99 |
-| muda | 0.22.2 | Apache-2.0 OR MIT | R12, R100, R101 |
-| new_debug_unreachable | 1.0.6 | MIT | R102 |
-| notify | 9.0.1 | CC0-1.0 | R103 |
-| notify-types | 2.3.1 | MIT OR Apache-2.0 | R104, R105 |
-| num_threads | 0.1.8 | MIT OR Apache-2.0 | R106, R107 |
-| num-conv | 0.2.2 | MIT OR Apache-2.0 | R9, R108 |
+| memoffset | 0.9.1 | MIT | R101 |
+| mime | 0.3.18 | MIT OR Apache-2.0 | R12, R102 |
+| miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | R103, R9, R103, R104 |
+| miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | R103, R9, R103, R104 |
+| mio | 1.2.6 | MIT | R105 |
+| muda | 0.22.2 | Apache-2.0 OR MIT | R12, R106, R107 |
+| new_debug_unreachable | 1.0.6 | MIT | R108 |
+| notify | 9.0.1 | CC0-1.0 | R109 |
+| notify-types | 2.3.1 | MIT OR Apache-2.0 | R110, R111 |
+| num_threads | 0.1.8 | MIT OR Apache-2.0 | R112, R113 |
+| num-conv | 0.2.2 | MIT OR Apache-2.0 | R9, R114 |
 | objc2 | 0.6.5 | MIT | R19 |
-| objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
-| objc2-core-foundation | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
-| objc2-core-graphics | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
-| objc2-core-services | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
+| objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
+| objc2-core-foundation | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
+| objc2-core-graphics | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
+| objc2-core-services | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
 | objc2-encode | 4.1.0 | MIT | R19 |
-| objc2-exception-helper | 0.1.1 | Zlib OR Apache-2.0 OR MIT | R110 |
-| objc2-foundation | 0.3.2 | MIT | R111 |
-| objc2-io-surface | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
-| objc2-quartz-core | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
-| objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
-| objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R109 |
+| objc2-exception-helper | 0.1.1 | Zlib OR Apache-2.0 OR MIT | R116 |
+| objc2-foundation | 0.3.2 | MIT | R117 |
+| objc2-io-surface | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
+| objc2-quartz-core | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
+| objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
+| objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | R115 |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | R12, R3 |
-| option-ext | 0.2.0 | MPL-2.0 | R112 |
+| option-ext | 0.2.0 | MPL-2.0 | R118 |
 | ordered-stream | 0.2.1 | MIT OR Apache-2.0 | R12, R3 |
 | pango | 0.22.9 | MIT | R3 |
 | pango-sys | 0.22.11 | MIT | R3 |
-| parking | 2.2.1 | Apache-2.0 OR MIT | R12, R3, R113 |
-| parking_lot | 0.12.5 | MIT OR Apache-2.0 | R12, R94 |
-| parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | R12, R94 |
-| percent-encoding | 2.3.2 | MIT OR Apache-2.0 | R12, R78 |
-| phf | 0.14.0 | MIT | R114 |
-| phf_generator | 0.14.0 | MIT | R114 |
-| phf_macros | 0.14.0 | MIT | R114 |
-| phf_shared | 0.14.0 | MIT | R114 |
+| parking | 2.2.1 | Apache-2.0 OR MIT | R12, R3, R119 |
+| parking_lot | 0.12.5 | MIT OR Apache-2.0 | R12, R100 |
+| parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | R12, R100 |
+| percent-encoding | 2.3.2 | MIT OR Apache-2.0 | R12, R84 |
+| phf | 0.14.0 | MIT | R120 |
+| phf_generator | 0.14.0 | MIT | R120 |
+| phf_macros | 0.14.0 | MIT | R120 |
+| phf_shared | 0.14.0 | MIT | R120 |
 | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | R9, R3 |
 | piper | 0.2.5 | MIT OR Apache-2.0 | R12, R3 |
-| plist | 1.10.5 | MIT | R115 |
-| png | 0.18.1 | MIT OR Apache-2.0 | R12, R116 |
+| plist | 1.10.5 | MIT | R121 |
+| pmd-layout | 0.1.0 | MIT | R122 |
+| pmd-parser | 0.1.0 | MIT | R122 |
+| pmd-style | 0.1.0 | MIT | R122 |
+| png | 0.18.1 | MIT OR Apache-2.0 | R12, R123 |
 | polling | 3.12.0 | Apache-2.0 OR MIT | R12, R3 |
-| potential_utf | 0.1.6 | Unicode-3.0 | R77 |
-| powerfmt | 0.2.1 | MIT OR Apache-2.0 | R117, R118 |
-| precomputed-hash | 0.1.1 | MIT | R119 |
+| potential_utf | 0.1.6 | Unicode-3.0 | R83 |
+| powerfmt | 0.2.1 | MIT OR Apache-2.0 | R124, R125 |
+| precomputed-hash | 0.1.1 | MIT | R126 |
 | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 | R2, R3 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | R9, R3 |
-| quick-xml | 0.42.0 | MIT | R120 |
+| quick-xml | 0.42.0 | MIT | R127 |
 | quote | 1.0.47 | MIT OR Apache-2.0 | R9, R3 |
-| raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | R9, R121, R122 |
+| raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | R9, R128, R129 |
+| read-fonts | 0.47.0 | MIT OR Apache-2.0 | R64, R65 |
 | regex | 1.13.2 | MIT OR Apache-2.0 | R12, R17 |
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 | R12, R17 |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | R12, R17 |
-| rfd | 0.18.0 | MIT | R123 |
+| rfd | 0.18.0 | MIT | R130 |
 | rustc-hash | 2.1.4 | Apache-2.0 OR MIT | R9, R3 |
-| rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | R12, R93, R3 |
-| same-file | 1.0.6 | Unlicense/MIT | R4, R124, R6 |
-| schemars | 0.8.22 | MIT | R125 |
-| schemars_derive | 0.8.22 | MIT | R125 |
-| scopeguard | 1.2.0 | MIT OR Apache-2.0 | R12, R126 |
-| selectors | 0.41.0 | MPL-2.0 | R127 |
+| rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | R12, R99, R3 |
+| same-file | 1.0.6 | Unlicense/MIT | R4, R131, R6 |
+| schemars | 0.8.22 | MIT | R132 |
+| schemars_derive | 0.8.22 | MIT | R132 |
+| scopeguard | 1.2.0 | MIT OR Apache-2.0 | R12, R133 |
+| selectors | 0.41.0 | MPL-2.0 | R134 |
 | semver | 1.0.28 | MIT OR Apache-2.0 | R9, R3 |
 | serde | 1.0.230 | MIT OR Apache-2.0 | R9, R3 |
 | serde_core | 1.0.230 | MIT OR Apache-2.0 | R9, R3 |
@@ -3808,113 +3870,115 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | R9, R3 |
 | serde_json | 1.0.157 | MIT OR Apache-2.0 | R9, R3 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | R9, R3 |
-| serde_spanned | 1.1.3 | MIT OR Apache-2.0 | R128, R129 |
-| serde_with | 3.25.0 | MIT OR Apache-2.0 | R12, R130 |
-| serde_with_macros | 3.25.0 | MIT OR Apache-2.0 | R12, R130 |
+| serde_spanned | 1.1.3 | MIT OR Apache-2.0 | R135, R136 |
+| serde_with | 3.25.0 | MIT OR Apache-2.0 | R12, R137 |
+| serde_with_macros | 3.25.0 | MIT OR Apache-2.0 | R12, R137 |
 | serde-untagged | 0.1.9 | MIT OR Apache-2.0 | R9, R3 |
-| serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | R12, R131 |
-| serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | R12, R131 |
+| serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | R12, R138 |
+| serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | R12, R138 |
 | servo_arc | 0.5.0 | MIT OR Apache-2.0 | R12, R3 |
-| sha2 | 0.11.3 | MIT OR Apache-2.0 | R12, R132 |
-| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 | R12, R133 |
-| simd-adler32 | 0.3.10 | MIT | R134 |
-| siphasher | 1.0.5 | MIT OR Apache-2.0 | R135, R12, R3 |
-| slab | 0.4.12 | MIT | R136 |
-| smallvec | 1.16.6 | MIT OR Apache-2.0 | R12, R137 |
-| socket2 | 0.6.7 | MIT OR Apache-2.0 | R12, R23 |
-| soup3 | 0.9.0 | MIT | R84 |
-| soup3-sys | 0.9.0 | MIT | R84 |
-| stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | R12, R138 |
-| string_cache | 0.11.0 | MIT OR Apache-2.0 | R12, R27 |
-| strsim | 0.11.1 | MIT | R139 |
-| swift-rs | 1.0.9 | MIT OR Apache-2.0 | R140, R141 |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | R12, R139 |
+| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 | R12, R140 |
+| simd-adler32 | 0.3.10 | MIT | R141 |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 | R142, R12, R3 |
+| slab | 0.4.12 | MIT | R143 |
+| smallvec | 1.16.6 | MIT OR Apache-2.0 | R12, R144 |
+| socket2 | 0.6.7 | MIT OR Apache-2.0 | R12, R25 |
+| soup3 | 0.9.0 | MIT | R90 |
+| soup3-sys | 0.9.0 | MIT | R90 |
+| stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | R12, R145 |
+| string_cache | 0.11.0 | MIT OR Apache-2.0 | R12, R29 |
+| strsim | 0.11.1 | MIT | R146 |
+| swift-rs | 1.0.9 | MIT OR Apache-2.0 | R147, R148 |
 | syn | 2.0.119 | MIT OR Apache-2.0 | R9, R3 |
 | syn | 3.0.10 | MIT OR Apache-2.0 | R9, R3 |
-| synstructure | 0.14.0 | MIT | R142 |
-| tao | 0.38.0 | Apache-2.0 | R28, R143 |
-| tauri | 2.13.1 | Apache-2.0 OR MIT | R9, R144 |
-| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | R9, R144 |
-| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | R9, R144 |
-| tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT | R145, R9, R144 |
-| tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT | R145, R9, R144 |
-| tauri-plugin-log | 2.10.2 | Apache-2.0 OR MIT | R145, R9, R144 |
-| tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT | R145, R9, R146 |
-| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | R9, R144 |
-| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | R9, R144 |
-| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | R9, R144 |
-| tempfile | 3.27.0 | MIT OR Apache-2.0 | R12, R147 |
-| tendril | 0.5.1 | MIT OR Apache-2.0 | R12, R148 |
+| synstructure | 0.14.0 | MIT | R149 |
+| tao | 0.38.0 | Apache-2.0 | R30, R150 |
+| tauri | 2.13.1 | Apache-2.0 OR MIT | R9, R151 |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | R9, R151 |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | R9, R151 |
+| tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT | R152, R9, R151 |
+| tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT | R152, R9, R151 |
+| tauri-plugin-log | 2.10.2 | Apache-2.0 OR MIT | R152, R9, R151 |
+| tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT | R152, R9, R153 |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | R9, R151 |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | R9, R151 |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | R9, R151 |
+| tempfile | 3.27.0 | MIT OR Apache-2.0 | R12, R154 |
+| tendril | 0.5.1 | MIT OR Apache-2.0 | R12, R155 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | R9, R3 |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | R9, R3 |
-| time | 0.3.55 | MIT OR Apache-2.0 | R9, R149 |
-| time-core | 0.1.9 | MIT OR Apache-2.0 | R9, R149 |
-| time-macros | 0.2.32 | MIT OR Apache-2.0 | R9, R149 |
-| tinystr | 0.8.5 | Unicode-3.0 | R77 |
-| tokio | 1.54.2 | MIT | R150 |
-| toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | R128, R129 |
-| toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | R128, R129 |
-| toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | R128, R129 |
-| toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | R128, R129 |
-| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | R128, R129 |
-| tracing | 0.1.44 | MIT | R151 |
-| tracing-attributes | 0.1.32 | MIT | R151 |
-| tracing-core | 0.1.37 | MIT | R151 |
-| tray-icon | 0.27.0 | MIT OR Apache-2.0 | R12, R100, R152 |
+| time | 0.3.55 | MIT OR Apache-2.0 | R9, R156 |
+| time-core | 0.1.9 | MIT OR Apache-2.0 | R9, R156 |
+| time-macros | 0.2.32 | MIT OR Apache-2.0 | R9, R156 |
+| tinystr | 0.8.5 | Unicode-3.0 | R83 |
+| tokio | 1.54.2 | MIT | R157 |
+| toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
+| toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
+| toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
+| toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
+| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | R135, R136 |
+| tracing | 0.1.44 | MIT | R158 |
+| tracing-attributes | 0.1.32 | MIT | R158 |
+| tracing-core | 0.1.37 | MIT | R158 |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 | R12, R106, R159 |
 | typeid | 1.0.3 | MIT OR Apache-2.0 | R9, R3 |
-| typenum | 1.20.1 | MIT OR Apache-2.0 | R153, R154, R155 |
-| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | R9, R3, R156 |
-| unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 | R12, R70 |
-| url | 2.5.9 | MIT OR Apache-2.0 | R12, R78 |
-| urlpattern | 0.6.0 | MIT | R157 |
-| utf_types | 1.0.0 | Apache-2.0 OR MIT | R12, R158 |
-| utf8_iter | 1.1.0 | Apache-2.0 OR MIT | R12, R158 |
-| uuid | 1.29.3 | Apache-2.0 OR MIT | R12, R159 |
+| typenum | 1.20.1 | MIT OR Apache-2.0 | R160, R161, R162 |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | R9, R3, R163 |
+| unicode-linebreak | 0.1.5 | Apache-2.0 | R12 |
+| unicode-script | 0.5.9 | MIT OR Apache-2.0 | R164, R165 |
+| unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 | R12, R76 |
+| url | 2.5.9 | MIT OR Apache-2.0 | R12, R84 |
+| urlpattern | 0.6.0 | MIT | R166 |
+| utf_types | 1.0.0 | Apache-2.0 OR MIT | R12, R167 |
+| utf8_iter | 1.1.0 | Apache-2.0 OR MIT | R12, R167 |
+| uuid | 1.29.3 | Apache-2.0 OR MIT | R12, R168 |
 | walkdir | 2.5.1 | Unlicense/MIT | R4, R5, R6 |
-| web_atoms | 0.3.0 | MIT OR Apache-2.0 | R12, R72 |
-| web-time | 1.1.0 | MIT OR Apache-2.0 | R160, R161 |
-| webkit2gtk | 3.1.0 | MIT | R162 |
-| webkit2gtk-sys | 3.1.0 | MIT | R163 |
-| webview2-com | 0.39.1 | MIT | R111 |
-| webview2-com-macros | 0.8.1 | MIT | R111 |
-| webview2-com-sys | 0.39.1 | MIT | R111 |
-| winapi-util | 0.1.11 | Unlicense OR MIT | R4, R124, R6 |
-| window-vibrancy | 0.8.1 | Apache-2.0 OR MIT | R12, R164, R165 |
-| windows | 0.62.2 | MIT OR Apache-2.0 | R166, R167 |
-| windows-collections | 0.3.2 | MIT OR Apache-2.0 | R166, R167 |
-| windows-core | 0.62.2 | MIT OR Apache-2.0 | R166, R167 |
-| windows-future | 0.3.2 | MIT OR Apache-2.0 | R166, R167 |
-| windows-implement | 0.60.2 | MIT OR Apache-2.0 | R166, R167 |
-| windows-interface | 0.59.3 | MIT OR Apache-2.0 | R166, R167 |
-| windows-link | 0.101.0 | MIT OR Apache-2.0 | R166, R167 |
-| windows-link | 0.2.1 | MIT OR Apache-2.0 | R166, R167 |
-| windows-numerics | 0.3.1 | MIT OR Apache-2.0 | R166, R167 |
-| windows-result | 0.4.1 | MIT OR Apache-2.0 | R166, R167 |
-| windows-strings | 0.5.1 | MIT OR Apache-2.0 | R166, R167 |
-| windows-sys | 0.101.0 | MIT OR Apache-2.0 | R166, R167 |
-| windows-sys | 0.61.2 | MIT OR Apache-2.0 | R166, R167 |
-| windows-threading | 0.2.1 | MIT OR Apache-2.0 | R166, R167 |
-| windows-version | 0.1.7 | MIT OR Apache-2.0 | R166, R167 |
+| web_atoms | 0.3.0 | MIT OR Apache-2.0 | R12, R78 |
+| web-time | 1.1.0 | MIT OR Apache-2.0 | R169, R170 |
+| webkit2gtk | 3.1.0 | MIT | R171 |
+| webkit2gtk-sys | 3.1.0 | MIT | R172 |
+| webview2-com | 0.39.1 | MIT | R117 |
+| webview2-com-macros | 0.8.1 | MIT | R117 |
+| webview2-com-sys | 0.39.1 | MIT | R117 |
+| winapi-util | 0.1.11 | Unlicense OR MIT | R4, R131, R6 |
+| window-vibrancy | 0.8.1 | Apache-2.0 OR MIT | R12, R173, R174 |
+| windows | 0.62.2 | MIT OR Apache-2.0 | R175, R176 |
+| windows-collections | 0.3.2 | MIT OR Apache-2.0 | R175, R176 |
+| windows-core | 0.62.2 | MIT OR Apache-2.0 | R175, R176 |
+| windows-future | 0.3.2 | MIT OR Apache-2.0 | R175, R176 |
+| windows-implement | 0.60.2 | MIT OR Apache-2.0 | R175, R176 |
+| windows-interface | 0.59.3 | MIT OR Apache-2.0 | R175, R176 |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 | R175, R176 |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | R175, R176 |
+| windows-numerics | 0.3.1 | MIT OR Apache-2.0 | R175, R176 |
+| windows-result | 0.4.1 | MIT OR Apache-2.0 | R175, R176 |
+| windows-strings | 0.5.1 | MIT OR Apache-2.0 | R175, R176 |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 | R175, R176 |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | R175, R176 |
+| windows-threading | 0.2.1 | MIT OR Apache-2.0 | R175, R176 |
+| windows-version | 0.1.7 | MIT OR Apache-2.0 | R175, R176 |
 | winnow | 1.0.5 | MIT | R3 |
-| writeable | 0.6.4 | Unicode-3.0 | R77 |
-| wry | 0.58.2 | Apache-2.0 OR MIT | R12, R168, R169 |
+| writeable | 0.6.4 | Unicode-3.0 | R83 |
+| wry | 0.58.2 | Apache-2.0 OR MIT | R12, R177, R178 |
 | x11 | 2.21.0 | MIT | R3 |
 | x11-dl | 2.21.0 | MIT | R3 |
-| xxhash-rust | 0.8.21 | BSL-1.0 | R170 |
-| yoke | 0.8.4 | Unicode-3.0 | R77 |
-| yoke-derive | 0.8.4 | Unicode-3.0 | R77 |
-| zbus | 5.19.0 | MIT | R171 |
-| zbus_macros | 5.19.0 | MIT | R171 |
-| zbus_names | 4.3.5 | MIT | R171 |
-| zcheapstr | 1.4.0 | MIT | R172 |
-| zerofrom | 0.1.8 | Unicode-3.0 | R77 |
-| zerofrom-derive | 0.1.8 | Unicode-3.0 | R77 |
-| zerotrie | 0.2.5 | Unicode-3.0 | R77 |
-| zerovec | 0.11.9 | Unicode-3.0 | R77 |
-| zerovec-derive | 0.11.7 | Unicode-3.0 | R77 |
-| zlib-rs | 0.6.9 | Zlib | R173 |
+| xxhash-rust | 0.8.21 | BSL-1.0 | R179 |
+| yoke | 0.8.4 | Unicode-3.0 | R83 |
+| yoke-derive | 0.8.4 | Unicode-3.0 | R83 |
+| zbus | 5.19.0 | MIT | R180 |
+| zbus_macros | 5.19.0 | MIT | R180 |
+| zbus_names | 4.3.5 | MIT | R180 |
+| zcheapstr | 1.4.0 | MIT | R181 |
+| zerofrom | 0.1.8 | Unicode-3.0 | R83 |
+| zerofrom-derive | 0.1.8 | Unicode-3.0 | R83 |
+| zerotrie | 0.2.5 | Unicode-3.0 | R83 |
+| zerovec | 0.11.9 | Unicode-3.0 | R83 |
+| zerovec-derive | 0.11.7 | Unicode-3.0 | R83 |
+| zlib-rs | 0.6.9 | Zlib | R182 |
 | zmij | 1.0.23 | MIT | R3 |
-| zvariant | 5.15.1 | MIT | R171 |
-| zvariant_derive | 5.15.1 | MIT | R171 |
+| zvariant | 5.15.1 | MIT | R180 |
+| zvariant_derive | 5.15.1 | MIT | R180 |
 | zvariant_utils | 4.2.0 | MIT | R3 |
 
 ### R1
@@ -4710,7 +4774,7 @@ SOFTWARE.
 
 ### R12
 
-Used by: async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, base64 0.21.7, base64 0.23.1, bit-set 0.11.1, bit-vec 0.10.2, bitflags 2.13.2, block-buffer 0.12.2, blocking 1.7.0, camino 1.2.6, cfg-if 1.0.5, concurrent-queue 2.5.0, const-oid 0.10.3, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, cpufeatures 0.3.2, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, crypto-common 0.2.2, digest 0.11.3, displaydoc 0.2.7, embed_plist 1.2.2, equivalent 1.0.3, errno 0.3.15, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, futures-lite 2.7.0, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.5.0, html5ever 0.40.1, hybrid-array 0.4.16, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.15.0, keyboard-types 0.8.3, libappindicator 0.10.0, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.35, markup5ever 0.40.0, mime 0.3.18, muda 0.22.2, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, polling 3.12.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustix 1.1.6, scopeguard 1.2.0, serde_with 3.25.0, serde_with_macros 3.25.0, serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2, servo_arc 0.5.0, sha2 0.11.3, signal-hook-registry 1.4.9, siphasher 1.0.5, smallvec 1.16.6, socket2 0.6.7, stable_deref_trait 1.2.1, string_cache 0.11.0, tempfile 3.27.0, tendril 0.5.1, tray-icon 0.27.0, unicode-segmentation 1.14.0, url 2.5.9, utf_types 1.0.0, utf8_iter 1.1.0, uuid 1.29.3, web_atoms 0.3.0, window-vibrancy 0.8.1, wry 0.58.2.
+Used by: async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, base64 0.21.7, base64 0.23.1, bit-set 0.11.1, bit-vec 0.10.2, bitflags 2.13.2, block-buffer 0.12.2, blocking 1.7.0, bytemuck 1.25.2, bytemuck_derive 1.12.1, camino 1.2.6, cfg-if 1.0.5, concurrent-queue 2.5.0, const-oid 0.10.3, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, cpufeatures 0.3.2, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, crypto-common 0.2.2, digest 0.11.3, displaydoc 0.2.7, embed_plist 1.2.2, equivalent 1.0.3, errno 0.3.15, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, futures-lite 2.7.0, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.5.0, html5ever 0.40.1, hybrid-array 0.4.16, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.15.0, keyboard-types 0.8.3, libappindicator 0.10.0, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.35, markup5ever 0.40.0, mime 0.3.18, muda 0.22.2, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, polling 3.12.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustix 1.1.6, scopeguard 1.2.0, serde_with 3.25.0, serde_with_macros 3.25.0, serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2, servo_arc 0.5.0, sha2 0.11.3, signal-hook-registry 1.4.9, siphasher 1.0.5, smallvec 1.16.6, socket2 0.6.7, stable_deref_trait 1.2.1, string_cache 0.11.0, tempfile 3.27.0, tendril 0.5.1, tray-icon 0.27.0, unicode-linebreak 0.1.5, unicode-segmentation 1.14.0, url 2.5.9, utf_types 1.0.0, utf8_iter 1.1.0, uuid 1.29.3, web_atoms 0.3.0, window-vibrancy 0.8.1, wry 0.58.2.
 
 ````text
 Apache License
@@ -5178,6 +5242,40 @@ THE SOFTWARE.
 
 ### R21
 
+Used by: bytemuck 1.25.2, bytemuck_derive 1.12.1.
+
+````text
+MIT License
+
+Copyright (c) 2019 Daniel "Lokathor" Gee.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next paragraph) shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+````
+
+### R22
+
+Used by: bytemuck 1.25.2, bytemuck_derive 1.12.1.
+
+````text
+Copyright (c) 2019 Daniel "Lokathor" Gee.
+
+This software is provided 'as-is', without any express or implied warranty. In no event will the authors be held liable for any damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute it freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim that you wrote the original software. If you use this software in a product, an acknowledgment in the product documentation would be appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+````
+
+### R23
+
 Used by: bytes 1.12.2.
 
 ````text
@@ -5208,7 +5306,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R22
+### R24
 
 Used by: cfb 0.14.0.
 
@@ -5236,7 +5334,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R23
+### R25
 
 Used by: cfg-if 1.0.5, socket2 0.6.7.
 
@@ -5268,7 +5366,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R24
+### R26
 
 Used by: const-oid 0.10.3, cpufeatures 0.3.2.
 
@@ -5300,7 +5398,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R25
+### R27
 
 Used by: cookie 0.18.4.
 
@@ -5509,7 +5607,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R26
+### R28
 
 Used by: cookie 0.18.4.
 
@@ -5542,7 +5640,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R27
+### R29
 
 Used by: core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, string_cache 0.11.0.
 
@@ -5574,7 +5672,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R28
+### R30
 
 Used by: crc32fast 1.5.6, ctor 1.0.14, dpi 0.1.2, foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1, hex 0.4.3, json-patch 5.0.0, tao 0.38.0.
 
@@ -5782,7 +5880,7 @@ Apache License
    limitations under the License.
 ````
 
-### R29
+### R31
 
 Used by: crc32fast 1.5.6.
 
@@ -5810,7 +5908,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R30
+### R32
 
 Used by: crossbeam-channel 0.5.17, crossbeam-utils 0.8.23.
 
@@ -5844,7 +5942,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R31
+### R33
 
 Used by: crossbeam-channel 0.5.17.
 
@@ -6444,7 +6542,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R32
+### R34
 
 Used by: crypto-common 0.2.2.
 
@@ -6476,7 +6574,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R33
+### R35
 
 Used by: cssparser 0.38.0, cssparser-macros 0.7.1, dtoa-short 0.3.5.
 
@@ -6856,7 +6954,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ````
 
-### R34
+### R36
 
 Used by: darling 0.24.1, darling_core 0.24.1, darling_macro 0.24.1.
 
@@ -6884,7 +6982,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R35
+### R37
 
 Used by: dbus 0.9.12, libdbus-sys 0.2.7.
 
@@ -7092,7 +7190,7 @@ Apache License
    limitations under the License.
 ````
 
-### R36
+### R38
 
 Used by: dbus 0.9.12, libdbus-sys 0.2.7.
 
@@ -7118,7 +7216,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R37
+### R39
 
 Used by: deranged 0.5.9.
 
@@ -7326,7 +7424,7 @@ Apache License
    limitations under the License.
 ````
 
-### R38
+### R40
 
 Used by: deranged 0.5.9.
 
@@ -7352,7 +7450,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R39
+### R41
 
 Used by: derive_more 2.1.1, derive_more-impl 2.1.1.
 
@@ -7380,7 +7478,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R40
+### R42
 
 Used by: digest 0.11.3.
 
@@ -7413,7 +7511,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R41
+### R43
 
 Used by: dirs 7.0.0, dirs-sys 0.5.0.
 
@@ -7594,7 +7692,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
    of your accepting any such warranty or additional liability.
 ````
 
-### R42
+### R44
 
 Used by: dirs 7.0.0, dirs-sys 0.5.0.
 
@@ -7620,7 +7718,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R43
+### R45
 
 Used by: dispatch2 0.3.1.
 
@@ -7650,7 +7748,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R44
+### R46
 
 Used by: dlopen2 0.8.2.
 
@@ -7680,7 +7778,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R45
+### R47
 
 Used by: dlopen2_derive 0.4.3.
 
@@ -7710,7 +7808,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R46
+### R48
 
 Used by: dom_query 0.30.0.
 
@@ -7744,7 +7842,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 ````
 
-### R47
+### R49
 
 Used by: dpi 0.1.2.
 
@@ -7802,7 +7900,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ````
 
-### R48
+### R50
 
 Used by: dunce 1.0.5.
 
@@ -7930,7 +8028,7 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 ````
 
-### R49
+### R51
 
 Used by: embed_plist 1.2.2.
 
@@ -7958,7 +8056,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R50
+### R52
 
 Used by: enumflags2 0.7.12.
 
@@ -8033,7 +8131,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R51
+### R53
 
 Used by: enumflags2 0.7.12.
 
@@ -8065,7 +8163,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R52
+### R54
 
 Used by: enumflags2_derive 0.7.12.
 
@@ -8140,7 +8238,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R53
+### R55
 
 Used by: enumflags2_derive 0.7.12.
 
@@ -8172,7 +8270,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R54
+### R56
 
 Used by: equivalent 1.0.3.
 
@@ -8204,7 +8302,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R55
+### R57
 
 Used by: errno 0.3.15.
 
@@ -8236,7 +8334,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R56
+### R58
 
 Used by: fdeflate 0.3.7, ident_case 1.0.1.
 
@@ -8268,7 +8366,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R57
+### R59
 
 Used by: fern 0.7.1.
 
@@ -8282,7 +8380,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R58
+### R60
 
 Used by: field-offset 0.3.6.
 
@@ -8310,7 +8408,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R59
+### R61
 
 Used by: flate2 1.1.11.
 
@@ -8342,7 +8440,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R60
+### R62
 
 Used by: fnv 1.0.7.
 
@@ -8374,7 +8472,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R61
+### R63
 
 Used by: foldhash 0.2.0.
 
@@ -8400,7 +8498,113 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ````
 
-### R62
+### R64
+
+Used by: font-types 0.12.7, read-fonts 0.47.0.
+
+````text
+Apache License
+
+Version 2.0, January 2004
+
+http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
+
+"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
+
+You must give any other recipients of the Work or Derivative Works a copy of this License; and
+You must cause any modified files to carry prominent notices stating that You changed the files; and
+You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
+If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License.
+
+You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
+5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+Copyright 2019 Fontations Developers
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+````
+
+### R65
+
+Used by: font-types 0.12.7, read-fonts 0.47.0.
+
+````text
+Copyright (c) 2019 Fontations Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+### R66
 
 Used by: foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1.
 
@@ -8426,7 +8630,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R63
+### R67
 
 Used by: form_urlencoded 1.2.3.
 
@@ -8458,7 +8662,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R64
+### R68
 
 Used by: futures-channel 0.3.34, futures-core 0.3.34, futures-executor 0.3.34, futures-io 0.3.34, futures-macro 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34.
 
@@ -8667,7 +8871,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R65
+### R69
 
 Used by: futures-channel 0.3.34, futures-core 0.3.34, futures-executor 0.3.34, futures-io 0.3.34, futures-macro 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34.
 
@@ -8700,7 +8904,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R66
+### R70
 
 Used by: getrandom 0.3.4, getrandom 0.4.4.
 
@@ -8908,7 +9112,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R67
+### R71
 
 Used by: getrandom 0.3.4.
 
@@ -8941,7 +9145,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R68
+### R72
 
 Used by: getrandom 0.4.4.
 
@@ -8974,7 +9178,82 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R69
+### R73
+
+Used by: harfrust 0.16.2.
+
+````text
+The MIT License (MIT)
+
+Copyright (c) HarfBuzz developers
+Copyright (c) 2020 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+### R74
+
+Used by: harfrust 0.16.2.
+
+````text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+````
+
+### R75
 
 Used by: hashbrown 0.12.3, hashbrown 0.17.2.
 
@@ -9006,7 +9285,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R70
+### R76
 
 Used by: heck 0.5.0, unicode-segmentation 1.14.0.
 
@@ -9038,7 +9317,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R71
+### R77
 
 Used by: hex 0.4.3.
 
@@ -9065,7 +9344,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R72
+### R78
 
 Used by: html5ever 0.40.1, markup5ever 0.40.0, web_atoms 0.3.0.
 
@@ -9097,7 +9376,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R73
+### R79
 
 Used by: http 1.6.0.
 
@@ -9305,7 +9584,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R74
+### R80
 
 Used by: http 1.6.0.
 
@@ -9337,7 +9616,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R75
+### R81
 
 Used by: hybrid-array 0.4.16.
 
@@ -9369,7 +9648,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R76
+### R82
 
 Used by: ico 0.6.0.
 
@@ -9397,7 +9676,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R77
+### R83
 
 Used by: icu_collections 2.4.0, icu_locale_core 2.4.0, icu_normalizer 2.4.0, icu_normalizer_data 2.4.0, icu_properties 2.4.0, icu_properties_data 2.4.0, icu_provider 2.4.0, litemap 0.8.3, potential_utf 0.1.6, tinystr 0.8.5, writeable 0.6.4, yoke 0.8.4, yoke-derive 0.8.4, zerofrom 0.1.8, zerofrom-derive 0.1.8, zerotrie 0.2.5, zerovec 0.11.9, zerovec-derive 0.11.7.
 
@@ -9450,7 +9729,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ````
 
-### R78
+### R84
 
 Used by: idna 1.1.0, percent-encoding 2.3.2, url 2.5.9.
 
@@ -9482,7 +9761,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R79
+### R85
 
 Used by: idna_adapter 1.2.2.
 
@@ -9514,7 +9793,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R80
+### R86
 
 Used by: indexmap 1.9.3, indexmap 2.15.0.
 
@@ -9546,7 +9825,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R81
+### R87
 
 Used by: infer 0.22.0.
 
@@ -9574,7 +9853,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R82
+### R88
 
 Used by: inotify 0.11.5, inotify-sys 0.1.8.
 
@@ -9594,7 +9873,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ````
 
-### R83
+### R89
 
 Used by: javascriptcore-rs 2.1.0.
 
@@ -9623,7 +9902,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R84
+### R90
 
 Used by: javascriptcore-rs-sys 2.1.0, soup3 0.9.0, soup3-sys 0.9.0.
 
@@ -9651,7 +9930,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R85
+### R91
 
 Used by: json-patch 5.0.0.
 
@@ -9679,7 +9958,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R86
+### R92
 
 Used by: jsonptr 0.8.2.
 
@@ -9887,7 +10166,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R87
+### R93
 
 Used by: jsonptr 0.8.2.
 
@@ -9915,7 +10194,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R88
+### R94
 
 Used by: keyboard-types 0.8.3.
 
@@ -9941,7 +10220,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### R89
+### R95
 
 Used by: libappindicator 0.10.0.
 
@@ -9970,7 +10249,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R90
+### R96
 
 Used by: libappindicator-sys 0.10.0.
 
@@ -10000,7 +10279,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R91
+### R97
 
 Used by: libc 0.2.191.
 
@@ -10032,7 +10311,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R92
+### R98
 
 Used by: libloading 0.9.1.
 
@@ -10051,7 +10330,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 ````
 
-### R93
+### R99
 
 Used by: linux-raw-sys 0.12.1, rustix 1.1.6.
 
@@ -10276,7 +10555,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ````
 
-### R94
+### R100
 
 Used by: lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12.
 
@@ -10308,7 +10587,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R95
+### R101
 
 Used by: memoffset 0.9.1.
 
@@ -10334,7 +10613,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R96
+### R102
 
 Used by: mime 0.3.18.
 
@@ -10360,7 +10639,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### R97
+### R103
 
 Used by: miniz_oxide 0.8.9, miniz_oxide 0.8.9, miniz_oxide 0.9.1, miniz_oxide 0.9.1.
 
@@ -10392,7 +10671,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R98
+### R104
 
 Used by: miniz_oxide 0.8.9, miniz_oxide 0.9.1.
 
@@ -10413,7 +10692,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ````
 
-### R99
+### R105
 
 Used by: mio 1.2.6.
 
@@ -10439,7 +10718,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### R100
+### R106
 
 Used by: muda 0.22.2, tray-icon 0.27.0.
 
@@ -10467,7 +10746,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R101
+### R107
 
 Used by: muda 0.22.2.
 
@@ -10493,7 +10772,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R102
+### R108
 
 Used by: new_debug_unreachable 1.0.6.
 
@@ -10525,7 +10804,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R103
+### R109
 
 Used by: notify 9.0.1.
 
@@ -10573,7 +10852,7 @@ For these and/or other purposes and motivations, and without any expectation of 
      d. Affirmer understands and acknowledges that Creative Commons is not a party to this document and has no duty or obligation with respect to this CC0 or use of the Work.
 ````
 
-### R104
+### R110
 
 Used by: notify-types 2.3.1.
 
@@ -10781,7 +11060,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R105
+### R111
 
 Used by: notify-types 2.3.1.
 
@@ -10813,7 +11092,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R106
+### R112
 
 Used by: num_threads 0.1.8.
 
@@ -11021,7 +11300,7 @@ Apache License
    limitations under the License.
 ````
 
-### R107
+### R113
 
 Used by: num_threads 0.1.8.
 
@@ -11047,7 +11326,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R108
+### R114
 
 Used by: num-conv 0.2.2.
 
@@ -11073,7 +11352,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R109
+### R115
 
 Used by: objc2-app-kit 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-services 0.3.2, objc2-io-surface 0.3.2, objc2-quartz-core 0.3.2, objc2-uniform-type-identifiers 0.3.2, objc2-web-kit 0.3.2.
 
@@ -11103,7 +11382,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R110
+### R116
 
 Used by: objc2-exception-helper 0.1.1.
 
@@ -11133,7 +11412,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R111
+### R117
 
 Used by: objc2-foundation 0.3.2, webview2-com 0.39.1, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1.
 
@@ -11163,7 +11442,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R112
+### R118
 
 Used by: option-ext 0.2.0.
 
@@ -11543,7 +11822,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ````
 
-### R113
+### R119
 
 Used by: parking 2.2.1.
 
@@ -11559,7 +11838,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ````
 
-### R114
+### R120
 
 Used by: phf 0.14.0, phf_generator 0.14.0, phf_macros 0.14.0, phf_shared 0.14.0.
 
@@ -11586,7 +11865,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R115
+### R121
 
 Used by: plist 1.10.5.
 
@@ -11612,7 +11891,35 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R116
+### R122
+
+Used by: pmd-layout 0.1.0, pmd-parser 0.1.0, pmd-style 0.1.0.
+
+````text
+MIT License
+
+Copyright (c) 2026 Gianluca Esposito
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+### R123
 
 Used by: png 0.18.1.
 
@@ -11644,7 +11951,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R117
+### R124
 
 Used by: powerfmt 0.2.1.
 
@@ -11852,7 +12159,7 @@ Apache License
    limitations under the License.
 ````
 
-### R118
+### R125
 
 Used by: powerfmt 0.2.1.
 
@@ -11878,7 +12185,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R119
+### R126
 
 Used by: precomputed-hash 0.1.1.
 
@@ -11906,7 +12213,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R120
+### R127
 
 Used by: quick-xml 0.42.0.
 
@@ -11936,7 +12243,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### R121
+### R128
 
 Used by: raw-window-handle 0.6.2.
 
@@ -11964,7 +12271,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R122
+### R129
 
 Used by: raw-window-handle 0.6.2.
 
@@ -11982,7 +12289,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ````
 
-### R123
+### R130
 
 Used by: rfd 0.18.0.
 
@@ -12010,7 +12317,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R124
+### R131
 
 Used by: same-file 1.0.6, winapi-util 0.1.11.
 
@@ -12038,7 +12345,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### R125
+### R132
 
 Used by: schemars 0.8.22, schemars_derive 0.8.22.
 
@@ -12066,7 +12373,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R126
+### R133
 
 Used by: scopeguard 1.2.0.
 
@@ -12098,7 +12405,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R127
+### R134
 
 Used by: selectors 0.41.0.
 
@@ -12480,7 +12787,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ````
 
-### R128
+### R135
 
 Used by: serde_spanned 1.1.3, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_edit 0.25.21+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0.
 
@@ -12688,7 +12995,7 @@ Apache License
    limitations under the License.
 ````
 
-### R129
+### R136
 
 Used by: serde_spanned 1.1.3, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_edit 0.25.21+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0.
 
@@ -12714,7 +13021,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R130
+### R137
 
 Used by: serde_with 3.25.0, serde_with_macros 3.25.0.
 
@@ -12746,7 +13053,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R131
+### R138
 
 Used by: serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2.
 
@@ -12774,7 +13081,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R132
+### R139
 
 Used by: sha2 0.11.3.
 
@@ -12809,7 +13116,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R133
+### R140
 
 Used by: signal-hook-registry 1.4.9.
 
@@ -12841,7 +13148,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R134
+### R141
 
 Used by: simd-adler32 0.3.10.
 
@@ -12869,7 +13176,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R135
+### R142
 
 Used by: siphasher 1.0.5.
 
@@ -12883,7 +13190,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ````
 
-### R136
+### R143
 
 Used by: slab 0.4.12.
 
@@ -12915,7 +13222,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R137
+### R144
 
 Used by: smallvec 1.16.6.
 
@@ -12947,7 +13254,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R138
+### R145
 
 Used by: stable_deref_trait 1.2.1.
 
@@ -12979,7 +13286,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R139
+### R146
 
 Used by: strsim 0.11.1.
 
@@ -13009,7 +13316,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R140
+### R147
 
 Used by: swift-rs 1.0.9.
 
@@ -13217,7 +13524,7 @@ Apache License
    limitations under the License.
 ````
 
-### R141
+### R148
 
 Used by: swift-rs 1.0.9.
 
@@ -13243,7 +13550,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R142
+### R149
 
 Used by: synstructure 0.14.0.
 
@@ -13257,7 +13564,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R143
+### R150
 
 Used by: tao 0.38.0.
 
@@ -13282,7 +13589,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R144
+### R151
 
 Used by: tauri 2.13.1, tauri-codegen 2.8.1, tauri-macros 2.8.1, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-plugin-log 2.10.2, tauri-runtime 2.13.1, tauri-runtime-wry 2.14.0, tauri-utils 2.11.1.
 
@@ -13310,7 +13617,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R145
+### R152
 
 Used by: tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-plugin-log 2.10.2, tauri-plugin-single-instance 2.5.5.
 
@@ -13337,7 +13644,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R146
+### R153
 
 Used by: tauri-plugin-single-instance 2.5.5.
 
@@ -13365,7 +13672,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R147
+### R154
 
 Used by: tempfile 3.27.0.
 
@@ -13397,7 +13704,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R148
+### R155
 
 Used by: tendril 0.5.1.
 
@@ -13429,7 +13736,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R149
+### R156
 
 Used by: time 0.3.55, time-core 0.1.9, time-macros 0.2.32.
 
@@ -13455,7 +13762,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R150
+### R157
 
 Used by: tokio 1.54.2.
 
@@ -13483,7 +13790,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R151
+### R158
 
 Used by: tracing 0.1.44, tracing-attributes 0.1.32, tracing-core 0.1.37.
 
@@ -13515,7 +13822,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R152
+### R159
 
 Used by: tray-icon 0.27.0.
 
@@ -13541,7 +13848,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R153
+### R160
 
 Used by: typenum 1.20.1.
 
@@ -13549,7 +13856,7 @@ Used by: typenum 1.20.1.
 MIT OR Apache-2.0
 ````
 
-### R154
+### R161
 
 Used by: typenum 1.20.1.
 
@@ -13757,7 +14064,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-### R155
+### R162
 
 Used by: typenum 1.20.1.
 
@@ -13785,7 +14092,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R156
+### R163
 
 Used by: unicode-ident 1.0.27.
 
@@ -13831,7 +14138,249 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ````
 
-### R157
+### R164
+
+Used by: unicode-script 0.5.9.
+
+````text
+Apache License
+                        Version 2.0, January 2004
+                     http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
+
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
+
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
+
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
+
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
+
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
+
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
+
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
+
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
+
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
+
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
+
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
+
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
+
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
+
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+   To apply the Apache License to your work, attach the following
+   boilerplate notice, with the fields enclosed by brackets "[]"
+   replaced with your own identifying information. (Don't include
+   the brackets!)  The text should be enclosed in the appropriate
+   comment syntax for the file format. We also recommend that a
+   file or class name and description of purpose be included on the
+   same "printed page" as the copyright notice for easier
+   identification within third-party archives.
+
+Copyright 2021 The Unicode-rs Developers
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+````
+
+### R165
+
+Used by: unicode-script 0.5.9.
+
+````text
+MIT License
+
+Copyright (c) 2019 Manish Goregaokar
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+### R166
 
 Used by: urlpattern 0.6.0.
 
@@ -13859,7 +14408,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R158
+### R167
 
 Used by: utf_types 1.0.0, utf8_iter 1.1.0.
 
@@ -13891,7 +14440,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R159
+### R168
 
 Used by: uuid 1.29.3.
 
@@ -13924,7 +14473,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R160
+### R169
 
 Used by: web-time 1.1.0.
 
@@ -14132,7 +14681,7 @@ Apache License
    limitations under the License.
 ````
 
-### R161
+### R170
 
 Used by: web-time 1.1.0.
 
@@ -14160,7 +14709,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R162
+### R171
 
 Used by: webkit2gtk 3.1.0.
 
@@ -14187,7 +14736,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R163
+### R172
 
 Used by: webkit2gtk-sys 3.1.0.
 
@@ -14212,7 +14761,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-### R164
+### R173
 
 Used by: window-vibrancy 0.8.1.
 
@@ -14240,7 +14789,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R165
+### R174
 
 Used by: window-vibrancy 0.8.1.
 
@@ -14266,7 +14815,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R166
+### R175
 
 Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7.
 
@@ -14474,7 +15023,7 @@ Apache License
    limitations under the License.
 ````
 
-### R167
+### R176
 
 Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7.
 
@@ -14502,7 +15051,7 @@ MIT License
     SOFTWARE
 ````
 
-### R168
+### R177
 
 Used by: wry 0.58.2.
 
@@ -14530,7 +15079,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### R169
+### R178
 
 Used by: wry 0.58.2.
 
@@ -14557,7 +15106,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 ````
 
-### R170
+### R179
 
 Used by: xxhash-rust 0.8.21.
 
@@ -14587,7 +15136,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R171
+### R180
 
 Used by: zbus 5.19.0, zbus_macros 5.19.0, zbus_names 4.3.5, zvariant 5.15.1, zvariant_derive 5.15.1.
 
@@ -14619,7 +15168,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R172
+### R181
 
 Used by: zcheapstr 1.4.0.
 
@@ -14651,7 +15200,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### R173
+### R182
 
 Used by: zlib-rs 0.6.9.
 
