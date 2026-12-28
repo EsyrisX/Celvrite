@@ -2804,15 +2804,50 @@ les documents après la réécriture de l'historique).
 - [ ] La CI n'a pas tourné (pas de push par le développeur) ; recette Linux des
       paquets construits en conteneur à faire.
 
-## 0.5.0 : annoncée (périmètre à décider par EsyrisX)
+## 0.5.0 : export PDF sur les trois systèmes
 
-- [ ] **Étude du PDF sur les trois systèmes avec `pmd-layout`** : remplacer
-      l'impression de la WebView (sans effet sous Linux et macOS) par un PDF produit
-      par Celvrite, comme l'export PDF fidèle d'un PMD.
-- [ ] **Mode formaté pour les PMD** (décision 11 de la 0.4.0) : d'abord les PMD qui ne
-      contiennent que du Markdown classique, puis la syntaxe propre au PMD.
-- [ ] **Aperçu avec liens cliquables et texte sélectionnable** (aujourd'hui des images,
-      décision de principe de C3 : à revoir avec la sécurité de l'aperçu).
-- [ ] **Images dans un PMD** : insertion et dépôt (décision 9 de la 0.4.0).
-- [ ] **Polices grecques et cyrilliques** (export PMD et PDF).
+Objectif principal décidé par EsyrisX le 28/12/2026 : l'export PDF d'un document
+Markdown sous Windows, Linux et macOS, sans boîte d'impression, par `pmd-layout`
+(comme l'export PDF fidèle d'un PMD). Autres candidats, étudiés plus brièvement :
+mode formaté pour les PMD, aperçu avec liens cliquables et texte sélectionnable,
+images dans un PMD, polices grecques et cyrilliques. SignPath : plus tard, hors 0.5.0.
+Branche `version/0.5.0` créée par la supervision à `9e0ff43` (`v0.4.2`).
+
+### Étape 1 : étude, sans code
+
+Validée par EsyrisX le 28/12/2026.
+
+- [x] **E1** : [`docs/PDF-TROIS-SYSTEMES-ETUDE.md`](docs/PDF-TROIS-SYSTEMES-ETUDE.md) :
+      chemin Markdown → PMD en mémoire → PDF, pertes mesurées sur les fixtures et la
+      démo (tableau élément par élément face à l'impression actuelle), options
+      (remplacer, garder, les deux), mise en page (`@page`, numéros de page essayés),
+      `pmd-rs` récent (19 PDF sur 19 identiques), performance (68 pages en 53 à
+      57 ms par `pmd-layout`), sécurité des données, découpage en quatre étapes,
+      10 décisions avec recommandations, chapitre par autre candidat.
+
+Constats principaux (essais montrés dans l'étude) :
+
+- le chemin fonctionne déjà, morceau par morceau, sans dépendance nouvelle ;
+- pertes par rapport à l'impression sous Windows : couleurs du code, formules,
+  diagrammes, images GIF, WebP, BMP, ICO, AVIF, notes de bas de page en texte brut,
+  documents à caractères hors polices refusés ;
+- **trou de la 0.3.0** : une image SVG avec du texte (ou un dégradé) passe l'export
+  PMD et `pmd check` sans perte annoncée, mais `pmd pdf` la refuse (décision 6).
+
+### Limites connues de l'étape 1 (0.5.0)
+
+- [ ] Décisions d'EsyrisX attendues (chapitre 7 de l'étude) avant l'étape 2.
+- [ ] Impression actuelle mesurée avec Chrome 158 sans interface sous Linux (même
+      moteur que WebView2), pas sous Windows ; diagrammes non dessinés sous jsdom.
+- [ ] Temps de l'écrivain mesuré sous Node et jsdom, pas dans la WebView ; `long.pmd`
+      de la recette 40 absent du dépôt : document long équivalent fabriqué (68 pages).
+
+### Autres candidats (recommandations de l'étude, à décider)
+
+- [ ] **Polices grecques et cyrilliques** (export PMD et PDF) : dans la 0.5.0
+      recommandé.
+- [ ] **Mode formaté pour les PMD** (décision 11 de la 0.4.0) : plus tard.
+- [ ] **Aperçu avec liens cliquables et texte sélectionnable** : étude à part, plus
+      tard.
+- [ ] **Images dans un PMD** : insertion et dépôt (décision 9 de la 0.4.0) : plus tard.
 - [ ] Toujours prévu, plus tard : demande à SignPath Foundation (`docs/SIGNPATH.md`).

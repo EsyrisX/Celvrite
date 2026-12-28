@@ -1,57 +1,47 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.4.2 (maintenance), le 28/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.5.0, étape 1 (étude), le 28/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
-  développement). **0.4.1 publiée** le 28/12/2026 (étiquette `v0.4.1` ; `main` de
-  GitHub = `0de1880`). Dépôt : `EsyrisX/Celvrite`. **Historique réécrit le
-  28/12/2026** (anonymat) : tous les numéros de commit ont changé, le contenu non ;
-  tout clone antérieur est périmé (clone neuf obligatoire). Rust 1.100.1 figé par
-  `rust-toolchain.toml`.
-- En cours : **0.4.2, maintenance** (validée par EsyrisX le 28/12/2026, une seule
-  étape), branche `version/0.4.2` créée par la supervision à `d5e64ca` (`v0.4.1` plus
-  la correction des numéros de commit cités dans les documents).
-- **Étape livrée, en attente de revue.** Commits :
-  - `fix(N1)` : chemins d'exemple `jo` remplacés par `user` (`paths.rs`, trois tests,
-    HANDOVER) ; Alice, Bob et Jane Doe laissés (noms conventionnels, exemple de la
-    spécification PMD recopié octet pour octet).
-  - `ci(N2)` : actions de `ci.yml` épinglées par empreinte (mêmes que `release.yml`,
-    vérifiées par `git ls-remote`) ; `scripts/check-pinned-actions.mjs` lancé par
-    `pnpm check` (`check:actions`), test qui introduit la faute.
-  - `chore(N3)` : intitulés de la question des pertes d'un PMD dans une constante par
-    dictionnaire (`PMD_LOSS_HEADINGS`), aucun changement visible.
-  - `ci(N4)` : paquets Linux construits dans un conteneur `ubuntu:22.04` sur un
-    exécuteur `ubuntu-24.04` ; mêmes limites glibc ; `check-glibc.sh` inchangé.
-    **Non essayé ici** (pas de Docker utilisable) : essai à blanc complet de
-    `release.yml` à faire par la supervision.
-  - `docs(N5)` : version 0.4.2, CHANGELOG (« non publiée »), notes
-    (`.github/whats-new/0.4.2.md` et sa copie testée `docs/NOTES-VERSION-0.4.2.md`),
-    ROADMAP (0.4.2, 0.5.0 annoncée), HANDOVER.
-- Livraison : `celvrite-0.4.2-<hash>.bundle`, plage `origin/version/0.4.2..main` ; il
-  s'applique en avance rapide sur `version/0.4.2`. Le développeur ne pousse jamais sur
-  GitHub et ne crée aucune étiquette.
+  développement). **0.4.2 publiée** (étiquette `v0.4.2`, `9e0ff43`). Dépôt :
+  `EsyrisX/Celvrite`. Historique réécrit le 28/12/2026 (anonymat) : tout clone
+  antérieur est périmé. Rust 1.100.1 figé par `rust-toolchain.toml`.
+- En cours : **0.5.0, export PDF sur les trois systèmes** par `pmd-layout`, branche
+  `version/0.5.0` créée par la supervision à `9e0ff43`.
+- **Étape 1 (étude, sans code) livrée, en attente de revue et des décisions
+  d'EsyrisX** : `docs(E1)`, [`docs/PDF-TROIS-SYSTEMES-ETUDE.md`](docs/PDF-TROIS-SYSTEMES-ETUDE.md).
+  Aucun code de production ; essais hors du dépôt (scripts et sorties dans
+  `build-report/etude/`, ignoré par Git ; lancés depuis `tests/etude/`, exclu par
+  `.git/info/exclude`). Constats :
+  chemin Markdown → PMD → PDF déjà fonctionnel (18 documents, 68 pages en 53 à 57 ms
+  par `pmd-layout`, aucune dépendance nouvelle) ; pertes face à l'impression sous
+  Windows (couleurs du code, formules, diagrammes, certains formats d'images, notes,
+  caractères hors polices refusés) ; **trou de la 0.3.0** : SVG avec texte accepté
+  par l'export PMD mais refusé par `pmd pdf`.
+- Livraison : `celvrite-0.5.0-etape-1-<hash>.bundle`, plage
+  `origin/version/0.5.0..main`. Le développeur ne pousse jamais sur GitHub et ne crée
+  aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 473 tests TS + 1 mesure ignorée ; 207 tests Rust + 1 mesure ignorée, clippy (Linux, cible Windows), fmt, actionlint |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.4.2 : non exécuté                                                                                                                                                                            |
-| Compilation (CI, 3 systèmes)                 | 0.4.2 : non exécuté ; essai à blanc de `release.yml` (N4) à faire                                                                                                                              |
-| Recette manuelle Windows                     | 0.4.1 : faite par EsyrisX (publiée le 28/12/2026) ; 0.4.2 : non faite (rien de visible ; recette Linux des paquets en conteneur)                                                               |
-
-Mesures : paquet initial 416 824 octets, inchangé ; binaire non remesuré (aucun
-changement Rust hors tests).
+| Niveau                                       | Statut                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1`, 1 473 tests TS + 1 ignoré (document seul ajouté, aucun code touché) |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.0 : non exécuté                                                                                                       |
+| Compilation (CI, 3 systèmes)                 | 0.5.0 : non exécuté                                                                                                       |
+| Recette manuelle Windows                     | 0.4.2 : faite par EsyrisX ; 0.5.0 : sans objet à l'étape 1                                                                |
 
 ## Non vérifié
 
-- N4 sur GitHub : construction en conteneur, `container` vide sous Windows et macOS,
-  AppImage (linuxdeploy sans FUSE), glibc mesurée par `check-glibc.sh`.
-- Sécurité de l'aperçu dans WebKitGTK et WKWebView ; les commits de `pmd-rs` après
-  `d2d8b89`.
+- Impression actuelle sous Windows (WebView2) : comparée avec Chrome 158 sans
+  interface sous Linux, même moteur.
+- Temps de l'écrivain dans la WebView (mesuré sous Node et jsdom).
+- Images PNG de formules et de diagrammes produites dans la WebView (décision 7).
+- Sécurité de l'aperçu dans WebKitGTK et WKWebView ; N4 (conteneur `ubuntu:22.04`) :
+  essai à blanc de la supervision.
 
 ## Décisions en attente d'EsyrisX
 
@@ -63,12 +53,12 @@ changement Rust hors tests).
   code et le message anglais de l'outil.
 - **Fichier sans police** (`minimal.pmd`) : s'ouvre en mode brut avec l'erreur
   `no-font`, sans aperçu ni export PDF, et ne s'enregistre pas en PMD. À confirmer.
-- Grec ou cyrillique dans les polices de l'export ; trait d'union conditionnel
-  (U+00AD) refusé.
+- **0.5.0 : les 10 décisions du chapitre 7 de `docs/PDF-TROIS-SYSTEMES-ETUDE.md`**
+  (ancien et nouveau export PDF, question des pertes, caractère manquant, page,
+  notes, SVG non dessinables, formules et diagrammes en image, version de `pmd-rs`,
+  autres candidats, polices grecques et cyrilliques).
+- Trait d'union conditionnel (U+00AD) refusé par l'export PMD.
 - SignPath : plus tard (`docs/SIGNPATH.md`).
-- Périmètre de la 0.5.0 (`ROADMAP.md`) : PDF sur les trois systèmes avec
-  `pmd-layout`, mode formaté pour les PMD, aperçu avec liens et texte sélectionnable,
-  images dans un PMD, polices grecques et cyrilliques.
 - Toujours ouvertes : différer le langage du mode brut ; captures Windows ; textes en
   français dans les installateurs ; termes « Source mode » et « Formatted mode » ;
   phrase de `CLAUDE.md` sur `src/i18n/fr.ts` (il y a aussi `en.ts`) ; HTML brut à
@@ -120,4 +110,6 @@ D-Bus de session (`dbus-run-session -- ...`).
 - `docs/PMD-ETUDE.md` : étude du format PMD et questions pour EsyrisX.
 - `docs/PMD-EDITION-ETUDE.md` : étude de la modification des fichiers PMD (0.4.0),
   questions pour EsyrisX (section 10).
+- `docs/PDF-TROIS-SYSTEMES-ETUDE.md` : étude de l'export PDF par `pmd-layout`
+  (0.5.0), décisions pour EsyrisX (chapitre 7).
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
