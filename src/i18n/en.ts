@@ -15,6 +15,12 @@ const mb = (size: number): string =>
 const n = (value: number): string => value.toLocaleString("en-US");
 const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
+// N3 (0.4.2): headings of the losses question (PMD saved as Markdown), written once.
+const PMD_LOSS_HEADINGS = {
+  lost: "Lost:",
+  kept: "Kept as text, with no effect:",
+} as const;
+
 export const en: Messages = {
   appName: "Celvrite",
   untitled: "Untitled",
@@ -650,13 +656,13 @@ export const en: Messages = {
     // the body as text.
     losses: {
       title: "Save as Markdown",
-      lostHeading: "Lost:",
-      keptHeading: "Kept as text, with no effect:",
+      lostHeading: PMD_LOSS_HEADINGS.lost,
+      keptHeading: PMD_LOSS_HEADINGS.kept,
       message: (name: string, lost: readonly string[], kept: readonly string[]) =>
         [
           `“${name}” will keep only the body.`,
-          ...(lost.length > 0 ? ["Lost:", ...lost] : []),
-          ...(kept.length > 0 ? ["Kept as text, with no effect:", ...kept] : []),
+          ...(lost.length > 0 ? [PMD_LOSS_HEADINGS.lost, ...lost] : []),
+          ...(kept.length > 0 ? [PMD_LOSS_HEADINGS.kept, ...kept] : []),
         ].join("\n"),
       confirm: "Save",
       cancel: "Cancel",

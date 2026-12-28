@@ -6,6 +6,14 @@
  * fonction dont les paramètres diffèrent. Le dictionnaire actif est choisi au
  * démarrage dans `index.ts`.
  */
+// N3 (0.4.2) : intitulés de la question des pertes d'un PMD enregistré en Markdown,
+// écrits une seule fois : repris par `pmd.losses.lostHeading`, `keptHeading` et
+// `message`.
+const PMD_LOSS_HEADINGS = {
+  lost: "Perdus :",
+  kept: "Gardés comme texte, sans effet :",
+} as const;
+
 export const fr = {
   appName: "Celvrite",
   untitled: "Sans titre",
@@ -686,16 +694,16 @@ export const fr = {
     },
     // E2 (0.4.0) : « Enregistrer sous » en Markdown. M1 (0.4.1) : deux listes, ce
     // qui est perdu et ce qui reste dans le corps comme texte (une liste vide n'est
-    // pas affichée ; `lostHeading` et `keptHeading` : mêmes mots que `message`).
+    // pas affichée ; intitulés : `PMD_LOSS_HEADINGS`, N3 de la 0.4.2).
     losses: {
       title: "Enregistrer en Markdown",
-      lostHeading: "Perdus :",
-      keptHeading: "Gardés comme texte, sans effet :",
+      lostHeading: PMD_LOSS_HEADINGS.lost,
+      keptHeading: PMD_LOSS_HEADINGS.kept,
       message: (name: string, lost: readonly string[], kept: readonly string[]) =>
         [
           `« ${name} » ne gardera que le corps.`,
-          ...(lost.length > 0 ? ["Perdus :", ...lost] : []),
-          ...(kept.length > 0 ? ["Gardés comme texte, sans effet :", ...kept] : []),
+          ...(lost.length > 0 ? [PMD_LOSS_HEADINGS.lost, ...lost] : []),
+          ...(kept.length > 0 ? [PMD_LOSS_HEADINGS.kept, ...kept] : []),
         ].join("\n"),
       confirm: "Enregistrer",
       cancel: "Annuler",
