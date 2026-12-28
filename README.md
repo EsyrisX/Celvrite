@@ -32,6 +32,13 @@ supported syntax.
 | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
 | ![Mermaid diagram and local image](assets/screenshots/diagram-and-image.png) | ![Exported HTML page](assets/screenshots/export-html.png) |
 
+The PMD screenshots show `invoice.pmd`, a sample file of the
+[Portable Markdown specification](https://github.com/portable-markdown/spec) (MIT License).
+
+| PMD file, faithful preview                                        | Same PMD file, body in source mode                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| ![PMD file, faithful preview](assets/screenshots/pmd-preview.png) | ![PMD file in source mode](assets/screenshots/pmd-source.png) |
+
 ## Features
 
 - **Two editing modes**, switched with Ctrl+E: source mode (CodeMirror 6, with
