@@ -12,8 +12,7 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.4.2] - 2026-12-28
 
-Version de maintenance de la 0.4.1 : rien ne change dans l'application. La date sera
-posée après la publication.
+Version de maintenance de la 0.4.1 : rien ne change dans l'application.
 
 ### Modifié
 
