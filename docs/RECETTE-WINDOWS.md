@@ -965,6 +965,38 @@ Préparation :
 | 41.18 | Fermer Celvrite. `Get-FileHash *.pmd > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Seuls `modifier.pmd`, `avec-layout.pmd` (et `facture-2.pmd`, nouveau ou remplacé) diffèrent ; `facture.pmd`, `commentaires.pmd` et `signature.pmd` sont **identiques** |
 | 41.19 | Non-régression : un `.md`, modifier, Ctrl+S, sauvegarde automatique, export HTML | Tout fonctionne comme en 0.3.0 |
 
+## Version 0.4.0, étape 5 : exports d'un PMD et version 0.4.0
+
+Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
+lancé sur `feature/pmd-edit` à `de52fc1` (run 52266565728, artefact
+`celvrite-installers-Windows`). L'application s'affiche désormais **0.4.0**.
+
+Préparation :
+
+1. Installer `Celvrite_0.4.0_x64-setup.exe` de l'artefact par-dessus la version
+   installée.
+2. Décompresser le dossier de test `recette-pmd-export` fourni par la supervision :
+   les cinq fichiers de la recette 41 (copies neuves) et `reference/`, qui contient le
+   PDF produit par l'outil officiel `pmd` pour chacun.
+3. Dans PowerShell, dans ce dossier : `Get-FileHash *.pmd > avant.txt`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 42.1 | À propos | Version **0.4.0** |
+| 42.2 | Ouvrir `facture.pmd` **sans le modifier**, Exporter, « Exporter en PDF… », nom `facture-export.pdf` | Le PDF est écrit directement, sans fenêtre d'impression. `Get-FileHash facture-export.pdf, reference\facture.pdf` : **les deux empreintes sont identiques** |
+| 42.3 | Même chose avec `commentaires.pmd` (lecture seule) puis `signature.pmd` | Export possible ; empreintes identiques à `reference\commentaires.pdf` et `reference\signature.pdf`. Dans le PDF de `commentaires`, les commentaires apparaissent comme des notes ; aucune signature dans celui de `signature` |
+| 42.4 | Même chose avec `avec-layout.pmd` et `modifier.pmd` | Empreintes identiques à `reference\avec-layout.pdf` et `reference\modifier.pdf` |
+| 42.5 | Dans `modifier.pmd`, ajouter une phrase dans le corps **sans enregistrer**, puis exporter en PDF | Le PDF contient la phrase (comme l'aperçu) ; l'onglet reste « modifié » ; `modifier.pmd` n'a pas changé (empreinte de `avant.txt`) |
+| 42.6 | Ajouter `<b>x</b>`, puis exporter en PDF | Refus avec la ligne et la correction, comme pour l'enregistrement ; aucun PDF écrit. Supprimer la ligne |
+| 42.7 | Dans `commentaires.pmd` : Exporter en HTML | Avant l'écriture, la liste des pertes (images intégrées, directives, attributs, style, polices, commentaires). « Annuler » : rien n'est écrit. Recommencer et accepter : le fichier HTML est écrit ; ouvert dans un navigateur, son onglet porte le `title:` des métadonnées du fichier |
+| 42.8 | Dans un PMD ouvert : menu Exporter, barre de mise en forme, insertion et dépôt d'image | Export PMD, insertion et dépôt d'images désactivés, chacun avec son infobulle ; le reste fonctionne |
+| 42.9 | Un `.md` ouvert : Enregistrer sous, taper `notes` alors qu'un `notes.md` existe dans le dossier | Refus : « Rien n'a été écrit : avec l'extension ajoutée, le nom devient celui d'un fichier qui existe déjà… » ; `notes.md` n'a pas changé |
+| 42.10 | Même essai pour un export HTML (`notes` alors que `notes.html` existe) et un « Enregistrer sous » de PMD (`facture` alors que `facture.pmd` existe) | Même refus, rien n'est écrit |
+| 42.11 | Enregistrer sous d'un PMD avec le nom `facture.v2` | Fichier `facture.v2.pmd` créé, toujours un PMD (badge), aucune question de pertes |
+| 42.12 | Paramètres, langue « English », redémarrer | Toute l'interface en anglais, sans texte manquant ni clé brute ; menus d'export et messages de refus d'un PMD aussi. Remettre le français, redémarrer : tout en français |
+| 42.13 | Fermer Celvrite. `Get-FileHash *.pmd > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Seul `facture.v2.pmd` apparaît (nouveau) : aucun export n'a modifié un fichier |
+| 42.14 | Non-régression : un `.md`, export HTML et PDF, mode formaté, sauvegarde automatique | Tout fonctionne comme avant |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
