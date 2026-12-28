@@ -64,8 +64,6 @@ sont dans les dictionnaires et `src/pmd/save-as.ts`, à part) ; binaire non reme
   code et le message anglais de l'outil.
 - **Fichier sans police** (`minimal.pmd`) : s'ouvre en mode brut avec l'erreur
   `no-font`, sans aperçu ni export PDF, et ne s'enregistre pas en PMD. À confirmer.
-- **Chemins d'exemple `/home/jo/…`** dans des tests antérieurs à la 0.4.0 : à remplacer
-  par un nom neutre ?
 - Grec ou cyrillique dans les polices de l'export ; trait d'union conditionnel
   (U+00AD) refusé.
 - SignPath : plus tard (`docs/SIGNPATH.md`). Avant le 23/03/2027 : job Linux de

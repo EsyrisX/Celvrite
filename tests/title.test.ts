@@ -3,8 +3,8 @@ import { fileNameFromPath, windowTitle } from "../src/ui/title";
 
 describe("fileNameFromPath", () => {
   it("gère les chemins Unix et Windows", () => {
-    expect(fileNameFromPath("/home/jo/notes.md")).toBe("notes.md");
-    expect(fileNameFromPath("C:\\Users\\Jo\\cours.markdown")).toBe("cours.markdown");
+    expect(fileNameFromPath("/home/user/notes.md")).toBe("notes.md");
+    expect(fileNameFromPath("C:\\Users\\User\\cours.markdown")).toBe("cours.markdown");
     expect(fileNameFromPath("seul.md")).toBe("seul.md");
   });
 });

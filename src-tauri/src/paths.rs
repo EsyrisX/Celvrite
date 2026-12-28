@@ -318,11 +318,11 @@ mod tests {
     #[test]
     fn same_folder_and_subfolder() {
         assert_eq!(
-            rel("/home/jo/notes", "/home/jo/notes/photo.png"),
+            rel("/home/user/notes", "/home/user/notes/photo.png"),
             ImageLink::Relative("photo.png".into())
         );
         assert_eq!(
-            rel("/home/jo/notes", "/home/jo/notes/images/2026/photo.png"),
+            rel("/home/user/notes", "/home/user/notes/images/2026/photo.png"),
             ImageLink::Relative("images/2026/photo.png".into())
         );
     }
@@ -331,11 +331,11 @@ mod tests {
     #[test]
     fn parent_folders() {
         assert_eq!(
-            rel("/home/jo/notes/cours", "/home/jo/images/photo.png"),
+            rel("/home/user/notes/cours", "/home/user/images/photo.png"),
             ImageLink::Relative("../../images/photo.png".into())
         );
         assert_eq!(
-            rel("/home/jo/notes", "/photo.png"),
+            rel("/home/user/notes", "/photo.png"),
             ImageLink::Relative("../../../photo.png".into())
         );
     }
@@ -344,11 +344,11 @@ mod tests {
     #[test]
     fn spaces_parentheses_and_accents() {
         assert_eq!(
-            rel("/home/jo/mes notes", "/home/jo/mes notes/photo (1).png"),
+            rel("/home/user/mes notes", "/home/user/mes notes/photo (1).png"),
             ImageLink::Relative("photo%20%281%29.png".into())
         );
         assert_eq!(
-            rel("/home/jo/notes", "/home/jo/Été/café.png"),
+            rel("/home/user/notes", "/home/user/Été/café.png"),
             ImageLink::Relative("../Été/café.png".into())
         );
     }
@@ -367,13 +367,16 @@ mod tests {
     fn windows_backslashes_give_forward_slashes() {
         assert_eq!(
             rel(
-                r"C:\Users\Jo\Notes",
-                r"C:\Users\Jo\Notes\images\photo 1.png"
+                r"C:\Users\User\Notes",
+                r"C:\Users\User\Notes\images\photo 1.png"
             ),
             ImageLink::Relative("images/photo%201.png".into())
         );
         assert_eq!(
-            rel(r"C:\Users\Jo\Notes\Cours", r"C:\Users\Jo\Images\photo.png"),
+            rel(
+                r"C:\Users\User\Notes\Cours",
+                r"C:\Users\User\Images\photo.png"
+            ),
             ImageLink::Relative("../../Images/photo.png".into())
         );
     }
@@ -382,7 +385,7 @@ mod tests {
     #[test]
     fn windows_case_insensitive_folders_and_drives() {
         assert_eq!(
-            rel(r"c:\users\jo\notes", r"C:\Users\Jo\Notes\photo.png"),
+            rel(r"c:\users\user\notes", r"C:\Users\User\Notes\photo.png"),
             ImageLink::Relative("photo.png".into())
         );
     }
@@ -391,8 +394,8 @@ mod tests {
     #[test]
     fn unix_file_uri_has_three_slashes() {
         assert_eq!(
-            file_uri(Path::new("/home/jo/mon image.png")),
-            "file:///home/jo/mon%20image.png"
+            file_uri(Path::new("/home/user/mon image.png")),
+            "file:///home/user/mon%20image.png"
         );
     }
 
@@ -400,11 +403,11 @@ mod tests {
     #[test]
     fn windows_verbatim_drive_is_the_same_drive() {
         assert_eq!(
-            rel(r"\\?\C:\Users\Jo\Notes", r"C:\Users\Jo\Notes\img\a.png"),
+            rel(r"\\?\C:\Users\User\Notes", r"C:\Users\User\Notes\img\a.png"),
             ImageLink::Relative("img/a.png".into())
         );
         assert_eq!(
-            rel(r"c:\Users\Jo\Notes", r"\\?\C:\Users\Jo\Images\a.png"),
+            rel(r"c:\Users\User\Notes", r"\\?\C:\Users\User\Images\a.png"),
             ImageLink::Relative("../Images/a.png".into())
         );
         assert_eq!(
@@ -439,7 +442,7 @@ mod tests {
     #[test]
     fn windows_other_drive_gives_file_uri() {
         assert_eq!(
-            rel(r"C:\Users\Jo\Notes", r"D:\Photos\mon image.png"),
+            rel(r"C:\Users\User\Notes", r"D:\Photos\mon image.png"),
             ImageLink::AbsoluteUri("file:///D:/Photos/mon%20image.png".into())
         );
     }

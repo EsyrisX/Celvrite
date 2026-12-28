@@ -7,8 +7,8 @@ import { createTabsFixture, opened, type TabsFixture } from "./helpers/tabs";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const ENTRIES: RecentEntry[] = [
-  { id: 4, name: "notes.md", dir: "/home/jo/docs", kind: "markdown" },
-  { id: 9, name: "cours.md", dir: "/home/jo/école", kind: "markdown" },
+  { id: 4, name: "notes.md", dir: "/home/user/docs", kind: "markdown" },
+  { id: 9, name: "cours.md", dir: "/home/user/école", kind: "markdown" },
 ];
 
 describe("4.7 : menu « Récents »", () => {
@@ -43,7 +43,7 @@ describe("4.7 : menu « Récents »", () => {
     await flush();
     expect(button().getAttribute("aria-expanded")).toBe("true");
     expect(items().map((i) => i.textContent)).toEqual(["notes.md", "cours.md"]);
-    expect(items()[1]?.title).toBe("/home/jo/école");
+    expect(items()[1]?.title).toBe("/home/user/école");
     expect(document.activeElement).toBe(items()[0]);
     key("Escape");
     expect(button().getAttribute("aria-expanded")).toBe("false");

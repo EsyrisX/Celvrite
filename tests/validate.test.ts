@@ -13,7 +13,7 @@ describe("validateUrl : adresses acceptées", () => {
     ["https://exemple.org/page?x=1#a", "https://exemple.org/page?x=1#a"],
     ["http://exemple.org", "http://exemple.org"],
     ["HTTPS://EXEMPLE.ORG", "HTTPS://EXEMPLE.ORG"],
-    ["mailto:jo@exemple.org", "mailto:jo@exemple.org"],
+    ["mailto:user@exemple.org", "mailto:user@exemple.org"],
     ["images/photo.png", "images/photo.png"],
     ["../notes/a.md", "../notes/a.md"],
     ["./a.md", "./a.md"],
