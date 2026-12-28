@@ -484,8 +484,10 @@ fn record_layout(assembled: &str, record: &str, parts: &Parts) -> Result<String,
     Ok(recorded)
 }
 
-/// E2 (0.4.0) : ce que perd un fichier PMD enregistré en Markdown (le corps seul),
-/// annoncé avant l'écriture.
+/// E2 (0.4.0) : ce que change l'enregistrement d'un fichier PMD en Markdown (le corps
+/// seul), annoncé avant l'écriture. M1 (0.4.1) : `Directives` et `Attributes` ne sont
+/// pas perdus, ils restent dans le corps comme texte sans effet (le message les
+/// sépare) ; les autres sont perdus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum MarkdownLoss {
     /// Images intégrées au fichier (`![...](asset:...)`) : leur cible n'existe plus.
@@ -978,6 +980,26 @@ mod fixture_tests {
 
     fn fixtures() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures")
+    }
+
+    /// M1 (0.4.1) : ce que `report.pmd` annonce pour un enregistrement en Markdown.
+    /// Directives et attributs y figurent : ils restent dans le corps comme texte,
+    /// c'est le message (côté TS) qui doit les séparer des vraies pertes.
+    #[test]
+    fn report_pmd_pertes_markdown() {
+        let bytes = std::fs::read(fixtures().join("pmd-edit/spec/report.pmd")).unwrap();
+        let opened = open(&bytes).unwrap();
+        assert_eq!(
+            markdown_losses(&opened, &opened.parts.body),
+            vec![
+                MarkdownLoss::AssetImages,
+                MarkdownLoss::Directives,
+                MarkdownLoss::Attributes,
+                MarkdownLoss::Style,
+                MarkdownLoss::Fonts,
+                MarkdownLoss::Comments,
+            ]
+        );
     }
 
     /// Tous les `.pmd` des deux dossiers, triés.

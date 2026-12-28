@@ -99,6 +99,12 @@ export async function saveAsPmd(ctx: PmdSaveContext, markdown: boolean): Promise
   return true;
 }
 
+/**
+ * M1 (0.4.1) : directives et attributs restent dans le corps enregistré, comme texte
+ * sans effet ; ils ne sont pas perdus.
+ */
+const KEPT_AS_TEXT: ReadonlySet<MarkdownLoss> = new Set(["directives", "attributes"]);
+
 /** Question des pertes d'un enregistrement en Markdown. Sans dialogue : refus. */
 async function confirmLosses(
   ctx: PmdSaveContext,
@@ -109,7 +115,11 @@ async function confirmLosses(
   const l = t.pmd.losses;
   return ctx.confirm({
     title: l.title,
-    message: l.message(name, losses.map((loss) => `• ${l.items[loss]}`).join("\n")),
+    message: l.message(
+      name,
+      losses.filter((loss) => !KEPT_AS_TEXT.has(loss)).map((loss) => `• ${l.items[loss]}`),
+      losses.filter((loss) => KEPT_AS_TEXT.has(loss)).map((loss) => `• ${l.items[loss]}`),
+    ),
     confirm: l.confirm,
     cancel: l.cancel,
   });

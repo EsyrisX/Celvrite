@@ -646,16 +646,24 @@ export const en: Messages = {
       "missing-glyph": "character missing from the file's fonts.",
       "no-font": "no font for this style (bold, italic…).",
     },
-    // E2 (0.4.0): “Save as” Markdown.
+    // E2 (0.4.0): “Save as” Markdown. M1 (0.4.1): what is lost, and what stays in
+    // the body as text.
     losses: {
       title: "Save as Markdown",
-      message: (name: string, list: string) => `“${name}” will keep only the body. Lost:\n` + list,
+      lostHeading: "Lost:",
+      keptHeading: "Kept as text, with no effect:",
+      message: (name: string, lost: readonly string[], kept: readonly string[]) =>
+        [
+          `“${name}” will keep only the body.`,
+          ...(lost.length > 0 ? ["Lost:", ...lost] : []),
+          ...(kept.length > 0 ? ["Kept as text, with no effect:", ...kept] : []),
+        ].join("\n"),
       confirm: "Save",
       cancel: "Cancel",
       items: {
         assetImages: "embedded images",
-        directives: "directives and fields",
-        attributes: "attributes ({#id .class})",
+        directives: "directives and form fields",
+        attributes: "attributes ({#id .class key=value})",
         style: "style",
         fonts: "fonts",
         form: "form values",

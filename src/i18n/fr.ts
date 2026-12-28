@@ -684,17 +684,25 @@ export const fr = {
       "missing-glyph": "caractère absent des polices du fichier.",
       "no-font": "pas de police pour ce style (gras, italique…).",
     },
-    // E2 (0.4.0) : « Enregistrer sous » en Markdown.
+    // E2 (0.4.0) : « Enregistrer sous » en Markdown. M1 (0.4.1) : deux listes, ce
+    // qui est perdu et ce qui reste dans le corps comme texte (une liste vide n'est
+    // pas affichée ; `lostHeading` et `keptHeading` : mêmes mots que `message`).
     losses: {
       title: "Enregistrer en Markdown",
-      message: (name: string, list: string) =>
-        `« ${name} » ne gardera que le corps. Perdus :\n` + list,
+      lostHeading: "Perdus :",
+      keptHeading: "Gardés comme texte, sans effet :",
+      message: (name: string, lost: readonly string[], kept: readonly string[]) =>
+        [
+          `« ${name} » ne gardera que le corps.`,
+          ...(lost.length > 0 ? ["Perdus :", ...lost] : []),
+          ...(kept.length > 0 ? ["Gardés comme texte, sans effet :", ...kept] : []),
+        ].join("\n"),
       confirm: "Enregistrer",
       cancel: "Annuler",
       items: {
         assetImages: "images intégrées",
-        directives: "directives et champs",
-        attributes: "attributs ({#id .classe})",
+        directives: "directives et champs de formulaire",
+        attributes: "attributs ({#id .classe clé=valeur})",
         style: "style",
         fonts: "polices",
         form: "valeurs du formulaire",

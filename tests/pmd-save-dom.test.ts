@@ -17,6 +17,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type {
   ConfirmText,
+  MarkdownLoss,
   PmdFileApi,
   PmdInfo,
   PmdRefusal,
@@ -217,6 +218,73 @@ describe("E1 (0.4.0) : Ctrl+S sur un document PMD", () => {
     await tab.modes.toggle();
     expect(tab.store.state.modified).toBe(true);
     expect(tab.session.getMarkdown()).toBe(typed("Ajout."));
+  });
+});
+
+// M1 (0.4.1) : directives et attributs restent dans le corps enregistré en .md, comme
+// texte sans effet ; ils ne sont pas « perdus ». Pertes de report.pmd : test Rust
+// pmd_file::fixture_tests::report_pmd_pertes_markdown.
+const REPORT_LOSSES = [
+  "assetImages",
+  "directives",
+  "attributes",
+  "style",
+  "fonts",
+  "comments",
+] as const;
+
+describe("M1 (0.4.1) : question des pertes d'un PMD enregistré en Markdown", () => {
+  async function ask(losses: readonly MarkdownLoss[]): Promise<string | undefined> {
+    const s = setup();
+    const tab = await s.open();
+    s.pmd.nextPick = { token: 3, format: "markdown", name: "report.md", losses: [...losses] };
+    s.answers.push(false);
+    await tab.files.saveAs();
+    return s.questions[0]?.message;
+  }
+  const after = (message: string, heading: string): string =>
+    message.slice(message.indexOf(heading) + heading.length);
+  const l = t.pmd.losses;
+
+  it("report.pmd : directives et attributs gardés comme texte, pas parmi les perdus", async () => {
+    const message = (await ask(REPORT_LOSSES)) ?? "";
+    const lostPart = message.slice(0, message.indexOf(l.keptHeading));
+    expect(message).toContain(l.lostHeading);
+    expect(message).toContain(l.keptHeading);
+    for (const item of [l.items.assetImages, l.items.style, l.items.fonts, l.items.comments]) {
+      expect(lostPart).toContain(item);
+    }
+    const keptPart = after(message, l.keptHeading);
+    expect(keptPart).toContain(l.items.directives);
+    expect(keptPart).toContain(l.items.attributes);
+    expect(lostPart).not.toContain(l.items.directives);
+    expect(lostPart).not.toContain(l.items.attributes);
+  });
+
+  it("pertes seules : pas de liste « gardés comme texte »", async () => {
+    const message = (await ask(["style", "signature"])) ?? "";
+    expect(message).toContain(l.lostHeading);
+    expect(message).not.toContain(l.keptHeading);
+  });
+
+  it("texte seul : pas de liste « perdus »", async () => {
+    const message = (await ask(["directives", "attributes"])) ?? "";
+    expect(message).toContain(l.keptHeading);
+    expect(message).not.toContain(l.lostHeading);
+    expect(message).toContain(l.items.directives);
+  });
+
+  it("rien : aucune question", async () => {
+    expect(await ask([])).toBeUndefined();
+  });
+
+  it("anglais : mêmes listes, « kept as text »", async () => {
+    const { en } = await import("../src/i18n/en");
+    const message = en.pmd.losses.message("report.md", ["• lost"], ["• kept"]);
+    expect(message).toContain("Lost:");
+    expect(message).toContain("Kept as text, with no effect:");
+    expect(en.pmd.losses.message("r.md", [], ["• kept"])).not.toContain("Lost:");
+    expect(en.pmd.losses.message("r.md", ["• lost"], [])).not.toContain("Kept as text");
   });
 });
 
