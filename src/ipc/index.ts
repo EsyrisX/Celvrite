@@ -328,6 +328,36 @@ export interface PmdFileApi {
   writeSaveAs(docId: DocId, token: number, body: string): Promise<PmdSaveAsOutcome>;
 }
 
+/** X1 (0.4.0) : résultat de l'export PDF fidèle d'un PMD. */
+export type PmdPdfOutcome =
+  | { kind: "written"; path: string }
+  | { kind: "refused"; refusal: PmdRefusal }
+  | { kind: "cancelled" };
+
+/** X2 (0.4.0) : pertes de l'export HTML d'un PMD et `title` de ses métadonnées. */
+export interface PmdExportInfo {
+  losses: MarkdownLoss[];
+  title: string | null;
+}
+
+/** X1, X2 (0.4.0) : exports d'un document PMD ouvert (corps actuel de l'éditeur). */
+export interface PmdExportApi {
+  /** Produit le PDF (Rust, `pmd-layout`), puis « Exporter sous » et écriture. */
+  exportPdf(docId: DocId, body: string, suggestedName: string): Promise<PmdPdfOutcome>;
+  info(docId: DocId, body: string): Promise<PmdExportInfo>;
+}
+
+export const tauriPmdExportApi: PmdExportApi = {
+  exportPdf: (docId, body, suggestedName) =>
+    invoke<PmdPdfOutcome>("export_pmd_pdf", {
+      text: { title: t.export.pdfPmdDialogTitle, filterName: t.export.pdfFilter },
+      docId,
+      body,
+      suggestedName,
+    }),
+  info: (docId, body) => invoke<PmdExportInfo>("pmd_export_info", { docId, body }),
+};
+
 export const tauriPmdFileApi: PmdFileApi = {
   save: (docId, body) => invoke<PmdSaveOutcome>("save_pmd", { docId, body }),
   pickSaveAs: (docId, suggestedName, body) =>

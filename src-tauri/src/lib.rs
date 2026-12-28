@@ -273,6 +273,8 @@ pub fn run() {
             commands::save_pmd,
             commands::pmd_save_as_pick,
             commands::pmd_save_as_write,
+            commands::export_pmd_pdf,
+            commands::pmd_export_info,
             commands::confirm_reload,
             commands::ask_choice,
             commands::recovery_save,

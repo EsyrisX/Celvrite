@@ -42,7 +42,16 @@ export type LossKind =
   | "math"
   | "diagram"
   | "codeColors"
-  | "footnotes";
+  | "footnotes"
+  // X2 (0.4.0) : export HTML d'un document PMD (`pmd_export_info`).
+  | "pmdAssetImages"
+  | "pmdDirectives"
+  | "pmdAttributes"
+  | "pmdStyle"
+  | "pmdFonts"
+  | "pmdForm"
+  | "pmdComments"
+  | "pmdSignature";
 
 /** Ordre d'affichage des pertes dans la question. */
 export const LOSS_ORDER: readonly LossKind[] = [
@@ -63,6 +72,14 @@ export const LOSS_ORDER: readonly LossKind[] = [
   "diagram",
   "codeColors",
   "footnotes",
+  "pmdAssetImages",
+  "pmdDirectives",
+  "pmdAttributes",
+  "pmdStyle",
+  "pmdFonts",
+  "pmdForm",
+  "pmdComments",
+  "pmdSignature",
 ];
 
 /** Pertes comptées par sorte (une sorte absente : rien de perdu). */
@@ -75,6 +92,12 @@ export interface ExportSource {
   readonly name: string;
   /** `null` : document jamais enregistré (images relatives introuvables). */
   readonly docId: DocId | null;
+  /**
+   * X2 (0.4.0) : corps d'un document PMD. Ses images `asset:` sont comptées par la
+   * perte PMD (pas comme format non pris en charge) ; `title` (métadonnées) donne le
+   * titre de la page.
+   */
+  readonly pmd?: { readonly title: string | null };
 }
 
 /** Services fournis à un format (injectés : testables sans Tauri). */

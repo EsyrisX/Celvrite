@@ -219,7 +219,7 @@ jobs:
       # E4 (0.4.0) : les fichiers écrits par l'enregistrement d'un PMD (corps modifié,
       # layout réenregistrée, « Garder ma version », « Enregistrer sous ») passent
       # `pmd check` ET `pmd pdf`, jamais sautés.
-      - name: Tests Rust de l'enregistrement PMD (pmd check et pmd pdf, obligatoires)
+      - name: Tests Rust de l'enregistrement et de l'export PDF des PMD (pmd check, pmd pdf, obligatoires)
         working-directory: src-tauri
         shell: bash
         env:
@@ -228,6 +228,12 @@ jobs:
           export PMD_BIN="$HOME/.pmd-tool/bin/pmd"
           cargo test --locked pmd_save_tests -- --nocapture 2>&1 | tee pmd-save.log
           grep -q "test commands::pmd_save_tests::enregistrer_reenregistre_la_section_layout ... ok" pmd-save.log
+          # X1 (0.4.0) : PDF fidèle comparé octet pour octet à `pmd pdf`.
+          grep -q "test commands::pmd_save_tests::export_pdf_identique_a_pmd_pdf ... ok" pmd-save.log
+          if grep -q "comparaison avec \`pmd pdf\` sautée" pmd-save.log; then
+            echo "::error::La comparaison avec pmd pdf a été sautée"
+            exit 1
+          fi
           if grep -q "\`pmd check\` et \`pmd pdf\` sautés" pmd-save.log; then
             echo "::error::pmd check et pmd pdf ont été sautés"
             exit 1

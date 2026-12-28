@@ -955,6 +955,152 @@ pub async fn export_file(
     Ok(Some(path.display().to_string()))
 }
 
+/// X1 (0.4.0) : résultat de `export_pmd_pdf`.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PmdPdfOutcome {
+    Written {
+        path: String,
+    },
+    /// Le corps ne passerait pas la vérification de l'enregistrement : mêmes raisons
+    /// et mêmes lignes ; aucun dialogue, rien d'écrit.
+    Refused {
+        refusal: PmdRefusal,
+    },
+    Cancelled,
+}
+
+/// X1 (0.4.0, décision 13) : export PDF fidèle d'un document PMD ouvert, avec le corps
+/// ACTUEL de l'éditeur (modifié ou non, enregistré ou non). Le PDF est produit avant
+/// le dialogue (un refus n'en ouvre aucun), puis écrit atomiquement ; le document, sa
+/// référence, son état « modifié » et les récents ne changent pas.
+#[tauri::command]
+pub async fn export_pmd_pdf(
+    window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
+    text: FileDialogText,
+    doc_id: DocId,
+    body: String,
+    suggested_name: String,
+) -> AppResult<PmdPdfOutcome> {
+    let pdf = match pmd_pdf_entry(&registry, doc_id, &body)? {
+        Ok(pdf) => pdf,
+        Err(refusal) => return Ok(PmdPdfOutcome::Refused { refusal }),
+    };
+    let format = crate::export::ExportFormat::Pdf;
+    let mut dialog = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(text.title)
+        .set_file_name(crate::export::suggested_name(&suggested_name, format))
+        .add_filter(text.filter_name, format.accepted());
+    if let Some(dir) = crate::export::start_dir(&registry, Some(doc_id)) {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(fp) = dialog.blocking_save_file() else {
+        return Ok(PmdPdfOutcome::Cancelled);
+    };
+    let path = crate::export::ensure_extension(file_path_to_buf(fp)?, format);
+    crate::export::write_pdf(&registry, &path, &pdf)?;
+    log::info!("export : écrit (pdf fidèle d'un PMD)");
+    Ok(PmdPdfOutcome::Written {
+        path: path.display().to_string(),
+    })
+}
+
+/// Production du PDF (testable, sans dialogue ni écriture).
+///
+/// - Fichier en lecture seule (commentaires, signature) : son corps ne change pas ;
+///   le PDF est celui du fichier tel qu'il est (`prepare_save` refuserait).
+/// - Sinon : même vérification que `save_pmd` (`prepare_save` : enveloppe, `parse`,
+///   `check`, mise en page, `layout` réenregistrée si le corps a changé ou si elle est
+///   périmée) ; un refus a les mêmes raisons et les mêmes lignes.
+/// - Section `layout` : peinte si elle est à jour (comme `pmd pdf`), réenregistrée en
+///   mémoire sinon ; jamais écrite dans le `.pmd`.
+pub(crate) fn pmd_pdf_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    body: &str,
+) -> AppResult<Result<Vec<u8>, PmdRefusal>> {
+    let doc = registry
+        .pmd(doc_id)
+        .ok_or_else(|| AppError::UnknownDocument {
+            path: String::new(),
+            detail: serde_json::to_string(&doc_id).unwrap_or_default(),
+        })?;
+    let opened = &doc.opened;
+    let parts = &opened.parts;
+    let src = if opened.is_editable() {
+        match crate::pmd_file::prepare_save(opened, body) {
+            Ok(prepared) => prepared.content,
+            Err(refusal) => return Ok(Err(pmd_save_refusal(opened, &refusal))),
+        }
+    } else {
+        crate::pmd_file::assemble(&parts.head, &parts.body, &parts.tail)
+    };
+    let produced = match crate::pmd_file::pdf(src.as_bytes()) {
+        Err(PreviewError::StaleLayout(_)) => crate::pmd_file::with_recorded_layout(&src)
+            .and_then(|recorded| crate::pmd_file::pdf(recorded.as_bytes())),
+        other => other,
+    };
+    Ok(produced.map_err(|error| {
+        let problems = match error {
+            PreviewError::Refused(_) => Vec::new(),
+            PreviewError::Invalid(problems) => problems.iter().map(PmdProblem::from).collect(),
+            PreviewError::Layout(problem) | PreviewError::StaleLayout(problem) => {
+                vec![PmdProblem::from(&problem)]
+            }
+        };
+        PmdRefusal {
+            reason: "invalid",
+            problems,
+        }
+    }))
+}
+
+/// X2 (0.4.0) : ce que l'export HTML du corps perd d'un PMD (annoncé dans la question
+/// des pertes de l'export), et le `title` de ses métadonnées (titre de la page).
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PmdExportInfo {
+    pub losses: Vec<&'static str>,
+    pub title: Option<String>,
+}
+
+#[tauri::command]
+pub async fn pmd_export_info(
+    registry: State<'_, DocumentRegistry>,
+    doc_id: DocId,
+    body: String,
+) -> AppResult<PmdExportInfo> {
+    pmd_export_info_entry(&registry, doc_id, &body)
+}
+
+pub(crate) fn pmd_export_info_entry(
+    registry: &DocumentRegistry,
+    doc_id: DocId,
+    body: &str,
+) -> AppResult<PmdExportInfo> {
+    let doc = registry
+        .pmd(doc_id)
+        .ok_or_else(|| AppError::UnknownDocument {
+            path: String::new(),
+            detail: serde_json::to_string(&doc_id).unwrap_or_default(),
+        })?;
+    Ok(PmdExportInfo {
+        losses: crate::pmd_file::markdown_losses(&doc.opened, body)
+            .into_iter()
+            .map(loss_name)
+            .collect(),
+        title: crate::pmd_file::meta_title(&doc.opened),
+    })
+}
+
 /// Le front n'a plus besoin de ce document (onglet fermé, ou autre fichier ouvert
 /// dans l'onglet). Sans effet si l'identifiant est inconnu.
 /// Commande synchrone : une simple suppression dans une table, rien de bloquant.
@@ -1936,6 +2082,18 @@ mod ipc_contract {
         })
         .unwrap();
         assert_eq!(saved_as, contract["results"]["PmdSaveAsSaved"]);
+        // X1, X2 (0.4.0) : exports d'un PMD.
+        let written = serde_json::to_value(PmdPdfOutcome::Written {
+            path: "/docs/rapport.pdf".into(),
+        })
+        .unwrap();
+        assert_eq!(written, contract["results"]["PmdPdfWritten"]);
+        let info = serde_json::to_value(PmdExportInfo {
+            losses: vec!["assetImages", "style"],
+            title: Some("Rapport".into()),
+        })
+        .unwrap();
+        assert_eq!(info, contract["results"]["PmdExportInfo"]);
         let unavailable = serde_json::to_value(PmdPreview::Unavailable {
             reason: "layout".into(),
             problems: vec![PmdProblem {
@@ -3001,6 +3159,150 @@ mod pmd_save_tests {
             pmd_save_as_write_entry(&registry, file.doc_id, other, "x\n"),
             Err(AppError::OpenInAnotherTab { .. })
         ));
+    }
+
+    /// `pmd pdf` sur `path` : les octets du PDF, ou `None` si l'outil refuse.
+    fn tool_pdf(tool: &Path, path: &Path) -> Option<Vec<u8>> {
+        let out = path.with_extension("outil.pdf");
+        let run = std::process::Command::new(tool)
+            .arg("pdf")
+            .arg(path)
+            .arg(&out)
+            .output()
+            .unwrap();
+        if !run.status.success() {
+            return None;
+        }
+        let bytes = std::fs::read(&out).unwrap();
+        std::fs::remove_file(out).unwrap();
+        Some(bytes)
+    }
+
+    /// X1 (0.4.0, décision 13) : PDF identique octet pour octet à `pmd pdf` (outil
+    /// `d2d8b89`) pour les 5 exemples de la spécification, `demo.pmd` et
+    /// `form-record.pmd` ; un fichier que l'outil refuse est refusé aussi.
+    #[test]
+    fn export_pdf_identique_a_pmd_pdf() {
+        let Some(tool) = pmd_tool() else {
+            eprintln!("PMD_BIN absent : comparaison avec `pmd pdf` sautée");
+            return;
+        };
+        let files = [
+            "pmd-edit/spec/article.pmd",
+            "pmd-edit/spec/form.pmd",
+            "pmd-edit/spec/invoice.pmd",
+            "pmd-edit/spec/minimal.pmd",
+            "pmd-edit/spec/report.pmd",
+            "pmd/demo.pmd",
+            "pmd-edit/layout/form-record.pmd",
+        ];
+        let mut compared = 0;
+        for relative in files {
+            let (dir, path, registry, file) = open_copy(relative);
+            let before = std::fs::read(&path).unwrap();
+            let ours = pmd_pdf_entry(&registry, file.doc_id, &file.content).unwrap();
+            match (tool_pdf(&tool, &path), ours) {
+                (Some(expected), Ok(pdf)) => {
+                    assert!(pdf == expected, "{relative} : PDF différent de `pmd pdf`");
+                    compared += 1;
+                }
+                (None, Err(refusal)) => {
+                    eprintln!("{relative} : refusé, comme par l'outil ({refusal:?})")
+                }
+                (Some(_), Err(refusal)) => panic!("{relative} : refusé à tort : {refusal:?}"),
+                (None, Ok(_)) => panic!("{relative} : l'outil refuse, Celvrite non"),
+            }
+            // L'export n'écrit jamais dans le fichier ni à côté.
+            assert_eq!(std::fs::read(&path).unwrap(), before, "{relative}");
+            assert_eq!(names(dir.path()).len(), 1, "{relative}");
+        }
+        assert!(compared >= 5, "{compared} fichiers comparés");
+    }
+
+    /// X1 : corps modifié (pas enregistré) : le PDF est celui du fichier qui serait
+    /// enregistré, octet pour octet celui de `pmd pdf` sur ce fichier ; le document, sa
+    /// référence et le fichier ne changent pas.
+    #[test]
+    fn export_pdf_d_un_corps_modifie_identique_a_pmd_pdf() {
+        let Some(tool) = pmd_tool() else {
+            eprintln!("PMD_BIN absent : comparaison avec `pmd pdf` sautée");
+            return;
+        };
+        for relative in ["pmd/demo.pmd", "pmd-edit/layout/form-record.pmd"] {
+            let (dir, path, registry, file) = open_copy(relative);
+            let before = std::fs::read(&path).unwrap();
+            let known = registry.known(file.doc_id);
+            let body = format!("{}\nUn paragraphe ajouté pour l'export.\n", file.content);
+            let pdf = pmd_pdf_entry(&registry, file.doc_id, &body)
+                .unwrap()
+                .unwrap();
+            let doc = registry.pmd(file.doc_id).unwrap();
+            let expected_file = dir.path().join("attendu.pmd");
+            let prepared = crate::pmd_file::prepare_save(&doc.opened, &body).unwrap();
+            std::fs::write(&expected_file, &prepared.content).unwrap();
+            let expected = tool_pdf(&tool, &expected_file).expect("l'outil accepte le fichier");
+            assert!(pdf == expected, "{relative} : PDF différent de `pmd pdf`");
+            assert_eq!(std::fs::read(&path).unwrap(), before);
+            assert_eq!(registry.known(file.doc_id), known);
+            assert_eq!(doc.opened.parts.body, file.content, "document inchangé");
+        }
+    }
+
+    /// X1 : un corps refusé (caractère absent des polices) : même raison et même ligne
+    /// que l'enregistrement, aucun PDF.
+    #[test]
+    fn export_pdf_refuse_un_corps_non_valide() {
+        let (dir, path, registry, file) = open_copy("pmd/demo.pmd");
+        let before = std::fs::read(&path).unwrap();
+        let body = format!("{}\nΩméga\n", file.content);
+        let refusal = pmd_pdf_entry(&registry, file.doc_id, &body)
+            .unwrap()
+            .unwrap_err();
+        let saved = refused(save_pmd_entry(&registry, file.doc_id, &body).unwrap());
+        assert_eq!(
+            refusal, saved,
+            "mêmes raisons et mêmes lignes que l'enregistrement"
+        );
+        assert_eq!(refusal.problems[0].code, "missing-glyph");
+        assert_eq!(refusal.problems[0].body_line, Some(body.lines().count()));
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        assert_eq!(names(dir.path()), vec!["demo.pmd"]);
+    }
+
+    #[test]
+    fn write_pdf_refuse_ce_qui_n_est_pas_un_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("a.pdf");
+        let registry = DocumentRegistry::new();
+        assert!(matches!(
+            crate::export::write_pdf(&registry, &target, b"pas un pdf"),
+            Err(AppError::InvalidExportContent { .. })
+        ));
+        assert!(!target.exists());
+        crate::export::write_pdf(&registry, &target, b"%PDF-1.7\n").unwrap();
+        assert!(target.exists());
+    }
+
+    /// X2 (0.4.0) : pertes et titre de l'export HTML d'un PMD.
+    #[test]
+    fn export_html_pertes_et_titre() {
+        let (_dir, _path, registry, file) = open_copy("pmd-edit/spec/report.pmd");
+        let info = pmd_export_info_entry(&registry, file.doc_id, &file.content).unwrap();
+        assert!(info.title.is_some(), "report.pmd a un titre");
+        for loss in ["style", "comments"] {
+            assert!(info.losses.contains(&loss), "{loss} : {:?}", info.losses);
+        }
+        // Corps purement Markdown, sans métadonnées de style ni polices : rien inventé.
+        let dir = tempfile::tempdir().unwrap();
+        let plain = dir.path().join("simple.pmd");
+        std::fs::write(&plain, "%PMD-0.1\n%PMD:meta\ntitle: Simple\n%PMD:body\n# Simple\n\nTexte *simple*.\n%PMD:end\n").unwrap();
+        let registry = DocumentRegistry::new();
+        let OpenOutcome::Opened(file) = open_path(&registry, None, plain).unwrap() else {
+            panic!("ouverture attendue");
+        };
+        let info = pmd_export_info_entry(&registry, file.doc_id, &file.content).unwrap();
+        assert_eq!(info.losses, Vec::<&str>::new());
+        assert_eq!(info.title.as_deref(), Some("Simple"));
     }
 
     #[test]

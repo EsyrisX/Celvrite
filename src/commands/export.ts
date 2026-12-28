@@ -11,13 +11,20 @@
  * 32 niveaux) : son message est affiché, AVANT toute question et tout dialogue, et
  * rien n'est écrit. Pendant la préparation (lecture des images, polices), `onBusy`
  * signale l'attente ; un seul export à la fois (« busy »).
+ *
+ * X1, X2 (0.4.0) : document PMD ouvert. PDF : le PDF fidèle de `pmd-layout`, produit
+ * et écrit par Rust (`export_pmd_pdf`), avec le corps actuel ; un corps refusé a le
+ * message de l'enregistrement. HTML : le corps passe par l'export HTML habituel, et
+ * ce que le PMD perd (images intégrées, directives, attributs, style, polices...)
+ * s'ajoute à la même question. Export PMD : sans objet (menu désactivé).
  */
 import { t } from "../i18n";
-import type { ConfirmText, DocId, ExportApi } from "../ipc";
+import type { ConfirmText, DocId, ExportApi, MarkdownLoss, PmdExportApi } from "../ipc";
 import type { Logger } from "../ipc/log";
 import { errorMessage } from "../ui/errors";
 import {
   LOSS_ORDER,
+  mergeLosses,
   type ExportFormat,
   type ExportFormatId,
   type ExportServices,
@@ -31,6 +38,8 @@ export interface ExportDocument {
   /** Nom affiché (nom du fichier, ou « Sans titre »). */
   name(): string;
   docId(): DocId | null;
+  /** X1, X2 (0.4.0) : document PMD ouvert. Absent : Markdown. */
+  pmd?(): boolean;
 }
 
 export interface ExportDeps {
@@ -39,6 +48,8 @@ export interface ExportDeps {
   readonly loadFormat: (id: ExportFormatId) => Promise<ExportFormat>;
   readonly services: ExportServices;
   readonly api: ExportApi;
+  /** X1, X2 (0.4.0) : exports d'un PMD. Absent : un PMD est exporté comme Markdown. */
+  readonly pmd?: PmdExportApi;
   readonly confirm: (text: ConfirmText) => Promise<boolean>;
   /** Impression d'une page (PDF, 6.13). Absente : un format à imprimer échoue avec un message. */
   readonly print?: (html: string) => Promise<void>;
@@ -67,6 +78,18 @@ export function lossesMessage(losses: Losses): string {
 }
 
 export type ExportOutcome = "written" | "printed" | "cancelled" | "refused" | "failed" | "busy";
+
+/** X2 : perte PMD → sorte de perte de l'export. */
+const PMD_LOSS: Readonly<Record<MarkdownLoss, LossKind>> = {
+  assetImages: "pmdAssetImages",
+  directives: "pmdDirectives",
+  attributes: "pmdAttributes",
+  style: "pmdStyle",
+  fonts: "pmdFonts",
+  form: "pmdForm",
+  comments: "pmdComments",
+  signature: "pmdSignature",
+};
 
 export class ExportController {
   readonly #deps: ExportDeps;
@@ -99,9 +122,28 @@ export class ExportController {
   async #run(id: ExportFormatId): Promise<ExportOutcome> {
     const doc = this.#deps.document();
     // Lecture seule : rien dans le document ni dans son état ne change.
-    const source = { markdown: doc.markdown(), name: doc.name(), docId: doc.docId() };
+    const base = { markdown: doc.markdown(), name: doc.name(), docId: doc.docId() };
+    const pmdApi = this.#deps.pmd;
+    if (doc.pmd?.() === true && pmdApi !== undefined && base.docId !== null) {
+      if (id === "pdf") return this.#pmdPdf(pmdApi, base.docId, base.markdown, base.name);
+      if (id === "pmd") {
+        this.#deps.notify(t.pmd.exportDisabled, "error");
+        return "refused";
+      }
+    }
+    let source: Parameters<ExportFormat["produce"]>[0] = base;
+    let pmdLosses: Losses = new Map();
+    if (doc.pmd?.() === true && pmdApi !== undefined && base.docId !== null) {
+      const info = await pmdApi.info(base.docId, base.markdown);
+      source = { ...base, pmd: { title: info.title } };
+      pmdLosses = new Map(info.losses.map((loss) => [PMD_LOSS[loss], 1]));
+    }
     const format = await this.#deps.loadFormat(id);
-    const output = await format.produce(source, this.#deps.services);
+    const produced = await format.produce(source, this.#deps.services);
+    const output =
+      produced.kind === "refused"
+        ? produced
+        : { ...produced, losses: mergeLosses(produced.losses, pmdLosses) };
     this.#deps.onBusy?.("waiting");
     if (output.kind === "refused") {
       // Refus du format : message clair, aucune question, aucun dialogue, rien d'écrit.
@@ -144,5 +186,33 @@ export class ExportController {
     this.#deps.log?.("export.écrit", { format: id });
     this.#deps.notify(t.export.done(path), "info");
     return "written";
+  }
+
+  /**
+   * X1 : PDF fidèle d'un PMD. Rust vérifie le corps comme à l'enregistrement, produit
+   * le PDF, puis ouvre « Exporter sous » et l'écrit ; le document ne change pas.
+   */
+  async #pmdPdf(
+    api: PmdExportApi,
+    docId: DocId,
+    body: string,
+    name: string,
+  ): Promise<ExportOutcome> {
+    const outcome = await api.exportPdf(docId, body, name);
+    this.#deps.onBusy?.("waiting");
+    switch (outcome.kind) {
+      case "cancelled":
+        return "cancelled";
+      case "refused": {
+        this.#deps.log?.("export.refusé", { format: "pdf-pmd", raison: outcome.refusal.reason });
+        const { pmdRefusalMessage } = await import("../pmd/save-as");
+        this.#deps.notify(pmdRefusalMessage(outcome.refusal), "error");
+        return "refused";
+      }
+      case "written":
+        this.#deps.log?.("export.écrit", { format: "pdf-pmd" });
+        this.#deps.notify(t.export.done(outcome.path), "info");
+        return "written";
+    }
   }
 }

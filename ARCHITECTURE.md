@@ -1301,6 +1301,44 @@ Aperçu modifié    pmd_preview(docId, corps) → PmdDoc::draft : prepare_save p
   `pmd_file::fixture_tests::corps_aleatoires_tete_et_queue_inchangees_sauf_layout`,
   `tests/pmd-save-dom.test.ts`.
 
+### Exports d'un PMD ouvert (X1, X2, étape 5)
+
+```
+menu « Exporter » (document PMD)        ExportController (doc.pmd())
+  PDF  → export_pmd_pdf(docId, corps)   Rust : pmd_pdf_entry → PDF → « Exporter sous »
+                                        → ensure_extension(.pdf) → write_pdf (atomique)
+  HTML → pmd_export_info(docId, corps)  pertes PMD + `title` → export HTML habituel
+                                        → même question des pertes → export_file
+  PMD  → sans objet (menu désactivé, décision 9)
+```
+
+- **PDF fidèle (décision 13)** : `pmd_file::pdf` suit `pmd pdf` (`d2d8b89`,
+  `pmd-cli/src/main.rs`) : fichier valide exigé, section `layout` confirmée puis
+  peinte, sinon mise en page, puis `Layout::pdf` (`pmd-layout/src/pdf.rs`) ; octets
+  identiques à ceux de l'outil (test sur les 5 exemples de la spécification,
+  `demo.pmd`, `form-record.pmd` et des corps modifiés, job `pmd` de la CI).
+- **Corps actuel** : un document modifiable passe par `prepare_save` (même
+  vérification et mêmes refus que l'enregistrement ; `layout` réenregistrée si le
+  corps a changé ou si elle est périmée), en mémoire seulement : rien n'est écrit dans
+  le `.pmd`, ni sa référence, ni « modifié », ni les récents ne changent. Le PDF est
+  produit AVANT le dialogue : un refus n'en ouvre aucun.
+- **Lecture seule** (commentaires, signature) : le corps ne change pas ; le PDF est
+  celui du fichier tel qu'il est (`layout` périmée : réenregistrée en mémoire, comme
+  `pmd record` puis `pmd pdf`). Ce que montre alors le PDF, d'après `pdf.rs` et
+  `LAYOUT.md` 6.9 : le texte des commentaires n'est **pas** imprimé dans les pages ;
+  chaque commentaire devient une **note PDF** (texte, auteur, date) placée où il
+  s'applique, et un passage cité est surligné (comme `mark`) ; les réponses et les
+  commentaires sur tout le document n'ont pas de place sur les pages. La signature
+  n'apparaît pas.
+- **HTML** : le corps passe par l'export HTML habituel ; `pmd_file::markdown_losses`
+  donne les pertes du PMD (images intégrées, directives et champs, attributs, style,
+  polices, formulaire, commentaires, signature), ajoutées à la même question
+  (`pmd*` dans `LossKind`). Une image `asset:` n'est comptée qu'une fois (perte PMD,
+  pas « format non pris en charge »). Titre de la page : `title` des métadonnées s'il
+  existe (`pmd_file::meta_title`), sinon le nom du fichier.
+- **Binaire** : 8 173 560 octets (fin de l'étape 4) → 8 446 840 (Linux release,
+  +273 280 : l'écriture PDF de `pmd-layout` est désormais appelée).
+
 ### Défense en profondeur de l'aperçu (V1)
 
 L'affichage en `<img>` suffit dans Chromium (C3). Comme WebKitGTK et WKWebView n'ont

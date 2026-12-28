@@ -28,6 +28,9 @@ pub enum ExportFormat {
     /// R1 (0.3.0) : Portable Markdown, PMD 0.1 (brouillon), produit par
     /// `src/export/pmd-writer.ts`. Écrit tel que reçu (UTF-8, LF : aucune conversion).
     Pmd,
+    /// X1 (0.4.0) : PDF fidèle d'un document PMD ouvert, produit par Rust
+    /// (`pmd-layout`) ; jamais reçu du front (`export_file` le refuse).
+    Pdf,
 }
 
 /// Première et dernière lignes d'un fichier PMD 0.1 (`SPEC.md` 2).
@@ -40,6 +43,7 @@ impl ExportFormat {
         match self {
             Self::Html => "html",
             Self::Pmd => "pmd",
+            Self::Pdf => "pdf",
         }
     }
 
@@ -48,6 +52,7 @@ impl ExportFormat {
         match self {
             Self::Html => &["html", "htm"],
             Self::Pmd => &["pmd"],
+            Self::Pdf => &["pdf"],
         }
     }
 
@@ -58,6 +63,9 @@ impl ExportFormat {
         match self {
             Self::Html => true,
             Self::Pmd => content.starts_with(PMD_FIRST_LINE) && content.ends_with(PMD_LAST_LINE),
+            // Le PDF est produit par Rust (`write_pdf`) : un texte envoyé par le front
+            // n'est jamais écrit comme PDF.
+            Self::Pdf => false,
         }
     }
 
@@ -120,6 +128,23 @@ pub fn write_export(
         });
     }
     fs_ops::write_atomic(path, content.as_bytes())
+}
+
+/// X1 (0.4.0) : écrit un PDF produit par Rust (écriture atomique), mêmes refus que
+/// `write_export` : contenu qui n'est pas un PDF, fichier ouvert dans un onglet.
+pub fn write_pdf(registry: &DocumentRegistry, path: &Path, pdf: &[u8]) -> AppResult<()> {
+    if !pdf.starts_with(b"%PDF-") {
+        return Err(AppError::InvalidExportContent {
+            path: path.display().to_string(),
+            detail: "pdf".into(),
+        });
+    }
+    if registry.find_same_file(path, None).is_some() {
+        return Err(AppError::OpenInAnotherTab {
+            path: path.display().to_string(),
+        });
+    }
+    fs_ops::write_atomic(path, pdf)
 }
 
 /// Dossier où ouvrir le dialogue : celui du document, s'il en a un.

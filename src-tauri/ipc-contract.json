@@ -157,6 +157,19 @@
       "docId": 1,
       "token": 3,
       "body": "# Titre\n"
+    },
+    "export_pmd_pdf": {
+      "text": {
+        "title": "Exporter en PDF",
+        "filterName": "Document PDF"
+      },
+      "docId": 1,
+      "body": "# Titre\n",
+      "suggestedName": "rapport.pmd"
+    },
+    "pmd_export_info": {
+      "docId": 1,
+      "body": "# Titre\n"
     }
   },
   "results": {
@@ -296,6 +309,14 @@
       "docId": 1,
       "path": "/docs/rapport.md",
       "pmd": null
+    },
+    "PmdPdfWritten": {
+      "kind": "written",
+      "path": "/docs/rapport.pdf"
+    },
+    "PmdExportInfo": {
+      "losses": ["assetImages", "style"],
+      "title": "Rapport"
     }
   }
 }

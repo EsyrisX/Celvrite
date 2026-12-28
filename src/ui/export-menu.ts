@@ -22,6 +22,8 @@ export interface ExportMenu {
    * raison en infobulle ; un clic ne fait rien.
    */
   setUnavailable(unavailable: ReadonlyMap<ExportFormatId, string>): void;
+  /** X1 (0.4.0) : libellés propres au document actif (PDF fidèle d'un PMD). */
+  setLabels(labels: ReadonlyMap<ExportFormatId, string>): void;
 }
 
 export interface ExportMenuOptions {
@@ -140,6 +142,12 @@ export function createExportMenu(options: ExportMenuOptions): ExportMenu {
       if (busy) close(false);
       button.disabled = busy;
       button.setAttribute("aria-busy", String(busy));
+    },
+    setLabels: (labels) => {
+      options.formats.forEach((format, index) => {
+        const item = items[index];
+        if (item) item.textContent = labels.get(format.id) ?? format.menuLabel;
+      });
     },
     setUnavailable: (unavailable) => {
       options.formats.forEach((format, index) => {

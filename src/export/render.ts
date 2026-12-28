@@ -114,8 +114,9 @@ export function staticLosses(
         if (url === null) break;
         const kind = classifyImageTarget(url);
         if (kind === "remote") addLoss(losses, "remoteImage");
-        else if (kind === "unsupported") addLoss(losses, "unsupportedImage");
-        else if (kind === "local" && source.docId === null && isRelativeImage(url)) {
+        else if (kind === "unsupported" && !isPmdAsset(source, url)) {
+          addLoss(losses, "unsupportedImage");
+        } else if (kind === "local" && source.docId === null && isRelativeImage(url)) {
           addLoss(losses, "unsavedImage");
         }
         break;
@@ -406,9 +407,21 @@ function handlers(
   };
 }
 
-/** `<title>` : nom du document sans extension, sinon « Sans titre » (langue de l'interface). */
-function pageTitle(name: string): string {
-  const stem = name.replace(/\.(?:md|markdown)$/iu, "").trim();
+/**
+ * X2 (0.4.0) : image intégrée d'un PMD (`asset:`) : perdue, et annoncée par la perte
+ * PMD « images intégrées » (pas deux fois).
+ */
+function isPmdAsset(source: ExportSource, url: string): boolean {
+  return source.pmd !== undefined && /^asset:/iu.test(url.trim());
+}
+
+/**
+ * `<title>` : nom du document sans extension, sinon « Sans titre » (langue de
+ * l'interface). X2 : pour un PMD, le `title` de ses métadonnées s'il en a un.
+ */
+function pageTitle(name: string, pmdTitle: string | null = null): string {
+  if (pmdTitle !== null) return `<title>${escapeHtml(pmdTitle)}</title>`;
+  const stem = name.replace(/\.(?:md|markdown|pmd)$/iu, "").trim();
   return stem === ""
     ? `<title lang="${activeLanguage}">${escapeHtml(t.export.untitled)}</title>`
     : `<title>${escapeHtml(stem)}</title>`;
@@ -467,7 +480,7 @@ export async function renderHtml(
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',
     '<meta name="generator" content="Celvrite">',
-    pageTitle(source.name),
+    pageTitle(source.name, source.pmd?.title ?? null),
     `<style>\n${EXPORT_CSS}\n${PRINT_CSS}\n${math}</style>`,
     "</head>",
     "<body>",

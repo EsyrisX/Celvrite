@@ -27,6 +27,7 @@ import {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriPmdApi,
+  tauriPmdExportApi,
   tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
@@ -337,11 +338,13 @@ async function startInterface(): Promise<void> {
           markdown: () => tab.session.getMarkdown(),
           name: () => displayName(tab.store.state),
           docId: () => tab.store.state.docId,
+          pmd: () => tab.store.state.pmd !== null,
         };
       },
       loadFormat: loadExportFormat,
       services: { readImage: (docId, target) => tauriImageApi.readImage(docId, target) },
       api: tauriExportApi,
+      pmd: tauriPmdExportApi,
       confirm: (text) => dialogApi.confirm(text),
       print: (html) => printHtml(html),
       notify,
@@ -697,6 +700,10 @@ async function startInterface(): Promise<void> {
     },
     setExportUnavailable: (reason) => {
       exportMenu.setUnavailable(reason === null ? new Map() : new Map([["pmd" as const, reason]]));
+      // X1 : un PMD a son PDF fidèle (écrit directement, pas imprimé).
+      exportMenu.setLabels(
+        reason === null ? new Map() : new Map([["pdf" as const, t.export.pdfPmd]]),
+      );
     },
     loadModule: () => pmdModule.load(),
     api: tauriPmdApi,

@@ -64,6 +64,9 @@ describe("C5 (0.4.0) : pmd_file.rs comparé à pmd, dépendances au même commit
     expect(job).toContain(
       "test commands::pmd_save_tests::enregistrer_reenregistre_la_section_layout ... ok",
     );
+    // X1 (0.4.0) : export PDF fidèle, comparé à `pmd pdf`, jamais sauté.
+    expect(job).toContain("test commands::pmd_save_tests::export_pdf_identique_a_pmd_pdf ... ok");
+    expect(job).toContain("La comparaison avec pmd pdf a été sautée");
   });
 
   it("pmd-parser et pmd-layout épinglés au commit de l'outil de la CI (décision 1)", () => {

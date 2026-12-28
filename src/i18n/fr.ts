@@ -434,6 +434,9 @@ export const fr = {
     menuLabel: "Exporter le document",
     html: "Exporter en HTML…",
     pdf: "Exporter en PDF (imprimer)…",
+    // X1 (0.4.0) : PDF fidèle d'un PMD (écrit directement, sans impression).
+    pdfPmd: "Exporter en PDF…",
+    pdfPmdDialogTitle: "Exporter en PDF",
     /** R2 (0.3.0) : format en brouillon, d'où la mention dans le libellé (décision 8). */
     pmd: "Exporter en PMD 0.1 (brouillon)…",
     pmdDialogTitle: "Exporter en PMD 0.1 (brouillon)",
@@ -494,6 +497,15 @@ export const fr = {
         `Coloration du code (${count} blocs) : le code est gardé, sans couleurs`,
       footnotes: (count: number) =>
         `Notes de bas de page (${count}) : appels et notes gardés comme texte simple`,
+      // X2 (0.4.0) : export HTML d'un fichier PMD.
+      pmdAssetImages: "Images intégrées au fichier PMD : non exportées",
+      pmdDirectives: "Directives et champs de formulaire : gardés comme texte",
+      pmdAttributes: "Attributs ({#id .classe}) : gardés comme texte",
+      pmdStyle: "Style du fichier PMD : remplacé par celui de la page HTML",
+      pmdFonts: "Polices du fichier PMD : non intégrées",
+      pmdForm: "Valeurs du formulaire : non exportées",
+      pmdComments: "Commentaires : non exportés",
+      pmdSignature: "Signature : non exportée",
     },
     /** Texte d'une image absente du fichier exporté. */
     imageNoAlt: "image",

@@ -414,6 +414,9 @@ export const en: Messages = {
     menuLabel: "Export the document",
     html: "Export as HTML…",
     pdf: "Export as PDF (print)…",
+    // X1 (0.4.0): faithful PDF of a PMD file (written directly, no printing).
+    pdfPmd: "Export as PDF…",
+    pdfPmdDialogTitle: "Export as PDF",
     pmd: "Export as PMD 0.1 (draft)…",
     pmdDialogTitle: "Export as PMD 0.1 (draft)",
     pmdFilter: "PMD 0.1 (draft)",
@@ -463,6 +466,15 @@ export const en: Messages = {
       codeColors: (count: number) =>
         `Code highlighting (${count} blocks): the code is kept, without colors`,
       footnotes: (count: number) => `Footnotes (${count}): references and notes kept as plain text`,
+      // X2 (0.4.0): HTML export of a PMD file.
+      pmdAssetImages: "Images embedded in the PMD file: not exported",
+      pmdDirectives: "Directives and form fields: kept as text",
+      pmdAttributes: "Attributes ({#id .class}): kept as text",
+      pmdStyle: "Style of the PMD file: replaced by the HTML page style",
+      pmdFonts: "Fonts of the PMD file: not embedded",
+      pmdForm: "Form values: not exported",
+      pmdComments: "Comments: not exported",
+      pmdSignature: "Signature: not exported",
     },
     imageNoAlt: "image",
     missingImage: (alt: string) => `[${alt}]`,

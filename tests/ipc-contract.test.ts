@@ -13,6 +13,8 @@ import type {
   LaunchItem,
   OpenOutcome,
   PmdPreview,
+  PmdExportInfo,
+  PmdPdfOutcome,
   PmdSaveAsOutcome,
   PmdSaveAsPick,
   PmdSaveOutcome,
@@ -41,6 +43,7 @@ const {
   tauriLargeFileApi,
   tauriLaunchApi,
   tauriPmdApi,
+  tauriPmdExportApi,
   tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
@@ -132,6 +135,9 @@ describe("contrat IPC (TS -> Rust)", () => {
     ["save_pmd", () => tauriPmdFileApi.save(1, "# Titre\n")],
     ["pmd_save_as_pick", () => tauriPmdFileApi.pickSaveAs(1, "rapport.pmd", "# Titre\n")],
     ["pmd_save_as_write", () => tauriPmdFileApi.writeSaveAs(1, 3, "# Titre\n")],
+    // X1, X2 (0.4.0) : exports d'un PMD.
+    ["export_pmd_pdf", () => tauriPmdExportApi.exportPdf(1, "# Titre\n", "rapport.pmd")],
+    ["pmd_export_info", () => tauriPmdExportApi.info(1, "# Titre\n")],
     ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
     [
       "ask_choice",
@@ -293,6 +299,13 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
       pmd: null,
     };
     expect(savedAs).toEqual(contract.results.PmdSaveAsSaved);
+  });
+
+  it("X1, X2 (0.4.0) : exports d'un PMD, mêmes champs que Rust", () => {
+    const written: PmdPdfOutcome = { kind: "written", path: "/docs/rapport.pdf" };
+    expect(written).toEqual(contract.results.PmdPdfWritten);
+    const info: PmdExportInfo = { losses: ["assetImages", "style"], title: "Rapport" };
+    expect(info).toEqual(contract.results.PmdExportInfo);
   });
 
   it("6.3 : TooLarge, mêmes champs que Rust", () => {

@@ -645,6 +645,63 @@ pub enum PreviewError {
 /// est d'abord confirmée par une mise en page, puis peinte telle qu'enregistrée
 /// (`pmd_layout::paint`) ; sans elle, mise en page (`pmd_layout::layout`).
 pub fn preview(bytes: &[u8]) -> Result<Vec<String>, PreviewError> {
+    laid_out(bytes, |layout, _, _| {
+        Ok((0..layout.pages.len())
+            .map(|index| layout.page_svg(index))
+            .collect())
+    })
+}
+
+/// X1 (0.4.0, décision 13) : le PDF du fichier, octet pour octet celui de `pmd pdf`
+/// (outil `d2d8b89`) : même vérification et même mise en page que `preview`, puis
+/// `Layout::pdf`. Une section `layout` périmée est refusée, comme par `pmd pdf`
+/// (`PreviewError::StaleLayout`) : l'appelant la réenregistre d'abord en mémoire
+/// (`with_recorded_layout`).
+pub fn pdf(bytes: &[u8]) -> Result<Vec<u8>, PreviewError> {
+    laid_out(bytes, |layout, doc, parts| {
+        layout
+            .pdf(doc)
+            .map_err(|e| PreviewError::Layout(parts.problem(&e)))
+    })
+}
+
+/// X1 : le fichier `src` avec sa section `layout` réenregistrée (comme `pmd record`),
+/// en mémoire seulement. Fichier sans section : inchangé.
+pub fn with_recorded_layout(src: &str) -> Result<String, PreviewError> {
+    let parts = split(src).map_err(|p| PreviewError::Refused(Refusal::Envelope(p)))?;
+    let doc = pmd_parser::parse(src).map_err(|e| PreviewError::Invalid(vec![parts.problem(&e)]))?;
+    if doc.layout.is_none() {
+        return Ok(src.to_string());
+    }
+    let layout = pmd_layout::layout(&doc).map_err(|e| PreviewError::Layout(parts.problem(&e)))?;
+    pmd_parser::with_layout(src, Some(&layout.record()))
+        .map_err(|e| PreviewError::Layout(parts.problem(&e)))
+}
+
+/// X2 (0.4.0) : le `title` des métadonnées du fichier, s'il y en a un (titre de la
+/// page HTML exportée ; jamais modifié dans le fichier).
+pub fn meta_title(opened: &Opened) -> Option<String> {
+    let parts = &opened.parts;
+    let src = assemble(&parts.head, &parts.body, &parts.tail);
+    let doc = pmd_parser::parse(&src).ok()?;
+    doc.meta_value("title")
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(str::to_string)
+}
+
+/// Vérification et mise en page communes à `preview` et `pdf`, dans l'ordre de
+/// `pmd svg` et `pmd pdf` : fichier valide exigé ; avec une section `layout`, celle-ci
+/// est confirmée par une mise en page, puis peinte telle qu'enregistrée ; sinon, mise
+/// en page.
+fn laid_out<T>(
+    bytes: &[u8],
+    finish: impl FnOnce(
+        &pmd_layout::Layout,
+        &pmd_parser::Document<'_>,
+        &Parts,
+    ) -> Result<T, PreviewError>,
+) -> Result<T, PreviewError> {
     let src = std::str::from_utf8(bytes).map_err(|_| PreviewError::Refused(Refusal::NotUtf8))?;
     let parts = split(src).map_err(|p| PreviewError::Refused(Refusal::Envelope(p)))?;
     let doc = pmd_parser::parse(src).map_err(|e| {
@@ -672,9 +729,7 @@ pub fn preview(bytes: &[u8]) -> Result<Vec<String>, PreviewError> {
         None => pmd_layout::layout(&doc),
     }
     .map_err(|e| PreviewError::Layout(parts.problem(&e)))?;
-    Ok((0..layout.pages.len())
-        .map(|index| layout.page_svg(index))
-        .collect())
+    finish(&layout, &doc, &parts)
 }
 
 #[cfg(test)]
