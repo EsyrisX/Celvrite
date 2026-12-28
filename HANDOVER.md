@@ -7,10 +7,10 @@ de chaque étape (jamais complété). Dernière réécriture : 0.4.1 (maintenanc
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
   développement). **0.4.0 publiée** le 28/12/2026 (ouvrir, voir, modifier, enregistrer
-  et exporter les fichiers PMD ; étiquette `v0.4.0` ; `main` de GitHub = `a5419b8`).
+  et exporter les fichiers PMD ; étiquette `v0.4.0` ; `main` de GitHub = `c3146cd`).
   Dépôt : `EsyrisX/Celvrite`. Rust 1.100.1 figé par `rust-toolchain.toml`.
 - En cours : **0.4.1, maintenance** (validée par EsyrisX le 28/12/2026, une seule
-  étape), branche `version/0.4.1` créée par la supervision à `bf3794a` (`v0.4.0` plus
+  étape), branche `version/0.4.1` créée par la supervision à `dee9f9f` (`v0.4.0` plus
   deux commits de documentation : association `.pmd` sous Windows et captures PMD dans
   le README, « pas encore branché » retiré du CHANGELOG 0.4.0).
 - **Étape livrée, en attente de revue.** Commits :

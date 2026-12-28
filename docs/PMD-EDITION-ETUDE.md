@@ -32,7 +32,7 @@ découpage de la section 9 est remplacé par celui de la ROADMAP.
 | [E]    | Exemples de la spécification, `samples/` (5 valides, 23 invalides)                                                                      | même commit                                            |
 | [R]    | Implémentation de référence, [`pmd-rs`](https://github.com/portable-markdown/pmd-rs/tree/d2d8b89101725925fecb42447e7e737c010c9bab)      | commit `d2d8b89` (celui de l'export 0.3.0 et de la CI) |
 | [M]    | Essais faits ici avec `pmd` compilé depuis [R] (Rust 1.100.1, Linux), et un prototype jetable de découpe (Python, hors du dépôt)        | 24/12/2026                                             |
-| [C]    | Code de Celvrite                                                                                                                        | `main` = `a588d50` (0.3.0)                             |
+| [C]    | Code de Celvrite                                                                                                                        | `main` = `d6a3c6b` (0.3.0)                             |
 
 **« Spéc. »** introduit ce que dit [S] ou [L] (avec la section), **« Outil »** ce que
 fait [R] (avec le fichier) ou ce qu'a montré un essai [M], **« Déduction »** ce que nous

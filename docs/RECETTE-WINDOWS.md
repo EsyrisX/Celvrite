@@ -219,7 +219,7 @@ Préparation, dans PowerShell (fichiers impossibles à créer au Bloc-notes) :
 
 ## Phase 4 : nouvel essai de 4.42 (étape G)
 
-Version à installer : artefact Windows du run CI de la révision `a53c08f`.
+Version à installer : artefact Windows du run CI de la révision `660e440`.
 Avant de commencer : **Paramètres**, « Mode des nouveaux documents » sur « Formaté »,
 Enregistrer, puis **fermer MarkLite**. Chaque cas part d'un MarkLite fraîchement lancé,
 où ni `front-matter.md` ni `gros.md` ne sont déjà ouverts. Recréer d'abord ces deux
@@ -245,7 +245,7 @@ avec le numéro du cas.
 
 ## Phase 5 : coloration du code et formules (étapes H, 1 et 1 bis)
 
-Version à installer : artefact Windows du run CI de la révision `f6dc3f9`.
+Version à installer : artefact Windows du run CI de la révision `c4be334`.
 
 Préparation : dans `C:\recette-marklite`, ouvrir PowerShell et coller ce bloc **en
 entier** (les guillemets simples de `@'` et `'@` évitent que PowerShell interprète
@@ -308,7 +308,7 @@ Copy-Item .\formules.md .\formules-avant.md
 
 ## Phase 5 : diagrammes Mermaid et tableaux (étape 2)
 
-Version à installer : artefact Windows du run CI de la révision `3b21421` (ou plus
+Version à installer : artefact Windows du run CI de la révision `2c9b9ad` (ou plus
 récente sur `revue`).
 
 Préparation : dans `C:\recette-marklite`, coller ce bloc PowerShell **en entier** :
@@ -363,7 +363,7 @@ Copy-Item .\diagrammes.md .\diagrammes-avant.md
 
 ## Phase 5 : images locales et glisser-déposer (étape 3)
 
-Version à installer : artefact Windows du run CI de la révision `0154b5d` (ou plus
+Version à installer : artefact Windows du run CI de la révision `2198e9d` (ou plus
 récente sur `revue`).
 
 Préparation : dans `C:\recette-marklite`, coller ce bloc PowerShell **en entier**.
@@ -436,7 +436,7 @@ Refaire : 2.2, 4.10, 5.5, 5.13, 5.17, puis R.1 à R.6.
 ## Phase 6 : intégration système (étape 1)
 
 Version à installer : artefact Windows `marklite-Windows` du run CI de la révision
-`81d1848`. **Désinstaller d'abord** toute version précédente de MarkLite
+`fe67854`. **Désinstaller d'abord** toute version précédente de MarkLite
 (Paramètres Windows, Applications), puis installer avec l'installateur `.exe`
 (NSIS) de l'artefact.
 
@@ -472,7 +472,7 @@ La commande affiche environ 24,5 Mo puis le chemin de `marklite.exe` (gardé dan
 
 ## Phase 6 : surveillance du fichier, récupération, sauvegarde automatique (étape 2)
 
-Version à installer : artefact Windows du run CI de la révision `4907f9f` (ou plus
+Version à installer : artefact Windows du run CI de la révision `9c6c662` (ou plus
 récente sur `revue`). Désinstaller la version précédente, installer le `.exe`.
 
 Préparation, dans `C:\recette-marklite` (PowerShell, à garder ouvert pendant toute la
@@ -549,7 +549,7 @@ essais, puis refaire R.1 à R.6.
 
 ## Phase 6 : exports HTML et PDF, barre d'outils fixe (étape 3)
 
-Version à installer : artefact Windows du run CI de la révision `af5e221` (ou plus
+Version à installer : artefact Windows du run CI de la révision `9dfb7f2` (ou plus
 récente sur `revue`). Désinstaller la version précédente, installer le `.exe`.
 
 Préparation, dans `C:\recette-marklite` : un document piégé, à copier tel quel :
@@ -591,7 +591,7 @@ Refaire : 2.2, 4.10, 5.5, 5.17, 6.2, 6.4, 6.15, 6.23, 6.28, puis R.1 à R.6.
 ## Phase 7 : Velin, nom et identité visuelle (étapes 1 et 1 bis)
 
 Version à installer : artefact Windows `velin-Windows` du run CI de la révision
-`bbf4c6a`. À partir de cette phase, l'application s'appelle **Velin** : processus
+`221d306`. À partir de cette phase, l'application s'appelle **Velin** : processus
 `velin`, journaux dans `%LOCALAPPDATA%\io.github.esyrisx.velin\logs`, données
 (fichiers récents, copies de récupération) dans `%APPDATA%\io.github.esyrisx.velin`.
 Dans les cas des phases précédentes, lire « Velin » à la place de « MarkLite ».
@@ -634,7 +634,7 @@ Get-ChildItem "$env:APPDATA\io.github.marklite" -Recurse | Select-Object FullNam
 ## Phase 7 : langue de l'interface (étapes 2 et 2 bis)
 
 Version à installer : artefact Windows `velin-Windows` du run CI qui suit la révision
-`d14602f` sur la branche `revue`. Il contient un installateur NSIS
+`6354399` sur la branche `revue`. Il contient un installateur NSIS
 (`Velin_0.1.0_x64-setup.exe`, dans la langue de Windows) et **deux** MSI
 (`…_en-US.msi` et `…_fr-FR.msi`). Désinstaller d'abord la version précédente de Velin,
 puis installer le `.exe`.
@@ -669,7 +669,7 @@ Préparation pour 7.28, dans `C:\recette-marklite` :
 ## Phase 7 : documentation et mentions légales (étape 3)
 
 Version à installer : artefact Windows `velin-Windows` du run CI qui suit la révision
-`74958af` sur la branche `revue`. Désinstaller d'abord la version précédente de Velin,
+`ea9d208` sur la branche `revue`. Désinstaller d'abord la version précédente de Velin,
 puis installer le `.exe`.
 
 | # | Cas | Attendu |
@@ -683,7 +683,7 @@ puis installer le `.exe`.
 ## Phase 7 : allègement du démarrage (étape 4)
 
 Version à installer : artefact Windows `velin-Windows` du run CI qui suit la révision
-`522f96d` sur la branche `revue`. Désinstaller d'abord la version précédente de Velin,
+`f1dda6f` sur la branche `revue`. Désinstaller d'abord la version précédente de Velin,
 puis installer le `.exe`.
 
 Ce qui change : la recherche, les dialogues d'insertion, les paramètres et l'export ne
@@ -926,7 +926,7 @@ Préparation :
 ## Version 0.4.0, étape 4 : modifier et enregistrer les fichiers PMD
 
 Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
-lancé sur `feature/pmd-edit` à `6cdc9a2` (run 51588657456, artefact
+lancé sur `feature/pmd-edit` à `1850772` (run 51588657456, artefact
 `celvrite-installers-Windows`). L'application s'affiche toujours **0.3.0**. Si la
 recette 40 n'est pas finie, la terminer sur ce nouvel installateur : 40.6 et 40.15 sont
 remplacés par les cas ci-dessous (un PMD se modifie et s'enregistre désormais) ; les
@@ -968,7 +968,7 @@ Préparation :
 ## Version 0.4.0, étape 5 : exports d'un PMD et version 0.4.0
 
 Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
-lancé sur `feature/pmd-edit` à `de52fc1` (run 52266565728, artefact
+lancé sur `feature/pmd-edit` à `5f1a76a` (run 52266565728, artefact
 `celvrite-installers-Windows`). L'application s'affiche désormais **0.4.0**.
 
 Préparation :

@@ -20,11 +20,11 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 État actuel : phases 1 à 7 terminées, la 7 validée par la recette Windows du
 23/12/2026. **Velin 0.1.0 et 0.1.1 publiées** le 23/12/2026 ; la 0.1.2 est abandonnée
 (jamais publiée). **Celvrite 0.2.0 publiée** le 23/12/2026 (renommage ; recette
-Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `edc9bbe`). **Celvrite 0.3.0
+Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `5ad5fbb`). **Celvrite 0.3.0
 publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30.1 à
-30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `a588d50`). En cours : **0.4.0,
+30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `d6a3c6b`). En cours : **0.4.0,
 modifier les fichiers PMD**, branche `feature/pmd-edit` ; étape 1 (étude) acceptée
-(`2193e63`, CI run 51549909263) et décisions d'EsyrisX reçues le 24/12/2026 ; étape 2
+(`a8259c6`, CI run 51549909263) et décisions d'EsyrisX reçues le 24/12/2026 ; étape 2
 (cœur en Rust, rien de visible) livrée le 24/12/2026, en attente de revue :
 
 | Niveau                                       | Statut                                                                                             |
@@ -42,17 +42,17 @@ supervision, exécutée par EsyrisX sur Windows avec l'installateur de la CI).
 | Phase                | Date       | Résultat                                                                                                                                                                                                                                   |
 | -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Phase 1              | 14/12/2026 | cas 1.1 à 1.17 OK (exécutés avec la recette de la phase 2)                                                                                                                                                                                 |
-| Phase 2              | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `5792510` |
+| Phase 2              | 14/12/2026 | Windows 11 Pro 26H2 (build 26300) ; premier passage : tout OK sauf 2.11 (curseur à l'intérieur des blocs), corrigé en D1 puis E1 ; 2.14 : 15,4 Mo (processus principal seul) ; recette finale : tout OK, `phase-2-validated` sur `8b017ec` |
 | Phase 3, étape 1     | 14/12/2026 | cas 3.1 à 3.13 OK (barre de mise en forme, 3.1 à 3.4)                                                                                                                                                                                      |
 | Phase 3, étape 2     | 15/12/2026 | cas 3.14 à 3.28 OK (insertions, raccourcis, zoom) ; défauts relevés pendant la recette : lignes vides écrites en `<br />` (F1) et Maj+Entrée dans un titre ou une cellule (F2), corrigés à l'étape F                                       |
-| Phase 3, étape F     | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `f0ef7fb`                                                                                                                                     |
+| Phase 3, étape F     | 15/12/2026 | cas 3.29 à 3.31 OK (lignes vides, sauts de ligne) ; phase 3 validée, `phase-3-validated` sur `46a4eba`                                                                                                                                     |
 | Phase 4, R1          | 15/12/2026 | cas R.1 à R.6 OK (F5, Ctrl+R et variantes sans effet)                                                                                                                                                                                      |
 | Phase 4, étape 2     | 16/12/2026 | cas 4.19 à 4.32 OK (barre d'état, rechercher / remplacer, raccourcis) et R.1 à R.6 OK                                                                                                                                                      |
 | Phase 4, étape 3     | 16/12/2026 | cas 4.33 à 4.48 OK **sauf 4.42** (mode par défaut « formaté » : `front-matter.md` et `gros.md` ouverts en formaté, sans message ; Windows seulement), corrigé à l'étape G                                                                  |
-| Phase 5, H, 1, 1 bis | 17/12/2026 | cas 5.1 à 5.14 (coloration, formules, `\$` de l'auteur, onglet réutilisé) ; étapes validées, `main` = `443c299`                                                                                                                            |
-| Phase 5, étape 2     | 17/12/2026 | cas 5.15 à 5.28 (Mermaid, tableaux) ; étape validée, `main` = `eff12e6`                                                                                                                                                                    |
-| Phase 4, étape G     | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `029988d`                                                                                        |
-| Phase 7, v0.1.0      | 23/12/2026 | cas 7.44 à 7.50 sur les installateurs du brouillon de `release.yml` (sommes SHA-256, page du brouillon, installation, non-régression) ; brouillon publié, `phase-7-validated` et `v0.1.0` sur `853e27c`                                    |
+| Phase 5, H, 1, 1 bis | 17/12/2026 | cas 5.1 à 5.14 (coloration, formules, `\$` de l'auteur, onglet réutilisé) ; étapes validées, `main` = `7affe98`                                                                                                                            |
+| Phase 5, étape 2     | 17/12/2026 | cas 5.15 à 5.28 (Mermaid, tableaux) ; étape validée, `main` = `189ac5f`                                                                                                                                                                    |
+| Phase 4, étape G     | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `dc9195e`                                                                                        |
+| Phase 7, v0.1.0      | 23/12/2026 | cas 7.44 à 7.50 sur les installateurs du brouillon de `release.yml` (sommes SHA-256, page du brouillon, installation, non-régression) ; brouillon publié, `phase-7-validated` et `v0.1.0` sur `2422374`                                    |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
 mais dans le code, par la supervision.
@@ -116,7 +116,7 @@ Après corrections : 44 tests TS et 33 tests Rust passent, lint / format / clipp
       `ExitRequested` côté Rust).
 - [ ] Pas de garde sur la taille des fichiers ouverts (avertir au-delà d'un seuil, phase 6).
 
-## Phase 2 : mode formaté [x] validée le 14/12/2026 (`phase-2-validated`, `5792510`)
+## Phase 2 : mode formaté [x] validée le 14/12/2026 (`phase-2-validated`, `8b017ec`)
 
 - [x] Milkdown (`@milkdown/kit` 7.25, presets CommonMark + GFM, historique, cases à
       cocher des tâches) chargé uniquement au premier passage en mode formaté
@@ -210,7 +210,7 @@ et 34 tests Rust passent, lint / format / clippy OK.
 - [ ] Collage (D2) : un front matter collé en mode formaté est interprété comme du
       Markdown ordinaire, sans avertissement (`tests/fixtures/README.md`).
 
-## Phase 3 : barre d'outils et raccourcis [x] validée le 15/12/2026 (`phase-3-validated`, `f0ef7fb`)
+## Phase 3 : barre d'outils et raccourcis [x] validée le 15/12/2026 (`phase-3-validated`, `46a4eba`)
 
 Découpage validé par EsyrisX le 14/12/2026. Deux livraisons : étape 1 = tâches 3.1 à
 3.4 (revue avant de continuer), étape 2 = tâches 3.5 à 3.8.
@@ -372,9 +372,9 @@ Couverture de la liste d'origine :
   branchés en phase 4 (onglets, rechercher / remplacer) [ ]
 - [x] Infobulles avec raccourci, `aria-label` sur tous les boutons : 3.4, 3.8
 
-## Phase 4 : interface [x] validée le 16/12/2026 (`phase-4-validated`, `029988d`)
+## Phase 4 : interface [x] validée le 16/12/2026 (`phase-4-validated`, `dc9195e`)
 
-Lancée le 15/12/2026 sur `f0ef7fb` (`phase-3-validated`). Trois étapes validées par
+Lancée le 15/12/2026 sur `46a4eba` (`phase-3-validated`). Trois étapes validées par
 EsyrisX ; l'étape 1 commence par la conception des onglets (1a, section « Onglets »
 de `ARCHITECTURE.md`), relue avant tout code (1b). Conception validée le 15/12/2026 avec
 quatre ajustements (identité de fichier recalculée à chaque comparaison, test par
@@ -494,7 +494,7 @@ Cahier des charges de la phase (repris à l'identique, rien n'est retiré) :
 Validée le 16/12/2026 : revue de la supervision (seuils de performance, surlignage sans
 modification, garde regex, recherche et raccourcis rejoués), CI verte (run
 49746888733), recette Windows d'EsyrisX : cas 4.19 à 4.32 et R.1 à R.6 OK.
-`main` = `eef9b30`.
+`main` = `daec0aa`.
 
 - [x] **R1 (P0, prioritaire, livré seul)** : F5 rechargeait la page et perdait les
       documents non enregistrés, sans question (recette Windows, run 49552957816 ;
@@ -644,7 +644,7 @@ application complète dans Chrome avec les commandes simulées).
       liée à l'affichage (`requestAnimationFrame`, mesure, focus) ne conditionne la
       décision ; en revanche l'ouverture d'un fichier ATTENDAIT la fin de la bascule
       de démarrage (`while (#running) await`) avant de décider. Essais dans
-      l'application compilée sous Linux (Xvfb) avec la version recettée (`06ee84d`) :
+      l'application compilée sous Linux (Xvfb) avec la version recettée (`976003c`) :
       ouverture par « Récents » au clavier et à la souris (xdotool) 3 s après le
       démarrage et dès l'affichage ; puis par WebDriver (`tauri-driver` 2.2.0 et
       `WebKitWebDriver` 2.52.6), clic 210 à 306 ms après le chargement, fenêtre encore
@@ -687,7 +687,7 @@ application complète dans Chrome avec les commandes simulées).
 - [x] **H4** Journal : lignes écrites dans l'ordre (file d'écriture), lettres
       accentuées sans guillemets.
 
-## Phase 5 : contenu riche [x] validée (`phase-5-validated`, `fd9cc53`)
+## Phase 5 : contenu riche [x] validée (`phase-5-validated`, `b465b34`)
 
 Feu vert d'EsyrisX le 17/12/2026 pour l'étape H et l'étape 1, puis (étapes H, 1 et
 1 bis validées) pour l'étape 2, puis pour l'étape 3. Recette de fin de phase faite.
@@ -940,7 +940,7 @@ Mesures (jsdom, médianes ; Mermaid déjà chargé) :
   refusés ; chemins absolus et `file:///` acceptés avec les mêmes contrôles.
 - **CSP** : ajout de `blob:` à `img-src` à l'étape 3 seulement.
 
-## Phase 6 : intégration système et sécurité des données [x] validée le 22/12/2026 (`phase-6-validated`, `a895002`)
+## Phase 6 : intégration système et sécurité des données [x] validée le 22/12/2026 (`phase-6-validated`, `39f3645`)
 
 Découpée en trois étapes. Étape 1 validée (recette du 21/12/2026). Étapes 2, 2 bis et
 2 ter validées (recette Windows du 22/12/2026, cas 6.15 à 6.40). Feu vert d'EsyrisX
@@ -1153,7 +1153,7 @@ automatique dans le fichier désactivée par défaut.
 
 La CI suivait `stable` (`dtolnay/rust-toolchain@stable`) ; Rust 1.100 a ajouté la
 règle clippy `chunks_exact_to_as_chunks`, qui refusait `src-tauri/src/image.rs`, sans
-aucun changement du code. Base : `origin/revue` = `2caf951`.
+aucun changement du code. Base : `origin/revue` = `d234aef`.
 
 - [x] **K1** : `is_avif` lit les marques compatibles avec `as_chunks::<4>()` (stable
       depuis Rust 1.88 ; `rust-version` 1.91) au lieu de `chunks_exact(4)`. Même
@@ -1179,11 +1179,11 @@ aucun changement du code. Base : `origin/revue` = `2caf951`.
 
 ### Étape 2 ter : un test Rust échoue sous Windows
 
-CI de `c33c6fa` : K1 et K2 fonctionnent (Rust 1.100.1 figé et vérifié ; Linux et macOS
+CI de `29ed25c` : K1 et K2 fonctionnent (Rust 1.100.1 figé et vérifié ; Linux et macOS
 verts). Sous Windows, `fingerprint_file_matches_the_bytes_read_and_reports_missing_files`
 échouait (`fs_ops.rs:297`, `PermissionDenied`) : `File::open` sur un dossier échoue sous
 Windows, donc le contrôle `is_file()` qui suivait n'était jamais atteint. Base :
-`origin/revue` = `c33c6fa`.
+`origin/revue` = `29ed25c`.
 
 - [x] **K3** : `fingerprint_file` lit les métadonnées avant d'ouvrir ; dossier ou autre
       fichier non ordinaire : `Ok(None)` (« supprimé »), comme sous Linux ; contrôle après
@@ -1364,10 +1364,10 @@ allow-modals"` (aucun script ; aucune navigation de la page ; `allow-same-origin
 - [ ] Barre d'outils : à 1 000 px, le groupe « Outils et affichage » passe sur une
       seconde ligne (identique dans les deux modes).
 
-## Phase 7 : finitions et publication [x] validée le 23/12/2026 (`phase-7-validated`, `853e27c`, release `v0.1.0`)
+## Phase 7 : finitions et publication [x] validée le 23/12/2026 (`phase-7-validated`, `2422374`, release `v0.1.0`)
 
 Feu vert d'EsyrisX le 22/12/2026 pour l'étape 1, puis (étape 1 bis validée par la
-recette, `main` = `634cddd`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
+recette, `main` = `a277daf`) pour l'étape 2, langue de l'interface, et elle seule. Décision : le projet
 s'appelle **Velin** (pack d'identité fourni : logos clair et sombre, symbole, icône 1024 ×
 1024). Le dépôt GitHub a été renommé « Velin » par EsyrisX avant la `v0.1.0` (décision
 du 22/12/2026, étape 5) : <https://github.com/EsyrisX/Velin> ; l'ancienne adresse
@@ -1566,7 +1566,7 @@ gagnerait environ 17 Ko (proposé pour l'étape 4, voir `ARCHITECTURE.md`).
       lien de retour (son `aria-label`), cadre d'une image absente sans texte
       alternatif, texte alternatif d'un diagramme sans `accTitle`, `<title>` « Sans
       titre ». Test écrit d'abord (il échouait). Pages de référence : revenues à
-      `634cddd`, sauf `lang="fr"` sur ces éléments (07-footnotes, 14-code, 15-mermaid,
+      `a277daf`, sauf `lang="fr"` sur ces éléments (07-footnotes, 14-code, 15-mermaid,
       trapped).
 - [x] **M2 (P3) Titre initial de la fenêtre** : « Velin » (neutre) dans
       `tauri.conf.json` au lieu de « Sans titre - Velin » ; le titre posé par
@@ -1586,7 +1586,7 @@ gagnerait environ 17 Ko (proposé pour l'étape 4, voir `ARCHITECTURE.md`).
 ### Étape 3 : documentation et mentions légales
 
 Feu vert d'EsyrisX le 22/12/2026 (étapes 2 et 2 bis validées par la recette, `main` =
-`1a874d7`). Décisions : README en anglais ; captures faites dans l'application
+`6f3a94b`). Décisions : README en anglais ; captures faites dans l'application
 compilée (Linux, Xvfb), interface en anglais, remplaçables plus tard par des captures
 Windows ; nom et logo « Velin » réservés (le code reste sous MIT) ; `v0.1.0` publiée
 non signée, puis SignPath.
@@ -1648,7 +1648,7 @@ non signée, puis SignPath.
 
 ### Étape 4 : paquet initial et démarrage
 
-Feu vert d'EsyrisX le 22/12/2026 (étape 3 validée par la recette, `main` = `ae0751c`).
+Feu vert d'EsyrisX le 22/12/2026 (étape 3 validée par la recette, `main` = `44ffe34`).
 Décisions : paquet initial **sous 450 Ko** non compressé (653 Ko à l'étape 3), **sans
 aucun changement de comportement** ; accepté : **100 ms au plus à la PREMIÈRE
 ouverture** d'un élément chargé à la demande (paramètres, recherche, dialogues
@@ -1672,7 +1672,7 @@ fichier ou l'enregistrement.
 Mesures (Linux, binaire de release ; les installateurs Windows se mesurent sur les
 artefacts de la CI) :
 
-| Mesure                                                                 | Avant (`ae0751c`)                  | Après (fin d'étape 4)                |
+| Mesure                                                                 | Avant (`44ffe34`)                  | Après (fin d'étape 4)                |
 | ---------------------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
 | Paquet initial, non compressé                                          | 654 Ko                             | **431 Ko** (objectif : 450 Ko)       |
 | Paquet initial, gzip                                                   | 220 Ko                             | **137 Ko**                           |
@@ -1838,7 +1838,7 @@ Composition après l'étape (25 premiers) :
 
 ### Étape 5 : publication automatisée, `v0.1.0` non signée
 
-Feu vert d'EsyrisX le 22/12/2026 (étape 4 validée par la recette, `main` = `35bfca2`),
+Feu vert d'EsyrisX le 22/12/2026 (étape 4 validée par la recette, `main` = `6435c39`),
 pour l'étape 5 seulement.
 
 Décisions d'EsyrisX (22/12/2026) :
@@ -1853,14 +1853,14 @@ Décisions d'EsyrisX (22/12/2026) :
 
 Tâches :
 
-- [x] **R1** (`15b232d`) : nouvelle adresse <https://github.com/EsyrisX/Velin> (« À
+- [x] **R1** (`08105dc`) : nouvelle adresse <https://github.com/EsyrisX/Velin> (« À
       propos », README, CONTRIBUTING, TRADEMARKS, `Cargo.toml` `repository` et
       `homepage`, `package.json` `homepage` et `repository`, `tauri.conf.json`
       `bundle.homepage`, documents). Mentions historiques gardées (« anciennement
       MarkLite », `io.github.marklite` de la migration, CHANGELOG passé,
       `docs/RECETTE-WINDOWS.md`). Test : aucune adresse de l'ancien dépôt hors de ces
       exceptions (`tests/repository-url.test.ts`).
-- [x] **R2** (`5c0dcb4`) : `.github/workflows/release.yml` (voir `ARCHITECTURE.md`,
+- [x] **R2** (`8e13783`) : `.github/workflows/release.yml` (voir `ARCHITECTURE.md`,
       « Phase 7, étape 5 »). Étiquette `v*` poussée ou `workflow_dispatch` (sans
       publication), jamais une pull request ; étiquette = version des trois fichiers
       avant toute compilation ; mêmes tests que `ci.yml` ; tauri-action **v1.0.1**
@@ -1869,12 +1869,12 @@ Tâches :
       brouillon « Velin <version> » créé par `gh release create --draft`. Sécurité :
       `contents: write` pour le seul job `draft`, actions épinglées par empreinte,
       seul `GITHUB_TOKEN`, pas de cache. Tests : `tests/release-workflow.test.ts`.
-- [x] **R3** (`e90cd47`) : modèle des notes `.github/release-notes.md` (anglais),
+- [x] **R3** (`da0de25`) : modèle des notes `.github/release-notes.md` (anglais),
       rempli par `scripts/release-notes.mjs` : nouveautés, fichier à télécharger,
       SmartScreen (More info, Run anyway ; SignPath prévu), Gatekeeper, vérification
       SHA-256 (PowerShell, `sha256sum`, `shasum`), mise à jour depuis MarkLite.
       Tests : `tests/release-notes.test.ts`.
-- [x] **R4** (`e4228cb`) : entrée « 0.1.0 - non publiée » du CHANGELOG ; le détail
+- [x] **R4** (`b6dd07c`) : entrée « 0.1.0 - non publiée » du CHANGELOG ; le détail
       par phase passe sous « Historique du développement ». Test :
       `tests/changelog.test.ts`.
 
@@ -1948,7 +1948,7 @@ Git ») ; `main` est toujours la dernière version publiée.
 - [x] **0.1.1 : maintenance**, publiée le 23/12/2026 (branche `version/0.1.1`). Étape 1 :
       règles Git par version (E1), documents après la sortie (E2), paquets Linux
       compatibles avec plus de distributions (E3) ; étape 1 bis : test sauté qui
-      plantait sous Windows (F1) ; validées par la revue (`e30f3b0`, CI et essai à
+      plantait sous Windows (F1) ; validées par la revue (`08bed69`, CI et essai à
       blanc de `release.yml` réussis ; glibc mesurée 2.34 pour `.deb` et `.rpm`, 2.35
       pour l'AppImage). Étape 2, préparation de la sortie : version 0.1.1 (S1),
       entrée du CHANGELOG (S2), notes de version génériques avec nouveautés par
@@ -2009,7 +2009,7 @@ Décisions d'EsyrisX (23/12/2026) :
   de visibilité, voir « Après la v0.1.0 ») ;
 - dépôt renommé `EsyrisX/Velin` → `EsyrisX/Celvrite` par EsyrisX **juste avant la
   sortie** (l'ancienne adresse redirige) ; branche `version/0.2.0` créée sur
-  `9536162`.
+  `ed879f6`.
 
 ### Étape 1 : renommage complet, sauf les images
 
@@ -2092,7 +2092,7 @@ dans les SVG, couleurs inchangées).
 ### Étape 3 : préparation de la sortie
 
 Feu vert d'EsyrisX le 23/12/2026 (étape 3 seulement), après la revue des étapes 1
-et 2 (`version/0.2.0` = `23d35bc`, CI verte sur les trois systèmes, essai à blanc :
+et 2 (`version/0.2.0` = `9854293`, CI verte sur les trois systèmes, essai à blanc :
 7 installateurs `Celvrite_0.1.2_…` construits et vérifiés, arrêt attendu sur les
 notes).
 
@@ -2126,7 +2126,7 @@ notes).
 
 - [x] **Publiée le 23/12/2026** : dépôt renommé `EsyrisX/Celvrite`, étiquette
       `v0.2.0`, recette Windows faite par EsyrisX sur les installateurs du brouillon
-      (cas 20.1 à 20.15), brouillon publié ; `main` = `edc9bbe` ; date posée dans le
+      (cas 20.1 à 20.15), brouillon publié ; `main` = `5ad5fbb` ; date posée dans le
       CHANGELOG (étape 1 de la 0.3.0, P2).
 - [x] **Problème de la revue : identité des étiquettes.** Des étiquettes annotées
       avaient été posées avec une identité autre qu'EsyrisX ; elles ont été recréées le
@@ -2308,7 +2308,7 @@ sur 26 documents piégés de la supervision, deux donnaient un fichier invalide.
 
 ### Étape 3 : l'export PMD dans l'application
 
-Revue de l'étape 2 bis acceptée (`6e26971`, CI run 51433467681) : documents piégés de
+Revue de l'étape 2 bis acceptée (`a19e76f`, CI run 51433467681) : documents piégés de
 la supervision relancés, tous valides (`pmd check`, `pmd pdf`), 32 niveaux acceptés,
 33 refusés. Le moteur est validé ; cette étape le branche.
 
@@ -2352,10 +2352,10 @@ polices (48 à 77 Ko chacune, à part).
 
 ### Étape 4 : préparation de la sortie
 
-Revue de l'étape 3 (`d0feeef`) acceptée : CI réussie (run 51451789071), essai à blanc
+Revue de l'étape 3 (`679f8a3`) acceptée : CI réussie (run 51451789071), essai à blanc
 de `release.yml` complet (run 51451580848, 7 installateurs, sommes correctes). Commits
-de la supervision : `1c1f8d5` (recette 30.x), `fa75a09` (taille attendue au cas 30.3,
-environ 147 Ko : deux faces de police) ; branche `version/0.3.0` créée à `fa75a09`.
+de la supervision : `74923e8` (recette 30.x), `3cf5c88` (taille attendue au cas 30.3,
+environ 147 Ko : deux faces de police) ; branche `version/0.3.0` créée à `3cf5c88`.
 
 - [x] **S1** : version **0.3.0** dans `package.json`, `src-tauri/Cargo.toml`,
       `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json` ; verrou vérifié par
@@ -2389,8 +2389,8 @@ pas). Les contrôles passent à partir de S3.
 
 - [x] Étiquette annotée `v0.3.0` posée par EsyrisX (identité EsyrisX).
 - [x] Recette sur les installateurs du brouillon de release : faite par EsyrisX le
-      24/12/2026 (cas 31.1 à 31.10, `a588d50`).
-- [x] Publication le 24/12/2026 ; `main` = `a588d50`.
+      24/12/2026 (cas 31.1 à 31.10, `d6a3c6b`).
+- [x] Publication le 24/12/2026 ; `main` = `d6a3c6b`.
 - [x] Date de la 0.3.0 dans le CHANGELOG : posée à l'étape 2 de la 0.4.0 (C6), avec un
       test qui empêche l'oubli de se reproduire.
 
@@ -2463,7 +2463,7 @@ Découpage (remplace celui de la section 9 de l'étude) :
 ### Étape 1 : étude, sans code
 
 Feu vert d'EsyrisX le 24/12/2026 (étude seulement), branche `feature/pmd-edit` créée
-par la supervision à `a588d50`.
+par la supervision à `d6a3c6b`.
 
 - [x] **T1** : [`docs/PMD-EDITION-ETUDE.md`](docs/PMD-EDITION-ETUDE.md) : anatomie d'un
       `.pmd`, découpe, fidélité, ce qu'une modification du corps peut casser,
@@ -2494,7 +2494,7 @@ Constats principaux (essais avec `pmd` `d2d8b89`, hors du dépôt) :
 
 ### Étape 2 : le cœur en Rust
 
-Revue de l'étape 1 acceptée (`2193e63`, CI réussie, run 51549909263) ; la supervision a
+Revue de l'étape 1 acceptée (`a8259c6`, CI réussie, run 51549909263) ; la supervision a
 refait la découpe sur 23 fichiers et confirmé les cas 4.1, 4.8 et 4.14. Rien de visible
 dans l'application à cette étape.
 
@@ -2544,7 +2544,7 @@ Mesures (Linux, release) :
 
 ### Étape 3 : ouvrir et voir les fichiers PMD
 
-Revue de l'étape 2 acceptée (`0f04bb6`, CI réussie, run 51565215123). Découpage
+Revue de l'étape 2 acceptée (`70e3b90`, CI réussie, run 51565215123). Découpage
 retenu : étape 3 ouvrir et voir ; étape 4 modifier et enregistrer ; étape 5 exports,
 commandes désactivées restantes, documents, préparation de la sortie.
 
@@ -2605,8 +2605,8 @@ Mesures :
 
 ### Étape 4 : modifier et enregistrer les fichiers PMD
 
-Revue de l'étape 3 acceptée (`fce6d69`), recette 40.1 à 40.18 ajoutée par la
-supervision (`4b95d77`, CI réussie, run 51574446603). L'essai à blanc de la
+Revue de l'étape 3 acceptée (`2f5beba`), recette 40.1 à 40.18 ajoutée par la
+supervision (`f112dfb`, CI réussie, run 51574446603). L'essai à blanc de la
 publication (run 51574289919) a trouvé `hypotf@GLIBC_2.35` dans les `.deb` et `.rpm` ;
 décision d'EsyrisX : garder glibc 2.34.
 
@@ -2752,7 +2752,7 @@ existe en français et en anglais (test).
 
 ## 0.4.1 : maintenance
 
-Validée par EsyrisX le 28/12/2026, une seule étape. Base : `version/0.4.1` à `bf3794a`
+Validée par EsyrisX le 28/12/2026, une seule étape. Base : `version/0.4.1` à `dee9f9f`
 (`v0.4.0` publiée le 28/12/2026, plus deux commits de documentation de la
 supervision : README, association `.pmd` sous Windows et captures PMD ; CHANGELOG
 0.4.0, « pas encore branché » retiré).
