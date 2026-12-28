@@ -10,12 +10,11 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.4.0] - non publiée
+## [0.4.0] - 2026-12-28
 
 Ouvrir, voir, modifier, enregistrer et exporter les fichiers **PMD** (Portable
 Markdown 0.1, format encore **en brouillon**). Celvrite lit, vérifie et met en page ces
-fichiers avec l'implémentation de référence (`pmd-rs`, commit `d2d8b89`). La date sera
-posée après la publication.
+fichiers avec l'implémentation de référence (`pmd-rs`, commit `d2d8b89`).
 
 ### Ajouté
 
