@@ -257,3 +257,39 @@ describe("S3 (0.3.0) : notes de l'export PMD", () => {
     );
   });
 });
+
+describe("X6 (0.4.0) : notes de l'ouverture des fichiers PMD", () => {
+  const raw = notesFor("0.4.0");
+  const notes = prose(raw);
+
+  it("annonce l'ouverture, l'aperçu, l'enregistrement, les exports et les limites", () => {
+    for (const text of [
+      "Open, edit and export Portable Markdown files.",
+      "[Portable Markdown](https://portablemarkdown.com)",
+      "PMD 0.1 is still a draft and may change",
+      "commit `d2d8b89`",
+      "never change a single byte of the file",
+      "nothing is written",
+      "the same PDF as `pmd pdf`",
+      "it never replaces an existing file of that name",
+      "formatted mode is not available for PMD files yet",
+      "read-only",
+    ]) {
+      expect(notes, text).toContain(text);
+    }
+    expect(notes).not.toContain("cannot be opened in Celvrite yet");
+  });
+
+  it("garde la mise à jour générique et renvoie les utilisateurs de Velin vers la 0.2.0", () => {
+    expect(raw).toContain("## Upgrading from an earlier version");
+    expect(notes).toContain(
+      "[notes of version 0.2.0](https://github.com/EsyrisX/Celvrite/releases/tag/v0.2.0)",
+    );
+  });
+
+  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
+    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.4.0.md"), "utf8");
+    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.4.0")).toBe(true);
+    expect(proposal.endsWith(raw)).toBe(true);
+  });
+});

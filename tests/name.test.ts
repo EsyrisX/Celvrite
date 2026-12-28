@@ -25,6 +25,9 @@ const WHOLE_FILES = new Map<string, string>([
   [".github/whats-new/0.2.0.md", "notes du renommage (Velin → Celvrite)"],
   // S3 (0.3.0) : phrase demandée pour qui utilise encore Velin (renvoi aux notes 0.2.0).
   [".github/whats-new/0.3.0.md", "renvoie les utilisateurs de Velin aux notes de la 0.2.0"],
+  // X6 (0.4.0) : même phrase, et sa copie proposée pour relecture dans docs/.
+  [".github/whats-new/0.4.0.md", "renvoie les utilisateurs de Velin aux notes de la 0.2.0"],
+  ["docs/NOTES-VERSION-0.4.0.md", "copie des notes de la 0.4.0 (même phrase)"],
   ["tests/release-notes.test.ts", "vérifie ces notes du renommage, donc les cite"],
   ["tests/name.test.ts", "ce test : la liste blanche nomme les anciennes versions"],
   ["scripts/check-brand-name.mjs", "garde-fou N3 : son message nomme l'ancien nom à retirer"],

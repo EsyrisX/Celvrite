@@ -59,10 +59,18 @@ supported syntax.
   **a draft format**: one `.pmd` file with the document, its local images and the
   fonts it uses). Anything the chosen format cannot keep is listed before the file is
   written.
+- **PMD files** (Portable Markdown 0.1, a draft format): open a `.pmd` file to see a
+  faithful preview, page by page, as the reference tool `pmd` would print it; press
+  Ctrl+E to edit its body as Markdown in source mode, then save. Only the body
+  changes: metadata, style, fonts, embedded images and form are kept byte for byte,
+  and the whole file is checked before it is written (nothing is written if it would
+  not be valid). Export an open PMD file to PDF (the same PDF as `pmd pdf`) or to HTML
+  (its body, with what is lost listed first). Save As writes a `.pmd` copy, or the
+  body alone as Markdown if you choose a `.md` or `.markdown` name.
 - **Your work is protected**: atomic saves, recovery after a crash, detection of
   changes made by other programs (reload or keep your version), optional auto save
   (off by default), and a question before closing anything that is not saved.
-- **System integration**: `.md` and `.markdown` file associations, a single instance
+- **System integration**: `.md`, `.markdown` and `.pmd` file associations, a single instance
   (files opened from the file manager open in a new tab), drag and drop of images
   and Markdown files.
 - **Interface in English or French** (see below).
@@ -275,8 +283,12 @@ work.
   Cyrillic, emoji or arrows) or nests quotes and lists more than 32 levels deep.
   Formulas and diagrams are kept as source text. The fonts are embedded, about 75 KB
   for each face used (regular, bold, italic, bold italic, monospace): a short document
-  with a heading gives a file of about 150 KB. `.pmd` files cannot be opened in
-  Celvrite yet.
+  with a heading gives a file of about 150 KB.
+- PMD files open in their preview and in source mode only: formatted mode is not
+  available for them yet, nor are inserting or dropping images, or exporting an open
+  PMD file to PMD. A file with comments or a signature is read-only (saving it would
+  break them). Celvrite checks PMD files with the reference implementation at commit
+  `d2d8b89`; files from a later version of the draft may be refused.
 - A catastrophic regular expression cannot be interrupted and may freeze the window
   for a while (search runs only when you press Enter).
 - The interface language changes at the next start, not immediately.

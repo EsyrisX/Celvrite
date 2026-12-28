@@ -12,9 +12,10 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.4.0] - non publiée
 
-Ouvrir, voir et modifier les fichiers PMD : en cours. On peut ouvrir, regarder,
-modifier et enregistrer un fichier PMD ; les exports et la préparation de la sortie
-suivent. La date sera posée après la publication.
+Ouvrir, voir, modifier, enregistrer et exporter les fichiers **PMD** (Portable
+Markdown 0.1, format encore **en brouillon**). Celvrite lit, vérifie et met en page ces
+fichiers avec l'implémentation de référence (`pmd-rs`, commit `d2d8b89`). La date sera
+posée après la publication.
 
 ### Ajouté
 
@@ -37,7 +38,20 @@ suivent. La date sera posée après la publication.
 - L'aperçu montre les modifications pas encore enregistrées (ou leurs erreurs).
 - **Enregistrer sous** : en PMD (copie avec le corps modifié) ou en Markdown (le corps
   seul ; ce qui sera perdu, images intégrées, polices, style, formulaire,
-  commentaires..., est annoncé avant l'écriture).
+  commentaires..., est annoncé avant l'écriture). Seuls les noms en `.md` ou
+  `.markdown` donnent du Markdown ; tout autre nom reste un PMD, `.pmd` ajouté
+  (« rapport.v2 » devient « rapport.v2.pmd »).
+- **Exporter en PDF** un PMD ouvert donne son PDF fidèle, identique à celui de l'outil
+  de référence (`pmd pdf`), avec le corps tel qu'il est dans l'éditeur, enregistré ou
+  non. Même vérification que l'enregistrement : un corps qui ne serait pas valide est
+  refusé avec le même message, sans rien écrire. Possible aussi pour un fichier en
+  lecture seule (commentaires, signature). Le document, son état « modifié » et les
+  fichiers récents ne changent pas. Les commentaires deviennent des notes du PDF,
+  comme avec `pmd pdf` ; la signature n'apparaît pas.
+- **Exporter en HTML** un PMD ouvert exporte son corps ; ce qui ne passe pas est
+  annoncé avant l'écriture (images intégrées, directives et champs, attributs,
+  style, polices, formulaire, commentaires, signature). Le titre de la page est celui
+  du fichier PMD.
 - Sauvegarde automatique des fichiers PMD, avec la même vérification : un refus
   l'arrête jusqu'à la modification suivante et la barre d'état le dit, sans fenêtre.
 - Récupération après un plantage : un PMD se rouvre avec le corps récupéré si son
@@ -53,7 +67,18 @@ suivent. La date sera posée après la publication.
   format, enveloppe illisible, texte non UTF-8.
 - Ouvrir, regarder, changer de vue, zoomer et fermer ne modifient **aucun octet** du
   fichier. Insérer une image, exporter en PMD et le mode formaté sont désactivés pour
-  un PMD, avec une infobulle qui dit pourquoi.
+  un PMD, avec une infobulle qui dit pourquoi, en français et en anglais.
+- Rechercher et Remplacer depuis l'aperçu d'un PMD passent d'abord au corps, pour
+  que les correspondances soient visibles.
+
+### Modifié
+
+- Un enregistrement ou un export dont le nom reçoit une extension après le dialogue
+  (« notes » devient « notes.md ») ne remplace plus jamais un fichier existant de ce
+  nom : il est refusé avec un message, rien n'est écrit (le dialogue n'avait demandé
+  confirmation que pour le nom tapé).
+- En aperçu d'un PMD, la barre de mise en forme est désactivée (elle aurait modifié le
+  corps caché) ; l'infobulle dit de passer en mode brut (`Ctrl+E`).
 
 ### Développement
 
@@ -79,7 +104,14 @@ suivent. La date sera posée après la publication.
   `.rpm` compatibles avec glibc 2.34 (trouvé par l'essai à blanc de la publication,
   aucune version publiée touchée).
 - CI : les fichiers écrits par l'enregistrement d'un PMD passent `pmd check` et
-  `pmd pdf`.
+  `pmd pdf` ; le PDF exporté est comparé octet par octet à celui de `pmd pdf`.
+- Démarrage : seul le dictionnaire de la langue de l'interface est chargé (l'autre à
+  la demande, pour le panneau de paramètres) ; s'il ne se charge pas, l'interface
+  passe en anglais et le journal le note. Paquet initial : 450 Ko avant, environ
+  406 Ko après ; `scripts/check-bundle.mjs` vérifie qu'aucun dictionnaire n'y est.
+- Binaire : environ 270 Ko de plus pour le PDF fidèle (`pmd-layout`).
+- `homepage` retiré de `src-tauri/Cargo.toml` (les installateurs prennent l'adresse
+  de `tauri.conf.json`).
 
 ## [0.3.0] - 2026-12-24
 

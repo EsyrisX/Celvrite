@@ -2648,15 +2648,16 @@ Mesures :
 
 ### Limites connues de l'étape 4 (0.4.0)
 
-- [ ] **Paquet initial à 899 octets de la limite de 450 Ko** : l'étape 5 (textes des
-      exports) la dépassera sans décision d'EsyrisX (dictionnaire anglais à la
-      demande, déjà en question, ou autre limite).
+- [x] **Paquet initial à 899 octets de la limite de 450 Ko** : réglé à l'étape 5
+      (X4, décision 14 : dictionnaires à la demande ; environ 406 Ko).
 - [ ] Phrases par code : 16 codes de l'outil (ceux d'une modification du corps) ; les
       autres affichent le code et le message anglais de l'outil (repli générique).
 - [ ] Un refus de la sauvegarde automatique est levé à toute modification du document
       (aussi une frappe qui ne corrige pas l'erreur : nouvel essai 5 s plus tard).
 - [ ] Format d'« Enregistrer sous » choisi d'après l'extension tapée (le dialogue
       natif ne dit pas quel filtre est choisi) : sans extension, `.pmd` est ajouté.
+      Étape 5 (X5) : seuls `.md` et `.markdown` donnent du Markdown, tout autre nom
+      reste PMD ; un nom complété déjà pris est refusé.
 - [ ] Recette Windows à faire : enregistrer, refus et message, Enregistrer sous en
       `.pmd` et `.md`, sauvegarde automatique, récupération, « Garder ma version ».
 - [ ] G1 : vérifié sur un binaire construit sous Ubuntu 24.04 (glibc 2.39) ; le
@@ -2697,3 +2698,54 @@ forme, ses raccourcis et Rechercher / Remplacer agissaient sur le corps masqué,
 que l'utilisateur voie ce qui changeait ; les commandes propres au mode formaté
 disaient « Disponible en mode formaté » pour un PMD, qui n'en a pas. Chaque raison
 existe en français et en anglais (test).
+
+#### Tâches de l'étape 5
+
+- [x] **X1** Export PDF fidèle d'un PMD ouvert (décision 13) : commande Rust
+      `export_pmd_pdf`, corps actuel, même vérification que `save_pmd`, écriture
+      atomique ; document, référence, état « modifié » et récents inchangés. Permis en
+      lecture seule. Section `layout` à jour : utilisée ; périmée : recalculée en
+      mémoire, jamais écrite. Identique octet pour octet à `pmd pdf` pour les 5
+      exemples de la spécification, `demo.pmd`, `form-record.pmd` et un corps modifié
+      (CI : test obligatoire). Refus d'un glyphe absent : rien d'écrit.
+- [x] **X2** Export HTML d'un PMD : pertes propres au PMD dans la même question,
+      titre = `title` des métadonnées ; export PMD toujours désactivé.
+- [x] **X3** Liste des commandes d'un PMD ouvert (tableau ci-dessus) ; trois
+      corrections (barre et recherche en aperçu, raison des commandes du mode
+      formaté).
+- [x] **X4** Dictionnaire actif seul au démarrage (décision 14), repli sur l'anglais
+      journalisé, contrôle `check-bundle`. Paquet initial : 460 397 → 415 140 octets
+      (mesuré avant les textes de X1 et X2).
+- [x] **X5** Extension ajoutée après le dialogue : jamais de remplacement sans
+      question (refus `appendedNameExists`) ; format d'« Enregistrer sous » d'un PMD
+      par extension ; `homepage` retiré de `Cargo.toml`.
+- [x] **X6** Version 0.4.0 (`package.json`, `Cargo.toml`, `Cargo.lock`,
+      `tauri.conf.json`), CHANGELOG, README, notes proposées
+      (`.github/whats-new/0.4.0.md`, copie assemblée dans
+      `docs/NOTES-VERSION-0.4.0.md`), documents de suivi.
+
+#### Limites connues de l'étape 5 (0.4.0)
+
+- [ ] Recette Windows à faire : export PDF (modifié, non enregistré, lecture seule,
+      refus), export HTML et sa question, barre et recherche en aperçu, refus d'un nom
+      complété déjà pris, « Enregistrer sous » `rapport.v2`, langue au démarrage.
+- [ ] Export PDF fidèle : le PDF est produit en mémoire avant le dialogue (un document
+      long prend le temps de sa mise en page, sans indicateur propre).
+- [ ] Export HTML d'un PMD : le corps seul, avec le rendu Markdown de Celvrite (pas la
+      mise en page PMD) ; images `asset:`, directives, champs, attributs et style
+      perdus (annoncés).
+- [ ] Nom complété déjà pris : refus clair plutôt qu'une question (pas de second
+      dialogue) ; taper le nom complet passe par la confirmation du dialogue.
+- [ ] Les notes de version sont une proposition : la section « What's new » est dans
+      `.github/whats-new/0.4.0.md` (obligatoire pour `release.yml` et ses tests dès
+      que la version du dépôt est 0.4.0) ; `docs/NOTES-VERSION-0.4.0.md` en est la
+      copie assemblée, pour relecture, vérifiée par un test.
+
+#### Ce qui reste pour la 0.5.0
+
+- [ ] Mode formaté (Milkdown) pour les PMD qui ne contiennent que du Markdown
+      classique (décision 11), puis la syntaxe propre au PMD.
+- [ ] Insertion et dépôt d'images dans un PMD (décision 9), export en PMD d'un PMD
+      ouvert.
+- [ ] Modifier un PMD commenté ou signé (aujourd'hui en lecture seule).
+- [ ] Phrases propres pour les autres codes de refus de l'outil (16 aujourd'hui).

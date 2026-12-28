@@ -876,7 +876,7 @@ démarrage : theme-boot ──► i18n/index.ts (évalué une fois)
   perdre. Le risque de laisser des textes dans l'ancienne langue, ou de toucher à un
   document non enregistré pendant la reconstruction, est hors de proportion avec le
   besoin (un réglage qu'on change rarement). Le panneau annonce donc « appliquée au
-  prochain démarrage », dans la langue choisie (`messagesFor`).
+  prochain démarrage », dans la langue choisie (`loadMessages`, X4 de 0.4.0).
 - **Ce qui suit la langue** : `lang` de la page (posé par `theme-boot`, avant
   l'interface) ; dans le HTML exporté, `lang` sur les seuls éléments écrits par Celvrite
   (notes, lien de retour, image absente sans texte alternatif, diagramme sans titre,
@@ -886,12 +886,19 @@ démarrage : theme-boot ──► i18n/index.ts (évalué une fois)
   natifs (transmis à Rust par `src/ipc/`) ; libellé « Quitter » du menu macOS. Ce qui
   ne la suit pas : journal (diagnostic), textes de `tauri.conf.json` (une seule valeur ;
   titre initial de la fenêtre neutre, « Celvrite », M2).
-- **Taille.** Les deux dictionnaires sont dans le paquet initial (environ 17 Ko de
-  plus) : `messagesFor` peut ainsi parler dans la langue choisie sans attente. Un
-  chargement à la demande du dictionnaire inutile est possible (étape 4) : `t` devrait
-  alors être choisi avant l'évaluation des modules de l'interface (point d'entrée qui
-  charge le dictionnaire puis l'application par `import()`), ce qui change la
-  structure du démarrage vérifiée par `check-bundle`.
+- **Dictionnaires à la demande (X4, décision 14 de 0.4.0).** Seul le dictionnaire de
+  la langue active est chargé au démarrage : `i18n/index.ts` le charge par `import()`
+  dans un `await` de premier niveau (cible `es2022`), avant l'évaluation de tout
+  module qui lit `t` ; `t` reste donc une constante synchrone pour le reste de
+  l'application. `fr.ts` et `en.ts` sont chacun dans leur morceau (environ 24 et
+  22 Ko) ; aucun n'est dans le paquet initial, ce que vérifie `check-bundle`
+  (`scripts/bundle-rules.mjs`, `dictionaryCheck`, test qui introduit la faute).
+  L'autre dictionnaire n'est chargé que par le panneau de paramètres, pour annoncer le
+  redémarrage dans la langue choisie (`loadMessages`, repli sur `t` en cas d'échec).
+  Échec du chargement au démarrage : repli sur l'anglais (sur le français si
+  l'anglais échoue aussi), journal `langue.échec` (`loadDictionary`, testé avec des
+  chargeurs injectés). Paquet initial : 460 397 octets avant, 415 140 après (puis
+  environ 406 Ko avec la fin de l'étape 5).
 - **Installateurs (L1, L4).** `bundle.publisher` = « EsyrisX » (sinon « github », tiré
   de l'identifiant) ; NSIS en anglais et en français, langue de Windows ; WiX : un MSI
   par langue (`en-US`, `fr-FR`), Tauri ne sachant pas choisir la langue selon Windows
@@ -924,7 +931,8 @@ premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-pa
   interface que les vrais (`lazy-ui.ts`), donc raccourcis, barre et touche Échap
   inchangés ; pas de double ouverture pendant un chargement. Paramètres et export :
   garde dans `main.ts` (`settingsOpen`, `exportLoading`). Le menu d'export reste au
-  démarrage (son bouton garde sa place), le second dictionnaire aussi (17 Ko).
+  démarrage (son bouton garde sa place) ; les dictionnaires, eux, sont à part depuis
+  X4 (0.4.0, voir « Dictionnaires à la demande »).
 - **Mesures (P1)** : `scripts/measure-bundle.mjs` (module par module, minifié et gzip),
   `scripts/measure-startup.mjs` (fenêtre visible = interface rendue ; PSS de tous les
   processus). Le rapport de composition est écrit dans `build-report/` : tout `dist/`
