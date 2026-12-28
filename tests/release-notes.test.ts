@@ -293,3 +293,26 @@ describe("X6 (0.4.0) : notes de l'ouverture des fichiers PMD", () => {
     expect(proposal.endsWith(raw)).toBe(true);
   });
 });
+
+describe("M2 (0.4.1) : notes de la version de maintenance", () => {
+  const raw = notesFor("0.4.1");
+  const notes = prose(raw);
+
+  it("annonce la correction et la documentation, avec les mots du site", () => {
+    for (const text of [
+      "Maintenance release.",
+      "kept as text, with no effect",
+      "embedded images, style, fonts, form values, comments, signature",
+      "associate `.pmd` files",
+    ]) {
+      expect(notes, text).toContain(text);
+    }
+    expect(raw).toContain("## Upgrading from an earlier version");
+  });
+
+  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
+    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.4.1.md"), "utf8");
+    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.4.1")).toBe(true);
+    expect(proposal.endsWith(raw)).toBe(true);
+  });
+});

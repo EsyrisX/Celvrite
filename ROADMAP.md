@@ -2749,3 +2749,26 @@ existe en français et en anglais (test).
       ouvert.
 - [ ] Modifier un PMD commenté ou signé (aujourd'hui en lecture seule).
 - [ ] Phrases propres pour les autres codes de refus de l'outil (16 aujourd'hui).
+
+## 0.4.1 : maintenance
+
+Validée par EsyrisX le 28/12/2026, une seule étape. Base : `version/0.4.1` à `bf3794a`
+(`v0.4.0` publiée le 28/12/2026, plus deux commits de documentation de la
+supervision : README, association `.pmd` sous Windows et captures PMD ; CHANGELOG
+0.4.0, « pas encore branché » retiré).
+
+- [x] **M1** : « Enregistrer sous » d'un PMD en Markdown : directives et attributs ne
+      sont plus annoncés comme perdus ; deux listes (perdus / gardés comme texte, sans
+      effet), une liste vide n'apparaît pas, aucune question si les deux le sont.
+      Tests d'abord (report.pmd, chaque combinaison, deux langues). Export HTML d'un
+      PMD : déjà juste, inchangé.
+- [x] **M2** : version 0.4.1, CHANGELOG « non publiée », notes
+      (`.github/whats-new/0.4.1.md` et sa copie testée `docs/NOTES-VERSION-0.4.1.md`),
+      ROADMAP, HANDOVER.
+
+### Limites connues de la 0.4.1
+
+- [ ] Recette Windows à faire : « Enregistrer sous » de `report.pmd` en `.md` (deux
+      listes), d'un PMD sans directives ni attributs (une liste), d'un PMD sans perte
+      (aucune question).
+- [ ] La CI n'a pas tourné (pas de push par le développeur).

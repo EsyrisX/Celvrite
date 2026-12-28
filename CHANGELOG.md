@@ -10,6 +10,24 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
+## [0.4.1] - non publiée
+
+Version de maintenance de la 0.4.0. La date sera posée après la publication.
+
+### Corrigé
+
+- « Enregistrer sous » d'un fichier PMD en Markdown : la question avant l'écriture
+  annonçait les directives, les champs de formulaire et les attributs
+  (`{#id .classe clé=valeur}`) comme perdus. Ils restent dans le fichier `.md`,
+  gardés comme texte, sans effet. La question donne maintenant deux listes : ce qui
+  est perdu (images intégrées, style, polices, valeurs du formulaire, commentaires,
+  signature) et ce qui est gardé comme texte.
+
+### Documentation
+
+- README : les installateurs associent aussi les fichiers `.pmd` à Celvrite (Windows) ;
+  captures de l'aperçu et du mode brut d'un fichier PMD.
+
 ## [0.4.0] - 2026-12-28
 
 Ouvrir, voir, modifier, enregistrer et exporter les fichiers **PMD** (Portable
