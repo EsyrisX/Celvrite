@@ -91,8 +91,8 @@ Two kinds of installers:
 - **MSI installers**, one per language: `Celvrite_<version>_x64_en-US.msi` (English) and
   `Celvrite_<version>_x64_fr-FR.msi` (French).
 
-The installer can associate `.md` and `.markdown` files with Celvrite. If you already
-chose another program for these files, Windows keeps your choice.
+The installer can associate `.md`, `.markdown` and `.pmd` files with Celvrite. If you
+already chose another program for these files, Windows keeps your choice.
 
 #### Windows SmartScreen warning
 

@@ -88,7 +88,7 @@ fichiers avec l'implémentation de référence (`pmd-rs`, commit `d2d8b89`).
   (noms de caractères du HTML Standard, CC BY 4.0 ; table Unicode, Unicode License v3).
 - `src-tauri/src/pmd_file.rs` : découpe d'un fichier PMD en tête, corps et queue,
   vérification avant l'écriture, réenregistrement de la section `layout`, aperçu des
-  pages en SVG identique à `pmd svg` (pas encore branché à l'application).
+  pages en SVG identique à `pmd svg`.
 - Fichiers de référence `tests/fixtures/pmd-edit/` (exemples de la spécification,
   fichiers de `pmd compile` et `pmd record`, pièges, SVG piégés) ; aperçu comparé à
   `pmd svg` dans la CI ; construction avec `--locked`.
