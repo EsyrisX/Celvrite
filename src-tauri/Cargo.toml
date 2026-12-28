@@ -1,6 +1,6 @@
 [package]
 name = "celvrite"
-version = "0.4.1"
+version = "0.4.2"
 description = "Éditeur Markdown de bureau léger"
 authors = ["EsyrisX"]
 license = "MIT"

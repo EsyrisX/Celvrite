@@ -316,3 +316,27 @@ describe("M2 (0.4.1) : notes de la version de maintenance", () => {
     expect(proposal.endsWith(raw)).toBe(true);
   });
 });
+
+describe("N5 (0.4.2) : notes de la version de maintenance", () => {
+  const raw = notesFor("0.4.2");
+  const notes = prose(raw);
+
+  it("annonce la construction en conteneur, mêmes glibc, et les actions épinglées", () => {
+    for (const text of [
+      "Maintenance release.",
+      "Nothing changes in the application itself",
+      "glibc 2.34 or later for the `.deb` and `.rpm` packages",
+      "glibc 2.35 or later for the AppImage",
+      "pinned to an exact version",
+    ]) {
+      expect(notes, text).toContain(text);
+    }
+    expect(raw).toContain("## Upgrading from an earlier version");
+  });
+
+  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
+    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.4.2.md"), "utf8");
+    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.4.2")).toBe(true);
+    expect(proposal.endsWith(raw)).toBe(true);
+  });
+});

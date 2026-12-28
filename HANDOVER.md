@@ -1,56 +1,55 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.4.1 (maintenance), le 28/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.4.2 (maintenance), le 28/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
-  développement). **0.4.0 publiée** le 28/12/2026 (ouvrir, voir, modifier, enregistrer
-  et exporter les fichiers PMD ; étiquette `v0.4.0` ; `main` de GitHub = `c3146cd`).
-  Dépôt : `EsyrisX/Celvrite`. Rust 1.100.1 figé par `rust-toolchain.toml`.
-- En cours : **0.4.1, maintenance** (validée par EsyrisX le 28/12/2026, une seule
-  étape), branche `version/0.4.1` créée par la supervision à `dee9f9f` (`v0.4.0` plus
-  deux commits de documentation : association `.pmd` sous Windows et captures PMD dans
-  le README, « pas encore branché » retiré du CHANGELOG 0.4.0).
+  développement). **0.4.1 publiée** le 28/12/2026 (étiquette `v0.4.1` ; `main` de
+  GitHub = `0de1880`). Dépôt : `EsyrisX/Celvrite`. **Historique réécrit le
+  28/12/2026** (anonymat) : tous les numéros de commit ont changé, le contenu non ;
+  tout clone antérieur est périmé (clone neuf obligatoire). Rust 1.100.1 figé par
+  `rust-toolchain.toml`.
+- En cours : **0.4.2, maintenance** (validée par EsyrisX le 28/12/2026, une seule
+  étape), branche `version/0.4.2` créée par la supervision à `d5e64ca` (`v0.4.1` plus
+  la correction des numéros de commit cités dans les documents).
 - **Étape livrée, en attente de revue.** Commits :
-  - `fix(M1)` : « Enregistrer sous » d'un PMD en Markdown : la question des pertes
-    classait directives et attributs parmi les « Perdus », alors que le corps est
-    écrit tel quel (ils restent dans le `.md`, comme texte sans effet). Deux listes :
-    perdus (images intégrées, style, polices, valeurs du formulaire, commentaires,
-    signature) et « gardés comme texte, sans effet » (directives et champs de
-    formulaire, attributs) ; une liste vide n'apparaît pas ; aucune question si les
-    deux le sont. Classement dans `src/pmd/save-as.ts` (`KEPT_AS_TEXT`), Rust
-    inchangé. Tests écrits d'abord et vus échouer (`tests/pmd-save-dom.test.ts`,
-    `pmd_file::fixture_tests::report_pmd_pertes_markdown`). Export HTML d'un PMD :
-    déjà « gardés comme texte », inchangé.
-  - `docs(M2)` : version 0.4.1, CHANGELOG (« non publiée »), notes
-    (`.github/whats-new/0.4.1.md`, exigé par `release.yml` et ses tests, et sa copie
-    assemblée pour relecture `docs/NOTES-VERSION-0.4.1.md`, vérifiée par un test),
-    ROADMAP, HANDOVER.
-- Livraison : `celvrite-0.4.1-<hash>.bundle`, plage `origin/version/0.4.1..main` ; il
-  s'applique en avance rapide sur `version/0.4.1`. Le développeur ne pousse jamais sur
+  - `fix(N1)` : chemins d'exemple `jo` remplacés par `user` (`paths.rs`, trois tests,
+    HANDOVER) ; Alice, Bob et Jane Doe laissés (noms conventionnels, exemple de la
+    spécification PMD recopié octet pour octet).
+  - `ci(N2)` : actions de `ci.yml` épinglées par empreinte (mêmes que `release.yml`,
+    vérifiées par `git ls-remote`) ; `scripts/check-pinned-actions.mjs` lancé par
+    `pnpm check` (`check:actions`), test qui introduit la faute.
+  - `chore(N3)` : intitulés de la question des pertes d'un PMD dans une constante par
+    dictionnaire (`PMD_LOSS_HEADINGS`), aucun changement visible.
+  - `ci(N4)` : paquets Linux construits dans un conteneur `ubuntu:22.04` sur un
+    exécuteur `ubuntu-24.04` ; mêmes limites glibc ; `check-glibc.sh` inchangé.
+    **Non essayé ici** (pas de Docker utilisable) : essai à blanc complet de
+    `release.yml` à faire par la supervision.
+  - `docs(N5)` : version 0.4.2, CHANGELOG (« non publiée »), notes
+    (`.github/whats-new/0.4.2.md` et sa copie testée `docs/NOTES-VERSION-0.4.2.md`),
+    ROADMAP (0.4.2, 0.5.0 annoncée), HANDOVER.
+- Livraison : `celvrite-0.4.2-<hash>.bundle`, plage `origin/version/0.4.2..main` ; il
+  s'applique en avance rapide sur `version/0.4.2`. Le développeur ne pousse jamais sur
   GitHub et ne crée aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 466 tests TS + 1 mesure ignorée ; 207 tests Rust + 1 mesure ignorée, clippy (Linux, cible Windows), fmt |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.4.1 : non exécuté                                                                                                                                                                |
-| Compilation (CI, 3 systèmes)                 | 0.4.1 : non exécuté                                                                                                                                                                |
-| Recette manuelle Windows                     | 0.4.0 : faite par EsyrisX (publiée le 28/12/2026) ; 0.4.1 : non faite                                                                                                              |
+| Niveau                                       | Statut                                                                                                                                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` : 1 473 tests TS + 1 mesure ignorée ; 207 tests Rust + 1 mesure ignorée, clippy (Linux, cible Windows), fmt, actionlint |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.4.2 : non exécuté                                                                                                                                                                            |
+| Compilation (CI, 3 systèmes)                 | 0.4.2 : non exécuté ; essai à blanc de `release.yml` (N4) à faire                                                                                                                              |
+| Recette manuelle Windows                     | 0.4.1 : faite par EsyrisX (publiée le 28/12/2026) ; 0.4.2 : non faite (rien de visible ; recette Linux des paquets en conteneur)                                                               |
 
-Mesures : paquet initial 416 824 octets, inchangé depuis la 0.4.0 (les textes de M1
-sont dans les dictionnaires et `src/pmd/save-as.ts`, à part) ; binaire non remesuré
-(aucun changement Rust hors tests et commentaires).
+Mesures : paquet initial 416 824 octets, inchangé ; binaire non remesuré (aucun
+changement Rust hors tests).
 
 ## Non vérifié
 
-- La nouvelle question de M1 dans une vraie fenêtre (testée sous jsdom) : dialogue
-  natif avec deux listes, retours à la ligne sous Windows.
-- G1 dans `release.yml` (construction sous Ubuntu 22.04, `check-glibc.sh`) : vérifié
-  ici sur un binaire construit sous Ubuntu 24.04 seulement.
+- N4 sur GitHub : construction en conteneur, `container` vide sous Windows et macOS,
+  AppImage (linuxdeploy sans FUSE), glibc mesurée par `check-glibc.sh`.
 - Sécurité de l'aperçu dans WebKitGTK et WKWebView ; les commits de `pmd-rs` après
   `d2d8b89`.
 
@@ -66,8 +65,10 @@ sont dans les dictionnaires et `src/pmd/save-as.ts`, à part) ; binaire non reme
   `no-font`, sans aperçu ni export PDF, et ne s'enregistre pas en PMD. À confirmer.
 - Grec ou cyrillique dans les polices de l'export ; trait d'union conditionnel
   (U+00AD) refusé.
-- SignPath : plus tard (`docs/SIGNPATH.md`). Avant le 23/03/2027 : job Linux de
-  `release.yml` sur `ubuntu-24.04` ou base 22.04 en conteneur (revoir alors G1).
+- SignPath : plus tard (`docs/SIGNPATH.md`).
+- Périmètre de la 0.5.0 (`ROADMAP.md`) : PDF sur les trois systèmes avec
+  `pmd-layout`, mode formaté pour les PMD, aperçu avec liens et texte sélectionnable,
+  images dans un PMD, polices grecques et cyrilliques.
 - Toujours ouvertes : différer le langage du mode brut ; captures Windows ; textes en
   français dans les installateurs ; termes « Source mode » et « Formatted mode » ;
   phrase de `CLAUDE.md` sur `src/i18n/fr.ts` (il y a aussi `en.ts`) ; HTML brut à
@@ -86,9 +87,10 @@ pnpm check                                        # typecheck, lint, format, tes
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 cargo clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings
 actionlint                                        # workflows (avec shellcheck)
+node scripts/check-pinned-actions.mjs             # N2 (0.4.2) : actions épinglées (aussi dans pnpm check)
 pnpm tauri icon assets/brand/icon-1024.png        # icônes PNG, puis copier icon.ico et icon.icns du pack
 node scripts/check-brand-name.mjs [--warn]        # images sans l'ancien nom
-node scripts/release-notes.mjs 0.4.1              # notes (modèle + .github/whats-new/<version>.md)
+node scripts/release-notes.mjs 0.4.2              # notes (modèle + .github/whats-new/<version>.md)
 node scripts/check-tag-identity.mjs <type> <nom> <adresse> [<étiquette>]  # P3 (release.yml)
 node scripts/pmd-edit-fixtures.mjs                # C4 (0.4.0) : fichiers fabriqués de tests/fixtures/pmd-edit/
 PMD_BIN=/chemin/pmd cargo test --locked pmd_file  # aperçu comparé à pmd svg (dans src-tauri)

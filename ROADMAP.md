@@ -2789,3 +2789,30 @@ les documents après la réécriture de l'historique).
       exécuteur `ubuntu-24.04` (l'image `ubuntu-22.04` de GitHub est retirée le
       17/04/2027) ; mêmes limites (`.deb` et `.rpm` glibc 2.34, AppImage 2.35),
       `check-glibc.sh` inchangé ; raisons et risques dans `ARCHITECTURE.md`.
+- [x] **N5** : version 0.4.2, CHANGELOG « non publiée », notes
+      (`.github/whats-new/0.4.2.md` et sa copie testée `docs/NOTES-VERSION-0.4.2.md`),
+      ROADMAP, HANDOVER.
+
+### Limites connues de la 0.4.2
+
+- [ ] **N4 non essayé** : aucun Docker utilisable ici ; à valider par un essai à
+      blanc complet de `release.yml` (7 installateurs, `check-glibc.sh` sur le `.deb`,
+      le `.rpm` et l'AppImage, `container` vide sous Windows et macOS).
+- [ ] Image `ubuntu:22.04` désignée par son étiquette (correctifs de Jammy suivis ;
+      glibc 2.35, dérive bloquée par `check-glibc.sh`). Ubuntu 22.04 reste maintenue
+      jusqu'en avril 2027 (support standard), puis en ESM : à revoir alors.
+- [ ] La CI n'a pas tourné (pas de push par le développeur) ; recette Linux des
+      paquets construits en conteneur à faire.
+
+## 0.5.0 : annoncée (périmètre à décider par EsyrisX)
+
+- [ ] **Étude du PDF sur les trois systèmes avec `pmd-layout`** : remplacer
+      l'impression de la WebView (sans effet sous Linux et macOS) par un PDF produit
+      par Celvrite, comme l'export PDF fidèle d'un PMD.
+- [ ] **Mode formaté pour les PMD** (décision 11 de la 0.4.0) : d'abord les PMD qui ne
+      contiennent que du Markdown classique, puis la syntaxe propre au PMD.
+- [ ] **Aperçu avec liens cliquables et texte sélectionnable** (aujourd'hui des images,
+      décision de principe de C3 : à revoir avec la sécurité de l'aperçu).
+- [ ] **Images dans un PMD** : insertion et dépôt (décision 9 de la 0.4.0).
+- [ ] **Polices grecques et cyrilliques** (export PMD et PDF).
+- [ ] Toujours prévu, plus tard : demande à SignPath Foundation (`docs/SIGNPATH.md`).

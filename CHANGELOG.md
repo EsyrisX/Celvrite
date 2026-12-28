@@ -10,6 +10,27 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
+## [0.4.2] - non publiée
+
+Version de maintenance de la 0.4.1 : rien ne change dans l'application. La date sera
+posée après la publication.
+
+### Modifié
+
+- Paquets Linux (`.deb`, `.rpm`, AppImage) construits sur Ubuntu 22.04 dans un
+  conteneur, GitHub retirant ses machines Ubuntu 22.04 en 2027. Configuration requise
+  inchangée : glibc 2.34 ou plus pour le `.deb` et le `.rpm`, 2.35 ou plus pour
+  l'AppImage.
+
+### Développement
+
+- Intégration continue : toutes les actions GitHub de `ci.yml` sont épinglées par
+  l'empreinte de leur commit, comme celles de la publication ; `pnpm check` refuse une
+  action qui ne l'est pas.
+- Exemples des tests : chemins avec un nom d'utilisateur neutre (`user`).
+- Textes de la question des pertes d'un fichier PMD écrits une seule fois (aucun
+  changement visible).
+
 ## [0.4.1] - 2026-12-28
 
 Version de maintenance de la 0.4.0.
