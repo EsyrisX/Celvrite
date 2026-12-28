@@ -41,6 +41,10 @@ describe("R1 : adresse du dépôt", () => {
       bundle: { homepage: string };
     };
     expect(conf.bundle.homepage).toBe(NEW);
+    // X5 (0.4.0) : plus de `homepage` dans Cargo.toml. Les installateurs (deb, rpm,
+    // NSIS, MSI) prennent `bundle.homepage` de tauri.conf.json, Cargo.toml n'étant
+    // qu'un repli (tauri-utils 2.11) ; « À propos » utilise REPOSITORY_URL.
+    expect(read("src-tauri", "Cargo.toml")).not.toMatch(/^homepage\s*=/mu);
     for (const doc of ["README.md", "CONTRIBUTING.md", "assets/brand/TRADEMARKS.md"]) {
       expect(read(doc), doc).toContain(NEW);
     }

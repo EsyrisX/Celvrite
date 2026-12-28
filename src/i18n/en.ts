@@ -682,6 +682,8 @@ export const en: Messages = {
         : `The file no longer exists: ${path}\nIt was removed from the recent files.`,
     openInAnotherTab: (path: string) =>
       `This file is already open in another tab: ${path}\nClose that tab, or choose another name.`,
+    appendedNameExists: (path: string) =>
+      `Nothing was written: with the extension added, the name is that of a file that already exists: ${path}\nChoose another name, or type this full name to replace that file.`,
     documentNotSaved: "Save the document first: the image path is written relative to its folder.",
     imageTooLarge: (path: string) => `Image too large (over 20 MB): ${path}`,
     notAnImage: (path: string) => `This file is not a recognized image: ${path}`,

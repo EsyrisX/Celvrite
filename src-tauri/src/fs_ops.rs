@@ -197,6 +197,27 @@ fn resolve_target(path: &Path) -> PathBuf {
 
 /// Ajoute `.md` si l'utilisateur a saisi un nom sans extension dans « Enregistrer sous ».
 /// (Sous Linux, les dialogues GTK n'ajoutent pas l'extension automatiquement.)
+/// X5 (0.4.0) : le dialogue d'enregistrement demande confirmation avant de
+/// remplacer le fichier dont on a tapé le nom, pas celui dont le nom est complété
+/// après coup (extension ajoutée). Si ce nom complété existe déjà, même sous forme
+/// de lien, on refuse plutôt que de le remplacer sans question.
+pub fn refuse_completed_name_if_taken(chosen: &Path, target: &Path) -> AppResult<()> {
+    if chosen != target && fs::symlink_metadata(target).is_ok() {
+        return Err(AppError::AppendedNameExists {
+            path: target.display().to_string(),
+        });
+    }
+    Ok(())
+}
+
+/// « Enregistrer sous » d'un document Markdown : `.md` ajouté s'il n'y a pas
+/// d'extension, sans jamais remplacer sans question (X5).
+pub fn markdown_save_as_target(chosen: PathBuf) -> AppResult<PathBuf> {
+    let target = ensure_markdown_extension(chosen.clone());
+    refuse_completed_name_if_taken(&chosen, &target)?;
+    Ok(target)
+}
+
 pub fn ensure_markdown_extension(path: PathBuf) -> PathBuf {
     if path.extension().is_some() {
         path
@@ -299,6 +320,25 @@ pub fn read_image(path: &Path) -> AppResult<ImageData> {
 
 #[cfg(test)]
 mod tests {
+    // X5 (0.4.0) : « notes » choisi, « notes.md » existe : le dialogue n'a rien
+    // demandé pour « notes.md », donc refus ; tapé en entier, il a été confirmé.
+    #[test]
+    fn save_as_never_replaces_a_file_named_by_the_added_extension() {
+        let dir = tempfile::tempdir().unwrap();
+        let taken = dir.path().join("notes.md");
+        fs::write(&taken, b"ancien").unwrap();
+        let err = markdown_save_as_target(dir.path().join("notes")).unwrap_err();
+        assert!(
+            matches!(err, AppError::AppendedNameExists { ref path } if path.ends_with("notes.md"))
+        );
+        assert_eq!(fs::read(&taken).unwrap(), b"ancien");
+        assert_eq!(markdown_save_as_target(taken.clone()).unwrap(), taken);
+        assert_eq!(
+            markdown_save_as_target(dir.path().join("libre")).unwrap(),
+            dir.path().join("libre.md")
+        );
+    }
+
     #[test]
     fn fingerprint_file_matches_the_bytes_read_and_reports_missing_files() {
         let dir = tempfile::tempdir().unwrap();

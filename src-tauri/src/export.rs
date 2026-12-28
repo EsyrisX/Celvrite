@@ -102,6 +102,14 @@ pub fn ensure_extension(path: PathBuf, format: ExportFormat) -> PathBuf {
     path.with_file_name(name)
 }
 
+/// Chemin d'export après le dialogue : extension du format ajoutée si besoin, sans
+/// jamais remplacer sans question un fichier qui porte le nom complété (X5).
+pub fn export_target(chosen: PathBuf, format: ExportFormat) -> AppResult<PathBuf> {
+    let target = ensure_extension(chosen.clone(), format);
+    crate::fs_ops::refuse_completed_name_if_taken(&chosen, &target)?;
+    Ok(target)
+}
+
 /// Nom proposé dans le dialogue : celui du document, avec l'extension du format.
 pub fn suggested_name(document_name: &str, format: ExportFormat) -> String {
     let stem = Path::new(document_name)
@@ -181,6 +189,34 @@ mod tests {
         assert_eq!(
             ensure_extension("a/v1.2".into(), f),
             PathBuf::from("a/v1.2.html")
+        );
+    }
+
+    // X5 (0.4.0) : « notes.md » choisi pour un export HTML, « notes.md.html » existe.
+    #[test]
+    fn export_never_replaces_a_file_named_by_the_added_extension() {
+        let dir = tempfile::tempdir().unwrap();
+        let taken = dir.path().join("notes.md.html");
+        fs::write(&taken, b"ancien").unwrap();
+        for format in [ExportFormat::Html, ExportFormat::Pdf] {
+            let chosen = dir.path().join("notes.md");
+            if format == ExportFormat::Pdf {
+                fs::write(dir.path().join("notes.md.pdf"), b"ancien").unwrap();
+            }
+            let err = export_target(chosen, format).unwrap_err();
+            assert!(
+                matches!(err, AppError::AppendedNameExists { .. }),
+                "{format:?}"
+            );
+        }
+        assert_eq!(fs::read(&taken).unwrap(), b"ancien");
+        assert_eq!(
+            export_target(taken.clone(), ExportFormat::Html).unwrap(),
+            taken
+        );
+        assert_eq!(
+            export_target(dir.path().join("libre"), ExportFormat::Pdf).unwrap(),
+            dir.path().join("libre.pdf")
         );
     }
 

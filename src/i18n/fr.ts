@@ -721,6 +721,8 @@ export const fr = {
         : `Le fichier n'existe plus : ${path}\nIl a été retiré des fichiers récents.`,
     openInAnotherTab: (path: string) =>
       `Ce fichier est déjà ouvert dans un autre onglet : ${path}\nFermez cet onglet, ou choisissez un autre nom.`,
+    appendedNameExists: (path: string) =>
+      `Rien n'a été écrit : avec l'extension ajoutée, le nom devient celui d'un fichier qui existe déjà : ${path}\nChoisissez un autre nom, ou tapez ce nom complet pour remplacer ce fichier.`,
     documentNotSaved:
       "Enregistrez d'abord le document : le chemin de l'image est écrit relativement à son dossier.",
     imageTooLarge: (path: string) => `Image trop lourde (plus de 20 Mo) : ${path}`,

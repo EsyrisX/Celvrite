@@ -21,6 +21,8 @@ export function errorMessage(err: unknown): string {
         return t.errors.recentMissing(err.path);
       case "openInAnotherTab":
         return t.errors.openInAnotherTab(err.path);
+      case "appendedNameExists":
+        return t.errors.appendedNameExists(err.path);
       case "imageTooLarge":
         return t.errors.imageTooLarge(err.path);
       case "notAnImage":

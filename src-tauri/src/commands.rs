@@ -665,7 +665,7 @@ pub async fn save_file_as(
     let Some(fp) = picked else {
         return Ok(None);
     };
-    let path = fs_ops::ensure_markdown_extension(file_path_to_buf(fp)?);
+    let path = fs_ops::markdown_save_as_target(file_path_to_buf(fp)?)?;
     // Fichier déjà ouvert dans un autre onglet : deux onglets l'écriraient.
     if registry.find_same_file(&path, doc_id).is_some() {
         return Err(AppError::OpenInAnotherTab {
@@ -694,16 +694,32 @@ pub struct PmdSaveAsText {
     pub markdown_filter_name: String,
 }
 
-/// E2 (0.4.0) : format d'un « Enregistrer sous » de document PMD, d'après le nom
-/// choisi : `.pmd` → PMD ; `.md`, `.markdown` ou toute autre extension → Markdown (le
-/// corps seul, comme `save_file_as`) ; sans extension → PMD, `.pmd` ajouté (le
-/// format du document, sans perte).
-fn pmd_save_as_target(path: PathBuf) -> (PathBuf, &'static str) {
-    match path.extension().and_then(|e| e.to_str()) {
-        None => (path.with_extension("pmd"), "pmd"),
-        Some(e) if e.eq_ignore_ascii_case("pmd") => (path, "pmd"),
-        Some(_) => (path, "markdown"),
+/// E2, X5 (0.4.0) : format d'un « Enregistrer sous » de document PMD, d'après le nom
+/// choisi : `.md` et `.markdown` seulement → Markdown (le corps seul, comme
+/// `save_file_as`) ; `.pmd` → PMD ; tout autre nom (sans extension, `.txt`,
+/// « rapport.v2 ») → PMD, `.pmd` ajouté au nom entier (le format du document, sans
+/// perte). Un nom complété qui existe déjà est refusé, jamais remplacé sans question.
+fn pmd_save_as_target(chosen: PathBuf) -> AppResult<(PathBuf, &'static str)> {
+    let is = |e: &str| {
+        chosen
+            .extension()
+            .and_then(|x| x.to_str())
+            .is_some_and(|x| x.eq_ignore_ascii_case(e))
+    };
+    if is("md") || is("markdown") {
+        return Ok((chosen, "markdown"));
     }
+    if is("pmd") {
+        return Ok((chosen, "pmd"));
+    }
+    let mut name = chosen
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_default();
+    name.push(".pmd");
+    let target = chosen.with_file_name(name);
+    fs_ops::refuse_completed_name_if_taken(&chosen, &target)?;
+    Ok((target, "pmd"))
 }
 
 /// E2 (0.4.0) : chemin choisi, en attente de la réponse à la question des pertes.
@@ -795,7 +811,7 @@ pub(crate) fn pmd_save_as_pick_entry(
     path: PathBuf,
     body: &str,
 ) -> AppResult<PmdSaveAsPick> {
-    let (path, format) = pmd_save_as_target(path);
+    let (path, format) = pmd_save_as_target(path)?;
     if registry.find_same_file(&path, Some(doc_id)).is_some() {
         return Err(AppError::OpenInAnotherTab {
             path: path.display().to_string(),
@@ -878,12 +894,14 @@ pub(crate) fn pmd_save_as_write_entry(
             path: path.display().to_string(),
             detail: serde_json::to_string(&doc_id).unwrap_or_default(),
         })?;
+    // X5 : nom complété d'abord (il peut avoir été créé depuis la question des
+    // pertes), puis l'onglet qui l'aurait déjà ouvert.
+    let (path, format) = pmd_save_as_target(path)?;
     if registry.find_same_file(&path, Some(doc_id)).is_some() {
         return Err(AppError::OpenInAnotherTab {
             path: path.display().to_string(),
         });
     }
-    let (path, format) = pmd_save_as_target(path);
     let display = path.display().to_string();
     if format == "markdown" {
         let bytes = crate::document::encode(body, LineEnding::Lf, false);
@@ -949,7 +967,7 @@ pub async fn export_file(
     let Some(fp) = dialog.blocking_save_file() else {
         return Ok(None);
     };
-    let path = crate::export::ensure_extension(file_path_to_buf(fp)?, format);
+    let path = crate::export::export_target(file_path_to_buf(fp)?, format)?;
     crate::export::write_export(&registry, &path, format, &content)?;
     log::info!("export : écrit ({})", format.extension());
     Ok(Some(path.display().to_string()))
@@ -1005,7 +1023,7 @@ pub async fn export_pmd_pdf(
     let Some(fp) = dialog.blocking_save_file() else {
         return Ok(PmdPdfOutcome::Cancelled);
     };
-    let path = crate::export::ensure_extension(file_path_to_buf(fp)?, format);
+    let path = crate::export::export_target(file_path_to_buf(fp)?, format)?;
     crate::export::write_pdf(&registry, &path, &pdf)?;
     log::info!("export : écrit (pdf fidèle d'un PMD)");
     Ok(PmdPdfOutcome::Written {
@@ -3305,17 +3323,34 @@ mod pmd_save_tests {
         assert_eq!(info.title.as_deref(), Some("Simple"));
     }
 
+    // X5 (0.4.0) : modifié. Avant, toute autre extension (« .txt ») donnait du
+    // Markdown ; désormais seuls .md et .markdown le donnent, le reste reste PMD,
+    // « .pmd » ajouté au nom entier.
     #[test]
     fn le_format_suit_l_extension_choisie() {
-        let t = |p: &str| pmd_save_as_target(PathBuf::from(p));
-        assert_eq!(t("/d/a.pmd"), (PathBuf::from("/d/a.pmd"), "pmd"));
-        assert_eq!(t("/d/a.PMD"), (PathBuf::from("/d/a.PMD"), "pmd"));
-        assert_eq!(t("/d/a"), (PathBuf::from("/d/a.pmd"), "pmd"));
-        assert_eq!(t("/d/a.md"), (PathBuf::from("/d/a.md"), "markdown"));
-        assert_eq!(
-            t("/d/a.markdown"),
-            (PathBuf::from("/d/a.markdown"), "markdown")
-        );
-        assert_eq!(t("/d/a.txt"), (PathBuf::from("/d/a.txt"), "markdown"));
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        let t = |p: &str| pmd_save_as_target(d.join(p)).unwrap();
+        assert_eq!(t("a.pmd"), (d.join("a.pmd"), "pmd"));
+        assert_eq!(t("a.PMD"), (d.join("a.PMD"), "pmd"));
+        assert_eq!(t("a"), (d.join("a.pmd"), "pmd"));
+        assert_eq!(t("a.md"), (d.join("a.md"), "markdown"));
+        assert_eq!(t("a.MD"), (d.join("a.MD"), "markdown"));
+        assert_eq!(t("a.markdown"), (d.join("a.markdown"), "markdown"));
+        assert_eq!(t("a.txt"), (d.join("a.txt.pmd"), "pmd"));
+        assert_eq!(t("rapport.v2"), (d.join("rapport.v2.pmd"), "pmd"));
+    }
+
+    // X5 (0.4.0) : « rapport.v2 » choisi, « rapport.v2.pmd » existe : refus, le
+    // fichier existant n'est pas touché ; tapé en entier, il a été confirmé.
+    #[test]
+    fn enregistrer_sous_pmd_ne_remplace_pas_le_nom_complete() {
+        let dir = tempfile::tempdir().unwrap();
+        let taken = dir.path().join("rapport.v2.pmd");
+        std::fs::write(&taken, b"ancien").unwrap();
+        let err = pmd_save_as_target(dir.path().join("rapport.v2")).unwrap_err();
+        assert!(matches!(err, AppError::AppendedNameExists { .. }));
+        assert_eq!(std::fs::read(&taken).unwrap(), b"ancien");
+        assert_eq!(pmd_save_as_target(taken.clone()).unwrap(), (taken, "pmd"));
     }
 }

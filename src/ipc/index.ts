@@ -87,6 +87,7 @@ export type AppError =
   | { kind: "unknownDocument"; path: string; detail: string }
   | { kind: "documentNotSaved"; path: string }
   | { kind: "openInAnotherTab"; path: string }
+  | { kind: "appendedNameExists"; path: string }
   | { kind: "recentMissing"; path: string }
   /** 5.5 : image de plus de 20 Mo (`detail` : taille en octets). */
   | { kind: "imageTooLarge"; path: string; detail: string }
@@ -238,6 +239,7 @@ const APP_ERROR_KINDS = new Set<string>([
   "unknownDocument",
   "documentNotSaved",
   "openInAnotherTab",
+  "appendedNameExists",
   "recentMissing",
   "imageTooLarge",
   "notAnImage",

@@ -44,6 +44,12 @@ pub enum AppError {
     #[error("recent file missing: {path}")]
     RecentMissing { path: String },
 
+    /// X5 (0.4.0) : l'extension ajoutée après le dialogue d'enregistrement donne le
+    /// nom d'un fichier qui existe déjà. Le dialogue n'a demandé confirmation que
+    /// pour le nom tapé : refusé, rien n'est écrit (`path` : le nom complété).
+    #[error("file with the completed name already exists: {path}")]
+    AppendedNameExists { path: String },
+
     /// 5.5 : image de plus de 20 Mo ; `detail` porte la taille en octets.
     #[error("image too large: {path} ({detail} bytes)")]
     ImageTooLarge { path: String, detail: String },
@@ -234,6 +240,14 @@ mod tests {
                 },
                 "pmdPageMissing",
                 Some("7"),
+            ),
+            // X5 (0.4.0) : aussi dans src/ipc/index.ts (test tests/errors.test.ts).
+            (
+                AppError::AppendedNameExists {
+                    path: "/d/a.md".into(),
+                },
+                "appendedNameExists",
+                None,
             ),
         ];
         for (err, kind, detail) in cases {

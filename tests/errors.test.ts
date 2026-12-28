@@ -26,6 +26,17 @@ describe("erreurs venant de Rust", () => {
     );
   });
 
+  // X5 (0.4.0) : nouveau kind, aussi dans error.rs (test pmd_errors_keep_common_shape).
+  it("nom complété par l'extension déjà pris : appendedNameExists, dans les deux langues", async () => {
+    const err = { kind: "appendedNameExists", path: "/d/a.md" };
+    expect(isAppError(err)).toBe(true);
+    const message = errorMessage(err);
+    expect(message).toContain("Rien n'a été écrit");
+    expect(message).toContain("/d/a.md");
+    const { en } = await import("../src/i18n/en");
+    expect(en.errors.appendedNameExists("/d/a.md")).toContain("Nothing was written");
+  });
+
   // R1 (0.3.0) : nouveau kind, aussi dans error.rs (test image_errors_keep_common_shape).
   it("contenu d'export refusé par Rust : invalidExportContent", () => {
     const err = { kind: "invalidExportContent", path: "/a.pmd", detail: "pmd" };

@@ -685,7 +685,11 @@ texte de l'onglet (lecture seule) → format.produce → pertes ? question (Annu
 - Rust écrit l'export sans toucher au document : ni registre, ni empreinte connue, ni
   récents. Un nom sans extension acceptée reçoit celle du format (`notes.md` →
   `notes.md.html`) : un export ne remplace jamais un fichier dont on a tapé le nom. Un
-  fichier ouvert dans un onglet est refusé (`openInAnotherTab`).
+  fichier ouvert dans un onglet est refusé (`openInAnotherTab`). Si le nom complété
+  existe déjà, l'export est refusé (`appendedNameExists`, X5 de 0.4.0) : le dialogue
+  n'a demandé confirmation que pour le nom tapé. Même règle pour « Enregistrer sous »
+  d'un Markdown (`.md` ajouté) et d'un PMD (`.pmd` ajouté) :
+  `fs_ops::refuse_completed_name_if_taken`.
 - Images locales : uniquement `read_image` (contrôles de 5.5), une lecture par cible.
 
 **Rendu HTML (6.12).** `render.ts`, chargé au premier export :
@@ -1281,9 +1285,11 @@ Aperçu modifié    pmd_preview(docId, corps) → PmdDoc::draft : prepare_save p
   autres. Un fichier qui ne se découpe plus n'est jamais écrasé par un mélange :
   refus, « Enregistrer sous » reste possible. Coût : une lecture du fichier par
   enregistrement (quelques centaines de Ko avec les polices).
-- **Format d'« Enregistrer sous »** : d'après l'extension choisie (`.pmd` → PMD ;
-  `.md`, `.markdown` ou autre → Markdown ; sans extension → `.pmd` ajouté), le
-  dialogue natif ne disant pas quel filtre a été choisi. Les pertes viennent de
+- **Format d'« Enregistrer sous »** : d'après l'extension choisie, le dialogue natif
+  ne disant pas quel filtre a été choisi. `.md` et `.markdown` seulement → Markdown ;
+  `.pmd` → PMD ; tout autre nom → PMD, `.pmd` ajouté au nom entier (`notes.txt` →
+  `notes.txt.pmd`, `rapport.v2` → `rapport.v2.pmd`, X5 de 0.4.0), sans jamais
+  remplacer un fichier qui porterait ce nom complété (`appendedNameExists`). Les pertes viennent de
   l'arbre de `pmd-parser` (`pmd_file::markdown_losses`) ; corps illisible : toutes
   annoncées.
 - **Récupération** (`recovery.rs`) : la copie d'un PMD garde le corps, le chemin et
