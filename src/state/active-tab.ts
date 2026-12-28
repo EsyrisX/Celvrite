@@ -49,6 +49,12 @@ export class ActiveTabTarget implements CommandTarget {
     return this.#workspace.active.store.state.pmd !== null;
   }
 
+  /** X3 (0.4.0) : l'onglet actif montre l'aperçu d'un PMD (corps masqué). */
+  get pmdPreview(): boolean {
+    const state = this.#workspace.active.store.state;
+    return state.pmd !== null && state.pmdView === "preview";
+  }
+
   getActiveState(): ActiveState {
     return this.#workspace.active.session.getActiveState();
   }

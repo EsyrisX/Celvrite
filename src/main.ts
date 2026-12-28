@@ -67,7 +67,7 @@ import { createLazyFindPanel, createLazyInsertDialogs } from "./ui/lazy-ui";
 import { lazyModule } from "./ui/lazy";
 import { revealWindow, syncNativeTheme, type NativeWindow } from "./ui/native-window";
 import { createFocusMode, installEscapeHandler } from "./ui/focus-mode";
-import { createPmdUi } from "./ui/pmd-ui";
+import { createPmdUi, showBodyForFind } from "./ui/pmd-ui";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -412,6 +412,11 @@ async function startInterface(): Promise<void> {
     },
     loadFailed(t.loading.find),
   );
+  // X3 (0.4.0) : un PMD en aperçu passe d'abord en mode brut (`showBodyForFind`).
+  const openFind = async (replace: boolean): Promise<void> => {
+    await showBodyForFind(active());
+    findPanel.open(replace);
+  };
   // 0.4.0 (V2) : bandeau d'un document PMD (lecture seule, erreurs), au-dessus de
   // la zone d'édition ; rempli par le module de l'aperçu.
   const pmdBanner = document.createElement("div");
@@ -575,10 +580,10 @@ async function startInterface(): Promise<void> {
       cycleTab(-1);
     },
     "find.open": () => {
-      findPanel.open(false);
+      void openFind(false);
     },
     "find.replace": () => {
-      findPanel.open(true);
+      void openFind(true);
     },
     "view.focus": () => {
       focusMode.toggle();
@@ -632,7 +637,7 @@ async function startInterface(): Promise<void> {
     group(
       t.toolbar.viewGroup,
       button(t.find.open, t.find.openTitle, () => {
-        findPanel.open(false);
+        void openFind(false);
       }),
       settingsButton,
       focusButton,
@@ -727,6 +732,8 @@ async function startInterface(): Promise<void> {
       document.body.dataset.mode = state.mode;
     }
     pmdUi.apply(state);
+    // X3 (0.4.0) : aperçu ↔ brut d'un PMD change ce que la barre permet.
+    formatToolbar.update();
   });
 
   // Fermeture : si le gestionnaire appelle `preventDefault()`, la fenêtre reste ouverte.

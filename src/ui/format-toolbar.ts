@@ -187,7 +187,9 @@ export function createFormatToolbar(
       button.setAttribute("aria-describedby", reasonId(reason));
     }
   };
-  const otherMode = (): Reason => (target.mode === "raw" ? "onlyRich" : "onlyRaw");
+  // X3 (0.4.0) : un PMD n'a pas de mode formaté (0.5.0) : la raison le dit.
+  const otherMode = (): Reason =>
+    target.pmd === true ? "richOnlyPmd" : target.mode === "raw" ? "onlyRich" : "onlyRaw";
 
   /** Ouvre un dialogue puis exécute la commande obtenue (rien si annulé). */
   const withDialog = (open: (d: InsertDialogs) => Promise<EditCommand | null>) => ({
@@ -414,6 +416,7 @@ export function createFormatToolbar(
   /** Raison pour laquelle `command` est indisponible maintenant (`null` : disponible). */
   const reasonFor = (command: EditCommand, state: ActiveState): Reason | null => {
     if (target.readOnly === true) return "readOnlyPmd";
+    if (target.pmdPreview === true) return "pmdPreview";
     if (command.id === "image" && target.pmd === true) return "imageInPmd";
     if (!target.supports(command.id)) return otherMode();
     if (command.id === "undo" && !state.canUndo) return "nothingToUndo";
@@ -438,7 +441,13 @@ export function createFormatToolbar(
     setUnavailable(
       menuButton,
       menuTitle,
-      target.readOnly === true ? "readOnlyPmd" : headings ? null : otherMode(),
+      target.readOnly === true
+        ? "readOnlyPmd"
+        : target.pmdPreview === true
+          ? "pmdPreview"
+          : headings
+            ? null
+            : otherMode(),
     );
     if (!headings && !menu.hidden) closeMenu(false);
     let current: string = f.paragraph;

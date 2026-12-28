@@ -203,6 +203,11 @@ export interface CommandTarget {
   readonly readOnly?: boolean;
   /** E1 (0.4.0) : document PMD : les images ne peuvent pas y être ajoutées. */
   readonly pmd?: boolean;
+  /**
+   * X3 (0.4.0) : document PMD affiché en aperçu : le corps (éditeur brut masqué) ne se
+   * modifie pas d'ici ; aucune commande.
+   */
+  readonly pmdPreview?: boolean;
   /** Exécute la commande ; `false` si elle n'est pas disponible ou ne s'applique pas. */
   execute(command: EditCommand): boolean;
   supports(id: CommandId): boolean;

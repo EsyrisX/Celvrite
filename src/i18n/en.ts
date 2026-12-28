@@ -367,6 +367,8 @@ export const en: Messages = {
       notInTable: "Place the cursor in a table",
       readOnlyPmd: "This PMD file is read-only (comments or signature)",
       imageInPmd: "Images cannot be added to a PMD file",
+      pmdPreview: "Preview: switch to source mode (Ctrl+E) to edit the body",
+      richOnlyPmd: "Available in formatted mode, not yet for a PMD file",
     },
     glyphs: {
       undo: "↶",

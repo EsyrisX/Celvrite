@@ -2662,3 +2662,38 @@ Mesures :
 - [ ] G1 : vérifié sur un binaire construit sous Ubuntu 24.04 (glibc 2.39) ; le
       contrôle de vérité reste `check-glibc.sh` dans un essai à blanc de
       `release.yml` (Ubuntu 22.04).
+
+### Étape 5 : exports, dernières corrections, documents, préparation de la sortie
+
+Validée par EsyrisX le 28/12/2026. Étape 4 et F1 acceptées ; recette Windows 41.1 à
+41.19 faite par EsyrisX le 28/12/2026 (41.11 refait après F1). Décisions du
+28/12/2026 : **D13** (export PDF d'un PMD = PDF fidèle de `pmd-layout`, identique à
+`pmd pdf`) et **D14** (seul le dictionnaire de la langue active au démarrage, limite
+de 450 Ko inchangée).
+
+#### X3 : commandes d'un PMD ouvert
+
+| Commande                                        | État pour un PMD                                             | Raison (infobulle ou message)                 |
+| ----------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| Ouvrir, Récents, dépôt d'un `.pmd`, double-clic | actif                                                        | —                                             |
+| Enregistrer (Ctrl+S)                            | actif ; désactivé en lecture seule (commentaires, signature) | `pmd.saveReadOnly` (décision 4)               |
+| Enregistrer sous                                | actif (PMD ou Markdown)                                      | —                                             |
+| Sauvegarde automatique                          | active (même vérification que Ctrl+S)                        | refus : barre d'état (`pmd.autoSaveRefused`)  |
+| Bouton de mode, Ctrl+E                          | aperçu ↔ mode brut ; jamais le mode formaté                  | décision 11 (0.5.0)                           |
+| Barre de mise en forme, Ctrl+B / I / K          | active en mode brut ; désactivée en aperçu                   | `format.unavailable.pmdPreview` (X3)          |
+| Barre de mise en forme (lecture seule)          | désactivée                                                   | `format.unavailable.readOnlyPmd` (décision 4) |
+| Lignes et colonnes de tableau, menu formaté     | désactivées (propres au mode formaté)                        | `format.unavailable.richOnlyPmd` (X3)         |
+| Insérer une image                               | désactivée                                                   | `format.unavailable.imageInPmd` (décision 9)  |
+| Déposer une image                               | refusé, rien n'est inséré                                    | message `pmd.noImages` (décision 9)           |
+| Rechercher, Remplacer (Ctrl+F, Ctrl+H)          | actifs ; depuis l'aperçu, passent d'abord en mode brut (X3)  | —                                             |
+| Exporter en HTML                                | actif : corps seul, pertes PMD annoncées (X2)                | —                                             |
+| Exporter en PDF                                 | actif : PDF fidèle (X1, décision 13)                         | —                                             |
+| Exporter en PMD                                 | désactivé                                                    | `pmd.exportDisabled` (décision 9)             |
+| Zoom, mode concentration, onglets, thème        | actifs                                                       | —                                             |
+| Titre du document (métadonnées)                 | jamais modifié                                               | décision 9                                    |
+
+Corrections trouvées en faisant cette liste (X3) : en aperçu, la barre de mise en
+forme, ses raccourcis et Rechercher / Remplacer agissaient sur le corps masqué, sans
+que l'utilisateur voie ce qui changeait ; les commandes propres au mode formaté
+disaient « Disponible en mode formaté » pour un PMD, qui n'en a pas. Chaque raison
+existe en français et en anglais (test).

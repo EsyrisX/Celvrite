@@ -46,6 +46,18 @@ export interface PmdUiDeps {
   readonly focusEditor: () => void;
 }
 
+/**
+ * X3 (0.4.0) : la recherche porte sur le corps ; un PMD en aperçu passe d'abord en mode
+ * brut, pour que les correspondances (et les remplacements) soient visibles.
+ */
+export async function showBodyForFind(tab: {
+  readonly store: { readonly state: DocumentState };
+  readonly modes: { toggle(): Promise<unknown> };
+}): Promise<void> {
+  const state = tab.store.state;
+  if (state.pmd !== null && state.pmdView === "preview") await tab.modes.toggle();
+}
+
 export interface PmdUi {
   apply(state: DocumentState): void;
   /** Volet de l'aperçu, s'il a déjà été créé (tests). */

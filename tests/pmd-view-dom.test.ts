@@ -282,8 +282,11 @@ describe("V2 (0.4.0) : interface autour d'un document PMD", () => {
 
   // Étape 4 (E1) : à l'étape 3, tous les boutons étaient désactivés pour un PMD ; un
   // PMD modifiable garde désormais la mise en forme du mode brut, sauf l'image.
+  // X3 (0.4.0) : en aperçu, la barre est désactivée (le corps est masqué) : le test
+  // passe d'abord en mode brut, où un PMD modifiable garde la mise en forme.
   it("barre de mise en forme : PMD modifiable, image désactivée avec sa raison", async () => {
-    await openPmd();
+    const tab = await openPmd();
+    await tab.modes.toggle();
     const toolbar = createFormatToolbar(new ActiveTabTarget(fx.workspace));
     toolbar.update();
     const button = (label: string) =>

@@ -10,10 +10,12 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
+import type { Messages } from "../src/i18n/fr";
 import type { PmdApi, PmdFileApi, PmdInfo, PmdSaveAsPick } from "../src/ipc";
-import { followActiveDocument } from "../src/state/active-tab";
 import type { Tab } from "../src/state/workspace";
-import { createPmdUi, type PmdUi } from "../src/ui/pmd-ui";
+import { ActiveTabTarget, followActiveDocument } from "../src/state/active-tab";
+import { createFormatToolbar } from "../src/ui/format-toolbar";
+import { createPmdUi, showBodyForFind, type PmdUi } from "../src/ui/pmd-ui";
 import { createTabsFixture, opened, openedPmd, type TabsFixture } from "./helpers/tabs";
 
 const flush = async (): Promise<void> => {
@@ -174,5 +176,62 @@ describe("F1 (0.4.0) : volet de l'aperçu PMD masqué pour un document Markdown"
     await openMarkdown(u);
     await flush();
     expect(u.focused).toContain("editor");
+  });
+});
+
+describe("X3 (0.4.0) : commandes d'un PMD en aperçu", () => {
+  it("Rechercher : un PMD en aperçu passe d'abord en mode brut ; un .md ne change pas", async () => {
+    const u = setup();
+    const pmd = await openPmd(u);
+    expect(pmd.store.state.pmdView).toBe("preview");
+    await showBodyForFind(pmd);
+    expect(pmd.store.state.pmdView).toBe("raw");
+    await showBodyForFind(pmd);
+    expect(pmd.store.state.pmdView).toBe("raw");
+    const md = await openMarkdown(u);
+    const mode = md.store.state.mode;
+    await showBodyForFind(md);
+    expect(md.store.state.mode).toBe(mode);
+  });
+
+  it("barre de mise en forme : désactivée en aperçu avec sa raison, active en brut", async () => {
+    const u = setup();
+    const pmd = await openPmd(u);
+    const toolbar = createFormatToolbar(new ActiveTabTarget(u.fx.workspace));
+    toolbar.update();
+    const bold = toolbar.element.querySelector<HTMLElement>(`[aria-label="${t.format.bold}"]`);
+    expect(bold?.getAttribute("aria-disabled")).toBe("true");
+    expect(bold?.title).toContain(t.format.unavailable.pmdPreview);
+    await pmd.modes.toggle();
+    toolbar.update();
+    expect(bold?.getAttribute("aria-disabled")).toBe("false");
+    // Commande propre au mode formaté : la raison dit qu'un PMD n'en a pas encore.
+    const addRow = toolbar.element.querySelector<HTMLElement>(
+      `[aria-label="${t.format.tableAddRow}"]`,
+    );
+    expect(addRow?.title).toContain(t.format.unavailable.richOnlyPmd);
+    toolbar.destroy();
+  });
+});
+
+describe("X3 (0.4.0) : raisons des commandes désactivées d'un PMD, dans les deux langues", () => {
+  it("chaque raison existe en français et en anglais, traduite", async () => {
+    const { fr } = await import("../src/i18n/fr");
+    const { en } = await import("../src/i18n/en");
+    const reasons = (m: Messages): string[] => [
+      m.pmd.saveReadOnly,
+      m.pmd.exportDisabled,
+      m.pmd.noImages,
+      m.format.unavailable.readOnlyPmd,
+      m.format.unavailable.imageInPmd,
+      m.format.unavailable.pmdPreview,
+      m.format.unavailable.richOnlyPmd,
+    ];
+    const [french, english] = [reasons(fr), reasons(en)];
+    french.forEach((text, index) => {
+      expect(text.length).toBeGreaterThan(0);
+      expect(english[index]?.length).toBeGreaterThan(0);
+      expect(english[index]).not.toBe(text);
+    });
   });
 });

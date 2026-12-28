@@ -383,6 +383,8 @@ export const fr = {
       notInTable: "Placez le curseur dans un tableau",
       readOnlyPmd: "Ce fichier PMD est en lecture seule (commentaires ou signature)",
       imageInPmd: "Les images ne peuvent pas être ajoutées à un fichier PMD",
+      pmdPreview: "Aperçu : passez en mode brut (Ctrl+E) pour modifier le corps",
+      richOnlyPmd: "Disponible en mode formaté, pas encore pour un fichier PMD",
     },
     /** Symboles affichés sur les boutons (le nom complet est dans `aria-label`). */
     glyphs: {
