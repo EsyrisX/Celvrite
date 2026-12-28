@@ -7,7 +7,8 @@
 #                  (N3, avertissement seulement pour un essai à blanc) ;
 #   2. tests     : les mêmes contrôles que ci.yml, sur les trois systèmes ;
 #   3. build     : tauri-action construit les installateurs (sans rien publier) ;
-#                  Linux sur ubuntu-22.04, glibc des paquets vérifiée (E3) ;
+#                  Linux dans un conteneur ubuntu:22.04 sur un exécuteur
+#                  ubuntu-24.04 (N4, 0.4.2), glibc des paquets vérifiée (E3) ;
 #   4. assemble  : vérifie la liste exacte des fichiers, calcule SHA256SUMS.txt sur
 #                  ces fichiers et prépare les notes (.github/release-notes.md) ;
 #   5. draft     : crée le brouillon « Celvrite <version> » avec ces fichiers. Rien
@@ -202,6 +203,9 @@ jobs:
     name: Installateurs (${{ matrix.os }})
     needs: [version, tests]
     runs-on: ${{ matrix.os }}
+    # N4 (0.4.2) : Linux construit dans un conteneur (voir la matrice) ; vide, donc
+    # sans conteneur, pour Windows et macOS.
+    container: ${{ matrix.container }}
     strategy:
       fail-fast: true
       matrix:
@@ -213,13 +217,15 @@ jobs:
             files: |
               src-tauri/target/release/bundle/nsis/*.exe
               src-tauri/target/release/bundle/msi/*.msi
-          # E3 (0.1.1) : la plus ancienne image Ubuntu de GitHub (glibc 2.35), pour que
-          # le .deb, le .rpm et l'AppImage fonctionnent sur plus de distributions
-          # (sur ubuntu-latest, ils exigeaient une glibc récente). Image dépréciée :
-          # interruptions programmées à partir du 23/03/2027, retirée le 17/04/2027.
-          # Avant : passer à ubuntu-24.04 (glibc 2.39), changer les deux `glibc-*` ici, les notes
-          # de version et le README (tests/release-workflow.test.ts le vérifie).
-          - os: ubuntu-22.04
+          # E3 (0.1.1), N4 (0.4.2) : construits sur Ubuntu 22.04 (glibc 2.35), pour que
+          # le .deb, le .rpm et l'AppImage fonctionnent sur plus de distributions.
+          # L'image ubuntu-22.04 de GitHub est retirée le 17/04/2027 (interruptions dès
+          # le 23/03/2027) : la construction se fait désormais dans un conteneur
+          # ubuntu:22.04 (mêmes bibliothèques, mêmes limites) sur un exécuteur
+          # ubuntu-24.04. Raisons et risques : ARCHITECTURE.md (« Paquets Linux et
+          # glibc »). tests/release-workflow.test.ts le vérifie.
+          - os: ubuntu-24.04
+            container: ubuntu:22.04
             args: "-- --locked"
             # S4 (0.1.1) : glibc minimale annoncée par paquet (notes, README), mesurée
             # par la CI : .deb et .rpm (programme seul), AppImage (bibliothèques
@@ -236,16 +242,34 @@ jobs:
             files: |
               src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
     steps:
+      # N4 (0.4.2) : dans le conteneur ubuntu:22.04, on est root (pas de sudo) et l'image
+      # est minimale : git, certificats et outils en plus de ce que demande Tauri
+      # (même liste qu'avant sur l'image ubuntu-22.04), et bsdtar pour check-glibc.sh.
+      - name: Dépendances système de Tauri (Linux, conteneur)
+        if: runner.os == 'Linux'
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git curl wget file \
+            build-essential pkg-config libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev libarchive-tools
+
+      # N4 (0.4.2) : l'image ubuntu:22.04 n'a pas rustup (l'image de GitHub l'avait).
+      # Installateur officiel, sans chaîne par défaut : l'étape suivante installe la
+      # version de rust-toolchain.toml, comme sur les autres systèmes.
+      - name: rustup (Linux, conteneur)
+        if: runner.os == 'Linux'
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+            sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      # N4 (0.4.2) : après les dépendances système, pour que git existe dans le
+      # conteneur (sinon actions/checkout télécharge une archive, sans dépôt git).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Dépendances système de Tauri (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
       # Version de pnpm lue dans le champ `packageManager` de package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -277,6 +301,10 @@ jobs:
       # d'écrire). Le brouillon est créé par le job draft, avec la liste vérifiée.
       - name: Construction (tauri-action)
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          # N4 (0.4.2) : linuxdeploy (AppImage) est lui-même une AppImage ; dans un
+          # conteneur, pas de FUSE : il s'extrait puis s'exécute. Sans effet ailleurs.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         with:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
@@ -287,8 +315,8 @@ jobs:
         env:
           GLIBC_PACKAGES: ${{ matrix.glibc-packages }}
           GLIBC_APPIMAGE: ${{ matrix.glibc-appimage }}
+        # bsdtar (libarchive-tools) : installé avec les dépendances du conteneur.
         run: |
-          sudo apt-get install -y libarchive-tools
           sh scripts/check-glibc.sh "$GLIBC_PACKAGES" \
             src-tauri/target/release/bundle/deb/*.deb \
             src-tauri/target/release/bundle/rpm/*.rpm

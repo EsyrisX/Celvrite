@@ -2772,3 +2772,20 @@ supervision : README, association `.pmd` sous Windows et captures PMD ; CHANGELO
       listes), d'un PMD sans directives ni attributs (une liste), d'un PMD sans perte
       (aucune question).
 - [ ] La CI n'a pas tourné (pas de push par le développeur).
+
+## 0.4.2 : maintenance
+
+Validée par EsyrisX le 28/12/2026, une seule étape. Base : `version/0.4.2` à `d5e64ca`
+(`v0.4.1` publiée le 28/12/2026, plus la correction des numéros de commit cités dans
+les documents après la réécriture de l'historique).
+
+- [x] **N1** : anonymat : chemins d'exemple `jo` remplacés par `user` (code, tests,
+      HANDOVER) ; Alice, Bob (Mermaid) et Jane Doe (exemple de la spécification PMD,
+      recopié octet pour octet) laissés, noms conventionnels.
+- [x] **N2** : actions de `ci.yml` épinglées par empreinte (mêmes que `release.yml`) ;
+      `scripts/check-pinned-actions.mjs` dans `pnpm check`, test qui introduit la faute.
+- [x] **N3** : intitulés de la question des pertes d'un PMD écrits une seule fois.
+- [x] **N4** : paquets Linux construits dans un conteneur `ubuntu:22.04` sur un
+      exécuteur `ubuntu-24.04` (l'image `ubuntu-22.04` de GitHub est retirée le
+      17/04/2027) ; mêmes limites (`.deb` et `.rpm` glibc 2.34, AppImage 2.35),
+      `check-glibc.sh` inchangé ; raisons et risques dans `ARCHITECTURE.md`.

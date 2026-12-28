@@ -984,24 +984,49 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   `tests/release-workflow.test.ts` le vérifie) ; seul `GITHUB_TOKEN` ; pas de cache
   dans la publication ; `persist-credentials: false` ; les valeurs de l'événement
   (nom de l'étiquette) passent par `env:`, jamais dans le texte d'un script.
-- **Paquets Linux et glibc (E3, 0.1.1)** : le job `build` Linux tourne sur
-  `ubuntu-22.04`, la plus ancienne image Ubuntu de GitHub (glibc 2.35) ; les tests
-  restent sur `ubuntu-latest`, comme `ci.yml`. Un programme compilé sur un système
-  n'exige jamais une glibc plus récente que celle de ce système, et l'AppImage
-  embarque les bibliothèques (WebKitGTK...) de ce même système. Après la construction,
-  `scripts/check-glibc.sh` extrait le `.deb`, le `.rpm` et l'AppImage, relève la plus
-  haute version `GLIBC_x.y` demandée par chaque fichier ELF (`readelf -V`, références
-  `WEAK` ignorées : le chargeur ne les exige pas) et échoue au-delà de la limite de
-  la matrice, propre à chaque paquet (S4) : `glibc-packages` (2.34, `.deb` et `.rpm`,
-  programme seul) et `glibc-appimage` (2.35, bibliothèques embarquées comprises) ; le
-  résultat est écrit dans le résumé du job. Valeurs mesurées par la CI sur
-  `ubuntu-22.04` (essai à blanc de l'étape 1 bis) : 2.34 et 2.35, celles qu'annoncent
-  le README et les notes (test). En local, sur une construction Ubuntu 24.04 :
-  programme `celvrite` 2.34 (ses références 2.39, `pidfd_spawnp` de Rust, sont
-  faibles), AppImage 2.38.
-  Image `ubuntu-22.04` dépréciée, retirée le 17/04/2027 (interruptions dès le
-  23/03/2027) : passer alors à `ubuntu-24.04` (glibc 2.39), revoir les deux
-  limites, les notes de version et le README (le test le vérifie).
+- **Paquets Linux et glibc (E3, 0.1.1 ; N4, 0.4.2)** : le job `build` Linux construit
+  sur Ubuntu 22.04 (glibc 2.35), **dans un conteneur `ubuntu:22.04` sur un exécuteur
+  `ubuntu-24.04`** depuis la 0.4.2 (avant : l'image `ubuntu-22.04` de GitHub, retirée
+  le 17/04/2027, interruptions dès le 23/03/2027) ; les tests restent sur
+  `ubuntu-latest`, comme `ci.yml`. Un programme compilé sur un système n'exige jamais
+  une glibc plus récente que celle de ce système, et l'AppImage embarque les
+  bibliothèques (WebKitGTK...) de ce même système. Après la construction,
+  `scripts/check-glibc.sh` (inchangé) extrait le `.deb`, le `.rpm` et l'AppImage,
+  relève la plus haute version `GLIBC_x.y` demandée par chaque fichier ELF
+  (`readelf -V`, références `WEAK` ignorées : le chargeur ne les exige pas) et échoue
+  au-delà de la limite de la matrice, propre à chaque paquet (S4) : `glibc-packages`
+  (2.34, `.deb` et `.rpm`, programme seul) et `glibc-appimage` (2.35, bibliothèques
+  embarquées comprises) ; le résultat est écrit dans le résumé du job. Valeurs
+  mesurées par la CI sur `ubuntu-22.04` (essai à blanc de l'étape 1 bis de la 0.1.1) :
+  2.34 et 2.35, celles qu'annoncent le README et les notes (test). En local, sur une
+  construction Ubuntu 24.04 : programme `celvrite` 2.34 (ses références 2.39,
+  `pidfd_spawnp` de Rust, sont faibles), AppImage 2.38. La limite de 2.34 vérifie aussi
+  G1 (`hypotf@GLIBC_2.35` la ferait échouer).
+  - **Pourquoi un conteneur `ubuntu:22.04`** : mêmes paquets (WebKitGTK 4.1, GTK,
+    glibc 2.35) que l'image retirée, donc mêmes binaires et mêmes limites, sans
+    changer les notes ni le README ; l'exécuteur, lui, peut suivre les images de
+    GitHub. Écartés : passer à `ubuntu-24.04` sans conteneur (glibc 2.39 : les paquets
+    ne marcheraient plus sur Ubuntu 22.04 ni Debian 12) ; une image plus ancienne
+    (`ubuntu:20.04`, glibc 2.31 : pas de `libwebkit2gtk-4.1` dans ses dépôts) ; une
+    glibc plus ancienne par `zig cc` ou une racine de compilation à part (WebKitGTK
+    et l'AppImage demandent de toute façon les bibliothèques d'un vrai système).
+  - **Ce que le conteneur change dans le job** (`container: ${{ matrix.container }}`,
+    vide pour Windows et macOS) : on y est root (pas de `sudo`) ; l'image est
+    minimale, d'où `git`, `ca-certificates`, `curl`, `pkg-config` et `bsdtar`
+    installés avec les dépendances de Tauri, **avant** `actions/checkout` (sans git,
+    il téléchargerait une archive sans dépôt) ; rustup installé par l'installateur
+    officiel (`sh.rustup.rs`, sans chaîne par défaut), puis la version de
+    `rust-toolchain.toml` comme ailleurs ; `APPIMAGE_EXTRACT_AND_RUN=1` pour
+    linuxdeploy (une AppImage, sans FUSE dans un conteneur) ; `DEBIAN_FRONTEND`
+    non interactif pour apt. Les actions JavaScript s'exécutent dans le conteneur
+    avec le Node de l'exécuteur (glibc 2.28 au moins : 2.35 convient).
+  - **Risques et vérification** : image `ubuntu:22.04` désignée par son étiquette,
+    pas par empreinte (elle reçoit les correctifs de sécurité de Jammy ; sa glibc
+    reste 2.35, et `check-glibc.sh` bloque toute dérive) ; pas de Docker utilisable
+    ici pour un essai local : la validation est l'essai à blanc complet de
+    `release.yml` par la supervision (7 installateurs, `check-glibc.sh`, recette
+    Linux). Si un `container` vide posait problème sous Windows ou macOS, solution de
+    repli : un job `build-linux` à part avec son propre `container:`.
 - **Notes de version (S3, 0.1.1)** : le modèle `.github/release-notes.md` ne parle
   d'aucune version (test) ; les nouveautés sont dans `.github/whats-new/<X.Y.Z>.md`,
   en anglais, écrites pour chaque version à partir de l'entrée du CHANGELOG (en

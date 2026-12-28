@@ -117,7 +117,7 @@ describe("release.yml : ordre des jobs et publication", () => {
     const build = job(release, "build");
     expect(build).toContain("uses: tauri-apps/tauri-action@");
     expect(code(build)).not.toMatch(/tagName|releaseName|releaseId|GITHUB_TOKEN/u);
-    for (const os of ["windows-latest", "ubuntu-22.04", "macos-latest"]) {
+    for (const os of ["windows-latest", "ubuntu-24.04", "macos-latest"]) {
       expect(build).toContain(`- os: ${os}`);
     }
     for (const ext of [
@@ -197,15 +197,35 @@ describe("scripts de publication", () => {
 
 describe("release.yml : paquets Linux et glibc (E3, S4, 0.1.1)", () => {
   const build = job(release, "build");
-  const linux = /- os: ubuntu-22\.04\n[\s\S]*?files: \|/u.exec(build)?.[0] ?? "";
+  // N4 (0.4.2) : modifié. Exécuteur ubuntu-24.04, construction dans un conteneur
+  // ubuntu:22.04 (l'image ubuntu-22.04 de GitHub est retirée en 2027).
+  const linux = /- os: ubuntu-24\.04\n[\s\S]*?files: \|/u.exec(build)?.[0] ?? "";
   const packages = /glibc-packages: "(\d+\.\d+)"/u.exec(linux)?.[1];
   const appimage = /glibc-appimage: "(\d+\.\d+)"/u.exec(linux)?.[1];
 
-  it("les paquets Linux sont construits sur ubuntu-22.04, glibc annoncée par paquet", () => {
+  it("les paquets Linux sont construits dans un conteneur ubuntu:22.04, glibc annoncée par paquet", () => {
     expect(linux).not.toBe("");
+    expect(linux).toContain("container: ubuntu:22.04");
+    expect(build).toContain("container: ${{ matrix.container }}");
     expect(packages).toBe("2.34");
     expect(appimage).toBe("2.35");
     expect(build).not.toContain("- os: ubuntu-latest");
+    // Plus aucun exécuteur ubuntu-22.04 (retiré par GitHub le 17/04/2027).
+    for (const workflow of [release, ci]) {
+      expect(code(workflow)).not.toMatch(/runs-on:.*ubuntu-22\.04|- os: ubuntu-22\.04/u);
+    }
+  });
+
+  it("conteneur Linux : root sans sudo, Rust par rustup, AppImage sans FUSE", () => {
+    const linuxSteps = code(build);
+    expect(linuxSteps).not.toContain("sudo ");
+    expect(linuxSteps).toContain("DEBIAN_FRONTEND: noninteractive");
+    expect(linuxSteps).toContain("https://sh.rustup.rs");
+    expect(linuxSteps).toContain('APPIMAGE_EXTRACT_AND_RUN: "1"');
+    // L'installation de rustup précède le réglage de la version de rust-toolchain.toml.
+    expect(linuxSteps.indexOf("https://sh.rustup.rs")).toBeLessThan(
+      linuxSteps.indexOf("rustup toolchain install"),
+    );
   });
 
   it("chaque paquet est vérifié contre sa limite, après la construction, avant l'artefact", () => {
