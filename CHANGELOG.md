@@ -10,7 +10,7 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.4.2] - non publiée
+## [0.4.2] - 2026-12-28
 
 Version de maintenance de la 0.4.1 : rien ne change dans l'application. La date sera
 posée après la publication.
