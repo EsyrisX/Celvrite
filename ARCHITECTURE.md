@@ -1011,6 +1011,13 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
 - **Mettre à jour une action** : nouvelle empreinte avec
   `git ls-remote --tags https://github.com/<action>.git` (pour une étiquette annotée,
   la ligne `^{}` donne le commit), commentaire de version, puis `actionlint`.
+  Même empreinte dans `ci.yml` et `release.yml` pour une même version.
+- **Actions épinglées partout (N2, 0.4.2)** : `ci.yml` aussi (il désignait ses actions
+  par leur étiquette, `@v7`, qu'un dépôt d'action peut déplacer).
+  `scripts/check-pinned-actions.mjs`, lancé par `pnpm check`, refuse dans
+  `.github/workflows/` toute action qui n'est pas `propriétaire/dépôt@<empreinte de
+40 caractères> # vX.Y.Z` (seule exception : une action locale `./…`) ; test qui
+  introduit la faute (`tests/pinned-actions.test.ts`).
 - **Essayer le workflow sans étiquette** : sur GitHub, Actions > Release > Run
   workflow (sur la branche de la version, `version/<X.Y.Z>`). Tout s'exécute sauf `draft` ; l'artefact
   `celvrite-release` contient les installateurs, `SHA256SUMS.txt` et `release-notes.md`.

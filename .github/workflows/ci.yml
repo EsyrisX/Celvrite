@@ -34,7 +34,7 @@ jobs:
     steps:
       # C6 (0.4.0) : historique et branches complets, pour que tests/changelog.test.ts
       # lise la version publiée dans le package.json de origin/main.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -46,8 +46,8 @@ jobs:
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
       # Version de pnpm lue dans le champ `packageManager` de package.json.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -71,7 +71,7 @@ jobs:
           }
       # La clé du cache contient Cargo.lock, donc le commit des dépendances git
       # (pmd-parser, pmd-layout : C1, 0.4.0) ; ~/.cargo/git est gardé aussi.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
@@ -247,7 +247,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Dépendances système de Tauri (Linux)
         if: runner.os == 'Linux'
@@ -256,8 +256,8 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -281,7 +281,7 @@ jobs:
           }
       # La clé du cache contient Cargo.lock, donc le commit des dépendances git
       # (pmd-parser, pmd-layout : C1, 0.4.0) ; ~/.cargo/git est gardé aussi.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
@@ -294,7 +294,7 @@ jobs:
       # Installateurs non signés (.msi/.exe, .deb/.rpm/.AppImage, .dmg/.app),
       # téléchargeables depuis la page du run pendant 14 jours.
       - name: Publication des binaires en artefacts du workflow
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: celvrite-${{ runner.os }}
           path: src-tauri/target/release/bundle/

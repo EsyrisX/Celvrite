@@ -23,7 +23,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:bundle",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:actions && pnpm test && pnpm check:bundle",
+    "check:actions": "node scripts/check-pinned-actions.mjs",
     "check:bundle": "vite build && node scripts/check-bundle.mjs",
     "notices": "node scripts/third-party-notices.mjs"
   },
