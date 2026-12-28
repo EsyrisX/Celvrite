@@ -66,8 +66,7 @@ import { createLazyFindPanel, createLazyInsertDialogs } from "./ui/lazy-ui";
 import { lazyModule } from "./ui/lazy";
 import { revealWindow, syncNativeTheme, type NativeWindow } from "./ui/native-window";
 import { createFocusMode, installEscapeHandler } from "./ui/focus-mode";
-import type { PmdView } from "./pmd/view";
-import type { DocumentState } from "./state/document";
+import { createPmdUi } from "./ui/pmd-ui";
 import "./styles/main.css";
 
 function button(label: string, title: string, onClick: () => void): HTMLButtonElement {
@@ -679,67 +678,34 @@ async function startInterface(): Promise<void> {
   // bandeau, commandes sans objet désactivées avec leur raison. Le module de
   // l'aperçu n'est chargé qu'au premier document PMD affiché.
   const pmdModule = lazyModule(() => import("./pmd/view"), loadFailed(t.loading.pmd));
-  let pmdView: PmdView | null = null;
-  let shownPmdView: DocumentState["pmdView"] | null = null;
   const setDisabled = (el: HTMLButtonElement, reason: string | null, title: string): void => {
     // `aria-disabled` (et non `disabled`) : le bouton reste atteignable au clavier,
     // avec son explication en infobulle (comme la barre de mise en forme, 6.14).
     el.setAttribute("aria-disabled", String(reason !== null));
     el.title = reason ?? title;
   };
-  const applyPmd = (state: DocumentState): void => {
-    const pmd = state.pmd;
-    // E1 (0.4.0) : un PMD s'enregistre, sauf en lecture seule (commentaires ou
-    // signature) ; « Enregistrer sous » reste toujours possible (PMD ou Markdown).
-    const readOnly = pmd !== null && pmd.readOnly.length > 0;
-    setDisabled(saveButton, readOnly ? t.pmd.saveReadOnly : null, saveTitle);
-    setDisabled(saveAsButton, null, saveAsTitle);
-    exportMenu.setUnavailable(
-      pmd === null ? new Map() : new Map([["pmd" as const, t.pmd.exportDisabled]]),
-    );
-    if (pmd === null) {
-      delete editorHost.dataset.pmdView;
-      pmdBanner.hidden = true;
-      pmdView?.clear();
-      shownPmdView = null;
-      modeButton.textContent = t.toolbar.richMode;
-      modeButton.setAttribute("aria-label", t.toolbar.richMode);
-      modeButton.title = t.toolbar.richModeTitle;
-      modeButton.setAttribute("aria-pressed", String(state.mode === "rich"));
-      return;
-    }
-    editorHost.dataset.pmdView = state.pmdView;
-    modeButton.textContent = t.pmd.previewButton;
-    modeButton.setAttribute("aria-label", t.pmd.previewButton);
-    modeButton.title =
-      state.pmdView === "preview" ? t.pmd.rawButtonTitle : t.pmd.previewButtonTitle;
-    modeButton.setAttribute("aria-pressed", String(state.pmdView === "preview"));
-    const viewChanged = shownPmdView !== null && shownPmdView !== state.pmdView;
-    shownPmdView = state.pmdView;
-    const docId = state.docId;
-    void pmdModule.load().then((module) => {
-      if (!module) return;
-      // L'onglet ou sa vue ont pu changer pendant le chargement : état actuel.
-      const current = active().store.state;
-      if (current.pmd === null || current.docId !== docId) return;
-      if (pmdView === null) {
-        pmdView = module.createPmdView({ api: tauriPmdApi });
-        editorHost.append(pmdView.element);
-      }
-      module.renderPmdBanner(pmdBanner, { pmd: current.pmd, pmdView: current.pmdView });
-      pmdView.element.hidden = current.pmdView !== "preview";
-      if (current.pmdView === "preview" && docId !== null) {
-        // E1 : corps modifié, pas encore enregistré : l'aperçu le montre (ou ses
-        // erreurs). Il ne change pas tant que l'aperçu est affiché.
-        const body = current.modified ? active().session.snapshot().content : null;
-        pmdView.show(docId, current.pmd, body);
-      }
-      if (viewChanged) {
-        if (current.pmdView === "preview") pmdView.element.focus();
-        else target.focus();
-      }
-    });
-  };
+  // 0.4.0 : interface qui suit la sorte du document actif (F1 : module testable).
+  const pmdUi = createPmdUi({
+    editorHost,
+    banner: pmdBanner,
+    modeButton,
+    setSaveDisabled: (reason) => {
+      setDisabled(saveButton, reason, saveTitle);
+    },
+    setSaveAsDisabled: (reason) => {
+      setDisabled(saveAsButton, reason, saveAsTitle);
+    },
+    setExportUnavailable: (reason) => {
+      exportMenu.setUnavailable(reason === null ? new Map() : new Map([["pmd" as const, reason]]));
+    },
+    loadModule: () => pmdModule.load(),
+    api: tauriPmdApi,
+    current: () => active().store.state,
+    body: () => active().session.snapshot().content,
+    focusEditor: () => {
+      target.focus();
+    },
+  });
 
   followActiveDocument(workspace, (state) => {
     const title = windowTitle(state);
@@ -753,7 +719,7 @@ async function startInterface(): Promise<void> {
       modeButton.setAttribute("aria-pressed", String(state.mode === "rich"));
       document.body.dataset.mode = state.mode;
     }
-    applyPmd(state);
+    pmdUi.apply(state);
   });
 
   // Fermeture : si le gestionnaire appelle `preventDefault()`, la fenêtre reste ouverte.
