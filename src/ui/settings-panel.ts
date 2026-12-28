@@ -16,7 +16,7 @@
  *   aussitôt dans le panneau, et après l'enregistrement, dans la langue choisie.
  */
 import { createAboutSection } from "./brand";
-import { activeLanguage, currentSystemLanguage, messagesFor, t } from "../i18n";
+import { activeLanguage, currentSystemLanguage, loadMessages, t } from "../i18n";
 import {
   LANGUAGE_CHOICES,
   isLanguageChoice,
@@ -169,11 +169,17 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
     active: activeLanguage,
     system: currentSystemLanguage(),
   };
-  /** Message « au prochain démarrage », dans la langue choisie ; `null` si rien ne change. */
-  const restartMessage = (choice: string | undefined): string | null => {
+  /**
+   * Message « au prochain démarrage », dans la langue choisie ; `null` si rien ne
+   * change. X4 (0.4.0) : l'autre dictionnaire est chargé à la demande ; s'il ne peut
+   * pas l'être, le message est dit dans la langue active.
+   */
+  const restartMessage = async (choice: string | undefined): Promise<string | null> => {
     if (!isLanguageChoice(choice)) return null;
     const next = resolveLanguage(choice, languages.system);
-    return next === languages.active ? null : messagesFor(next).settings.languageRestart;
+    if (next === languages.active) return null;
+    const messages = await loadMessages(next).catch(() => t);
+    return messages.settings.languageRestart;
   };
   let languageShown: string | undefined = initial.language;
   const applyIfValid = (values: Values): void => {
@@ -208,9 +214,13 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
       onChange: (values, form) => {
         applyIfValid(values);
         if (values.language !== languageShown) {
-          languageShown = values.language;
-          // Retour à la langue active : le message ne vaut plus, il est effacé.
-          form.setMessage(restartMessage(values.language) ?? "", "info");
+          const choice = values.language;
+          languageShown = choice;
+          // Retour à la langue active : le message ne vaut plus, il est effacé. Un
+          // choix plus récent l'emporte sur un chargement plus lent.
+          void restartMessage(choice).then((message) => {
+            if (languageShown === choice) form.setMessage(message ?? "", "info");
+          });
         }
       },
       validate: parseSettings,
@@ -230,7 +240,7 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
   deps.apply(result);
   if (!deps.save(result)) deps.notifyError(t.settings.saveFailed);
   else {
-    const message = restartMessage(result.language);
+    const message = await restartMessage(result.language);
     if (message !== null) deps.notifyInfo?.(message);
   }
   return result;

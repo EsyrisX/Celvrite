@@ -89,7 +89,9 @@ describe("L3 : langue choisie au démarrage (chargement de src/i18n)", () => {
     return {
       language: i18n.activeLanguage,
       locale: i18n.activeLocale,
-      isEn: i18n.t === i18n.messagesFor("en"),
+      // X4 (0.4.0) : `messagesFor` a disparu (l'autre dictionnaire se charge à la
+      // demande) ; même vérification avec le module du dictionnaire.
+      isEn: i18n.t === (await import("../src/i18n/en")).en,
     };
   };
 
@@ -163,13 +165,21 @@ describe("L3 : réglage « Langue » du panneau", () => {
     select.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   });
 
-  it("English choisi : annoncé aussitôt en anglais ; retour au français : message effacé", () => {
+  // X4 (0.4.0) : le dictionnaire anglais se charge à la demande : le message arrive
+  // une fois chargé (quelques millisecondes) ; le test attend ce chargement.
+  const loaded = async (): Promise<void> => {
+    for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+  };
+  it("English choisi : annoncé en anglais ; retour au français : message effacé", async () => {
     void open();
     choose("en");
+    await loaded();
     expect(message()).toBe(en.settings.languageRestart);
     choose("system");
+    await loaded();
     expect(message()).toBe("");
     choose("fr");
+    await loaded();
     expect(message()).toBe("");
     languageSelect().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   });

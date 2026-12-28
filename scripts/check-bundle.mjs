@@ -22,9 +22,14 @@
 // 0.3.0 (P1, P2) : l'export PMD (`src/export/pmd*.ts`, `sfnt.ts`) et ses polices
 // (`src/export/fonts/`) ne sont jamais dans le paquet initial.
 //
+// 0.4.0 (X4, décision 14) : aucun dictionnaire de l'interface (`src/i18n/fr.ts`,
+// `en.ts`) dans le paquet initial ; chacun dans un fichier chargé à la demande (règle
+// testée dans `scripts/bundle-rules.mjs`).
+//
 // Usage : pnpm build && node scripts/check-bundle.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { dictionaryCheck, initialFiles } from "./bundle-rules.mjs";
 
 const FORBIDDEN =
   /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|hast-util-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]|src[\\/]export[\\/](?:render|html|pdf|sanitize|styles|katex-fonts|pmd[a-z-]*|sfnt)\.ts|src[\\/]export[\\/]fonts[\\/]/;
@@ -37,13 +42,7 @@ const report = JSON.parse(readFileSync(join("build-report", "bundle-modules.json
 const byFile = new Map(report.map((chunk) => [chunk.fileName, chunk]));
 
 // Paquet initial = point d'entrée + tout ce qu'il importe statiquement.
-const initial = new Set();
-const visit = (file) => {
-  if (initial.has(file)) return;
-  initial.add(file);
-  for (const dep of byFile.get(file)?.imports ?? []) visit(dep);
-};
-for (const chunk of report) if (chunk.isEntry) visit(chunk.fileName);
+const initial = initialFiles(report);
 
 const leaks = [...initial].flatMap((file) =>
   (byFile.get(file)?.modules ?? [])
@@ -67,6 +66,21 @@ if (initialSize > INITIAL_LIMIT) {
   );
   process.exit(1);
 }
+
+// X4 (0.4.0) : dictionnaires.
+const dictionaries = dictionaryCheck(report);
+if (dictionaries.leaks.length > 0) {
+  console.error("ERREUR : un dictionnaire de l'interface est dans le paquet initial :");
+  for (const leak of dictionaries.leaks) console.error(`  ${leak}`);
+  process.exit(1);
+}
+if (dictionaries.missing.length > 0) {
+  console.error(
+    `ERREUR : dictionnaire introuvable dans les fichiers chargés à la demande : ${dictionaries.missing.join(", ")}.`,
+  );
+  process.exit(1);
+}
+console.log("OK : dictionnaires (fr, en) à part, seul celui de la langue active est chargé.");
 
 if (leaks.length > 0) {
   console.error("ERREUR : le mode formaté est présent dans le paquet initial :");
