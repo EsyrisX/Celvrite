@@ -60,8 +60,9 @@ Collé à un chiffre : $3$4 n'est pas une formule.
 @font-face { font-family: "Noto Serif"; src: url(asset:serif-bold); font-weight: 700; font-style: normal; }
 @page { size: A4; margin: 25mm; }
 body { font-family: "Noto Serif"; }
-table { border: 0.5pt solid #9a9a9a; }
-th { background-color: #e8e8e8; border-bottom: 0.75pt solid #9a9a9a; }
+th, td { border-top: 0.5pt solid #9a9a9a; border-inline-start: 0.5pt solid #9a9a9a; }
+table { border-bottom: 0.5pt solid #9a9a9a; border-inline-end: 0.5pt solid #9a9a9a; }
+th { background-color: #e8e8e8; }
 blockquote { border-inline-start: 2pt solid #9a9a9a; padding-inline-start: 8pt; margin-inline-start: 0.5em; }
 %PMD:asset serif-regular font/ttf base64
 AAEAAAANAIAAAwBQR0RFRkNOO68AAAHYAAABBkdQT1Og71R+AAA11AAAh3xHU1VCzicMHgAAHxwA

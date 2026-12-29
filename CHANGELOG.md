@@ -22,8 +22,9 @@ après la publication.
   d'impression. Pages A4 ou Letter (réglage « Page du PDF » dans les Paramètres, A4
   par défaut), marges de 25 mm, numéros de page « n / N » en bas. Le PDF a des
   signets (les titres), des liens qui fonctionnent (adresses web, liens vers un titre,
-  appels de note) et un texte qu'on peut sélectionner et rechercher. Tableaux avec
-  un cadre, un en-tête sur fond gris clair et une ligne sur deux légèrement grisée ;
+  appels de note) et un texte qu'on peut sélectionner et rechercher. Tableaux
+  quadrillés (un trait simple autour de chaque cellule), en-tête sur fond gris clair
+  et une ligne sur deux légèrement grisée ;
   blocs de code sur fond gris clair ; citations avec un filet à gauche (couleurs
   sobres, lisibles imprimées en noir et blanc).
 - Avant l'écriture, la liste de ce que le PDF ne peut pas garder est montrée (la même
@@ -53,7 +54,7 @@ après la publication.
   sur la page de la release. Les versions déjà publiées gardent leurs noms.
 - Les fichiers PMD exportés sont plus lourds, à cause des polices étendues : environ
   170 Ko par face utilisée, environ 340 Ko pour un document court avec un titre.
-- Export PMD : même style des tableaux (cadre, en-tête grisé), des blocs de code et
+- Export PMD : même style des tableaux (quadrillage, en-tête grisé), des blocs de code et
   des citations que le nouveau PDF ; le texte du document ne change pas.
 
 ### Corrigé

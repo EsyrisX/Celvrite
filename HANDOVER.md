@@ -28,7 +28,7 @@ documents, préparation de la sortie), le 29/12/2026.
     static.rust-lang.org, vérifié sur le binaire téléchargé le 29/12/2026), contrôlé
     par `sha256sum --check` avant exécution.
   - `feat(S1)` (complément, demande d'EsyrisX) : style du PDF et de l'export PMD :
-    cadre des tableaux, en-tête grisé avec filet, une ligne sur deux grisée (PDF
+    tableaux quadrillés (T1, étape 4 ter), en-tête grisé, une ligne sur deux grisée (PDF
     seulement, classe `{.alt}`), blocs de code grisés, filet à gauche des citations.
     Références régénérées : `tests/fixtures/pmd/` 03-blocks, 04-alternative-syntax,
     12-empty-lines, 13-math, 14-code, 15-mermaid, 16-tables, 17-images, demo, piege

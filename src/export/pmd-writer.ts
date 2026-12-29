@@ -1013,9 +1013,15 @@ export interface PmdBlocks {
  * Filet à gauche des citations : comme l'exemple `note` de `LAYOUT.md` (section 3).
  */
 export const PMD_BLOCK_STYLE = {
+  // T1 (0.5.0) : un trait autour de chaque cellule, en traits simples : recette de
+  // `LAYOUT.md` 7.2 (« To rule a grid with single lines ») ; chaque cellule trace
+  // ses bords haut et de début, le tableau ses bords bas et de fin (deux bords sur
+  // un même côté ne sont pas fusionnés : un seul est tracé). Remplace le cadre du
+  // tableau et le filet sous l'en-tête (S1).
   tables: [
-    "table { border: 0.5pt solid #9a9a9a; }",
-    "th { background-color: #e8e8e8; border-bottom: 0.75pt solid #9a9a9a; }",
+    "th, td { border-top: 0.5pt solid #9a9a9a; border-inline-start: 0.5pt solid #9a9a9a; }",
+    "table { border-bottom: 0.5pt solid #9a9a9a; border-inline-end: 0.5pt solid #9a9a9a; }",
+    "th { background-color: #e8e8e8; }",
   ],
   /** Lignes alternées : seulement si les lignes portent la classe (`alternateRows`). */
   alternateRows: ["tr.alt { background-color: #f4f4f4; }"],

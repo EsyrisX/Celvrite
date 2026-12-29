@@ -1241,8 +1241,9 @@ menu « Imprimer… » (Windows) → printFormat (export/print.ts) → print-fra
 - **Polices (D9, D10, P3)** : grec (121) et cyrillique (256) ajoutés à `charset.txt` ;
   713 caractères ; détails et tailles dans `src/export/fonts/README.md`.
 - **Style des blocs (S1, étape 4)** : `PMD_BLOCK_STYLE` dans `pmd-writer.ts`, écrit
-  seulement pour les blocs présents (`blocksIn`) : `table` (cadre 0,5 pt), `th` (fond
-  et filet dessous), `pre` (fond, marge intérieure), `blockquote` (filet à gauche).
+  seulement pour les blocs présents (`blocksIn`) : tableaux quadrillés en traits
+  simples (T1 : recette de `LAYOUT.md` 7.2, bords haut et de début sur `th, td`, bas
+  et de fin sur `table`), `th` (fond), `pre` (fond, marge intérieure), `blockquote` (filet à gauche).
   Propriétés vérifiées dans `LAYOUT.md` (aad68c6), 3.3 et 7.2 : sur une ligne `tr`,
   seul `background-color` s'applique ; aucune pseudo-classe. Lignes alternées : PDF
   seulement (`PmdPage.alternateRows`), par la classe `{.alt}` écrite après le dernier
