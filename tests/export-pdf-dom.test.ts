@@ -6,7 +6,8 @@
  * « Imprimer… » (ancienne impression) sous Windows seulement, ni menu ni raccourci
  * sous Linux et macOS.
  * I2 : refus, puis question des pertes, puis dialogue, puis écriture ; document jamais
- * modifié. I3 : réglage A4 / Letter.
+ * modifié. I3 : réglage A4 / Letter. I4 : refus clairs (« Imprimer… » sous Windows).
+ * I5 : le PDF fidèle d'un PMD ouvert ne change pas.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { createTabsFixture, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
@@ -14,7 +15,7 @@ import { ExportController, type ExportDeps } from "../src/commands/export";
 import { matchShortcut } from "../src/commands/shortcuts";
 import { exportFormats, loadExportFormat } from "../src/export/formats";
 import { t } from "../src/i18n";
-import type { ConfirmText, MarkdownPdfApi, MarkdownPdfCheck } from "../src/ipc";
+import type { ConfirmText, MarkdownPdfApi, MarkdownPdfCheck, PmdPdfOutcome } from "../src/ipc";
 import { platformFromUserAgent, type Platform } from "../src/platform";
 import { createExportMenu } from "../src/ui/export-menu";
 import { openSettingsPanel } from "../src/ui/settings-panel";
@@ -608,5 +609,102 @@ describe("I4 (0.5.0, D3) : refus clairs, avant tout dialogue, rien d'écrit", ()
     expect(h.questions).toEqual([]);
     expect(h.steps).not.toContain("print");
     expect(h.notices[0]?.message).not.toContain(t.export.print);
+  });
+});
+
+describe("I5 (0.5.0) : le PDF d'un PMD ouvert ne change pas (PDF fidèle de la 0.4.0)", () => {
+  /** Contrôleur complet (Windows : « Imprimer… » existe) pour un PMD ouvert. */
+  function pmdHarness(pdf: PmdPdfOutcome) {
+    const steps: string[] = [];
+    const notices: { message: string; kind: string }[] = [];
+    const exporter = new ExportController({
+      document: () => ({
+        markdown: () => "# Rapport\n\nשלום\n",
+        name: () => "rapport.pmd",
+        docId: () => 7,
+        pmd: () => true,
+      }),
+      loadFormat: (id) => {
+        steps.push(`format:${id}`);
+        return loadExportFormat(id);
+      },
+      services: {
+        readImage: () => Promise.reject(new Error("aucune image")),
+        checkPdf: () => {
+          steps.push("checkPdf");
+          return Promise.resolve({ kind: "ok" });
+        },
+        pdfPage: () => "letter",
+      },
+      api: { exportFile: () => Promise.reject(new Error("non")) },
+      pmd: {
+        exportPdf: (docId, body, name) => {
+          steps.push(`export_pmd_pdf:${String(docId)}:${name}:${body.length}`);
+          return Promise.resolve(pdf);
+        },
+        info: () => Promise.resolve({ losses: [], title: null }),
+      },
+      markdownPdf: {
+        check: () => Promise.reject(new Error("non")),
+        exportPdf: () => {
+          steps.push("export_markdown_pdf");
+          return Promise.resolve({ kind: "written", path: "/x.pdf" });
+        },
+      },
+      offerPrint: true,
+      confirm: () => {
+        steps.push("question");
+        return Promise.resolve(true);
+      },
+      print: () => {
+        steps.push("print");
+        return Promise.resolve();
+      },
+      notify: (message, kind) => {
+        notices.push({ message, kind });
+      },
+    });
+    return { exporter, steps, notices };
+  }
+
+  it("« Exporter en PDF » : export_pmd_pdf avec le corps actuel ; ni écrivain, ni vérification, ni page réglée", async () => {
+    const h = pmdHarness({ kind: "written", path: "/exports/rapport.pdf" });
+    expect(await h.exporter.run("pdf")).toBe("written");
+    // L'hébreu du corps n'est pas refusé par le nouvel export : c'est Rust (PDF fidèle)
+    // qui décide, comme en 0.4.0.
+    expect(h.steps).toEqual([
+      `export_pmd_pdf:7:rapport.pmd:${String("# Rapport\n\nשלום\n".length)}`,
+    ]);
+    expect(h.notices).toEqual([{ message: t.export.done("/exports/rapport.pdf"), kind: "info" }]);
+  });
+
+  it("refus du PDF fidèle : message de l'enregistrement, sans proposer « Imprimer… »", async () => {
+    const h = pmdHarness({
+      kind: "refused",
+      refusal: {
+        reason: "invalid",
+        problems: [{ code: "raw-html", message: "HTML is not allowed", bodyLine: 3, fileLine: 9 }],
+      },
+    });
+    expect(await h.exporter.run("pdf")).toBe("refused");
+    expect(h.steps).toHaveLength(1);
+    expect(h.steps[0]).toMatch(/^export_pmd_pdf:/u);
+    expect(h.notices[0]?.message).not.toMatch(/^Export PDF refusé/u);
+    expect(h.notices[0]?.message).toContain("3");
+  });
+
+  it("« Imprimer… » refusé pour un PMD, et indisponible dans le menu avec sa raison", async () => {
+    const h = pmdHarness({ kind: "cancelled" });
+    expect(await h.exporter.run("print")).toBe("refused");
+    expect(h.steps).toEqual([]);
+    expect(h.notices).toEqual([{ message: t.pmd.printDisabled, kind: "error" }]);
+    const menu = createExportMenu({ formats: exportFormats("windows"), onChoose: () => undefined });
+    menu.setUnavailable(new Map([["print", t.pmd.printDisabled]]));
+    const print = menu.element.querySelector<HTMLElement>('[data-format="print"]');
+    expect(print?.getAttribute("aria-disabled")).toBe("true");
+    expect(print?.title).toBe(t.pmd.printDisabled);
+    expect(menu.element.querySelector('[data-format="pdf"]')?.hasAttribute("aria-disabled")).toBe(
+      false,
+    );
   });
 });
