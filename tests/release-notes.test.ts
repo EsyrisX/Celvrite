@@ -357,3 +357,40 @@ describe("N5 (0.4.2) : notes de la version de maintenance", () => {
     publishedProposal("0.4.2");
   });
 });
+
+describe("V3 (0.5.0) : notes du nouvel export PDF", () => {
+  const raw = notesFor("0.5.0");
+  const notes = prose(raw);
+
+  it("annonce le PDF sur les trois systèmes, Imprimer…, pertes, refus, polices, notes", () => {
+    for (const text of [
+      "Export to PDF on Windows, Linux and macOS.",
+      "without the print window",
+      "A4 or Letter pages",
+      "bookmarks for the headings, working links and text you can select and search",
+      "Cancel writes nothing",
+      "right-to-left text (Hebrew, Arabic) is not supported yet",
+      "Print… (Windows)",
+      "Greek and Cyrillic",
+      "Footnotes",
+      "alternative text",
+    ]) {
+      expect(notes, text).toContain(text);
+    }
+  });
+
+  it("une phrase pour ceux qui viennent de la 0.4.x : noms changés, version dans « À propos »", () => {
+    expect(notes).toContain(
+      "Coming from 0.4.x? The installer names no longer contain the version number",
+    );
+    expect(notes).toContain("About Celvrite, at the bottom of Settings");
+    for (const name of expectedFiles()) expect(raw).toContain(name);
+    expect(raw).not.toMatch(/Celvrite_\d|Celvrite-\d/u);
+  });
+
+  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
+    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.5.0.md"), "utf8");
+    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.5.0")).toBe(true);
+    expect(proposal.endsWith(raw)).toBe(true);
+  });
+});
