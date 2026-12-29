@@ -1020,6 +1020,43 @@ Le reste de la recette de la 0.5.0 (export PDF) viendra avec l'interface (étape
 | 50.6 | (Facultatif) Désinstaller, installer `Celvrite-windows-x64-fr-FR.msi`, lancer | Installation et lancement normaux ; même version dans « À propos » |
 | 50.7 | (Après publication seulement) Ouvrir `https://github.com/EsyrisX/Celvrite/releases/latest/download/Celvrite-windows-x64-setup.exe` | Le téléchargement est celui de la 0.5.0 (même empreinte qu'en 50.5) |
 
+## Version 0.5.0, étape 3 : nouvel export PDF (pmd-layout) et « Imprimer… »
+
+Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
+lancé sur `version/0.5.0` à `d73287f` (run 52522828091, artefact
+`celvrite-installers-Windows`, fichier `Celvrite-windows-x64-setup.exe`).
+L'application s'affiche encore **0.4.2** (la version change à l'étape 4).
+
+Préparation : installer l'artefact par-dessus la version installée. Dans un dossier
+de test, créer avec le Bloc-notes (UTF-8) :
+
+- `essai.md` : un titre, un paragraphe avec du **gras** et un lien
+  `[lien](https://example.com)`, une liste avec `Grec : αβγ` et
+  `Cyrillique : Жук`, un petit tableau, une note `[^1]` et sa définition
+  `[^1]: La note.` ;
+- `code.md` : un bloc de code ```` ```js ```` de trois lignes et une formule `$E=mc^2$` ;
+- `hebreu.md` : la ligne `Shalom : שלום` ;
+- `emoji.md` : la ligne `Fête 🎉 et 漢字`.
+
+Puis `Get-FileHash *.md > avant.txt`.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 51.1 | Ouvrir `essai.md`, menu Exporter | « Exporter en HTML… », « Exporter en PDF… », « Exporter en PMD… » et « Imprimer… » |
+| 51.2 | « Exporter en PDF… » | Question des pertes au titre propre au PDF, qui annonce les notes de bas de page (écrites à la fin, renvois [1]). « Annuler » : rien n'est écrit, aucun dialogue |
+| 51.3 | Recommencer, accepter, enregistrer `essai.pdf` | Le PDF s'ouvre (navigateur ou lecteur PDF) : une page **A4**, titre du document « Essai… » dans les propriétés, texte sélectionnable, grec et cyrillique lisibles, le lien est cliquable, la note est en fin de document avec le renvoi [1], « 1 / 1 » en bas au centre |
+| 51.4 | Recommencer jusqu'au dialogue d'enregistrement, puis « Annuler » | Rien n'est écrit |
+| 51.5 | Paramètres, « Page du PDF » : Letter. Exporter de nouveau (`essai-letter.pdf`) | Pages au format Letter (propriétés du document : 8,5 × 11 pouces). Remettre A4 |
+| 51.6 | Ouvrir `code.md`, Exporter en PDF | La question annonce les couleurs du code et la formule (gardée comme texte source). Le PDF montre le code sans couleurs et la formule en texte |
+| 51.7 | Dans `code.md` : « Imprimer… » | La fenêtre d'impression de Windows s'ouvre comme avant (choisir « Microsoft Print to PDF ») : le code est coloré, la formule dessinée |
+| 51.8 | Ouvrir `hebreu.md`, Exporter en PDF | Fenêtre « Export PDF refusé » **avant toute question** : l'écriture de droite à gauche n'est pas encore prise en charge, les caractères cités ; elle propose « Imprimer… » et « Fermer ». « Imprimer… » ouvre l'impression ; aucun PDF n'est écrit par l'export |
+| 51.9 | Ouvrir `emoji.md`, Exporter en PDF | Refus : « ces caractères n'existent pas dans les polices du PDF » avec 🎉, 漢, 字 cités ; « Fermer » : rien n'est écrit |
+| 51.10 | Modifier `essai.md` sans l'enregistrer, puis exporter en PDF | Le PDF contient la modification ; l'onglet reste « modifié » ; `essai.md` n'a pas changé sur le disque |
+| 51.11 | En mode formaté, exporter `essai.md` en PDF | Même résultat qu'en 51.3 ; l'onglet n'est pas marqué « modifié » |
+| 51.12 | Ouvrir `facture.pmd` (dossier de la recette 42), menu Exporter | « Exporter en PDF… » donne toujours le PDF fidèle de la 0.4.0 (même empreinte que `reference\facture.pdf`) ; « Imprimer… » est désactivé, avec son infobulle |
+| 51.13 | Paramètres, langue English, redémarrer ; refaire 51.2 et 51.8 | Les questions et les refus sont en anglais, sans texte manquant. Remettre le français |
+| 51.14 | Fermer Celvrite. `Get-FileHash *.md > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Aucune différence : aucun export n'a modifié un document |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
