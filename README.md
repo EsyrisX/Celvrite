@@ -61,12 +61,17 @@ The PMD screenshots show `invoice.pmd`, a sample file of the
   endings, mode), focus mode, zoom.
 - **Themes**: light, dark or same as the system.
 - **Export** to a standalone HTML page (formulas, diagrams, highlighted code and
-  local images included, no remote resources, no scripts), to PDF (written directly,
-  on Windows, Linux and macOS, in A4 or Letter with page numbers; on Windows, **Print…**
-  also prints the document), and to [PMD](https://portablemarkdown.com) (Portable Markdown 0.1,
-  **a draft format**: one `.pmd` file with the document, its local images and the
-  fonts it uses). Anything the chosen format cannot keep is listed before the file is
-  written.
+  local images included, no remote resources, no scripts), to PDF and to
+  [PMD](https://portablemarkdown.com) (Portable Markdown 0.1, **a draft format**: one
+  `.pmd` file with the document, its local images and the fonts it uses). Anything the
+  chosen format cannot keep is listed before the file is written; Cancel writes
+  nothing, and exporting never changes the document.
+- **Export to PDF** on Windows, Linux and macOS, written directly, without the print
+  window: A4 or Letter pages (Settings, “PDF page”), page numbers, bookmarks for the
+  headings, working links and selectable text. A document that cannot be laid out is
+  refused with the reason (for example the characters missing from the fonts), and
+  nothing is written. On Windows, **Print…** also prints the document through the
+  print window, with code colors, formulas and diagrams.
 - **PMD files** (Portable Markdown 0.1, a draft format): open a `.pmd` file to see a
   faithful preview, page by page, as the reference tool `pmd` would print it; press
   Ctrl+E to edit its body as Markdown in source mode, then save. Only the body
@@ -310,18 +315,20 @@ work.
   rendered.
 - In formatted mode, regular expressions are not available in find and replace, and
   the undo history of a tab is lost when you switch tabs.
-- Export to PDF follows the rules of the PMD export (below): the same characters
-  only, formulas and diagrams as source text, code without colors. A refused document
-  says why, and nothing is written; on Windows, **Print…** can still produce it through
-  the print window. Right-to-left text (Hebrew, Arabic) is not supported yet. Choose
-  A4 or Letter in Settings.
-- PMD is a draft format (version 0.1) and may change. Export to PMD is refused when
-  the text uses characters outside the embedded fonts (Latin, Greek and Cyrillic
-  scripts only: no emoji, arrows, Hebrew, Arabic or Chinese, for example) or nests
-  quotes and lists more than 32 levels deep. Formulas and diagrams are kept as source
-  text. The fonts are embedded, about 170 KB for each face used (regular, bold,
-  italic, bold italic, monospace): a short document with a heading gives a file of
-  about 340 KB.
+- In the PDF (Export as PDF…), code loses its colors, and formulas and diagrams are
+  kept as source text. On Windows, **Print…** keeps formulas, diagrams and code
+  colors, and the list of what is lost says so. Showing Mermaid diagrams and KaTeX
+  formulas in the PDF is the main goal of version 0.6.0; code colors will be studied
+  for it too.
+- The embedded fonts of the PDF and of the PMD export cover the Latin, Greek and
+  Cyrillic scripts only: a document with emoji, arrows or Chinese, Japanese or Korean
+  characters, for example, is refused (the first missing characters are named).
+  Right-to-left text (Hebrew, Arabic) is not supported yet. Quotes and lists nested
+  more than 32 levels deep are refused too.
+- PMD is a draft format (version 0.1) and may change. In a PMD export, formulas and
+  diagrams are kept as source text. The fonts are embedded, about 170 KB for each face
+  used (regular, bold, italic, bold italic, monospace): a short document with a
+  heading gives a file of about 340 KB.
 - PMD files open in their preview and in source mode only: formatted mode is not
   available for them yet, nor are inserting or dropping images, or exporting an open
   PMD file to PMD. A file with comments or a signature is read-only (saving it would
