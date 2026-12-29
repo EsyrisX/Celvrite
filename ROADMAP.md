@@ -22,17 +22,19 @@ les phases 1 à 7 ; depuis, une version est publiée par l'étiquette `v<X.Y.Z>`
 (jamais publiée). **Celvrite 0.2.0 publiée** le 23/12/2026 (renommage ; recette
 Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `5ad5fbb`). **Celvrite 0.3.0
 publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30.1 à
-30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `d6a3c6b`). En cours : **0.4.0,
-modifier les fichiers PMD**, branche `feature/pmd-edit` ; étape 1 (étude) acceptée
-(`a8259c6`, CI run 51549909263) et décisions d'EsyrisX reçues le 24/12/2026 ; étape 2
-(cœur en Rust, rien de visible) livrée le 24/12/2026, en attente de revue :
+30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `d6a3c6b`). **Celvrite 0.4.0,
+0.4.1 et 0.4.2 publiées** (modifier les fichiers PMD, puis deux versions de
+maintenance ; `v0.4.2` = `9e0ff43`). **0.5.0 terminée sauf la sortie** (export PDF sur
+les trois systèmes, branche `version/0.5.0`) : étapes 1 à 3 acceptées, recette
+Windows 51.1 à 51.14 faite par EsyrisX le 29/12/2026 ; étape 4 (version, documents,
+préparation de la sortie) livrée, en attente de revue :
 
-| Niveau                                       | Statut                                                                                             |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.4.0, étape 1 : réussi (run 51549909263) ; étape 2 : non exécuté                                  |
-| Compilation (CI, 3 systèmes)                 | 0.4.0, étape 2 : non exécuté                                                                       |
-| Recette manuelle Windows                     | 0.3.0 : faite par EsyrisX le 24/12/2026 (cas 30.1 à 30.16, 31.1 à 31.10) ; 0.4.0 : non faite       |
+| Niveau                                       | Statut                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.0, étape 4 : non exécuté                                                                                  |
+| Compilation (CI, 3 systèmes)                 | 0.5.0, étape 2 : essai à blanc de `release.yml` réussi (run 52509690058) ; étape 4 : non exécuté              |
+| Recette manuelle Windows                     | 0.5.0 : cas 51.1 à 51.14 faits par EsyrisX le 29/12/2026 (A4 et Letter vérifiés par la supervision)           |
 
 ## Recette manuelle
 
@@ -2935,17 +2937,61 @@ Validée par EsyrisX le 29/12/2026. Pas d'interface (menus, question, réglage :
       (« Imprimer… » non proposé). Seuls les menus en dépendent.
 - [ ] La mise en page est faite deux fois (vérification, puis écriture) : environ
       60 ms de plus pour 66 pages. Le PDF n'est pas gardé en mémoire entre les deux.
-- [ ] Recette Windows de l'étape 3 : `docs/RECETTE-WINDOWS.md` n'a pas de cas pour
-      l'interface du nouveau PDF (fichier modifié seulement sur demande).
+- [x] Recette Windows de l'étape 3 : cas 51.1 à 51.14 écrits par la supervision
+      (`690ab3f`) et faits par EsyrisX le 29/12/2026, tout OK.
 - [ ] Formules, diagrammes et couleurs du code : en texte dans le PDF (D7 : images
       plus tard). Notes de bas de page en fin de document.
 
-### Autres candidats (recommandations de l'étude, à décider)
+### Étape 4 : version, documents et préparation de la sortie
 
-- [ ] **Polices grecques et cyrilliques** (export PMD et PDF) : dans la 0.5.0
-      recommandé.
-- [ ] **Mode formaté pour les PMD** (décision 11 de la 0.4.0) : plus tard.
-- [ ] **Aperçu avec liens cliquables et texte sélectionnable** : étude à part, plus
-      tard.
-- [ ] **Images dans un PMD** : insertion et dépôt (décision 9 de la 0.4.0) : plus tard.
-- [ ] Toujours prévu, plus tard : demande à SignPath Foundation (`docs/SIGNPATH.md`).
+Étape 3 acceptée et poussée ; base `690ab3f` (recette 51 comprise).
+
+- [x] **V1** : version 0.5.0 (`package.json`, `Cargo.toml`, `Cargo.lock`,
+      `tauri.conf.json`).
+- [x] **V2** : entrée 0.5.0 du CHANGELOG, complète, « non publiée », écrite pour
+      l'utilisateur (signets, liens et texte sélectionnable vérifiés sur un PDF de
+      `pmd-layout` : `/Outlines`, `/Link`, `/ToUnicode`, `pdftotext`).
+- [x] **V3** : notes proposées, `.github/whats-new/0.5.0.md` et
+      `docs/NOTES-VERSION-0.5.0.md` (copie testée), avec une phrase pour la 0.4.x.
+      **À relire par EsyrisX.**
+- [x] **V4** : README (export PDF, « Print… » sous Windows, pertes et refus, réglage
+      de page ; limites connues ; polices).
+- [x] **V5** : `release.yml`, conteneur Linux : `rustup-init` 1.29.4 vérifié par son
+      SHA-256 avant exécution, au lieu du script `sh.rustup.rs`.
+- [x] **S1** (complément, demande d'EsyrisX) : style du nouveau PDF et de l'export PMD
+      dans les limites de `LAYOUT.md` (aad68c6) : cadre des tableaux, en-tête grisé
+      avec filet, une ligne sur deux grisée (PDF seulement : classe `{.alt}` dans le
+      document PMD en mémoire), blocs de code grisés, filet à gauche des citations.
+      Références régénérées ; références du PDF dans `tests/fixtures/pmd-pdf/`.
+- [x] **S2** (complément, D7) : sous Windows, la question des pertes du PDF rappelle
+      que « Imprimer… » garde formules, diagrammes et couleurs du code.
+- [x] **V6** : ROADMAP, ARCHITECTURE, HANDOVER.
+- [ ] **Sortie** (supervision et EsyrisX) : essai à blanc de `release.yml` (V5 compris),
+      étiquette `v0.5.0` posée par EsyrisX, brouillon, recette des installateurs,
+      publication ; puis date de l'entrée du CHANGELOG.
+
+## 0.6.0 : diagrammes et formules dans le nouveau PDF (prévue)
+
+Décision d'EsyrisX du 29/12/2026. Commencera, comme d'habitude, par une étude sans
+code.
+
+- [ ] **Objectif principal** : le nouvel export PDF montre les diagrammes Mermaid et
+      les formules KaTeX. Piste : les convertir en images PNG dans la WebView avant
+      l'export (`pmd-layout` dessine les PNG, pas le texte d'un SVG ; décision D7 de
+      la 0.5.0).
+- [ ] **Second objectif, dans la même étude** : la coloration du code. Dire ce que la
+      spécification PMD 0.1 permet ou non ; si elle ne le permet pas, le dire et
+      proposer une solution ou une question au projet PMD.
+- D'ici là, sous Windows, « Imprimer… » garde diagrammes, formules et couleurs du
+  code (README, limites connues ; question des pertes, S2).
+
+### Pour la suite (après la 0.6.0)
+
+- [ ] **Mode formaté pour les PMD** (décision 11 de la 0.4.0, D10).
+- [ ] **Aperçu avec liens cliquables et texte sélectionnable** : étude à part.
+- [ ] **Images dans un PMD** : insertion et dépôt (décision 9 de la 0.4.0, D10).
+- [ ] **Écriture de droite à gauche** (hébreu, arabe) : attend `pmd-layout`
+      (`not-implemented`, `unsupported-script` à d2d8b89).
+- [ ] **Émojis et écritures chinoise, japonaise, coréenne** : polices bien plus
+      lourdes ; à étudier (taille des fichiers PMD, sous-ensembles par document).
+- [ ] Plus tard : demande à SignPath Foundation (`docs/SIGNPATH.md`).

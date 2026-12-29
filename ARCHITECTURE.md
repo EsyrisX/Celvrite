@@ -176,6 +176,7 @@ THIRD-PARTY-NOTICES.md D4 : licences des composants tiers, installé avec Celvri
 tests/                 tests Vitest (Node ; jsdom pour les fichiers *-dom et fixtures)
 tests/fixtures/        corpus Markdown + sorties attendues du mode formaté (.rich.md)
 tests/fixtures/pmd-edit/  0.4.0 : fichiers PMD de référence de pmd_file.rs (provenance : README.md)
+tests/fixtures/pmd-pdf/   S1 (0.5.0) : documents PMD du nouvel export PDF (tableaux, code, citations)
 ```
 
 ## Responsabilités
@@ -1239,6 +1240,23 @@ menu « Imprimer… » (Windows) → printFormat (export/print.ts) → print-fra
 0.9em; }` s'il y a des notes ; une note compte pour un niveau d'imbrication.
 - **Polices (D9, D10, P3)** : grec (121) et cyrillique (256) ajoutés à `charset.txt` ;
   713 caractères ; détails et tailles dans `src/export/fonts/README.md`.
+- **Style des blocs (S1, étape 4)** : `PMD_BLOCK_STYLE` dans `pmd-writer.ts`, écrit
+  seulement pour les blocs présents (`blocksIn`) : `table` (cadre 0,5 pt), `th` (fond
+  et filet dessous), `pre` (fond, marge intérieure), `blockquote` (filet à gauche).
+  Propriétés vérifiées dans `LAYOUT.md` (aad68c6), 3.3 et 7.2 : sur une ligne `tr`,
+  seul `background-color` s'applique ; aucune pseudo-classe. Lignes alternées : PDF
+  seulement (`PmdPage.alternateRows`), par la classe `{.alt}` écrite après le dernier
+  `|` d'une ligne sur deux du corps (`alternateRowClasses`, sur la sortie du
+  gestionnaire `table` de GFM) et la règle `tr.alt` ; dans un `.pmd` exporté, ces
+  classes seraient visibles dans le corps. Le document PMD du PDF est fixé pour 4
+  documents dans `tests/fixtures/pmd-pdf/` (même corps que l'export PMD, aux classes
+  près), et Rust compare leur PDF à `pmd pdf` en A4 et en Letter.
+- **Fin de la 0.5.0 (étape 4)** : le PDF produit a des signets (titres), des liens
+  (adresses web, liens internes, appels de note) et un texte extractible
+  (`/ToUnicode`), vérifiés sur un PDF de `pmd-layout`. Pas encore faits : formules et
+  diagrammes en image (D7), écriture de droite à gauche et autres écritures non prises
+  en charge par `pmd-layout`, émojis et CJK (polices) ; voir `ROADMAP.md`, « 0.6.0 »
+  et « Pour la suite ».
 - **Taille du binaire** : `cargo build --release` sans `tauri/custom-protocol`
   n'intègre PAS l'interface (`dist/`) ; les mesures « binaire » des versions précédentes
   étaient faites ainsi. Mesure avec l'interface intégrée (comme `tauri build`) :
