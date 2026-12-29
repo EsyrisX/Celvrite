@@ -34,6 +34,8 @@ describe("P4 : job CI « Export PMD validé par pmd »", () => {
   it("tests PMD avec PMD_REQUIRED=1 (pmd check et pmd pdf jamais sautés)", () => {
     expect(job).toContain('PMD_REQUIRED: "1"');
     expect(job).toContain("tests/pmd-references.test.ts");
+    // P1 (0.5.0) : verdicts des SVG comparés à pmd pdf, jamais sautés en CI.
+    expect(job).toContain("tests/pmd-svg-drawable.test.ts");
   });
 
   it("actions épinglées par empreinte de commit (version en commentaire)", () => {

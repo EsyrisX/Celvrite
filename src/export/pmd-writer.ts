@@ -46,6 +46,7 @@ import { definitions, isRelativeImage, parseMarkdown, splitFrontMatter, walk } f
 import { PMD_FACES, PMD_FONT_CREDIT, type PmdFaceId } from "./pmd-fonts";
 import { codePoints } from "./sfnt";
 import { addLoss, mergeLosses, type ExportSource, type LossKind, type Losses } from "./types";
+import { svgDrawable } from "./svg-drawable";
 
 // --- Entrées et sorties ------------------------------------------------------------
 
@@ -616,6 +617,12 @@ async function resolveImages(
     const mime = image.mime.toLowerCase();
     if (!IMAGE_TYPES.has(mime) || (mime === "image/svg+xml" && !svgHasSize(image.bytes))) {
       addLoss(losses, "imageFormat");
+      return null;
+    }
+    // P1 (0.5.0, D6) : un SVG que pmd-layout ne dessine pas ferait échouer le PDF
+    // (`pmd pdf`), alors que `pmd check` accepte le fichier : texte alternatif.
+    if (mime === "image/svg+xml" && !svgDrawable(image.bytes)) {
+      addLoss(losses, "svgNotDrawn");
       return null;
     }
     const id = `image-${assets.length + 1}`;

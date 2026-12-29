@@ -469,6 +469,8 @@ export const en: Messages = {
         `Links to an anchor missing from the document (${count}): text kept without the link`,
       imageFormat: (count: number) =>
         `Images in a format that is not accepted (${count}): GIF, WebP, BMP, ICO, AVIF or SVG without dimensions; replaced by their alternative text`,
+      svgNotDrawn: (count: number) =>
+        `SVG images with text, a gradient, a pattern or an effect (${count}): replaced by their alternative text`,
       math: (count: number) => `Formulas (${count}): kept as source text, not rendered`,
       diagram: (count: number) => `Diagrams (${count}): kept as source code, not rendered`,
       codeColors: (count: number) =>

@@ -501,6 +501,8 @@ export const fr = {
         `Liens vers une ancre absente du document (${count}) : texte gardé sans lien`,
       imageFormat: (count: number) =>
         `Images dans un format non accepté (${count}) : GIF, WebP, BMP, ICO, AVIF ou SVG sans dimensions ; remplacées par leur texte alternatif`,
+      svgNotDrawn: (count: number) =>
+        `Images SVG avec du texte, un dégradé, un motif ou un effet (${count}) : remplacées par leur texte alternatif`,
       math: (count: number) => `Formules (${count}) : gardées comme texte source, sans rendu`,
       diagram: (count: number) => `Diagrammes (${count}) : gardés comme code source, sans rendu`,
       codeColors: (count: number) =>

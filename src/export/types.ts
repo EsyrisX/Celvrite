@@ -39,6 +39,8 @@ export type LossKind =
   | "frontMatterDropped"
   | "unknownAnchor"
   | "imageFormat"
+  // P1 (0.5.0, D6) : SVG que pmd-layout ne dessine pas (texte, dégradé, motif...).
+  | "svgNotDrawn"
   | "math"
   | "diagram"
   | "codeColors"
@@ -68,6 +70,7 @@ export const LOSS_ORDER: readonly LossKind[] = [
   "frontMatterDropped",
   "unknownAnchor",
   "imageFormat",
+  "svgNotDrawn",
   "math",
   "diagram",
   "codeColors",

@@ -196,7 +196,7 @@ jobs:
           PMD_REQUIRED: "1"
         run: >-
           pnpm exec vitest run tests/pmd-references.test.ts tests/pmd-writer.test.ts
-          tests/pmd-fonts.test.ts tests/pmd-export-dom.test.ts
+          tests/pmd-fonts.test.ts tests/pmd-export-dom.test.ts tests/pmd-svg-drawable.test.ts
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
