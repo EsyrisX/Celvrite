@@ -469,9 +469,26 @@ export const fr = {
     printFailed:
       "Impossible d'ouvrir la fenêtre d'impression sur ce système. Exportez en HTML, puis imprimez la page depuis un navigateur.",
     failed: (detail: string) => `Export impossible : ${detail}`,
-    /** I1 (0.5.0) : nouvel export PDF refusé par la mise en page (`detail` : message de l'outil, en anglais). */
-    pdfLayoutRefused: (detail: string) =>
-      `Export PDF refusé, rien n'a été écrit : la mise en page du document a échoué (${detail}).`,
+    /** I1 (0.5.0) : nouvel export PDF refusé par la mise en page (code et message de l'outil, en anglais). */
+    pdfLayoutRefused: (code: string, message: string) =>
+      `Export PDF refusé, rien n'a été écrit : la mise en page du document a échoué (${code} : ${message}).`,
+    /**
+     * I4 (0.5.0, D3) : nouvel export PDF refusé, caractères absents des polices.
+     * `list` : les premiers caractères, `others` : combien d'autres.
+     */
+    pdfMissingGlyphs: (list: string, others: number) =>
+      `Export PDF refusé, rien n'a été écrit : ces caractères n'existent pas dans les polices du PDF : ${list}${others > 0 ? ` et ${others} autre${others > 1 ? "s" : ""}` : ""}.`,
+    /** I4 (0.5.0, D3) : écriture de droite à gauche (`list` vide : caractères inconnus). */
+    pdfRightToLeft: (list: string, others: number) =>
+      `Export PDF refusé, rien n'a été écrit : l'écriture de droite à gauche (hébreu, arabe…) n'est pas encore prise en charge par la mise en page du PDF${list === "" ? "" : ` (${list}${others > 0 ? ` et ${others} autre${others > 1 ? "s" : ""}` : ""})`}.`,
+    /** I4 (0.5.0) : imbrication au-delà de la limite de la mise en page. */
+    pdfTooDeep: (depth: number, limit: number) =>
+      `Export PDF refusé, rien n'a été écrit : le document imbrique ${depth} niveaux de citations ou de listes, et la mise en page du PDF en accepte au plus ${limit}. Réduisez l'imbrication pour exporter.`,
+    /** I4 (0.5.0, D3) : refus sous Windows, avec « Imprimer… ». */
+    pdfRefusedTitle: "Export PDF refusé",
+    pdfRefusedPrint:
+      "« Imprimer… » peut encore produire ce document par la fenêtre d'impression (choisissez « Microsoft Print to PDF »).",
+    close: "Fermer",
     /** Q2 (0.3.0) : export PMD refusé, imbrication trop profonde (limite du format). */
     pmdTooDeep: (depth: number, limit: number) =>
       `Export PMD refusé : le document imbrique ${depth} niveaux de citations ou de listes, et le format PMD en accepte au plus ${limit}. Réduisez l'imbrication pour exporter.`,

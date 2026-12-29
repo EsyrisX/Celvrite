@@ -69,6 +69,11 @@ export interface ExportDeps {
   readonly pmd?: PmdExportApi;
   /** I1 (0.5.0) : écriture du nouveau PDF. Absent : un résultat `pdf` échoue avec un message. */
   readonly markdownPdf?: MarkdownPdfApi;
+  /**
+   * I4 (0.5.0, D3) : « Imprimer… » existe (Windows). Un refus du nouveau PDF le
+   * propose alors dans sa question ; ailleurs, le refus est un simple message.
+   */
+  readonly offerPrint?: boolean;
   readonly confirm: (text: ConfirmText) => Promise<boolean>;
   /** Impression d'une page (PDF, 6.13). Absente : un format à imprimer échoue avec un message. */
   readonly print?: (html: string) => Promise<void>;
@@ -171,6 +176,19 @@ export class ExportController {
     if (output.kind === "refused") {
       // Refus du format : message clair, aucune question, aucun dialogue, rien d'écrit.
       this.#deps.log?.("export.refusé", { format: id });
+      if (output.printFallback === true && this.#deps.offerPrint === true) {
+        // I4 (D3) : sous Windows, « Imprimer… » ou « Fermer » ; rien n'est écrit.
+        const print = await this.#deps.confirm({
+          title: t.export.pdfRefusedTitle,
+          message: `${output.message}\n\n${t.export.pdfRefusedPrint}`,
+          confirm: t.export.print,
+          cancel: t.export.close,
+        });
+        if (!print) return "refused";
+        this.#deps.log?.("export.impression_proposée", { format: id });
+        this.#deps.onBusy?.("preparing");
+        return this.#run("print");
+      }
       this.#deps.notify(output.message, "error");
       return "refused";
     }
@@ -198,7 +216,7 @@ export class ExportController {
           const first = outcome.refusal.problems[0];
           this.#deps.log?.("export.refusé", { format: id, étape: "écriture" });
           this.#deps.notify(
-            t.export.pdfLayoutRefused(first ? `${first.code} : ${first.message}` : "?"),
+            t.export.pdfLayoutRefused(first?.code ?? "?", first?.message ?? "?"),
             "error",
           );
           return "refused";

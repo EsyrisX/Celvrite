@@ -1016,13 +1016,25 @@ export async function producePmd(
   };
 }
 
-/** Message du refus (quelques caractères, puis « et N autres »). */
-export function missingGlyphsMessage(missing: readonly number[], shown = 5): string {
+/**
+ * Caractères cités dans un refus : les `shown` premiers (« é (U+00E9) »), et combien
+ * d'autres. I4 (0.5.0) : partagé avec les refus du nouvel export PDF.
+ */
+export function codePointList(
+  missing: readonly number[],
+  shown = 5,
+): { readonly list: string; readonly others: number } {
   const list = missing
     .slice(0, shown)
     .map((c) => `${String.fromCodePoint(c)} (U+${c.toString(16).toUpperCase().padStart(4, "0")})`)
     .join(", ");
-  return t.export.pmdMissingGlyphs(list, Math.max(0, missing.length - shown));
+  return { list, others: Math.max(0, missing.length - shown) };
+}
+
+/** Message du refus (quelques caractères, puis « et N autres »). */
+export function missingGlyphsMessage(missing: readonly number[], shown = 5): string {
+  const { list, others } = codePointList(missing, shown);
+  return t.export.pmdMissingGlyphs(list, others);
 }
 
 /** Message d'un refus, quelle qu'en soit la raison (texte de l'interface). */

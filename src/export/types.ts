@@ -142,7 +142,15 @@ export type ExportOutput =
    * 32 niveaux d'imbrication). `message` est montré tel quel ; rien n'est écrit et
    * aucun dialogue n'est ouvert.
    */
-  | { readonly kind: "refused"; readonly message: string };
+  | {
+      readonly kind: "refused";
+      readonly message: string;
+      /**
+       * I4 (0.5.0, D3) : sous Windows, le refus propose « Imprimer… » (ancienne
+       * impression, qui passe par le rendu HTML et n'a pas ces limites).
+       */
+      readonly printFallback?: boolean;
+    };
 
 export interface ExportFormat {
   readonly id: ExportFormatId;

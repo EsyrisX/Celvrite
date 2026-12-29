@@ -38,6 +38,7 @@ import { handleDrop } from "./commands/drop";
 import type { ExportController } from "./commands/export";
 import type { ExportFormatId } from "./export/types";
 import { EXPORT_FORMATS, loadExportFormat } from "./export/formats";
+import { currentPlatform } from "./platform";
 import { createBrandMark } from "./ui/brand";
 import { createExportMenu } from "./ui/export-menu";
 import { displayName } from "./ui/title";
@@ -353,6 +354,8 @@ async function startInterface(): Promise<void> {
       api: tauriExportApi,
       pmd: tauriPmdExportApi,
       markdownPdf: tauriMarkdownPdfApi,
+      // I4 (0.5.0, D3) : un refus du PDF propose « Imprimer… » sous Windows.
+      offerPrint: currentPlatform === "windows",
       confirm: (text) => dialogApi.confirm(text),
       print: (html) => printHtml(html),
       notify,

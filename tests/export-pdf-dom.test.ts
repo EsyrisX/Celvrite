@@ -449,3 +449,164 @@ describe("I3 (0.5.0, D4) : réglage A4 / Letter", () => {
     expect(strip(checked[1] ?? "")).toBe(strip(checked[0] ?? ""));
   });
 });
+
+/** Contrôleur d'un système avec ou sans « Imprimer… » (I4). */
+function refusalHarness(
+  markdown: string,
+  offerPrint: boolean,
+  answer: boolean,
+  check?: MarkdownPdfCheck,
+) {
+  const steps: string[] = [];
+  const questions: ConfirmText[] = [];
+  const notices: { message: string; kind: string }[] = [];
+  const exporter = new ExportController({
+    document: () => ({ markdown: () => markdown, name: () => "notes.md", docId: () => 1 }),
+    loadFormat: loadExportFormat,
+    services: {
+      readImage: () => Promise.reject(new Error("aucune image")),
+      checkPdf: () => {
+        steps.push("check");
+        return Promise.resolve(check ?? { kind: "ok" });
+      },
+    },
+    api: { exportFile: () => Promise.reject(new Error("non")) },
+    markdownPdf: {
+      check: () => Promise.reject(new Error("non")),
+      exportPdf: () => {
+        steps.push("pdf");
+        return Promise.resolve({ kind: "written", path: "/x.pdf" });
+      },
+    },
+    offerPrint,
+    confirm: (text) => {
+      steps.push("question");
+      questions.push(text);
+      return Promise.resolve(answer);
+    },
+    print: () => {
+      steps.push("print");
+      return Promise.resolve();
+    },
+    notify: (message, kind) => {
+      notices.push({ message, kind });
+    },
+  });
+  return { exporter, steps, questions, notices };
+}
+
+const HEBREW = "שלום עולם\n";
+const ARABIC = "مرحبا\n";
+/** Sept caractères absents des polices : cinq cités, « et 2 autres ». */
+const MISSING = "🎉 中文 ☃ ✈ 💡 🚀\n";
+
+const layout = (code: string, message: string): MarkdownPdfCheck => ({
+  kind: "refused",
+  refusal: { reason: "invalid", problems: [{ code, message, bodyLine: 1, fileLine: 5 }] },
+});
+
+describe("I4 (0.5.0, D3) : refus clairs, avant tout dialogue, rien d'écrit", () => {
+  it("caractères absents des polices : les cinq premiers cités, « et 2 autres »", async () => {
+    const h = refusalHarness(MISSING, false, true);
+    expect(await h.exporter.run("pdf")).toBe("refused");
+    expect(h.steps).toEqual([]);
+    expect(h.notices).toEqual([
+      {
+        kind: "error",
+        message:
+          "Export PDF refusé, rien n'a été écrit : ces caractères n'existent pas dans les polices du PDF : 🎉 (U+1F389), 中 (U+4E2D), 文 (U+6587), ☃ (U+2603), ✈ (U+2708) et 2 autres.",
+      },
+    ]);
+  });
+
+  it.each([
+    ["hébreu", HEBREW, "ש (U+05E9), ל (U+05DC), ו (U+05D5), ם (U+05DD), ע (U+05E2)"],
+    // Six lettres arabes distinctes : cinq citées, « et 1 autre ».
+    [
+      "arabe, plus long",
+      "مرحبا بك\n",
+      "م (U+0645), ر (U+0631), ح (U+062D), ب (U+0628), ا (U+0627) et 1 autre",
+    ],
+    ["arabe", ARABIC, "م (U+0645), ر (U+0631), ح (U+062D), ب (U+0628), ا (U+0627)"],
+  ])(
+    "écriture de droite à gauche (%s) : message propre, sans parler de police",
+    async (_n, md, list) => {
+      const h = refusalHarness(md, false, true);
+      expect(await h.exporter.run("pdf")).toBe("refused");
+      expect(h.steps).toEqual([]);
+      const message = h.notices[0]?.message ?? "";
+      expect(message).toBe(
+        `Export PDF refusé, rien n'a été écrit : l'écriture de droite à gauche (hébreu, arabe…) n'est pas encore prise en charge par la mise en page du PDF (${list}).`,
+      );
+      expect(message).not.toMatch(/police/u);
+    },
+  );
+
+  it("hébreu et émoji mêlés : la raison donnée est l'écriture, seuls ses caractères cités", async () => {
+    const h = refusalHarness("🎉 א\n", false, true);
+    await h.exporter.run("pdf");
+    expect(h.notices[0]?.message).toContain("(א (U+05D0))");
+    expect(h.notices[0]?.message).not.toContain("U+1F389");
+  });
+
+  it.each([
+    ["not-implemented", "right-to-left text is not implemented yet", "droite à gauche"],
+    [
+      "unsupported-script",
+      "`ܐ` (U+0710) is Syriac, which layout version 1 does not support",
+      "droite à gauche",
+    ],
+    ["bad-image", "image cannot be read", "bad-image : image cannot be read"],
+  ])(
+    "refus de la mise en page (Rust, %s) : message clair, ni question ni dialogue",
+    async (code, message, expected) => {
+      const h = refusalHarness("# Titre\n", false, true, layout(code, message));
+      expect(await h.exporter.run("pdf")).toBe("refused");
+      expect(h.steps).toEqual(["check"]);
+      expect(h.notices[0]?.message).toContain(expected);
+      expect(h.notices[0]?.message).toMatch(/^Export PDF refusé, rien n'a été écrit : /u);
+    },
+  );
+
+  it("imbrication trop profonde : refus avec la limite", async () => {
+    const h = refusalHarness(`${"> ".repeat(40)}x\n`, false, true);
+    expect(await h.exporter.run("pdf")).toBe("refused");
+    expect(h.notices[0]?.message).toMatch(/imbrique 40 niveaux .* au plus 32\./u);
+  });
+
+  it.each([
+    ["caractère absent", MISSING, undefined],
+    ["droite à gauche", HEBREW, undefined],
+    ["mise en page", "# Titre\n", layout("bad-image", "image cannot be read")],
+  ] as const)(
+    "Windows, %s : la question propose « Imprimer… », qui ouvre l'impression actuelle",
+    async (_n, md, check) => {
+      const h = refusalHarness(md, true, true, check);
+      expect(await h.exporter.run("pdf")).toBe("printed");
+      const question = h.questions[0];
+      expect(question?.title).toBe(t.export.pdfRefusedTitle);
+      expect(question?.confirm).toBe(t.export.print);
+      expect(question?.cancel).toBe(t.export.close);
+      expect(question?.message).toMatch(/^Export PDF refusé, rien n'a été écrit : /u);
+      expect(question?.message).toContain(t.export.pdfRefusedPrint);
+      expect(h.steps).not.toContain("pdf");
+      expect(h.steps.at(-1)).toBe("print");
+      expect(h.notices.at(-1)).toEqual({ message: t.export.printOpened, kind: "info" });
+    },
+  );
+
+  it("Windows, « Fermer » : ni impression ni PDF, aucun autre message", async () => {
+    const h = refusalHarness(HEBREW, true, false);
+    expect(await h.exporter.run("pdf")).toBe("refused");
+    expect(h.steps).toEqual(["question"]);
+    expect(h.notices).toEqual([]);
+  });
+
+  it("Linux et macOS : simple message, aucune question, rien à imprimer", async () => {
+    const h = refusalHarness(HEBREW, false, true);
+    expect(await h.exporter.run("pdf")).toBe("refused");
+    expect(h.questions).toEqual([]);
+    expect(h.steps).not.toContain("print");
+    expect(h.notices[0]?.message).not.toContain(t.export.print);
+  });
+});

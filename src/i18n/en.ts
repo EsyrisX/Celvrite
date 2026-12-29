@@ -445,9 +445,23 @@ export const en: Messages = {
     printFailed:
       "The print window cannot be opened on this system. Export as HTML, then print the page from a web browser.",
     failed: (detail: string) => `Export failed: ${detail}`,
-    /** I1 (0.5.0): new PDF export refused by the layout (`detail`: message of the tool). */
-    pdfLayoutRefused: (detail: string) =>
-      `PDF export refused, nothing was written: the layout of the document failed (${detail}).`,
+    /** I1 (0.5.0): new PDF export refused by the layout (code and message of the tool). */
+    pdfLayoutRefused: (code: string, message: string) =>
+      `PDF export refused, nothing was written: the layout of the document failed (${code}: ${message}).`,
+    /** I4 (0.5.0, D3): new PDF export refused, characters missing from the fonts. */
+    pdfMissingGlyphs: (list: string, others: number) =>
+      `PDF export refused, nothing was written: these characters are missing from the fonts of the PDF: ${list}${others > 0 ? ` and ${others} other${others > 1 ? "s" : ""}` : ""}.`,
+    /** I4 (0.5.0, D3): right-to-left text (`list` empty: characters unknown). */
+    pdfRightToLeft: (list: string, others: number) =>
+      `PDF export refused, nothing was written: right-to-left text (Hebrew, Arabic…) is not supported by the PDF layout yet${list === "" ? "" : ` (${list}${others > 0 ? ` and ${others} other${others > 1 ? "s" : ""}` : ""})`}.`,
+    /** I4 (0.5.0): nesting beyond the limit of the layout. */
+    pdfTooDeep: (depth: number, limit: number) =>
+      `PDF export refused, nothing was written: the document nests ${depth} levels of quotes or lists, and the PDF layout accepts at most ${limit}. Reduce the nesting to export.`,
+    /** I4 (0.5.0, D3): refusal on Windows, with “Print…”. */
+    pdfRefusedTitle: "PDF export refused",
+    pdfRefusedPrint:
+      "“Print…” can still produce this document through the print window (choose “Microsoft Print to PDF”).",
+    close: "Close",
     pmdTooDeep: (depth: number, limit: number) =>
       `PMD export refused: the document nests ${depth} levels of quotes or lists, and the PMD format allows at most ${limit} levels. Reduce the nesting to export.`,
     pmdMissingGlyphs: (list: string, others: number) =>
