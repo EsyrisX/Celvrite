@@ -10,10 +10,9 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.5.0] - non publiée
+## [0.5.0] - 2026-12-29
 
-Export PDF sur Windows, Linux et macOS, sans fenêtre d'impression. La date sera posée
-après la publication.
+Export PDF sur Windows, Linux et macOS, sans fenêtre d'impression.
 
 ### Ajouté
 
