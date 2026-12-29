@@ -3272,7 +3272,10 @@ mod pmd_save_tests {
     fn export_pdf_refuse_un_corps_non_valide() {
         let (dir, path, registry, file) = open_copy("pmd/demo.pmd");
         let before = std::fs::read(&path).unwrap();
-        let body = format!("{}\nΩméga\n", file.content);
+        // P3 (0.5.0) : modifié. Le grec est désormais dans les polices de demo.pmd
+        // (`Ωméga` passait) ; l'arménien n'y est pas (l'hébreu, écrit de droite à
+        // gauche, donne `not-implemented` et non `missing-glyph`).
+        let body = format!("{}\nԱրև\n", file.content);
         let refusal = pmd_pdf_entry(&registry, file.doc_id, &body)
             .unwrap()
             .unwrap_err();

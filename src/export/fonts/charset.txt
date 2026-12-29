@@ -9,6 +9,17 @@ U+00A0-U+00AC   # Latin-1 : espace insécable, « », ©…
 # U+00AD (trait d'union conditionnel) : absent de Noto Sans Mono, donc refusé.
 U+00AE-U+00FF   # Latin-1 (suite) : accents du français, °, ×…
 U+0100-U+017F   # latin étendu A : œ, Œ, ł, ş, č, ő…
+# P3 (0.5.0, D9-D10) : grec et cyrillique, tout ce que les cinq faces de Noto 2.015
+# dessinent dans ces deux blocs (les points non attribués et le copte U+03E2-U+03EF
+# n'y sont pas).
+U+0370-U+0377   # grec : lettres archaïques, signes
+U+037A-U+037F   # grec : iota souscrit, point d'interrogation grec, yot
+U+0384-U+038A   # grec : tonos, lettres accentuées
+U+038C          # grec : Ό
+U+038E-U+03A1   # grec : capitales (Ύ, Ώ, ΐ, Α à Ρ)
+U+03A3-U+03E1   # grec : capitales (Σ à Ω), minuscules, variantes, lettres archaïques
+U+03F0-U+03FF   # grec : variantes de lettres, lunate sigma
+U+0400-U+04FF   # cyrillique : tout le bloc (russe, ukrainien, serbe, bulgare…)
 U+2009          # espace fine
 U+2011          # trait d'union insécable
 U+2013          # tiret demi-cadratin

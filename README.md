@@ -286,11 +286,12 @@ work.
 - Export to PDF uses the print dialog of the system. On Linux and macOS, the web view
   cannot open it: export to HTML and print the page from a web browser.
 - PMD is a draft format (version 0.1) and may change. Export to PMD is refused when
-  the text uses characters outside the embedded fonts (Latin script only: no Greek,
-  Cyrillic, emoji or arrows) or nests quotes and lists more than 32 levels deep.
-  Formulas and diagrams are kept as source text. The fonts are embedded, about 75 KB
-  for each face used (regular, bold, italic, bold italic, monospace): a short document
-  with a heading gives a file of about 150 KB.
+  the text uses characters outside the embedded fonts (Latin, Greek and Cyrillic
+  scripts only: no emoji, arrows, Hebrew, Arabic or Chinese, for example) or nests
+  quotes and lists more than 32 levels deep. Formulas and diagrams are kept as source
+  text. The fonts are embedded, about 170 KB for each face used (regular, bold,
+  italic, bold italic, monospace): a short document with a heading gives a file of
+  about 340 KB.
 - PMD files open in their preview and in source mode only: formatted mode is not
   available for them yet, nor are inserting or dropping images, or exporting an open
   PMD file to PMD. A file with comments or a signature is read-only (saving it would

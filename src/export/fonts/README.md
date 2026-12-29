@@ -7,16 +7,21 @@ intégrées.
 
 | Fichier                      | Face                   | Taille (octets) |
 | ---------------------------- | ---------------------- | --------------: |
-| `noto-serif-regular.ttf`     | Noto Serif, régulier   |          54 244 |
-| `noto-serif-italic.ttf`      | Noto Serif, italique   |          59 004 |
-| `noto-serif-bold.ttf`        | Noto Serif, gras       |          54 332 |
-| `noto-serif-bold-italic.ttf` | Noto Serif, gras ital. |          59 040 |
-| `noto-sans-mono-regular.ttf` | Noto Sans Mono         |          36 884 |
+| `noto-serif-regular.ttf`     | Noto Serif, régulier   |         126 200 |
+| `noto-serif-italic.ttf`      | Noto Serif, italique   |         135 028 |
+| `noto-serif-bold.ttf`        | Noto Serif, gras       |         126 296 |
+| `noto-serif-bold-italic.ttf` | Noto Serif, gras ital. |         134 924 |
+| `noto-sans-mono-regular.ttf` | Noto Sans Mono         |          68 728 |
+
+Tailles depuis la 0.5.0 (P3, décisions D9 et D10 : grec et cyrillique ajoutés), mesurées
+le 29/12/2026 ; 0.3.0 à 0.4.2 : 54 244, 59 004, 54 332, 59 040 et 36 884 octets. Dans un
+fichier PMD, chaque face est écrite en base64 (un tiers de plus) : un document court avec
+un titre (deux faces) fait environ 342 Ko, contre 147 Ko avant.
 
 Ce sont des **sous-ensembles** (découpés une fois, versionnés dans le dépôt) ; rien
-n'est découpé à l'export. Jeu de caractères : `charset.txt` (336 caractères : latin de
-base, Latin-1, latin étendu A, espaces fines et insécables, tirets, guillemets,
-apostrophes, points de suspension, puce, euro). Un caractère qui n'y est pas fait
+n'est découpé à l'export. Jeu de caractères : `charset.txt` (713 caractères : latin de
+base, Latin-1, latin étendu A, grec et cyrillique depuis la 0.5.0, espaces fines et
+insécables, tirets, guillemets, apostrophes, points de suspension, puce, euro). Un caractère qui n'y est pas fait
 refuser l'export (un fichier PMD sans le glyphe serait illisible).
 
 ## Origine
@@ -59,8 +64,15 @@ Le script vérifie la SHA-256 de chaque original, découpe avec `subset-font` 2.
 empreintes. Deux exécutions donnent les mêmes octets (vérifié).
 
 Pour changer le jeu de caractères : modifier `charset.txt`, relancer le script, puis
-regénérer les fichiers de référence de `tests/fixtures/pmd/` (taille des polices
-intégrées).
+regénérer les fichiers de référence de `tests/fixtures/pmd/` (`PMD_UPDATE=1`) et ceux
+de `tests/fixtures/pmd-edit/` (`node scripts/pmd-edit-fixtures.mjs`), qui intègrent ces
+polices.
+
+Grec et cyrillique (P3, 0.5.0) : tous les caractères que les cinq faces dessinent dans
+les blocs U+0370-U+03FF et U+0400-U+04FF (121 et 256 ; le copte U+03E2-U+03EF et les
+points non attribués n'y sont pas), relevés dans les originaux avec `codePoints`
+(`src/export/sfnt.ts`). Deux exécutions du script donnent les mêmes octets (vérifié le
+29/12/2026).
 
 ## Licence
 
@@ -70,9 +82,11 @@ Un document créé avec ces polices n'est pas soumis à cette licence (texte de 
 Le crédit figure dans `THIRD-PARTY-NOTICES.md` (généré par `pnpm notices`) et, en
 commentaire, dans la section de style de chaque fichier PMD exporté.
 
-## Ce qu'ajouteraient le grec ou le cyrillique (non inclus)
+## Grec et cyrillique (inclus depuis la 0.5.0)
 
-Mesuré le 23/12/2026 avec le même outil (octets par face) :
+Mesure de la 0.3.0 (23/12/2026, même outil, octets par face), qui a servi aux décisions
+D9 et D10 de la 0.5.0 ; la colonne « + les deux » est exactement ce qu'a donné la
+découpe de la 0.5.0 :
 
 | Face                  | Actuel | + grec (U+0370–03FF) | + cyrillique (U+0400–04FF) | + les deux |
 | --------------------- | -----: | -------------------: | -------------------------: | ---------: |

@@ -500,15 +500,25 @@ describe("corps : pertes annoncées (section 2 de l'étude)", () => {
 describe("caractères sans glyphe : export refusé", () => {
   it("refus avec la liste des caractères, dans l'ordre d'apparition", async () => {
     const result = await producePmd(
-      { markdown: "Grec α, émoji 🎉, encore α, chinois 中文, `code β`.", name: "n.md", docId: 1 },
+      // P3 (0.5.0) : modifié. Le grec est désormais dans les polices : l'hébreu le
+      // remplace comme exemple de caractère sans glyphe.
+      { markdown: "Hébreu א, émoji 🎉, encore א, chinois 中文, `code ב`.", name: "n.md", docId: 1 },
       services(),
     );
     // Q2 : le refus porte désormais sa raison (glyphes manquants ou profondeur).
     expect(result).toEqual({
       kind: "refused",
       reason: "missingGlyphs",
-      missing: [0x3b1, 0x1f389, 0x4e2d, 0x6587, 0x3b2],
+      missing: [0x5d0, 0x1f389, 0x4e2d, 0x6587, 0x5d1],
     });
+  });
+
+  it("P3 (0.5.0) : grec et cyrillique acceptés dans le texte, le gras, l'italique et le code", async () => {
+    const e = await run(
+      "Ελληνικά, **Ώρα**, *λόγος*, ***ΰ ϕ ϰ***, `Ϳ ϖ`.\n\nКириллица, **Ёж**, *Їжак*, ***ҐЄ***, `Ѣ ӿ ѐ`.",
+    );
+    expect(e.body).toContain("Ελληνικά");
+    expect(e.body).toContain("`Ѣ ӿ ѐ`");
   });
 
   it("fixture 01-basics (émoji, chinois) refusée", async () => {
@@ -646,3 +656,32 @@ describe.skipIf(tool === null)("Q2 : 32 niveaux validés par pmd check et pmd pd
     }
   });
 });
+
+describe.skipIf(tool === null)(
+  "P3 (0.5.0) : grec et cyrillique validés par pmd check et pmd pdf",
+  () => {
+    it("texte, gras, italique, gras italique et code", async () => {
+      const markdown =
+        "# Ελληνικά και Кириллица\n\nΤο **Ώρα**, *λόγος*, ***ΰ ϕ ϰ***, `Ϳ ϖ`.\n\n" +
+        "Кириллица, **Ёж**, *Їжак*, ***ҐЄ***, `Ѣ ӿ ѐ`.\n";
+      const result = await producePmd({ markdown, name: "n.md", docId: 1 }, services());
+      if (result.kind !== "file") throw new Error(`refusé : ${JSON.stringify(result)}`);
+      const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+      const { tmpdir } = await import("node:os");
+      const { spawnSync } = await import("node:child_process");
+      const dir = mkdtempSync(join(tmpdir(), "celvrite-p3-"));
+      try {
+        const file = join(dir, "grec.pmd");
+        writeFileSync(file, result.content);
+        const check = spawnSync(tool ?? "pmd", ["check", file], { encoding: "utf8" });
+        expect(check.stdout + check.stderr).toContain(": ok");
+        const pdf = spawnSync(tool ?? "pmd", ["pdf", file, join(dir, "x.pdf")], {
+          encoding: "utf8",
+        });
+        expect(pdf.status, pdf.stdout + pdf.stderr).toBe(0);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  },
+);

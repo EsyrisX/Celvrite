@@ -323,7 +323,8 @@ describe("R2 (0.3.0) : export PMD dans l'application", () => {
   });
 
   it("glyphes manquants : refus clair (5 caractères au plus, U+XXXX, « et N autres »), rien d'écrit", async () => {
-    const h = harness(staticDoc("Grec αβγδεζη et # titre\n"));
+    // P3 (0.5.0) : modifié. Le grec est désormais dans les polices ; l'hébreu non.
+    const h = harness(staticDoc("Hébreu אבגדהוז et # titre\n"));
     expect(await h.exporter.run("pmd")).toBe("refused");
     expect(h.questions).toEqual([]);
     expect(h.written).toEqual([]);
@@ -331,7 +332,7 @@ describe("R2 (0.3.0) : export PMD dans l'application", () => {
     const notice = h.notices[0];
     expect(notice?.kind).toBe("error");
     expect(notice?.message).toBe(
-      t.export.pmdMissingGlyphs("α (U+03B1), β (U+03B2), γ (U+03B3), δ (U+03B4), ε (U+03B5)", 2),
+      t.export.pmdMissingGlyphs("א (U+05D0), ב (U+05D1), ג (U+05D2), ד (U+05D3), ה (U+05D4)", 2),
     );
     expect(notice?.message).toContain("et 2 autres");
   });
