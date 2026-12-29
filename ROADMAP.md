@@ -2885,7 +2885,12 @@ Validée par EsyrisX le 29/12/2026. Pas d'interface (menus, question, réglage :
       identique à `pmd pdf` pour 18 références × 3 pages ; refus d'un caractère
       manquant et d'un SVG non dessiné ; document long (66 pages A4 numérotées) en 56 à
       61 ms ; `tauriMarkdownPdfApi` dans `src/ipc/` (contrat), pas encore appelé.
-- [x] **R1, R2** (D11) : voir leurs commits (noms stables des installateurs).
+- [x] **R1** (D11) : `release.yml` renomme les fichiers de Tauri en 7 noms stables
+      dans le job `build` (`release-files.mjs stable`), refus d'un fichier manquant, en
+      double ou inattendu (tests qui introduisent chaque faute) ; glibc, liste exacte,
+      `SHA256SUMS.txt` et modèle de notes avec ces noms. Essai à blanc : supervision (R3).
+- [x] **R2** (D11) : README (tableau, lien `releases/latest/download`, version dans
+      « About Celvrite », vérification SHA-256) et `docs/RECETTE-WINDOWS.md` (cas 50.x).
 
 ### Limites connues de l'étape 2 (0.5.0)
 
