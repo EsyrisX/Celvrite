@@ -99,5 +99,8 @@ describe("I4 (0.5.0) : refus du nouvel export PDF en anglais", () => {
     expect(t.export.print).toBe("Print…");
     expect(t.export.pdfLossesTitle).toBe("PDF export: elements lost or changed");
     expect(t.settings.pdfPages.a4).toBe("A4 (210 × 297 mm)");
+    expect(t.export.pdfLossesPrintKeeps).toBe(
+      "“Print…” keeps formulas, diagrams and code colors (print window, “Microsoft Print to PDF”).",
+    );
   });
 });

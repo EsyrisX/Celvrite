@@ -94,6 +94,9 @@ export function lossLine(kind: LossKind, count: number): string {
 }
 
 /** Texte de la question (liste dans l'ordre fixe). */
+/** Pertes du nouveau PDF que « Imprimer… » (Windows) n'a pas. */
+const PRINT_KEEPS: readonly LossKind[] = ["math", "diagram", "codeColors"];
+
 export function lossesMessage(losses: Losses): string {
   const lines = LOSS_ORDER.filter((kind) => (losses.get(kind) ?? 0) > 0).map(
     (kind) => `• ${lossLine(kind, losses.get(kind) ?? 0)}`,
@@ -195,9 +198,18 @@ export class ExportController {
     const lossCount = [...output.losses.values()].reduce((sum, n) => sum + n, 0);
     this.#deps.log?.("export.produit", { format: id, pertes: lossCount });
     if (lossCount > 0) {
+      // Complément de l'étape 4 (0.5.0, D7) : sous Windows, si le nouveau PDF perd
+      // formules, diagrammes ou couleurs du code, la question rappelle que
+      // « Imprimer… » les garde (jusqu'à la 0.6.0).
+      const printKeeps =
+        id === "pdf" &&
+        this.#deps.offerPrint === true &&
+        PRINT_KEEPS.some((kind) => output.losses.has(kind));
       const ok = await this.#deps.confirm({
         title: format.lossesTitle ?? t.export.lossesTitle,
-        message: lossesMessage(output.losses),
+        message: printKeeps
+          ? `${lossesMessage(output.losses)}\n\n${t.export.pdfLossesPrintKeeps}`
+          : lossesMessage(output.losses),
         confirm: t.export.lossesConfirm,
         cancel: t.export.lossesCancel,
       });

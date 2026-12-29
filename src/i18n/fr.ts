@@ -502,6 +502,9 @@ export const fr = {
     lossesTitle: "Export : éléments perdus ou modifiés",
     /** I2 (0.5.0, D2) : question des pertes du nouvel export PDF (même liste que PMD). */
     pdfLossesTitle: "Export PDF : éléments perdus ou modifiés",
+    /** Complément de l'étape 4 (0.5.0) : sous Windows, ce que « Imprimer… » garde. */
+    pdfLossesPrintKeeps:
+      "« Imprimer… » garde les formules, les diagrammes et les couleurs du code (fenêtre d'impression, « Microsoft Print to PDF »).",
     lossesIntro: "Dans ce format, ces éléments seront perdus ou modifiés :",
     lossesConfirm: "Exporter quand même",
     lossesCancel: "Annuler",

@@ -708,3 +708,52 @@ describe("I5 (0.5.0) : le PDF d'un PMD ouvert ne change pas (PDF fidèle de la 0
     );
   });
 });
+
+describe("Complément de l'étape 4 (0.5.0) : la question des pertes rappelle « Imprimer… » sous Windows", () => {
+  /** Question des pertes du nouveau PDF, sur un système avec ou sans « Imprimer… ». */
+  async function question(markdown: string, offerPrint: boolean): Promise<string> {
+    const questions: ConfirmText[] = [];
+    const exporter = new ExportController({
+      document: () => ({ markdown: () => markdown, name: () => "n.md", docId: () => 1 }),
+      loadFormat: loadExportFormat,
+      services: {
+        readImage: () => Promise.reject(new Error("aucune image")),
+        checkPdf: () => Promise.resolve({ kind: "ok" }),
+      },
+      api: { exportFile: () => Promise.reject(new Error("non")) },
+      markdownPdf: {
+        check: () => Promise.reject(new Error("non")),
+        exportPdf: () => Promise.resolve({ kind: "cancelled" }),
+      },
+      offerPrint,
+      confirm: (text) => {
+        questions.push(text);
+        return Promise.resolve(false);
+      },
+      notify: () => undefined,
+    });
+    await exporter.run("pdf");
+    return questions[0]?.message ?? "";
+  }
+
+  it.each([
+    ["formule", "Aire : $x^2$.\n"],
+    ["diagramme", "```mermaid\ngraph TD; A-->B\n```\n"],
+    ["couleurs du code", "```python\nprint(1)\n```\n"],
+  ])("Windows, %s perdu(es) : la phrase est ajoutée", async (_n, markdown) => {
+    const message = await question(markdown, true);
+    expect(message).toContain(t.export.lossesIntro);
+    expect(message.endsWith(`\n\n${t.export.pdfLossesPrintKeeps}`)).toBe(true);
+    expect(t.export.pdfLossesPrintKeeps).toContain("« Imprimer… » garde les formules");
+  });
+
+  it("Linux et macOS : pas de phrase (pas d'« Imprimer… »)", async () => {
+    expect(await question("Aire : $x^2$.\n", false)).not.toContain(t.export.pdfLossesPrintKeeps);
+  });
+
+  it("Windows, autre perte seulement (front matter) : pas de phrase", async () => {
+    const message = await question("---\nt: x\n---\n\n# Titre\n", true);
+    expect(message).toContain(t.export.lossesIntro);
+    expect(message).not.toContain(t.export.pdfLossesPrintKeeps);
+  });
+});
