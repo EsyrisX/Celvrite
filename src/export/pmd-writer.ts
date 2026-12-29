@@ -33,6 +33,7 @@ import type {
   Parent,
   Parents,
   Root,
+  Table,
   Text,
 } from "mdast";
 import { defaultHandlers, toMarkdown, type Options, type Unsafe } from "mdast-util-to-markdown";
@@ -842,8 +843,55 @@ export function escapeCodeLines(value: string): string {
   return value.replace(/^(\\*)%PMD:/gmu, "\\$1%PMD:");
 }
 
+/** S1 (0.5.0) : blocs présents (tableaux, code, citations, notes). */
+function blocksIn(tree: Root): PmdBlocks {
+  let tables = false;
+  let code = false;
+  let quotes = false;
+  walk(tree, (node) => {
+    if (node.type === "table") tables = true;
+    else if (node.type === "code") code = true;
+    else if (node.type === "blockquote") quotes = true;
+  });
+  const footnotes = tree.children.some((node) => node.type === "pmdFootnote");
+  return { footnotes, tables, code, quotes };
+}
+
+/**
+ * S1 (0.5.0) : gestionnaire `table` de GFM (celui de remark-gfm), pour ajouter la
+ * classe `alt` aux lignes paires du corps.
+ */
+function gfmTableHandler(): NonNullable<NonNullable<Options["handlers"]>["table"]> {
+  const pending: unknown[] = [...gfmExtensions()];
+  while (pending.length > 0) {
+    const item = pending.shift();
+    if (Array.isArray(item)) pending.push(...(item as unknown[]));
+    else if (item !== null && typeof item === "object") {
+      const ext = item as { handlers?: Options["handlers"]; extensions?: unknown[] };
+      const handler = ext.handlers?.table;
+      if (handler) return handler;
+      if (ext.extensions) pending.push(...ext.extensions);
+    }
+  }
+  throw new Error("gestionnaire de tableau de GFM introuvable");
+}
+
+/**
+ * S1 (0.5.0) : ` {.alt}` après le dernier `|` des lignes 2, 4, 6... du corps d'un
+ * tableau (une ligne d'en-tête, la ligne de séparation, puis une ligne par rangée).
+ * Si le tableau écrit n'a pas une ligne par rangée, il est laissé tel quel.
+ */
+export function alternateRowClasses(table: string, rows: number): string {
+  const lines = table.split("\n");
+  if (lines.length !== rows + 1 || !lines.every((l) => l.startsWith("|") && l.endsWith("|"))) {
+    return table;
+  }
+  return lines.map((line, i) => (i >= 3 && (i - 3) % 2 === 0 ? `${line} {.alt}` : line)).join("\n");
+}
+
 /** Corps PMD : Markdown strict (titres `#`, listes `-` à l'indentation exacte...). */
-export function writeBody(tree: Root): string {
+export function writeBody(tree: Root, alternateRows = false): string {
+  const table = alternateRows ? gfmTableHandler() : null;
   walk(tree, (node) => {
     if (node.type === "code") node.value = escapeCodeLines(node.value);
   });
@@ -874,6 +922,14 @@ export function writeBody(tree: Root): string {
         const id = (node.data as PmdData | undefined)?.pmdId;
         return id ? `${out} {#${id}}` : out;
       },
+      // S1 (0.5.0) : nouveau PDF, lignes alternées (`PmdPage.alternateRows`).
+      ...(table
+        ? {
+            table(node: Table, parent, state, info) {
+              return alternateRowClasses(table(node, parent, state, info), node.children.length);
+            },
+          }
+        : {}),
     },
   };
   const out = tree.children.length === 0 ? "" : toMarkdown(tree, options);
@@ -917,16 +973,57 @@ function wrap(base64: string): string {
 export interface PmdPage {
   readonly size: "A4" | "letter";
   readonly pageNumbers: boolean;
+  /**
+   * S1 (0.5.0) : une ligne sur deux du corps des tableaux reçoit la classe `alt`
+   * (`| … | {.alt}`, bloc d'attributs après le dernier `|`, `SPEC.md` 3.1), pour un
+   * fond très léger (`tr.alt`). PMD n'a pas de pseudo-classe (`:nth-child`), d'où la
+   * classe dans le corps. Nouveau PDF seulement : le document PMD n'y est qu'une étape
+   * en mémoire ; dans un `.pmd` exporté, ces classes seraient visibles dans le corps.
+   */
+  readonly alternateRows: boolean;
 }
 
 /** Page de l'export PMD (inchangée depuis la 0.3.0). */
-export const PMD_EXPORT_PAGE: PmdPage = { size: "A4", pageNumbers: false };
+export const PMD_EXPORT_PAGE: PmdPage = { size: "A4", pageNumbers: false, alternateRows: false };
 
 /** Pages du nouvel export PDF. */
 export const PDF_PAGE = {
-  a4: { size: "A4", pageNumbers: true },
-  letter: { size: "letter", pageNumbers: true },
+  a4: { size: "A4", pageNumbers: true, alternateRows: true },
+  letter: { size: "letter", pageNumbers: true, alternateRows: true },
 } as const satisfies Record<string, PmdPage>;
+
+/**
+ * S1 (0.5.0) : blocs présents dans le document, pour n'écrire que les règles utiles.
+ */
+export interface PmdBlocks {
+  readonly footnotes: boolean;
+  readonly tables: boolean;
+  readonly code: boolean;
+  readonly quotes: boolean;
+}
+
+/**
+ * S1 (0.5.0) : style des tableaux, des blocs de code et des citations, pour le
+ * nouveau PDF et l'export PMD (section `style` seulement : le corps ne change pas).
+ * Propriétés vérifiées dans `LAYOUT.md` (aad68c6), 3.3 et 7.2 : `background-color`,
+ * `padding-*` et `border-*` s'appliquent aux blocs (`table`, cellules `th` et `td`,
+ * `pre`, `blockquote`) ; sur une ligne `tr`, seul `background-color` s'applique ;
+ * couleurs en `#rrggbb` ; sélecteurs de type et de classe (`tr.alt`), sans
+ * pseudo-classe. Gris clairs seulement : texte noir lisible imprimé en noir et blanc.
+ * Filet à gauche des citations : comme l'exemple `note` de `LAYOUT.md` (section 3).
+ */
+export const PMD_BLOCK_STYLE = {
+  tables: [
+    "table { border: 0.5pt solid #9a9a9a; }",
+    "th { background-color: #e8e8e8; border-bottom: 0.75pt solid #9a9a9a; }",
+  ],
+  /** Lignes alternées : seulement si les lignes portent la classe (`alternateRows`). */
+  alternateRows: ["tr.alt { background-color: #f4f4f4; }"],
+  code: ["pre { background-color: #f2f2f2; padding: 6pt 8pt; }"],
+  quotes: [
+    "blockquote { border-inline-start: 2pt solid #9a9a9a; padding-inline-start: 8pt; margin-inline-start: 0.5em; }",
+  ],
+} as const;
 
 /** Règle `@page` : format, marges de 25 mm, et numéro de page si demandé. */
 function pageRule(page: PmdPage): string {
@@ -939,7 +1036,7 @@ function pageRule(page: PmdPage): string {
 /** Section de style minimale : faces intégrées, page, police du texte et du code. */
 export function styleSection(
   faces: readonly PmdFaceId[],
-  footnotes = false,
+  blocks: Partial<PmdBlocks> = {},
   page: PmdPage = PMD_EXPORT_PAGE,
 ): string {
   const lines = [`/* ${PMD_FONT_CREDIT} */`];
@@ -956,7 +1053,12 @@ export function styleSection(
     );
   }
   // P2 (0.5.0) : même taille de note que `pmd compile`, seulement s'il y a des notes.
-  if (footnotes) lines.push("footnote { font-size: 0.9em; }");
+  if (blocks.footnotes === true) lines.push("footnote { font-size: 0.9em; }");
+  // S1 (0.5.0) : seulement les règles des blocs présents.
+  if (blocks.tables === true) lines.push(...PMD_BLOCK_STYLE.tables);
+  if (blocks.tables === true && page.alternateRows) lines.push(...PMD_BLOCK_STYLE.alternateRows);
+  if (blocks.code === true) lines.push(...PMD_BLOCK_STYLE.code);
+  if (blocks.quotes === true) lines.push(...PMD_BLOCK_STYLE.quotes);
   return lines.join("\n");
 }
 
@@ -999,10 +1101,9 @@ export async function producePmd(
   const parts = [`%PMD-${PMD_VERSION}`, "%PMD:meta"];
   for (const [key, value] of analysis.meta) parts.push(`${key}: ${value}`);
   parts.push("%PMD:body");
-  const body = writeBody(analysis.tree);
+  const body = writeBody(analysis.tree, page.alternateRows);
   if (body !== "") parts.push(body.replace(/\n$/u, ""));
-  const footnotes = analysis.tree.children.some((node) => node.type === "pmdFootnote");
-  parts.push("%PMD:style", styleSection(faces, footnotes, page));
+  parts.push("%PMD:style", styleSection(faces, blocksIn(analysis.tree), page));
   for (const face of faces) {
     parts.push(`%PMD:asset ${face} font/ttf base64`, wrap(fonts.get(face) ?? ""));
   }

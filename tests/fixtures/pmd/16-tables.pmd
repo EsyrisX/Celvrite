@@ -43,6 +43,8 @@ Non aligné dans la source :
 @page { size: A4; margin: 25mm; }
 body { font-family: "Noto Serif"; }
 pre, code { font-family: "Noto Sans Mono"; font-weight: 400; font-style: normal; }
+table { border: 0.5pt solid #9a9a9a; }
+th { background-color: #e8e8e8; border-bottom: 0.75pt solid #9a9a9a; }
 %PMD:asset serif-regular font/ttf base64
 AAEAAAANAIAAAwBQR0RFRkNOO68AAAHYAAABBkdQT1Og71R+AAA11AAAh3xHU1VCzicMHgAAHxwA
 ABa2T1MvMm+H39IAAAF4AAAAYGNtYXASYvqGAAAC4AAAAYpnbHlmdx+39QAAvVAAAS+oaGVhZCg0

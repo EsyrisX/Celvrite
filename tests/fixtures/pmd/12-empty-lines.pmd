@@ -31,6 +31,7 @@ Un saut de ligne\<br />dans un paragraphe reste tel quel.
 @page { size: A4; margin: 25mm; }
 body { font-family: "Noto Serif"; }
 pre, code { font-family: "Noto Sans Mono"; font-weight: 400; font-style: normal; }
+blockquote { border-inline-start: 2pt solid #9a9a9a; padding-inline-start: 8pt; margin-inline-start: 0.5em; }
 %PMD:asset serif-regular font/ttf base64
 AAEAAAANAIAAAwBQR0RFRkNOO68AAAHYAAABBkdQT1Og71R+AAA11AAAh3xHU1VCzicMHgAAHxwA
 ABa2T1MvMm+H39IAAAF4AAAAYGNtYXASYvqGAAAC4AAAAYpnbHlmdx+39QAAvVAAAS+oaGVhZCg0

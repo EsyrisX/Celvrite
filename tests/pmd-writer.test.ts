@@ -16,6 +16,8 @@ import {
   slugger,
   asciiId,
   styleSection,
+  alternateRowClasses,
+  PMD_BLOCK_STYLE,
   PDF_PAGE,
   PMD_EXPORT_PAGE,
   svgHasSize,
@@ -117,16 +119,18 @@ describe("conteneur (SPEC.md 1, 2)", () => {
   });
 
   // P4 (0.5.0, D4) : page du nouvel export PDF ; celle de l'export PMD ne change pas.
+  // S1 (0.5.0) : modifié. Le deuxième argument est l'ensemble des blocs présents
+  // (`{}` : aucun), et non plus le seul booléen des notes.
   it("page du PDF : A4 ou Letter, marges 25 mm, numéro « n / N » en bas au centre", () => {
     const numbers = '@bottom-center { content: counter(page) " / " counter(pages); }';
-    expect(styleSection(["serif-regular"], false, PDF_PAGE.a4)).toContain(
+    expect(styleSection(["serif-regular"], {}, PDF_PAGE.a4)).toContain(
       `@page { size: A4; margin: 25mm; ${numbers} }`,
     );
-    expect(styleSection(["serif-regular"], false, PDF_PAGE.letter)).toContain(
+    expect(styleSection(["serif-regular"], {}, PDF_PAGE.letter)).toContain(
       `@page { size: letter; margin: 25mm; ${numbers} }`,
     );
     expect(styleSection(["serif-regular"])).toContain("@page { size: A4; margin: 25mm; }");
-    expect(styleSection(["serif-regular"], false, PMD_EXPORT_PAGE)).toBe(
+    expect(styleSection(["serif-regular"], {}, PMD_EXPORT_PAGE)).toBe(
       styleSection(["serif-regular"]),
     );
   });
@@ -763,5 +767,84 @@ describe.skipIf(tool === null)("P4 (0.5.0) : page du PDF validée par pmd check 
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// S1 (0.5.0) : style des tableaux, du code et des citations ; lignes alternées du PDF.
+describe("S1 (0.5.0) : style des blocs du PDF et de l'export PMD", () => {
+  it("lignes 2, 4, 6... du corps : classe alt après le dernier |", () => {
+    const table = [
+      "| A | B |",
+      "| - | - |",
+      "| 1 | 2 |",
+      "| 3 | 4 |",
+      "| 5 | 6 |",
+      "| 7 | 8 |",
+    ].join("\n");
+    expect(alternateRowClasses(table, 5).split("\n")).toEqual([
+      "| A | B |",
+      "| - | - |",
+      "| 1 | 2 |",
+      "| 3 | 4 | {.alt}",
+      "| 5 | 6 |",
+      "| 7 | 8 | {.alt}",
+    ]);
+    // Tableau qui n'a pas une ligne par rangée : laissé tel quel.
+    expect(alternateRowClasses(table, 4)).toBe(table);
+    expect(alternateRowClasses("| A |\n| - |\nx", 2)).toBe("| A |\n| - |\nx");
+  });
+
+  it("règles écrites seulement pour les blocs présents ; tr.alt pour le PDF seulement", () => {
+    const all = { tables: true, code: true, quotes: true };
+    const pmd = styleSection(["serif-regular"], all);
+    const pdf = styleSection(["serif-regular"], all, PDF_PAGE.a4);
+    for (const rule of [
+      ...PMD_BLOCK_STYLE.tables,
+      ...PMD_BLOCK_STYLE.code,
+      ...PMD_BLOCK_STYLE.quotes,
+    ]) {
+      expect(pmd).toContain(rule);
+      expect(pdf).toContain(rule);
+    }
+    expect(pmd).not.toContain("tr.alt");
+    expect(pdf).toContain("tr.alt { background-color: #f4f4f4; }");
+    const none = styleSection(["serif-regular"], {}, PDF_PAGE.a4);
+    for (const element of ["table", "th ", "tr.alt", "pre {", "blockquote"]) {
+      expect(none).not.toContain(element);
+    }
+  });
+
+  it("couleurs : gris clairs sous un texte noir (lisible imprimé en noir et blanc)", () => {
+    const rules = [
+      ...PMD_BLOCK_STYLE.tables,
+      ...PMD_BLOCK_STYLE.alternateRows,
+      ...PMD_BLOCK_STYLE.code,
+    ];
+    const backgrounds = rules.flatMap((r) =>
+      [...r.matchAll(/background-color: #([0-9a-f]{6})/gu)].map((m) => m[1] ?? ""),
+    );
+    expect(backgrounds.length).toBe(3);
+    for (const hex of backgrounds) {
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      expect(r).toBe(g);
+      expect(g).toBe(b);
+      // Contraste du texte noir sur ce fond (WCAG) : au moins 15:1.
+      const l = ((r ?? 0) / 255 + 0.055) / 1.055;
+      const luminance = l ** 2.4;
+      expect((luminance + 0.05) / 0.05).toBeGreaterThanOrEqual(15);
+    }
+  });
+
+  it("export PMD : corps sans classe ; PDF : classes alt, même corps sinon", async () => {
+    const markdown = "| A |\n| - |\n| 1 |\n| 2 |\n| 3 |\n\n```\nx\n```\n\n> c\n";
+    const source = { markdown, name: "t.md", docId: 1 };
+    const pmd = await producePmd(source, services());
+    const pdf = await producePmd(source, services(), PDF_PAGE.a4);
+    if (pmd.kind !== "file" || pdf.kind !== "file") throw new Error("refusé");
+    expect(pmd.content).not.toContain("{.alt}");
+    expect(pdf.content).toContain("| 2 | {.alt}\n");
+    expect(pdf.content.split("{.alt}")).toHaveLength(2);
+    expect(pmd.content).toContain("pre { background-color: #f2f2f2; padding: 6pt 8pt; }");
+    expect(pmd.content).toContain("blockquote { border-inline-start: 2pt solid #9a9a9a;");
   });
 });

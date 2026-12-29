@@ -3427,6 +3427,26 @@ mod pmd_save_tests {
             }
             inputs.push((name, content));
         }
+        // S1 (0.5.0) : documents PMD du nouvel export PDF tels que l'écrivain les produit
+        // (lignes de tableau `{.alt}`, fonds, filets), en A4 et en Letter.
+        let pdf_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/pmd-pdf");
+        let mut pdf_names: Vec<_> = std::fs::read_dir(&pdf_dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .filter(|n| n.ends_with(".pmd"))
+            .collect();
+        pdf_names.sort();
+        assert!(!pdf_names.is_empty(), "tests/fixtures/pmd-pdf vide");
+        for name in pdf_names {
+            let content = std::fs::read_to_string(pdf_dir.join(&name)).unwrap();
+            assert!(
+                content.contains("@page { size: A4;"),
+                "{name} : page du PDF attendue"
+            );
+            let letter = content.replace("@page { size: A4;", "@page { size: letter;");
+            inputs.push((format!("pmd-pdf/{name} (letter)"), letter));
+            inputs.push((format!("pmd-pdf/{name}"), content));
+        }
         inputs
     }
 
@@ -3441,7 +3461,12 @@ mod pmd_save_tests {
         };
         let dir = tempfile::tempdir().unwrap();
         let inputs = markdown_pdf_inputs();
-        assert_eq!(inputs.len(), 18 * 3, "18 références, trois pages chacune");
+        // S1 (0.5.0) : modifié. En plus, les 4 documents du PDF (pmd-pdf/), en A4 et en Letter.
+        assert_eq!(
+            inputs.len(),
+            18 * 3 + 4 * 2,
+            "18 références × 3 pages, 4 PDF × 2 pages"
+        );
         for (index, (name, pmd)) in inputs.iter().enumerate() {
             let file = dir.path().join(format!("{index}.pmd"));
             std::fs::write(&file, pmd).unwrap();
