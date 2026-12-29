@@ -159,7 +159,7 @@ scripts/measure-startup.mjs  P1 : temps jusqu'à la fenêtre utilisable, mémoir
 build-report/          P1 : rapport de composition écrit par vite.config.ts (hors de dist/, ignoré)
 scripts/licenses/      D4 : textes de référence (Apache-2.0, MPL-2.0, OFL-1.1)
 scripts/check-release-version.mjs  R2 : étiquette = version des trois fichiers (release.yml)
-scripts/release-files.mjs  R2 : liste exacte des fichiers publiés, SHA256SUMS.txt
+scripts/release-files.mjs  R2, R1 (0.5.0) : noms stables, liste exacte des fichiers publiés, SHA256SUMS.txt
 scripts/release-notes.mjs  R3, S3 : notes = modèle + what's-new de la version ({{WHATS_NEW}}, {{VERSION}})
 scripts/check-glibc.sh     E3 : glibc minimale des paquets Linux (release.yml)
 scripts/check-brand-name.mjs N3 : images d'identité sans l'ancien nom (release.yml)
@@ -950,7 +950,8 @@ premier usage ─► import() : ui/settings-panel, ui/insert-dialogs, ui/find-pa
   ├─ version   check-tag-identity.mjs (étiquette poussée) : annotée, signataire EsyrisX ;
   │            check-release-version.mjs : v<version> = package.json = Cargo.toml = tauri.conf.json
   ├─ tests     mêmes étapes que ci.yml (3 systèmes, testé à l'identique)
-  ├─ build     tauri-action, construction seule (aucune release) → artefacts
+  ├─ build     tauri-action, construction seule (aucune release), renommage en noms
+  │            stables (release-files.mjs stable, R1 0.5.0), glibc → artefacts
   │            Windows : .exe NSIS + 2 MSI ; Linux : .deb, .rpm, AppImage ; macOS : .dmg universel
   ├─ assemble  regroupement, liste exacte (release-files.mjs), SHA256SUMS.txt, notes (release-notes.mjs)
   │            → artefact « celvrite-release »  ◄── fin pour un lancement manuel
@@ -965,10 +966,27 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   `SHA256SUMS.txt` porte sur exactement les fichiers joints, et les jobs de
   construction auraient le droit d'écrire. Ici, elle construit seulement ; un seul job,
   à la fin, a `contents: write` et joint la liste vérifiée.
-- **Liste exacte** : `expectedFiles(version)` (7 fichiers). Un fichier manquant ou en
-  trop fait échouer `assemble` : rien n'est publié. Noms vérifiés : Linux (`.deb`,
-  `.rpm`, AppImage, construction locale de l'étape 5), NSIS et MSI (étape 2) ; `.dmg`
-  universel : nom attendu d'après la convention de Tauri, non vérifié localement.
+- **Noms stables (R1, 0.5.0, décision D11)** : depuis la 0.5.0, les fichiers joints
+  n'ont plus de numéro de version (`Celvrite-windows-x64-setup.exe`,
+  `Celvrite-windows-x64-en-US.msi`, `Celvrite-windows-x64-fr-FR.msi`,
+  `Celvrite-linux-amd64.deb`, `Celvrite-linux-x86_64.rpm`,
+  `Celvrite-linux-amd64.AppImage`, `Celvrite-macos-universal.dmg`), pour que le site
+  vise `https://github.com/EsyrisX/Celvrite/releases/latest/download/<nom>`. La version
+  se lit dans « À propos » et sur la page de la release. Dans le job `build`, juste
+  après tauri-action, la sous-commande `stable` de `release-files.mjs` (arguments :
+  version, `runner.os`, dossier `installers`, fichiers) renomme les fichiers trouvés
+  par les motifs de la matrice
+  (`tauriFiles(version)` : nom de Tauri → nom stable, par système). Un fichier
+  manquant, en double ou au nom inattendu (autre version, autre format) fait échouer
+  le job, sans rien déplacer. La glibc est vérifiée sur les noms stables ; l'artefact
+  ne contient que `installers/`. Les releases déjà publiées gardent leurs anciens noms
+  (leurs propositions de notes, `docs/NOTES-VERSION-*.md`, sont testées comme telles).
+- **Liste exacte** : `expectedFiles()` (7 noms stables). Un fichier manquant ou en
+  trop fait échouer `assemble` (`release-files.mjs check`) : rien n'est publié. Noms de
+  Tauri vérifiés : Linux (`.deb`, `.rpm`, AppImage, construction locale de l'étape 5),
+  NSIS et MSI (étape 2) ; `.dmg` universel : nom attendu d'après la convention de
+  Tauri, non vérifié localement. Un nom de Tauri qui changerait bloquerait la
+  publication au job `build` (« fichier inattendu ») au lieu d'être publié tel quel.
 - **Identité de l'étiquette (P3, 0.3.0)** : pour un push d'étiquette, le job
   `version` relit l'objet étiquette depuis origin (`git fetch --no-tags origin
 "+refs/tags/$REF_NAME:refs/tags/$REF_NAME"`) au lieu de se fier à
@@ -1052,7 +1070,8 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   supprimer le brouillon et l'étiquette.
 - **Vérifier localement** : `actionlint` (avec `shellcheck`) sur les deux workflows ;
   `node scripts/check-release-version.mjs v0.1.0` ;
-  `node scripts/release-files.mjs 0.1.0 <dossier>` ;
+  `node scripts/release-files.mjs stable 0.5.0 Linux <dossier> <fichiers>` ;
+  `node scripts/release-files.mjs check <dossier>` ;
   `node scripts/release-notes.mjs 0.1.0`.
 
 ## Format PMD (0.3.0)
@@ -1675,8 +1694,8 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   (`tests/conditional-describe.test.ts`)
 - **Publication** : ne jamais donner `tagName`, `releaseName` ou `releaseId` à
   tauri-action (elle publierait elle-même, avec des fichiers en plus) ; une nouvelle
-  sorte d'installateur se déclare dans `expectedFiles` ET dans les chemins du job
-  `build`, sinon `assemble` échoue. Les étapes de test de `release.yml` doivent rester
+  sorte d'installateur se déclare dans `STABLE_FILES`, dans `tauriFiles` (avec son
+  système) ET dans les chemins du job `build`, sinon `build` ou `assemble` échoue. Les étapes de test de `release.yml` doivent rester
   celles de `ci.yml` (test). (`.github/workflows/release.yml`,
   `scripts/release-files.mjs`)
 - La version de Rust est figée par `rust-toolchain.toml` (racine), lu par rustup en local

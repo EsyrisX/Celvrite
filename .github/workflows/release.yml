@@ -9,6 +9,7 @@
 #   3. build     : tauri-action construit les installateurs (sans rien publier) ;
 #                  Linux dans un conteneur ubuntu:22.04 sur un exécuteur
 #                  ubuntu-24.04 (N4, 0.4.2), glibc des paquets vérifiée (E3) ;
+#                  installateurs renommés en noms stables (R1, 0.5.0) ;
 #   4. assemble  : vérifie la liste exacte des fichiers, calcule SHA256SUMS.txt sur
 #                  ces fichiers et prépare les notes (.github/release-notes.md) ;
 #   5. draft     : crée le brouillon « Celvrite <version> » avec ces fichiers. Rien
@@ -309,6 +310,20 @@ jobs:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
 
+      # R1 (0.5.0, D11) : noms stables, sans numéro de version
+      # (releases/latest/download/<nom>). Refus d'un fichier manquant, en double ou au
+      # nom inattendu (scripts/release-files.mjs, `stable`) : rien n'est publié.
+      - name: Noms stables des installateurs
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          RUNNER_SYSTEM: ${{ runner.os }}
+          FILES: ${{ matrix.files }}
+        run: |
+          # FILES : motifs de la matrice, développés par le shell.
+          # shellcheck disable=SC2086
+          node scripts/release-files.mjs stable "$VERSION" "$RUNNER_SYSTEM" installers $FILES
+
       # Les paquets Linux ne doivent pas exiger une glibc plus récente qu'annoncé.
       - name: glibc minimale des paquets Linux
         if: runner.os == 'Linux'
@@ -318,16 +333,16 @@ jobs:
         # bsdtar (libarchive-tools) : installé avec les dépendances du conteneur.
         run: |
           sh scripts/check-glibc.sh "$GLIBC_PACKAGES" \
-            src-tauri/target/release/bundle/deb/*.deb \
-            src-tauri/target/release/bundle/rpm/*.rpm
+            installers/Celvrite-linux-amd64.deb \
+            installers/Celvrite-linux-x86_64.rpm
           sh scripts/check-glibc.sh "$GLIBC_APPIMAGE" \
-            src-tauri/target/release/bundle/appimage/*.AppImage
+            installers/Celvrite-linux-amd64.AppImage
 
       - name: Installateurs en artefact du workflow
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: celvrite-installers-${{ runner.os }}
-          path: ${{ matrix.files }}
+          path: installers/
           if-no-files-found: error
           retention-days: 14
 
@@ -347,18 +362,16 @@ jobs:
           pattern: celvrite-installers-*
           path: downloaded
           merge-multiple: true
-      # Les artefacts gardent les sous-dossiers de Tauri (nsis/, msi/, deb/...) :
-      # les fichiers sont regroupés dans un seul dossier, sans écrasement.
+      # Un dossier par système (noms stables, R1) : les fichiers sont regroupés dans
+      # un seul dossier, sans écrasement.
       - name: Regroupement des installateurs
         run: |
           mkdir release
           find downloaded -type f -exec mv -n -t release {} +
           [ -z "$(find downloaded -type f)" ] || { echo "::error::noms en double"; exit 1; }
       - name: Liste exacte des fichiers et SHA256SUMS.txt
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          node scripts/release-files.mjs "$VERSION" release
+          node scripts/release-files.mjs check release
           (cd release && sha256sum --check SHA256SUMS.txt)
       - name: Notes de version
         env:

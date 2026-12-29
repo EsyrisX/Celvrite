@@ -27,6 +27,13 @@ est prêt, l'interface suit). La date sera posée après la publication.
 - Export PMD : les notes de bas de page ne restent plus en texte brut (`[^1]`) ; l'appel
   devient `[1]`, lié à sa note, et les notes sont écrites en fin de document, comme le
   fait l'outil de référence `pmd compile`.
+- Fichiers de la release : noms stables, sans numéro de version
+  (`Celvrite-windows-x64-setup.exe`, `Celvrite-windows-x64-en-US.msi`,
+  `Celvrite-windows-x64-fr-FR.msi`, `Celvrite-linux-amd64.deb`,
+  `Celvrite-linux-x86_64.rpm`, `Celvrite-linux-amd64.AppImage`,
+  `Celvrite-macos-universal.dmg`), pour des liens de téléchargement qui visent toujours
+  la dernière version. La version se lit dans « À propos » et sur la page de la release.
+  Les versions déjà publiées gardent leurs noms.
 
 ### Corrigé
 

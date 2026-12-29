@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { expectedFiles, SUMS_FILE } from "../scripts/release-files.mjs";
+import { expectedFiles, SUMS_FILE, tauriFiles } from "../scripts/release-files.mjs";
 import { renderNotes, whatsNewPath } from "../scripts/release-notes.mjs";
 
 const root = process.cwd();
@@ -41,6 +41,21 @@ function prose(text: string): string {
   return text.replaceAll("**", "").replace(/\s+/gu, " ");
 }
 
+/**
+ * R1 (0.5.0) : propositions de notes des versions déjà publiées (docs/NOTES-VERSION-*).
+ * Elles ont été assemblées avec le modèle de l'époque (noms avec version) : elles ne
+ * changent pas. On vérifie l'en-tête, la section « What's new » de la version mot pour
+ * mot, et chaque nom de fichier d'origine (tauriFiles), sans aucun nom stable.
+ */
+function publishedProposal(version: string): void {
+  const proposal = readFileSync(join(root, `docs/NOTES-VERSION-${version}.md`), "utf8");
+  expect(proposal.startsWith(`<!--\nProposition de notes de version de la ${version}`)).toBe(true);
+  const whatsNew = readFileSync(join(root, whatsNewPath(version)), "utf8").trim();
+  expect(proposal).toContain(`## What's new in ${version}\n\n${whatsNew}\n`);
+  for (const f of tauriFiles(version)) expect(proposal).toContain(f.tauri);
+  for (const name of expectedFiles()) expect(proposal).not.toContain(name);
+}
+
 describe("notes de version : modèle commun (R3, S3)", () => {
   const notes = notesFor(next);
 
@@ -60,7 +75,9 @@ describe("notes de version : modèle commun (R3, S3)", () => {
   });
 
   it("nomme chaque fichier joint, et SHA256SUMS.txt", () => {
-    for (const name of expectedFiles(next)) expect(notes).toContain(name);
+    // R1 (0.5.0) : modifié. Noms stables, sans version (D11).
+    for (const name of expectedFiles()) expect(notes).toContain(name);
+    expect(notes).not.toMatch(/Celvrite_\d|Celvrite-\d/u);
     expect(notes).toContain(SUMS_FILE);
   });
 
@@ -287,10 +304,10 @@ describe("X6 (0.4.0) : notes de l'ouverture des fichiers PMD", () => {
     );
   });
 
-  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
-    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.4.0.md"), "utf8");
-    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.4.0")).toBe(true);
-    expect(proposal.endsWith(raw)).toBe(true);
+  // R1 (0.5.0) : modifié. Le modèle donne désormais les noms stables (D11) ; cette
+  // version est publiée et garde ses noms d'origine : voir publishedProposal.
+  it("la proposition de docs/ est celle que release.yml a assemblée à la publication", () => {
+    publishedProposal("0.4.0");
   });
 });
 
@@ -310,10 +327,10 @@ describe("M2 (0.4.1) : notes de la version de maintenance", () => {
     expect(raw).toContain("## Upgrading from an earlier version");
   });
 
-  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
-    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.4.1.md"), "utf8");
-    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.4.1")).toBe(true);
-    expect(proposal.endsWith(raw)).toBe(true);
+  // R1 (0.5.0) : modifié. Le modèle donne désormais les noms stables (D11) ; cette
+  // version est publiée et garde ses noms d'origine : voir publishedProposal.
+  it("la proposition de docs/ est celle que release.yml a assemblée à la publication", () => {
+    publishedProposal("0.4.1");
   });
 });
 
@@ -334,9 +351,9 @@ describe("N5 (0.4.2) : notes de la version de maintenance", () => {
     expect(raw).toContain("## Upgrading from an earlier version");
   });
 
-  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
-    const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.4.2.md"), "utf8");
-    expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.4.2")).toBe(true);
-    expect(proposal.endsWith(raw)).toBe(true);
+  // R1 (0.5.0) : modifié. Le modèle donne désormais les noms stables (D11) ; cette
+  // version est publiée et garde ses noms d'origine : voir publishedProposal.
+  it("la proposition de docs/ est celle que release.yml a assemblée à la publication", () => {
+    publishedProposal("0.4.2");
   });
 });

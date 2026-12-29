@@ -10,14 +10,17 @@ The full list of changes is in
 
 ## Which file to download
 
-| System                                           | File                                                                                            |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Windows (recommended)                            | `Celvrite_{{VERSION}}_x64-setup.exe`: English or French, following Windows                      |
-| Windows, MSI installer                           | `Celvrite_{{VERSION}}_x64_en-US.msi` (English) or `Celvrite_{{VERSION}}_x64_fr-FR.msi` (French) |
-| Linux (Debian 12, Ubuntu 22.04 and later)        | `Celvrite_{{VERSION}}_amd64.deb`                                                                |
-| Linux (Fedora, openSUSE)                         | `Celvrite-{{VERSION}}-1.x86_64.rpm`                                                             |
-| Linux (other distributions, glibc 2.35 or later) | `Celvrite_{{VERSION}}_amd64.AppImage`                                                           |
-| macOS (Intel and Apple Silicon)                  | `Celvrite_{{VERSION}}_universal.dmg`: **not tested by hand yet**                                |
+| System                                           | File                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Windows (recommended)                            | `Celvrite-windows-x64-setup.exe`: English or French, following Windows                  |
+| Windows, MSI installer                           | `Celvrite-windows-x64-en-US.msi` (English) or `Celvrite-windows-x64-fr-FR.msi` (French) |
+| Linux (Debian 12, Ubuntu 22.04 and later)        | `Celvrite-linux-amd64.deb`                                                              |
+| Linux (Fedora, openSUSE)                         | `Celvrite-linux-x86_64.rpm`                                                             |
+| Linux (other distributions, glibc 2.35 or later) | `Celvrite-linux-amd64.AppImage`                                                         |
+| macOS (Intel and Apple Silicon)                  | `Celvrite-macos-universal.dmg`: **not tested by hand yet**                              |
+
+The file names do not contain the version number: the version is the title of this
+page, and Celvrite shows it in **About**.
 
 Linux: the `.deb` and `.rpm` packages need **glibc 2.34 or later** and WebKitGTK 4.1
 from the distribution; the AppImage needs **glibc 2.35 or later** and includes
@@ -51,7 +54,7 @@ of each signature and privacy: see the
 Windows (PowerShell), then compare with the line of `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\Celvrite_{{VERSION}}_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Celvrite-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 Linux, in the folder that contains the downloaded files and `SHA256SUMS.txt`:

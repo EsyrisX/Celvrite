@@ -2,7 +2,7 @@
 # E3 (0.1.1) : version de glibc exigée par les paquets Linux de Celvrite.
 #
 #   sh scripts/check-glibc.sh <glibc max> <paquet ou dossier>...
-#   sh scripts/check-glibc.sh 2.35 Celvrite_0.1.1_amd64.deb Celvrite_0.1.1_amd64.AppImage
+#   sh scripts/check-glibc.sh 2.35 Celvrite-linux-amd64.deb Celvrite-linux-amd64.AppImage
 #
 # Chaque paquet (.deb, .rpm, .AppImage) est extrait dans un dossier temporaire ; pour
 # chaque fichier ELF qu'il contient (programme celvrite, et bibliothèques embarquées par

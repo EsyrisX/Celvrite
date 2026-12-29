@@ -6,7 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkRelease, readVersions } from "../scripts/check-release-version.mjs";
-import { checkFiles, expectedFiles, SUMS_FILE, sums } from "../scripts/release-files.mjs";
+import {
+  checkFiles,
+  expectedFiles,
+  stablePlan,
+  SUMS_FILE,
+  sums,
+  tauriFiles,
+} from "../scripts/release-files.mjs";
 
 const root = process.cwd();
 const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
@@ -144,7 +151,8 @@ describe("release.yml : ordre des jobs et publication", () => {
   });
 
   it("SHA256SUMS.txt est calculé puis revérifié sur les fichiers joints", () => {
-    expect(job(release, "assemble")).toContain('node scripts/release-files.mjs "$VERSION" release');
+    // R1 (0.5.0) : modifié. Sous-commande `check`, sans version : noms stables (D11).
+    expect(job(release, "assemble")).toContain("node scripts/release-files.mjs check release");
     expect(job(release, "draft")).toContain("sha256sum --check SHA256SUMS.txt");
   });
 });
@@ -163,35 +171,122 @@ describe("scripts de publication", () => {
     expect(checkRelease({ a: "0.1.0", b: undefined, c: "0.1.0" })).toMatch(/absente/u);
   });
 
+  // R1 (0.5.0) : modifié. Noms stables, sans numéro de version (D11), pour
+  // releases/latest/download/<nom> ; plus de paramètre de version.
   it("liste exacte des fichiers : ni manquant, ni en trop", () => {
-    const files = expectedFiles("0.1.0");
+    const files = expectedFiles();
     expect(files).toEqual([
-      "Celvrite_0.1.0_x64-setup.exe",
-      "Celvrite_0.1.0_x64_en-US.msi",
-      "Celvrite_0.1.0_x64_fr-FR.msi",
-      "Celvrite_0.1.0_amd64.deb",
-      "Celvrite-0.1.0-1.x86_64.rpm",
-      "Celvrite_0.1.0_amd64.AppImage",
-      "Celvrite_0.1.0_universal.dmg",
+      "Celvrite-windows-x64-setup.exe",
+      "Celvrite-windows-x64-en-US.msi",
+      "Celvrite-windows-x64-fr-FR.msi",
+      "Celvrite-linux-amd64.deb",
+      "Celvrite-linux-x86_64.rpm",
+      "Celvrite-linux-amd64.AppImage",
+      "Celvrite-macos-universal.dmg",
     ]);
-    expect(checkFiles("0.1.0", [...files, SUMS_FILE])).toEqual([]);
-    expect(checkFiles("0.1.0", files.slice(1))).toEqual([
-      "fichier manquant : Celvrite_0.1.0_x64-setup.exe",
+    expect(checkFiles([...files, SUMS_FILE])).toEqual([]);
+    expect(checkFiles(files.slice(1))).toEqual([
+      "fichier manquant : Celvrite-windows-x64-setup.exe",
     ]);
-    expect(checkFiles("0.1.0", [...files, "Celvrite_universal.app.tar.gz"])).toEqual([
+    expect(checkFiles([...files, "Celvrite_universal.app.tar.gz"])).toEqual([
       "fichier inattendu : Celvrite_universal.app.tar.gz",
+    ]);
+    // Un ancien nom (avec version) n'est plus accepté.
+    expect(checkFiles([...files.slice(1), "Celvrite_0.5.0_x64-setup.exe"])).toEqual([
+      "fichier manquant : Celvrite-windows-x64-setup.exe",
+      "fichier inattendu : Celvrite_0.5.0_x64-setup.exe",
     ]);
   });
 
+  // R1 (0.5.0) : modifié. Mêmes empreintes, sous les noms stables.
   it("SHA256SUMS.txt au format de sha256sum, sur le contenu réel", () => {
     const dir = mkdtempSync(join(tmpdir(), "celvrite-release-"));
-    for (const name of expectedFiles("0.1.0")) writeFileSync(join(dir, name), "abc");
-    const lines = sums("0.1.0", dir).trimEnd().split("\n");
+    for (const name of expectedFiles()) writeFileSync(join(dir, name), "abc");
+    const lines = sums(dir).trimEnd().split("\n");
     expect(lines).toHaveLength(7);
     // SHA-256 de « abc » (FIPS 180-2).
     expect(lines[0]).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Celvrite_0.1.0_x64-setup.exe",
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Celvrite-windows-x64-setup.exe",
     );
+  });
+});
+
+describe("R1 (0.5.0, D11) : noms stables des installateurs", () => {
+  const V = "0.5.0";
+  const bundle = "src-tauri/target/release/bundle";
+  const windows = [
+    `${bundle}/nsis/Celvrite_${V}_x64-setup.exe`,
+    `${bundle}/msi/Celvrite_${V}_x64_en-US.msi`,
+    `${bundle}/msi/Celvrite_${V}_x64_fr-FR.msi`,
+  ];
+  const linux = [
+    `${bundle}/deb/Celvrite_${V}_amd64.deb`,
+    `${bundle}/rpm/Celvrite-${V}-1.x86_64.rpm`,
+    `${bundle}/appimage/Celvrite_${V}_amd64.AppImage`,
+  ];
+  const macos = [
+    `src-tauri/target/universal-apple-darwin/release/bundle/dmg/Celvrite_${V}_universal.dmg`,
+  ];
+
+  it("chaque nom de Tauri a un nom stable, et les trois systèmes les couvrent tous", () => {
+    const all = tauriFiles(V);
+    expect(all.map((f) => f.stable)).toEqual(expectedFiles());
+    const moved = [
+      ...stablePlan(V, "Windows", windows).moves,
+      ...stablePlan(V, "Linux", linux).moves,
+      ...stablePlan(V, "macOS", macos).moves,
+    ];
+    expect(moved.map((m) => m.to)).toEqual(expectedFiles());
+    expect(moved[0]).toEqual({ from: windows[0], to: "Celvrite-windows-x64-setup.exe" });
+    expect(moved[4]).toEqual({ from: linux[1], to: "Celvrite-linux-x86_64.rpm" });
+  });
+
+  // Fautes introduites : chacune bloque le renommage entier (aucun déplacement).
+  it("refuse un fichier manquant", () => {
+    expect(stablePlan(V, "Linux", linux.slice(0, 2))).toEqual({
+      moves: [],
+      errors: [`fichier manquant : Celvrite_${V}_amd64.AppImage`],
+    });
+  });
+
+  it("refuse un fichier en double (même nom dans deux dossiers)", () => {
+    const twice = [...windows, `${bundle}/autre/Celvrite_${V}_x64_en-US.msi`];
+    expect(stablePlan(V, "Windows", twice)).toEqual({
+      moves: [],
+      errors: [`fichier en double : Celvrite_${V}_x64_en-US.msi`],
+    });
+  });
+
+  it("refuse un nom inattendu (autre version, autre format, autre système)", () => {
+    expect(
+      stablePlan(V, "Windows", [...windows, `${bundle}/msi/Celvrite_${V}_x64_de-DE.msi`]).errors,
+    ).toEqual([`fichier inattendu : Celvrite_${V}_x64_de-DE.msi`]);
+    const old = linux.map((p) => p.replace(V, "0.4.2"));
+    expect(stablePlan(V, "Linux", old).errors).toEqual([
+      "fichier inattendu : Celvrite_0.4.2_amd64.deb",
+      "fichier inattendu : Celvrite-0.4.2-1.x86_64.rpm",
+      "fichier inattendu : Celvrite_0.4.2_amd64.AppImage",
+      `fichier manquant : Celvrite_${V}_amd64.deb`,
+      `fichier manquant : Celvrite-${V}-1.x86_64.rpm`,
+      `fichier manquant : Celvrite_${V}_amd64.AppImage`,
+    ]);
+    expect(stablePlan(V, "macOS", [...macos, ...linux]).errors).toHaveLength(3);
+    expect(stablePlan(V, "FreeBSD", macos).errors).toEqual(["système inconnu : FreeBSD"]);
+  });
+
+  it("release.yml renomme après la construction, avant glibc et l'artefact", () => {
+    const build = job(release, "build");
+    const rename = build.indexOf(
+      'node scripts/release-files.mjs stable "$VERSION" "$RUNNER_SYSTEM" installers $FILES',
+    );
+    expect(rename).toBeGreaterThan(build.indexOf("uses: tauri-apps/tauri-action@"));
+    expect(rename).toBeLessThan(build.indexOf("sh scripts/check-glibc.sh"));
+    expect(build).toContain("FILES: ${{ matrix.files }}");
+    expect(build).toContain("RUNNER_SYSTEM: ${{ runner.os }}");
+    expect(build).toContain("VERSION: ${{ needs.version.outputs.version }}");
+    // L'artefact ne contient que le dossier des noms stables.
+    expect(build).toContain("path: installers/");
+    expect(build).not.toContain("path: ${{ matrix.files }}");
   });
 });
 
@@ -236,10 +331,11 @@ describe("release.yml : paquets Linux et glibc (E3, S4, 0.1.1)", () => {
     expect(app).toBeLessThan(build.indexOf("name: celvrite-installers-"));
     expect(build).toContain("GLIBC_PACKAGES: ${{ matrix.glibc-packages }}");
     expect(build).toContain("GLIBC_APPIMAGE: ${{ matrix.glibc-appimage }}");
-    expect(build.slice(deb, app)).toContain("deb/*.deb");
-    expect(build.slice(deb, app)).toContain("rpm/*.rpm");
+    // R1 (0.5.0) : modifié. Les paquets sont vérifiés sous leur nom stable.
+    expect(build.slice(deb, app)).toContain("installers/Celvrite-linux-amd64.deb");
+    expect(build.slice(deb, app)).toContain("installers/Celvrite-linux-x86_64.rpm");
     expect(build.slice(deb, app)).not.toContain("AppImage");
-    expect(build.slice(app)).toContain("appimage/*.AppImage");
+    expect(build.slice(app)).toContain("installers/Celvrite-linux-amd64.AppImage");
   });
 
   it("les tests restent ceux de ci.yml (ubuntu-latest)", () => {
