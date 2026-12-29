@@ -170,6 +170,15 @@
     "pmd_export_info": {
       "docId": 1,
       "body": "# Titre\n"
+    },
+    "export_markdown_pdf": {
+      "text": {
+        "title": "Exporter en PDF",
+        "filterName": "Document PDF"
+      },
+      "docId": 1,
+      "pmd": "%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n",
+      "suggestedName": "notes.md"
     }
   },
   "results": {

@@ -2842,6 +2842,65 @@ Constats principaux (essais montrés dans l'étude) :
 - [ ] Temps de l'écrivain mesuré sous Node et jsdom, pas dans la WebView ; `long.pmd`
       de la recette 40 absent du dépôt : document long équivalent fabriqué (68 pages).
 
+### Décisions d'EsyrisX (29/12/2026)
+
+Selon les recommandations du chapitre 7 de l'étude :
+
+- **D1** option C : « Exporter en PDF » = nouveau PDF par `pmd-layout` sur les trois
+  systèmes ; sous Windows, l'impression reste sous « Imprimer… » ; elle disparaît
+  sous Linux et macOS (étape 3).
+- **D2** même question des pertes que l'export PMD, titre propre au PDF (étape 3).
+- **D3** caractère hors des polices : refus clair, caractères cités, rien d'écrit ;
+  sous Windows, le message propose « Imprimer… » (étape 3).
+- **D4** A4, marges 25 mm, numéro « n / N » en bas au centre ; réglage A4 / Letter
+  dans les Paramètres (moteur : étape 2 ; réglage : étape 3).
+- **D5** notes écrites comme `pmd compile`, pour le PDF et l'export PMD.
+- **D6** SVG non dessinés par `pmd-layout` : texte alternatif, perte annoncée
+  (correction de la 0.3.0).
+- **D7** formules et diagrammes en image : plus tard, étude à part.
+- **D8** rester à `pmd-rs` `d2d8b89`.
+- **D9, D10** polices grecques et cyrilliques dans les cinq faces, dans la 0.5.0 ;
+  mode formaté pour les PMD, aperçu cliquable et images dans un PMD : plus tard.
+- **D11** (complément du 29/12/2026) : noms de fichiers des installateurs stables,
+  sans numéro de version, à partir de la 0.5.0
+  (`releases/latest/download/<nom>`) ; prévu pour l'étape 4, intégré à l'étape 2
+  (R1, R2) à la demande d'EsyrisX ; notes de version de la 0.5.0 à l'étape 4.
+
+### Étape 2 : moteur du nouvel export PDF
+
+Validée par EsyrisX le 29/12/2026. Pas d'interface (menus, question, réglage :
+étape 3).
+
+- [x] **P1** (D6) : `svgDrawable`, même parcours que `drawing.rs` ; SVG non dessiné
+      remplacé par son texte alternatif (perte `svgNotDrawn`) ; test qui reproduit le
+      défaut, 44 cas comparés à `pmd check` + `pmd pdf` (job `pmd`).
+- [x] **P2** (D5) : notes de bas de page comme `pmd compile`, en fin de document ;
+      références `07-footnotes.pmd`, `demo.pmd`, `piege.pmd` régénérées.
+- [x] **P3** (D9, D10) : grec et cyrillique dans les cinq faces (713 caractères) ;
+      tailles dans `src/export/fonts/README.md` ; 18 références et 8 fichiers de
+      `pmd-edit` régénérés ; paquet initial inchangé.
+- [x] **P4** (D4) : `PmdPage`, `PDF_PAGE.a4` / `PDF_PAGE.letter` (numéros n / N) ; page
+      de l'export PMD inchangée ; validé par `pmd pdf` dans les deux formats.
+- [x] **P5** : commande `export_markdown_pdf` (`markdown_pdf_entry`, `write_pdf`) ; PDF
+      identique à `pmd pdf` pour 18 références × 3 pages ; refus d'un caractère
+      manquant et d'un SVG non dessiné ; document long (66 pages A4 numérotées) en 56 à
+      61 ms ; `tauriMarkdownPdfApi` dans `src/ipc/` (contrat), pas encore appelé.
+- [x] **R1, R2** (D11) : voir leurs commits (noms stables des installateurs).
+
+### Limites connues de l'étape 2 (0.5.0)
+
+- [ ] Rien n'est branché dans l'interface (étape 3) : le nouvel export PDF n'est
+      appelé que par les tests.
+- [ ] Les fichiers PMD exportés grossissent (environ 342 Ko au lieu de 147 Ko pour un
+      document court avec un titre) ; binaire réel (interface intégrée) : +173 440
+      octets pour les polices.
+- [ ] `svgDrawable` suit `drawing.rs` de `d2d8b89` : à relire à toute mise à jour de
+      `pmd-rs` (le test de comparaison avec l'outil le signalerait sur ses cas).
+- [ ] Le `[` du début d'une note est écrit `\[1]` (règle de mdast-util-to-markdown),
+      `pmd compile` écrit `[1]` : même rendu.
+- [ ] Écriture de droite à gauche : `pmd-layout` répond `not-implemented` ; l'écrivain
+      refuse ces caractères avant (absents des polices).
+
 ### Autres candidats (recommandations de l'étude, à décider)
 
 - [ ] **Polices grecques et cyrilliques** (export PMD et PDF) : dans la 0.5.0

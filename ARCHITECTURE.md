@@ -74,6 +74,7 @@ src/
   pmd/save-as.ts       E1, E2 (0.4.0) : refus (message, sortie en .md) et « Enregistrer sous » d'un PMD, import() seulement
   ui/pmd-refusal.ts    E1 (0.4.0) : phrase d'une erreur de PMD (ligne du corps, correction) ; note de la sauvegarde auto
   export/sfnt.ts       P1 (0.3.0) : lecture des polices (tables, cmap) sans dépendance
+  export/svg-drawable.ts  P1 (0.5.0) : un SVG que pmd-layout dessine (même parcours que drawing.rs)
   export/fonts/        P1 (0.3.0) : sous-ensembles de Noto 2.015, jeu de caractères, OFL, SHA256SUMS
   ui/export-menu.ts    6.11 : menu « Exporter »
   ui/brand.ts          7.3 : symbole de la barre, « À propos de Celvrite », version (package.json)
@@ -1146,6 +1147,51 @@ l'outil) :
 5. si la première ligne change (`%PMD-0.2`...), mettre à jour `PMD_VERSION`, le libellé
    du menu et les notes de version.
 
+## Nouvel export PDF par `pmd-layout` (0.5.0)
+
+Étude : [`docs/PDF-TROIS-SYSTEMES-ETUDE.md`](docs/PDF-TROIS-SYSTEMES-ETUDE.md) ;
+décisions D1 à D11 d'EsyrisX (29/12/2026) dans `ROADMAP.md` (« 0.5.0 »).
+
+```
+Markdown de l'onglet (lecture seule)
+  → producePmd(source, services, PDF_PAGE.a4 | PDF_PAGE.letter)   [front, étape 3]
+      refus : caractère sans glyphe, imbrication > 32 (avant tout dialogue)
+      pertes : celles de l'export PMD (question, étape 3)
+  → export_markdown_pdf(text, docId, pmd, suggestedName)           [Rust, P5]
+      markdown_pdf_entry : pmd_file::pdf (même code que `pmd pdf`) ; refus `invalid`
+      dialogue « Exporter sous » (dossier du document) → export_target (X5)
+      → write_pdf (contenu `%PDF-`, fichier ouvert dans un onglet refusé, écriture atomique)
+```
+
+- **Le document PMD n'est jamais écrit** : il ne sert que d'étape, en mémoire. Le
+  document de l'onglet n'est ni lu ni modifié par Rust : `docId` ne sert qu'au dossier
+  du dialogue (registre, référence, état « modifié », récents inchangés).
+- **Fidélité** : `commands::pmd_save_tests::export_pdf_markdown_identique_a_pmd_pdf`
+  compare le PDF à celui de `pmd pdf` pour les 18 références de `tests/fixtures/pmd/`,
+  chacune avec trois pages (export PMD, PDF en A4, PDF en Letter) ; obligatoire dans
+  le job `pmd` de la CI.
+- **Page (D4, P4)** : `PmdPage` dans `pmd-writer.ts`. `PMD_EXPORT_PAGE` (A4, 25 mm,
+  sans numéro) reste celle de l'export PMD ; `PDF_PAGE.a4` et `PDF_PAGE.letter` ajoutent
+  `@bottom-center { content: counter(page) " / " counter(pages); }` (boîte de marge de
+  `LAYOUT.md`, lue par `pmd-layout` à d2d8b89).
+- **SVG (D6, P1)** : `svgDrawable` refait le parcours de `drawing.rs` (`pmd-layout`,
+  d2d8b89) sans dessiner : formes en couleurs unies seulement ; sinon l'image est
+  remplacée par son texte alternatif (perte `svgNotDrawn`). Défaut de la 0.3.0 corrigé
+  (fichier valide pour `pmd check`, refusé par `pmd pdf`). Verdicts comparés à l'outil
+  sur 44 cas (`tests/pmd-svg-drawable.test.ts`, job `pmd`). **À relire à chaque
+  changement du commit de `pmd-rs`.**
+- **Notes (D5, P2)** : comme `pmd compile` (`read.rs`, d2d8b89) : appel `[\[1\]](#fn-1)`,
+  note `::: footnote {#fn-1}` précédée de `[1] `, identifiant `fn-` + étiquette (hors
+  `[A-Za-z0-9_]` → `-`), rendu unique et distinct des titres ; notes en fin de document,
+  ordre des premiers appels, puis celles sans appel ; style `footnote { font-size:
+0.9em; }` s'il y a des notes ; une note compte pour un niveau d'imbrication.
+- **Polices (D9, D10, P3)** : grec (121) et cyrillique (256) ajoutés à `charset.txt` ;
+  713 caractères ; détails et tailles dans `src/export/fonts/README.md`.
+- **Taille du binaire** : `cargo build --release` sans `tauri/custom-protocol`
+  n'intègre PAS l'interface (`dist/`) ; les mesures « binaire » des versions précédentes
+  étaient faites ainsi. Mesure avec l'interface intégrée (comme `tauri build`) :
+  `cargo build --release --locked --features tauri/custom-protocol`.
+
 ## Modification des fichiers PMD (0.4.0)
 
 Étude : [`docs/PMD-EDITION-ETUDE.md`](docs/PMD-EDITION-ETUDE.md) ; décisions d'EsyrisX du
@@ -1958,3 +2004,9 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Enregistrement d'un PMD : ne jamais écrire un PMD par `save_file` (le corps seul
   remplacerait le fichier) ; `save_pmd` relit le disque pour « Garder ma version ».
   (`src-tauri/src/commands.rs`, `save_pmd_entry`)
+- SVG d'un PMD : `pmd check` ne lit pas les dessins ; seul `pmd pdf` refuse un SVG avec
+  du texte ou un dégradé. Toute image SVG passe par `svgDrawable` (0.5.0), qui suit
+  `drawing.rs` du commit de `pmd-rs` en cours. (`src/export/svg-drawable.ts`)
+- Écriture de droite à gauche (hébreu, arabe) : `pmd-layout` répond `not-implemented`,
+  pas `missing-glyph` ; ces caractères ne sont de toute façon pas dans les polices
+  (refus par l'écrivain). (`src/export/pmd-writer.ts`)

@@ -10,6 +10,38 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
+## [0.5.0] - non publiée
+
+Export PDF sur Windows, Linux et macOS, sans boîte d'impression (en cours : le moteur
+est prêt, l'interface suit). La date sera posée après la publication.
+
+### Ajouté
+
+- Export PMD : grec et cyrillique acceptés (polices intégrées étendues) ; un document
+  qui en contient n'est plus refusé. Les fichiers exportés sont plus lourds : environ
+  170 Ko par face de police utilisée, environ 340 Ko pour un document court avec un
+  titre.
+
+### Modifié
+
+- Export PMD : les notes de bas de page ne restent plus en texte brut (`[^1]`) ; l'appel
+  devient `[1]`, lié à sa note, et les notes sont écrites en fin de document, comme le
+  fait l'outil de référence `pmd compile`.
+
+### Corrigé
+
+- Export PMD : une image SVG qui contient du texte, un dégradé, un motif ou un effet
+  était gardée sans rien dire ; le fichier s'ouvrait, mais l'outil de référence ne
+  pouvait pas en faire un PDF. Elle est maintenant remplacée par son texte alternatif,
+  et la perte est annoncée avant l'export.
+
+### Développement
+
+- Moteur du nouvel export PDF : commande Rust qui met en page le document PMD produit
+  en mémoire (même chemin que l'export PDF d'un PMD ouvert) et écrit le PDF ; PDF
+  identique octet pour octet à celui de `pmd pdf` pour chaque fichier de test, en A4
+  et en Letter avec numéros de page. Pas encore dans les menus (étape 3).
+
 ## [0.4.2] - 2026-12-28
 
 Version de maintenance de la 0.4.1 : rien ne change dans l'application.

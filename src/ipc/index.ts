@@ -360,6 +360,25 @@ export const tauriPmdExportApi: PmdExportApi = {
   info: (docId, body) => invoke<PmdExportInfo>("pmd_export_info", { docId, body }),
 };
 
+/**
+ * P5 (0.5.0, D1) : nouvel export PDF d'un document Markdown, par `pmd-layout`. Le
+ * document PMD est produit par le front (`producePmd`, page `PDF_PAGE`) ; Rust le
+ * met en page avant « Exporter sous », puis écrit le PDF. Branché à l'étape 3.
+ */
+export interface MarkdownPdfApi {
+  exportPdf(docId: DocId | null, pmd: string, suggestedName: string): Promise<PmdPdfOutcome>;
+}
+
+export const tauriMarkdownPdfApi: MarkdownPdfApi = {
+  exportPdf: (docId, pmd, suggestedName) =>
+    invoke<PmdPdfOutcome>("export_markdown_pdf", {
+      text: { title: t.export.pdfPmdDialogTitle, filterName: t.export.pdfFilter },
+      docId,
+      pmd,
+      suggestedName,
+    }),
+};
+
 export const tauriPmdFileApi: PmdFileApi = {
   save: (docId, body) => invoke<PmdSaveOutcome>("save_pmd", { docId, body }),
   pickSaveAs: (docId, suggestedName, body) =>

@@ -44,6 +44,7 @@ const {
   tauriLaunchApi,
   tauriPmdApi,
   tauriPmdExportApi,
+  tauriMarkdownPdfApi,
   tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
@@ -138,6 +139,16 @@ describe("contrat IPC (TS -> Rust)", () => {
     // X1, X2 (0.4.0) : exports d'un PMD.
     ["export_pmd_pdf", () => tauriPmdExportApi.exportPdf(1, "# Titre\n", "rapport.pmd")],
     ["pmd_export_info", () => tauriPmdExportApi.info(1, "# Titre\n")],
+    // P5 (0.5.0) : nouvel export PDF d'un document Markdown.
+    [
+      "export_markdown_pdf",
+      () =>
+        tauriMarkdownPdfApi.exportPdf(
+          1,
+          "%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n",
+          "notes.md",
+        ),
+    ],
     ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
     [
       "ask_choice",

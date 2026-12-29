@@ -230,6 +230,8 @@ jobs:
           grep -q "test commands::pmd_save_tests::enregistrer_reenregistre_la_section_layout ... ok" pmd-save.log
           # X1 (0.4.0) : PDF fidèle comparé octet pour octet à `pmd pdf`.
           grep -q "test commands::pmd_save_tests::export_pdf_identique_a_pmd_pdf ... ok" pmd-save.log
+          # P5 (0.5.0) : nouvel export PDF d'un document Markdown, comparé de même.
+          grep -q "test commands::pmd_save_tests::export_pdf_markdown_identique_a_pmd_pdf ... ok" pmd-save.log
           if grep -q "comparaison avec \`pmd pdf\` sautée" pmd-save.log; then
             echo "::error::La comparaison avec pmd pdf a été sautée"
             exit 1

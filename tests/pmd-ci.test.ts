@@ -68,6 +68,10 @@ describe("C5 (0.4.0) : pmd_file.rs comparé à pmd, dépendances au même commit
     );
     // X1 (0.4.0) : export PDF fidèle, comparé à `pmd pdf`, jamais sauté.
     expect(job).toContain("test commands::pmd_save_tests::export_pdf_identique_a_pmd_pdf ... ok");
+    // P5 (0.5.0) : nouvel export PDF, obligatoire aussi.
+    expect(job).toContain(
+      "test commands::pmd_save_tests::export_pdf_markdown_identique_a_pmd_pdf ... ok",
+    );
     expect(job).toContain("La comparaison avec pmd pdf a été sautée");
   });
 

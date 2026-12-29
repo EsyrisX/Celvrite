@@ -1066,19 +1066,79 @@ pub(crate) fn pmd_pdf_entry(
             .and_then(|recorded| crate::pmd_file::pdf(recorded.as_bytes())),
         other => other,
     };
-    Ok(produced.map_err(|error| {
-        let problems = match error {
-            PreviewError::Refused(_) => Vec::new(),
-            PreviewError::Invalid(problems) => problems.iter().map(PmdProblem::from).collect(),
-            PreviewError::Layout(problem) | PreviewError::StaleLayout(problem) => {
-                vec![PmdProblem::from(&problem)]
-            }
-        };
-        PmdRefusal {
-            reason: "invalid",
-            problems,
+    Ok(produced.map_err(pdf_refusal))
+}
+
+/// Refus d'un PDF que `pmd-layout` ne produit pas : `invalid`, avec les problèmes.
+fn pdf_refusal(error: PreviewError) -> PmdRefusal {
+    let problems = match error {
+        PreviewError::Refused(_) => Vec::new(),
+        PreviewError::Invalid(problems) => problems.iter().map(PmdProblem::from).collect(),
+        PreviewError::Layout(problem) | PreviewError::StaleLayout(problem) => {
+            vec![PmdProblem::from(&problem)]
         }
-    }))
+    };
+    PmdRefusal {
+        reason: "invalid",
+        problems,
+    }
+}
+
+/// P5 (0.5.0, décision D1) : nouvel export PDF d'un document Markdown, par
+/// `pmd-layout`, sur les trois systèmes. Le front produit le document PMD en mémoire
+/// (`producePmd`, page du PDF : `PDF_PAGE`), après la question des pertes et ses
+/// propres refus (caractère sans glyphe, imbrication) ; Rust le vérifie et le met en
+/// page AVANT le dialogue (un refus n'en ouvre aucun), puis écrit le PDF atomiquement.
+/// Le document PMD n'est jamais écrit ; le document de l'onglet n'est ni lu ni
+/// modifié (`doc_id` ne sert qu'au dossier du dialogue) : registre, référence, état
+/// « modifié » et récents inchangés.
+#[tauri::command]
+pub async fn export_markdown_pdf(
+    window: WebviewWindow,
+    registry: State<'_, DocumentRegistry>,
+    text: FileDialogText,
+    doc_id: Option<DocId>,
+    pmd: String,
+    suggested_name: String,
+) -> AppResult<PmdPdfOutcome> {
+    let pdf = match markdown_pdf_entry(&pmd) {
+        Ok(pdf) => pdf,
+        Err(refusal) => {
+            log::info!(
+                "export : PDF refusé ({} problème(s))",
+                refusal.problems.len()
+            );
+            return Ok(PmdPdfOutcome::Refused { refusal });
+        }
+    };
+    let format = crate::export::ExportFormat::Pdf;
+    let mut dialog = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(text.title)
+        .set_file_name(crate::export::suggested_name(&suggested_name, format))
+        .add_filter(text.filter_name, format.accepted());
+    if let Some(dir) = crate::export::start_dir(&registry, doc_id) {
+        dialog = dialog.set_directory(dir);
+    }
+    let Some(fp) = dialog.blocking_save_file() else {
+        return Ok(PmdPdfOutcome::Cancelled);
+    };
+    let path = crate::export::export_target(file_path_to_buf(fp)?, format)?;
+    crate::export::write_pdf(&registry, &path, &pdf)?;
+    log::info!("export : écrit (pdf d'un document Markdown)");
+    Ok(PmdPdfOutcome::Written {
+        path: path.display().to_string(),
+    })
+}
+
+/// Production du PDF du nouvel export (testable, sans dialogue ni écriture) : mêmes
+/// fonctions et même ordre que `pmd pdf` (`pmd_file::pdf`), donc le même PDF octet
+/// pour octet. Fichier refusé, non valide ou non mis en page (caractère sans glyphe,
+/// image SVG non dessinée...) : refus `invalid`, rien n'est produit.
+pub(crate) fn markdown_pdf_entry(pmd: &str) -> Result<Vec<u8>, PmdRefusal> {
+    crate::pmd_file::pdf(pmd.as_bytes()).map_err(pdf_refusal)
 }
 
 /// X2 (0.4.0) : ce que l'export HTML du corps perd d'un PMD (annoncé dans la question
@@ -3288,6 +3348,127 @@ mod pmd_save_tests {
         assert_eq!(refusal.problems[0].body_line, Some(body.lines().count()));
         assert_eq!(std::fs::read(&path).unwrap(), before);
         assert_eq!(names(dir.path()), vec!["demo.pmd"]);
+    }
+
+    /// P5 (0.5.0) : documents PMD produits par l'écrivain du front pour le nouvel
+    /// export PDF : les références de `tests/fixtures/pmd/` (page de l'export PMD), et
+    /// chacune avec la page du PDF (`PDF_PAGE`, A4 et Letter, numéros n / N).
+    fn markdown_pdf_inputs() -> Vec<(String, String)> {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/pmd");
+        let mut names: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .filter(|n| n.ends_with(".pmd"))
+            .collect();
+        names.sort();
+        let numbers = r#"@bottom-center { content: counter(page) " / " counter(pages); }"#;
+        let mut inputs = Vec::new();
+        for name in names {
+            let content = std::fs::read_to_string(dir.join(&name)).unwrap();
+            let page = "@page { size: A4; margin: 25mm; }";
+            assert!(content.contains(page), "{name} : règle @page attendue");
+            for size in ["A4", "letter"] {
+                let pdf_page = format!("@page {{ size: {size}; margin: 25mm; {numbers} }}");
+                inputs.push((format!("{name} ({size})"), content.replace(page, &pdf_page)));
+            }
+            inputs.push((name, content));
+        }
+        inputs
+    }
+
+    /// P5 (0.5.0) : le nouvel export PDF est identique octet pour octet à `pmd pdf`
+    /// (outil d2d8b89) pour chaque fixture et la démo, page de l'export PMD et pages
+    /// du PDF. Obligatoire en CI (PMD_REQUIRED=1).
+    #[test]
+    fn export_pdf_markdown_identique_a_pmd_pdf() {
+        let Some(tool) = pmd_tool() else {
+            eprintln!("PMD_BIN absent : comparaison avec `pmd pdf` sautée");
+            return;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let inputs = markdown_pdf_inputs();
+        assert_eq!(inputs.len(), 18 * 3, "18 références, trois pages chacune");
+        for (index, (name, pmd)) in inputs.iter().enumerate() {
+            let file = dir.path().join(format!("{index}.pmd"));
+            std::fs::write(&file, pmd).unwrap();
+            let expected = tool_pdf(&tool, &file).unwrap_or_else(|| panic!("{name} : pmd pdf"));
+            let ours = markdown_pdf_entry(pmd).unwrap_or_else(|r| panic!("{name} : {r:?}"));
+            assert!(ours == expected, "{name} : PDF différent de `pmd pdf`");
+        }
+    }
+
+    /// P5 (0.5.0, décision D3) : un caractère absent des polices intégrées est refusé
+    /// (`missing-glyph`), aucun PDF n'est produit, rien n'est écrit. Le front refuse
+    /// avant (`producePmd`) ; ceci est le filet du côté de Rust.
+    #[test]
+    fn export_pdf_markdown_refuse_un_caractere_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        let demo = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/pmd/demo.pmd"),
+        )
+        .unwrap();
+        let pmd = demo.replacen("%PMD:body\n", "%PMD:body\nԱրև\n\n", 1);
+        let refusal = markdown_pdf_entry(&pmd).unwrap_err();
+        assert_eq!(refusal.reason, "invalid");
+        assert_eq!(refusal.problems[0].code, "missing-glyph");
+        assert_eq!(names(dir.path()), Vec::<String>::new());
+    }
+
+    /// P5 (0.5.0) : une image SVG non dessinée (texte) est refusée par Rust si elle
+    /// arrivait jusque-là (le front l'a remplacée par son texte, P1).
+    #[test]
+    fn export_pdf_markdown_refuse_un_svg_non_dessine() {
+        let demo = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/pmd/demo.pmd"),
+        )
+        .unwrap();
+        let head = "%PMD:asset image-1 image/svg+xml base64\n";
+        let at = demo.find(head).unwrap() + head.len();
+        let end = demo[at..].find("%PMD:end").unwrap() + at;
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><text>x</text></svg>"#;
+        let base64 = base64_of(svg.as_bytes());
+        let pmd = format!("{}{base64}\n{}", &demo[..at], &demo[end..]);
+        let refusal = markdown_pdf_entry(&pmd).unwrap_err();
+        assert_eq!(refusal.problems[0].code, "not-implemented");
+    }
+
+    /// Base64 standard (tests seulement).
+    fn base64_of(bytes: &[u8]) -> String {
+        const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::new();
+        for chunk in bytes.chunks(3) {
+            let n = chunk
+                .iter()
+                .enumerate()
+                .fold(0u32, |n, (i, b)| n | (u32::from(*b) << (16 - 8 * i)));
+            for i in 0..4 {
+                if i <= chunk.len() {
+                    out.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
+                } else {
+                    out.push('=');
+                }
+            }
+        }
+        out
+    }
+
+    /// P5 (0.5.0) : temps du nouvel export PDF sur un document long (mesure lancée à
+    /// la main : `CELVRITE_LONG_PMD=<fichier> cargo test --release -- --ignored
+    /// mesure_export_pdf_markdown_long --nocapture`).
+    #[test]
+    #[ignore = "mesure, lancée à la main"]
+    fn mesure_export_pdf_markdown_long() {
+        let path = std::env::var("CELVRITE_LONG_PMD").expect("CELVRITE_LONG_PMD");
+        let pmd = std::fs::read_to_string(path).unwrap();
+        for run in 1..=5 {
+            let start = std::time::Instant::now();
+            let pdf = markdown_pdf_entry(&pmd).unwrap();
+            println!(
+                "essai {run} : {} ms, PDF de {} octets",
+                start.elapsed().as_millis(),
+                pdf.len()
+            );
+        }
     }
 
     #[test]
