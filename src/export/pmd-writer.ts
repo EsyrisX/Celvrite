@@ -907,15 +907,48 @@ function wrap(base64: string): string {
   return lines.join("\n");
 }
 
-/** Section de style minimale : faces intégrées, page A4, police du texte et du code. */
-export function styleSection(faces: readonly PmdFaceId[], footnotes = false): string {
+/**
+ * P4 (0.5.0, D4) : page du document. L'export PMD garde sa page (A4, 25 mm, sans
+ * numéro) ; le nouvel export PDF ajoute le numéro « n / N » en bas au centre, en A4
+ * ou en Letter (réglage des paramètres, étape 3). `pmd-layout` (d2d8b89) lit `@page`
+ * (`size`, `margin`) et ses boîtes de marge avec `counter(page)` et `counter(pages)`
+ * (`LAYOUT.md`, section 3).
+ */
+export interface PmdPage {
+  readonly size: "A4" | "letter";
+  readonly pageNumbers: boolean;
+}
+
+/** Page de l'export PMD (inchangée depuis la 0.3.0). */
+export const PMD_EXPORT_PAGE: PmdPage = { size: "A4", pageNumbers: false };
+
+/** Pages du nouvel export PDF. */
+export const PDF_PAGE = {
+  a4: { size: "A4", pageNumbers: true },
+  letter: { size: "letter", pageNumbers: true },
+} as const satisfies Record<string, PmdPage>;
+
+/** Règle `@page` : format, marges de 25 mm, et numéro de page si demandé. */
+function pageRule(page: PmdPage): string {
+  const numbers = page.pageNumbers
+    ? ' @bottom-center { content: counter(page) " / " counter(pages); }'
+    : "";
+  return `@page { size: ${page.size}; margin: 25mm;${numbers} }`;
+}
+
+/** Section de style minimale : faces intégrées, page, police du texte et du code. */
+export function styleSection(
+  faces: readonly PmdFaceId[],
+  footnotes = false,
+  page: PmdPage = PMD_EXPORT_PAGE,
+): string {
   const lines = [`/* ${PMD_FONT_CREDIT} */`];
   for (const face of PMD_FACES.filter((f) => faces.includes(f.id))) {
     lines.push(
       `@font-face { font-family: "${face.family}"; src: url(asset:${face.id}); font-weight: ${face.weight}; font-style: ${face.style}; }`,
     );
   }
-  lines.push("@page { size: A4; margin: 25mm; }");
+  lines.push(pageRule(page));
   lines.push('body { font-family: "Noto Serif"; }');
   if (faces.includes("mono-regular")) {
     lines.push(
@@ -939,7 +972,11 @@ export function pmdLosses(source: ExportSource): Losses {
  * `pmdLosses` comprises), ou un refus si des caractères n'ont pas de glyphe. Étape 3 :
  * enveloppé dans `ExportOutput` (`kind: "file"`, format `pmd` écrit par Rust).
  */
-export async function producePmd(source: ExportSource, services: PmdServices): Promise<PmdResult> {
+export async function producePmd(
+  source: ExportSource,
+  services: PmdServices,
+  page: PmdPage = PMD_EXPORT_PAGE,
+): Promise<PmdResult> {
   const analysis = analyze(source);
   // Q2 : refus avant toute lecture et toute écriture (fichier invalide sinon).
   const depth = blockDepth(analysis.tree);
@@ -965,7 +1002,7 @@ export async function producePmd(source: ExportSource, services: PmdServices): P
   const body = writeBody(analysis.tree);
   if (body !== "") parts.push(body.replace(/\n$/u, ""));
   const footnotes = analysis.tree.children.some((node) => node.type === "pmdFootnote");
-  parts.push("%PMD:style", styleSection(faces, footnotes));
+  parts.push("%PMD:style", styleSection(faces, footnotes, page));
   for (const face of faces) {
     parts.push(`%PMD:asset ${face} font/ttf base64`, wrap(fonts.get(face) ?? ""));
   }

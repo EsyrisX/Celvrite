@@ -16,10 +16,13 @@ import {
   slugger,
   asciiId,
   styleSection,
+  PDF_PAGE,
+  PMD_EXPORT_PAGE,
   svgHasSize,
   type PmdServices,
 } from "../src/export/pmd-writer";
 import { loadPmdFace } from "../src/export/pmd-fonts";
+import { inflateSync } from "node:zlib";
 import { pmdTool } from "./helpers/pmd";
 import type { LossKind } from "../src/export/types";
 
@@ -111,6 +114,34 @@ describe("conteneur (SPEC.md 1, 2)", () => {
       'pre, code { font-family: "Noto Sans Mono"; font-weight: 400; font-style: normal; }',
     );
     expect(styleSection(["serif-regular"])).not.toContain("pre, code");
+  });
+
+  // P4 (0.5.0, D4) : page du nouvel export PDF ; celle de l'export PMD ne change pas.
+  it("page du PDF : A4 ou Letter, marges 25 mm, numéro « n / N » en bas au centre", () => {
+    const numbers = '@bottom-center { content: counter(page) " / " counter(pages); }';
+    expect(styleSection(["serif-regular"], false, PDF_PAGE.a4)).toContain(
+      `@page { size: A4; margin: 25mm; ${numbers} }`,
+    );
+    expect(styleSection(["serif-regular"], false, PDF_PAGE.letter)).toContain(
+      `@page { size: letter; margin: 25mm; ${numbers} }`,
+    );
+    expect(styleSection(["serif-regular"])).toContain("@page { size: A4; margin: 25mm; }");
+    expect(styleSection(["serif-regular"], false, PMD_EXPORT_PAGE)).toBe(
+      styleSection(["serif-regular"]),
+    );
+  });
+
+  it("producePmd : page de l'export PMD par défaut, page du PDF sur demande", async () => {
+    const source = { markdown: "# Titre\n\nTexte.", name: "n.md", docId: 1 };
+    const pmd = await producePmd(source, services());
+    const pdf = await producePmd(source, services(), PDF_PAGE.letter);
+    if (pmd.kind !== "file" || pdf.kind !== "file") throw new Error("refusé");
+    expect(pmd.content).toContain("@page { size: A4; margin: 25mm; }\n");
+    expect(pdf.content).toContain("@page { size: letter; margin: 25mm; @bottom-center");
+    // Rien d'autre ne change : même corps, mêmes polices.
+    expect(pdf.content.replace(/@page \{.*\}\n/u, "")).toBe(
+      pmd.content.replace(/@page \{.*\}\n/u, ""),
+    );
   });
 
   it("seules les faces utilisées sont intégrées (gras, italique, gras italique, code)", async () => {
@@ -685,3 +716,52 @@ describe.skipIf(tool === null)(
     });
   },
 );
+
+/** Taille de la première page (points), lue dans les flux décompressés du PDF. */
+function mediaBox(pdf: Buffer): number[] | null {
+  const text = pdf.toString("latin1");
+  const plain = [text];
+  for (const m of text.matchAll(/stream\r?\n/gu)) {
+    const start = m.index + m[0].length;
+    const end = text.indexOf("endstream", start);
+    try {
+      plain.push(inflateSync(pdf.subarray(start, end)).toString("latin1"));
+    } catch {
+      // flux non compressé ou image
+    }
+  }
+  for (const part of plain) {
+    const box = /\/MediaBox\s*\[([^\]]*)\]/u.exec(part);
+    if (box) return (box[1] ?? "").trim().split(/\s+/u).map(Number);
+  }
+  return null;
+}
+
+describe.skipIf(tool === null)("P4 (0.5.0) : page du PDF validée par pmd check et pmd pdf", () => {
+  it.each([
+    ["A4", PDF_PAGE.a4, [595.28, 841.89]],
+    ["Letter", PDF_PAGE.letter, [612, 792]],
+  ] as const)("%s", async (name, page, size) => {
+    const markdown = Array.from({ length: 80 }, (_, i) => `Paragraphe ${i + 1}.`).join("\n\n");
+    const result = await producePmd({ markdown, name: "n.md", docId: 1 }, services(), page);
+    if (result.kind !== "file") throw new Error("refusé");
+    const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { spawnSync } = await import("node:child_process");
+    const dir = mkdtempSync(join(tmpdir(), "celvrite-p4-"));
+    try {
+      const file = join(dir, `${name}.pmd`);
+      writeFileSync(file, result.content);
+      const check = spawnSync(tool ?? "pmd", ["check", file], { encoding: "utf8" });
+      expect(check.stdout + check.stderr).toContain(": ok");
+      const out = join(dir, "x.pdf");
+      const pdf = spawnSync(tool ?? "pmd", ["pdf", file, out], { encoding: "utf8" });
+      expect(pdf.status, pdf.stdout + pdf.stderr).toBe(0);
+      expect(pdf.stdout).toMatch(/: [2-9] pages/u);
+      const box = mediaBox(readFileSync(out));
+      expect(box?.slice(2).map((v) => Math.round(v * 100) / 100)).toEqual([...size]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
