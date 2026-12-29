@@ -142,6 +142,8 @@ describe("4.14 : panneau de paramètres", () => {
       defaultMode: "rich",
       autoSave: false,
       language: "system",
+      // I3 (0.5.0) : modifié. Nouveau réglage, valeur par défaut.
+      pdfPage: "a4",
     });
     expect(p.saved).toEqual([value]);
   });
@@ -185,6 +187,8 @@ describe("4.14 : panneau de paramètres", () => {
       zoom: 150,
       autoSave: true,
       language: "en",
+      // I3 (0.5.0) : modifié. Réinitialisé lui aussi (vérifié plus bas).
+      pdfPage: "letter",
     });
     const result = p.open();
     buttonNamed(t.settings.reset).click();
@@ -218,6 +222,8 @@ describe("4.14 : panneau de paramètres", () => {
       "zoom",
       "defaultMode",
       "autoSave",
+      // I3 (0.5.0) : modifié. Page du PDF, en dernier.
+      "pdfPage",
     ]);
     expect(DEFAULT_SETTINGS.autoSave).toBe(false);
     expect(select("autoSave").value).toBe("off");
@@ -236,8 +242,11 @@ describe("4.14 : panneau de paramètres", () => {
       zoom: "100",
       defaultMode: "raw",
       autoSave: "off",
+      // I3 (0.5.0) : modifié. Nouveau réglage.
+      pdfPage: "a4",
     };
     expect(parseSettings(base).ok).toBe(true);
+    expect(parseSettings({ ...base, pdfPage: "a3" }).ok).toBe(false);
     expect(parseSettings({ ...base, zoom: String(ZOOM_MIN - 10) }).ok).toBe(false);
     expect(parseSettings({ ...base, zoom: String(ZOOM_MAX + 10) }).ok).toBe(false);
     expect(parseSettings({ ...base, zoom: String(ZOOM_MAX) }).ok).toBe(true);

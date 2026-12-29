@@ -288,6 +288,7 @@ async function startInterface(): Promise<void> {
     fontSize: settings.fontSize,
     zoom: settings.zoom,
     autoSave: settings.autoSave,
+    pdfPage: settings.pdfPage,
     storage: browserStorage() !== null,
   });
 
@@ -346,6 +347,8 @@ async function startInterface(): Promise<void> {
       services: {
         readImage: (docId, target) => tauriImageApi.readImage(docId, target),
         checkPdf: (pmd) => tauriMarkdownPdfApi.check(pmd),
+        // I3 (0.5.0) : relu à chaque export (un changement vaut pour le suivant).
+        pdfPage: () => settings.pdfPage,
       },
       api: tauriExportApi,
       pmd: tauriPmdExportApi,

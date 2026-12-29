@@ -3,7 +3,8 @@
  * systèmes, sans boîte d'impression.
  *
  * Markdown → document PMD en mémoire (`producePmd`, mêmes règles et mêmes pertes que
- * l'export PMD, page du PDF : A4, marges de 25 mm, numéros « n / N ») → vérification
+ * l'export PMD, page du PDF : A4 ou Letter selon les Paramètres (I3), marges de
+ * 25 mm, numéros « n / N ») → vérification
  * de la mise en page par Rust (`check_markdown_pdf`) → résultat `pdf`, que le
  * contrôleur fait écrire après la question des pertes et « Exporter sous »
  * (`export_markdown_pdf`). Tout refus (caractère absent des polices, mise en page
@@ -32,7 +33,7 @@ export const pdfFormat: ExportFormat = {
         readImage: (docId, target) => services.readImage(docId, target),
         loadFont: loadPmdFace,
       },
-      PDF_PAGE.a4,
+      PDF_PAGE[services.pdfPage?.() ?? "a4"],
     );
     if (result.kind === "refused") return { kind: "refused", message: pmdRefusalMessage(result) };
     if (!services.checkPdf) throw new Error("vérification du PDF indisponible");

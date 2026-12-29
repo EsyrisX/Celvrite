@@ -83,6 +83,10 @@ export const fr = {
     autoSaveHint:
       "Enregistre dans le fichier 5 secondes après la dernière frappe. Jamais pour un document " +
       "sans titre, ni quand le fichier a été modifié ou supprimé par un autre programme.",
+    // I3 (0.5.0, D4) : format de page du nouvel export PDF.
+    pdfPage: "Page du PDF",
+    pdfPageHint: "Format des pages de « Exporter en PDF… », appliqué au prochain export.",
+    pdfPages: { a4: "A4 (210 × 297 mm)", letter: "Letter (8,5 × 11 pouces)" },
     invalid: "Valeur non reconnue.",
     save: "Enregistrer",
     cancel: "Annuler",

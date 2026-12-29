@@ -31,7 +31,9 @@ import {
   isEditorFont,
   isFontSize,
   isMode,
+  isPdfPageSize,
   isZoom,
+  PDF_PAGE_SIZES,
   type Settings,
 } from "../settings";
 import { THEME_CHOICES, isThemeChoice } from "./theme";
@@ -58,9 +60,10 @@ export function parseSettings(values: Values): DialogResult<Settings> {
       field: "zoom",
     };
   }
-  const { defaultMode, theme, font, autoSave, language } = values;
+  const { defaultMode, theme, font, autoSave, language, pdfPage } = values;
   if (
     !isLanguageChoice(language) ||
+    !isPdfPageSize(pdfPage) ||
     !isMode(defaultMode) ||
     !isThemeChoice(theme) ||
     !isEditorFont(font) ||
@@ -70,7 +73,16 @@ export function parseSettings(values: Values): DialogResult<Settings> {
   }
   return {
     ok: true,
-    value: { defaultMode, theme, font, fontSize, zoom, autoSave: autoSave === "on", language },
+    value: {
+      defaultMode,
+      theme,
+      font,
+      fontSize,
+      zoom,
+      autoSave: autoSave === "on",
+      language,
+      pdfPage,
+    },
   };
 }
 
@@ -142,6 +154,15 @@ function fields(current: Settings): DialogField[] {
         { value: "on", label: s.autoSaveOn },
       ],
     },
+    // I3 (0.5.0, D4) : page du nouvel export PDF, appliquée au prochain export.
+    {
+      name: "pdfPage",
+      label: s.pdfPage,
+      type: "select",
+      value: current.pdfPage,
+      hint: s.pdfPageHint,
+      options: PDF_PAGE_SIZES.map((value) => ({ value, label: s.pdfPages[value] })),
+    },
   ];
 }
 
@@ -207,6 +228,7 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
           form.setValue("zoom", String(DEFAULT_SETTINGS.zoom));
           form.setValue("defaultMode", DEFAULT_SETTINGS.defaultMode);
           form.setValue("autoSave", DEFAULT_SETTINGS.autoSave ? "on" : "off");
+          form.setValue("pdfPage", DEFAULT_SETTINGS.pdfPage);
           form.setMessage(t.settings.resetDone, "info");
           return Promise.resolve();
         },

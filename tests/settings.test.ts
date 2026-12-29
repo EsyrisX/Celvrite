@@ -34,7 +34,8 @@ describe("réglages", () => {
       ),
     ).toBe(true);
     expect(saved[SETTINGS_KEY]).toBe(
-      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false,"language":"system"}',
+      // I3 (0.5.0) : modifié. Nouveau réglage `pdfPage` (A4 par défaut).
+      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false,"language":"system","pdfPage":"a4"}',
     );
     const full = {
       setItem: () => {

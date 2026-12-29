@@ -84,6 +84,10 @@ export const en: Messages = {
     autoSaveHint:
       "Saves to the file 5 seconds after the last keystroke. Never for an untitled document, " +
       "nor when the file was changed or deleted by another program.",
+    // I3 (0.5.0, D4): page size of the new PDF export.
+    pdfPage: "PDF page",
+    pdfPageHint: "Page size of “Export as PDF…”, applied to the next export.",
+    pdfPages: { a4: "A4 (210 × 297 mm)", letter: "Letter (8.5 × 11 in)" },
     invalid: "Unrecognized value.",
     save: "Save",
     cancel: "Cancel",

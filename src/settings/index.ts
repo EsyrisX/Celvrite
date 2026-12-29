@@ -3,7 +3,7 @@
  *
  * Mode d'édition par défaut (phase 2), thème (4.12), police, taille du texte et
  * zoom par défaut (4.14), sauvegarde automatique (6.9), langue (L3, appliquée au
- * démarrage suivant). Le panneau de paramètres (`ui/settings-panel.ts`) les
+ * démarrage suivant), format de page du PDF (I3, 0.5.0). Le panneau de paramètres (`ui/settings-panel.ts`) les
  * modifie. Ce sont des réglages d'interface sans chemin de fichier : le stockage
  * local suffit (décision confirmée à la revue du 15/12/2026).
  *
@@ -26,6 +26,15 @@ export const FONT_SIZE_MIN = 12;
 export const FONT_SIZE_MAX = 24;
 export const FONT_SIZE_DEFAULT = 16;
 
+/** I3 (0.5.0, D4) : format de page du nouvel export PDF. */
+export type PdfPageSize = "a4" | "letter";
+
+export const PDF_PAGE_SIZES: readonly PdfPageSize[] = ["a4", "letter"];
+
+export function isPdfPageSize(value: unknown): value is PdfPageSize {
+  return value === "a4" || value === "letter";
+}
+
 export interface Settings {
   readonly defaultMode: EditorMode;
   /** 4.12 : « system » suit le thème du système. */
@@ -38,6 +47,8 @@ export interface Settings {
   readonly autoSave: boolean;
   /** L3 : langue de l'interface (« system » : celle de la WebView), lue au démarrage. */
   readonly language: LanguageChoice;
+  /** I3 (0.5.0, D4) : page du nouvel export PDF (A4 par défaut), lue à chaque export. */
+  readonly pdfPage: PdfPageSize;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   zoom: ZOOM_DEFAULT,
   autoSave: false,
   language: "system",
+  pdfPage: "a4",
 };
 
 export const SETTINGS_KEY = "celvrite.settings";
@@ -95,6 +107,7 @@ export function normalizeSettings(raw: unknown): Settings {
     // Seul `true` l'active : une valeur inattendue laisse la sauvegarde désactivée.
     autoSave: value.autoSave === true,
     language: isLanguageChoice(value.language) ? value.language : DEFAULT_SETTINGS.language,
+    pdfPage: isPdfPageSize(value.pdfPage) ? value.pdfPage : DEFAULT_SETTINGS.pdfPage,
   };
 }
 

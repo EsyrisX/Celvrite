@@ -15,6 +15,7 @@
  * - le front ne choisit jamais le chemin écrit (dialogue ouvert par Rust).
  */
 import type { DocId, LoadedImage, MarkdownPdfCheck } from "../ipc";
+import type { PdfPageSize } from "../settings";
 
 /**
  * Formats proposés. I1 (0.5.0, D1) : `pdf` est le nouveau PDF (`pmd-layout`, trois
@@ -115,6 +116,8 @@ export interface ExportServices {
    * (`check_markdown_pdf`) ? Absent : le format PDF échoue avec un message.
    */
   checkPdf?(pmd: string): Promise<MarkdownPdfCheck>;
+  /** I3 (0.5.0, D4) : page du PDF choisie dans les Paramètres, lue à chaque export (A4 si absent). */
+  pdfPage?(): PdfPageSize;
 }
 
 /** Résultat d'un format. */

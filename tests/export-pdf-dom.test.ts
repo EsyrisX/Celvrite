@@ -5,6 +5,8 @@
  * I1 : « Exporter en PDF » = nouveau PDF (pmd-layout) sur les trois systèmes ;
  * « Imprimer… » (ancienne impression) sous Windows seulement, ni menu ni raccourci
  * sous Linux et macOS.
+ * I2 : refus, puis question des pertes, puis dialogue, puis écriture ; document jamais
+ * modifié. I3 : réglage A4 / Letter.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { createTabsFixture, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
@@ -15,6 +17,17 @@ import { t } from "../src/i18n";
 import type { ConfirmText, MarkdownPdfApi, MarkdownPdfCheck } from "../src/ipc";
 import { platformFromUserAgent, type Platform } from "../src/platform";
 import { createExportMenu } from "../src/ui/export-menu";
+import { openSettingsPanel } from "../src/ui/settings-panel";
+import { en } from "../src/i18n/en";
+import { fr } from "../src/i18n/fr";
+import {
+  DEFAULT_SETTINGS,
+  SETTINGS_KEY,
+  loadSettings,
+  saveSettings,
+  type PdfPageSize,
+  type Settings,
+} from "../src/settings";
 
 let fx: TabsFixture | null = null;
 afterEach(() => {
@@ -349,4 +362,90 @@ describe("I2 (0.5.0) : le document, son état « modifié » et ses récents ne 
     },
     30_000,
   );
+});
+
+describe("I3 (0.5.0, D4) : réglage A4 / Letter", () => {
+  it("A4 par défaut ; enregistré comme les autres réglages ; valeur inconnue : A4", () => {
+    expect(DEFAULT_SETTINGS.pdfPage).toBe("a4");
+    const stored: Record<string, string> = {};
+    const storage = {
+      getItem: (k: string) => stored[k] ?? null,
+      setItem: (k: string, v: string) => (stored[k] = v),
+    };
+    expect(saveSettings(storage, { ...DEFAULT_SETTINGS, pdfPage: "letter" })).toBe(true);
+    expect(loadSettings(storage).pdfPage).toBe("letter");
+    stored[SETTINGS_KEY] = JSON.stringify({ ...DEFAULT_SETTINGS, pdfPage: "a3" });
+    expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("dans les Paramètres : liste A4 / Letter, choix enregistré", async () => {
+    const saved: Settings[] = [];
+    const result = openSettingsPanel({
+      current: () => DEFAULT_SETTINGS,
+      apply: () => undefined,
+      save: (s) => {
+        saved.push(s);
+        return true;
+      },
+      notifyError: () => undefined,
+      restoreFocus: () => undefined,
+    });
+    const field = document.querySelector<HTMLSelectElement>('select[name="pdfPage"]');
+    if (!field) throw new Error("champ pdfPage absent");
+    expect(field.value).toBe("a4");
+    expect([...field.options].map((o) => [o.value, o.textContent])).toEqual([
+      ["a4", t.settings.pdfPages.a4],
+      ["letter", t.settings.pdfPages.letter],
+    ]);
+    expect(document.body.textContent).toContain(t.settings.pdfPage);
+    field.value = "letter";
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    const save = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent === t.settings.save,
+    );
+    save?.click();
+    expect((await result)?.pdfPage).toBe("letter");
+    expect(saved.map((s) => s.pdfPage)).toEqual(["letter"]);
+  });
+
+  it("deux langues : textes du réglage en français et en anglais", () => {
+    expect(fr.settings.pdfPage).toBe("Page du PDF");
+    expect(en.settings.pdfPage).toBe("PDF page");
+    expect(en.settings.pdfPages.letter).toBe("Letter (8.5 × 11 in)");
+    expect(fr.settings.pdfPages.letter).toBe("Letter (8,5 × 11 pouces)");
+    expect(en.settings.pdfPageHint).toContain("next export");
+  });
+
+  it("appliqué au prochain export : la page est relue à chaque export", async () => {
+    let page: PdfPageSize = "a4";
+    const checked: string[] = [];
+    const exporter = new ExportController({
+      document: () => ({ markdown: () => "# Titre\n", name: () => "n.md", docId: () => 1 }),
+      loadFormat: loadExportFormat,
+      services: {
+        readImage: () => Promise.reject(new Error("aucune image")),
+        checkPdf: (pmd) => {
+          checked.push(pmd);
+          return Promise.resolve({ kind: "ok" });
+        },
+        pdfPage: () => page,
+      },
+      api: { exportFile: () => Promise.reject(new Error("non")) },
+      markdownPdf: {
+        check: () => Promise.reject(new Error("non")),
+        exportPdf: () => Promise.resolve({ kind: "cancelled" }),
+      },
+      confirm: () => Promise.resolve(true),
+      notify: () => undefined,
+    });
+    await exporter.run("pdf");
+    page = "letter";
+    await exporter.run("pdf");
+    expect(checked[0]).toContain("size: A4;");
+    expect(checked[1]).toContain("size: letter;");
+    expect(checked[1]).toContain('content: counter(page) " / " counter(pages);');
+    // Seule la règle @page change.
+    const strip = (pmd: string): string => pmd.replace(/size: [A-Za-z0-9]+;/u, "");
+    expect(strip(checked[1] ?? "")).toBe(strip(checked[0] ?? ""));
+  });
 });
