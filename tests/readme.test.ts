@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { expectedFiles } from "../scripts/release-files.mjs";
 
 const root = join(import.meta.dirname, "..");
 const read = (...p: string[]): string => readFileSync(join(root, ...p), "utf8");
@@ -25,9 +26,10 @@ function pngChunks(file: string): string[] {
 describe("D1 : README", () => {
   it("installateurs, avertissement SmartScreen, langue, licence", () => {
     for (const needle of [
-      "Celvrite_<version>_x64-setup.exe",
-      "Celvrite_<version>_x64_en-US.msi",
-      "Celvrite_<version>_x64_fr-FR.msi",
+      // R2 (0.5.0) : modifié. Noms stables, sans numéro de version (D11).
+      "Celvrite-windows-x64-setup.exe",
+      "Celvrite-windows-x64-en-US.msi",
+      "Celvrite-windows-x64-fr-FR.msi",
       "#### Windows SmartScreen warning",
       "**More info**",
       "**Run anyway**",
@@ -150,5 +152,39 @@ describe("G4 (0.1.2) : désinstallation expliquée pour chaque système", () => 
     };
     expect(part).toContain(`\`${conf.identifier}\``);
     expect(readme).toContain("[Uninstalling](#uninstalling)");
+  });
+});
+
+// R2 (0.5.0, D11) : les documents donnent les noms stables des installateurs, et
+// disent où lire la version (« À propos » et page de la release).
+describe("R2 : noms stables dans le README et la recette Windows", () => {
+  const recette = read("docs/RECETTE-WINDOWS.md");
+
+  it("le README cite les 7 noms stables, le lien « latest » et où lire la version", () => {
+    for (const name of expectedFiles()) expect(readme, name).toContain(`\`${name}\``);
+    expect(readme).toContain(
+      "https://github.com/EsyrisX/Celvrite/releases/latest/download/Celvrite-windows-x64-setup.exe",
+    );
+    expect(readme).toContain("**About\nCelvrite**");
+    expect(readme).toContain("title of the release page");
+    expect(readme).toContain("Get-FileHash .\\Celvrite-windows-x64-setup.exe");
+    expect(readme).toContain("sha256sum --check --ignore-missing SHA256SUMS.txt");
+    // Plus aucun nom avec version, sauf l'exemple d'une release déjà publiée.
+    const versioned = [...readme.matchAll(/Celvrite[_-]\S*\d+\.\d+\.\d+\S*/gu)].map((m) => m[0]);
+    expect(versioned).toEqual(["Celvrite_0.4.2_x64-setup.exe`."]);
+  });
+
+  it("la recette Windows a ses cas 0.5.0 avec les noms stables de Windows", () => {
+    const section = recette.slice(
+      recette.indexOf("## Version 0.5.0 : noms stables"),
+      recette.indexOf("## Rechargement de la page"),
+    );
+    for (const name of expectedFiles().filter((n) => n.includes("windows"))) {
+      expect(section, name).toContain(name);
+      expect(recette.slice(0, recette.indexOf("## Préparation")), name).toContain(name);
+    }
+    expect(section).toContain("À propos de Celvrite");
+    expect(section).toContain("releases/latest/download/Celvrite-windows-x64-setup.exe");
+    expect(section).not.toMatch(/Celvrite_\d/u);
   });
 });

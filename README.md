@@ -88,15 +88,31 @@ The installers are attached to each release on the
 [Releases page](https://github.com/EsyrisX/Celvrite/releases), with a `SHA256SUMS.txt`
 file to check them. You can also [build Celvrite from source](#building-from-source).
 
+Since version 0.5.0, the file names do not contain the version number, so a link
+always points to the latest version: for example
+`https://github.com/EsyrisX/Celvrite/releases/latest/download/Celvrite-windows-x64-setup.exe`.
+The version is the title of the release page, and Celvrite shows it under **About
+Celvrite**, at the bottom of Settings. Earlier releases keep their former names, such as
+`Celvrite_0.4.2_x64-setup.exe`.
+
+| System                                           | File                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Windows (recommended)                            | `Celvrite-windows-x64-setup.exe`                                                        |
+| Windows, MSI installer                           | `Celvrite-windows-x64-en-US.msi` (English) or `Celvrite-windows-x64-fr-FR.msi` (French) |
+| Linux (Debian 12, Ubuntu 22.04 and later)        | `Celvrite-linux-amd64.deb`                                                              |
+| Linux (Fedora, openSUSE)                         | `Celvrite-linux-x86_64.rpm`                                                             |
+| Linux (other distributions, glibc 2.35 or later) | `Celvrite-linux-amd64.AppImage`                                                         |
+| macOS (Intel and Apple Silicon)                  | `Celvrite-macos-universal.dmg`                                                          |
+
 ### Windows
 
 Two kinds of installers:
 
-- **`Celvrite_<version>_x64-setup.exe`** (NSIS, recommended): a single installer whose
+- **`Celvrite-windows-x64-setup.exe`** (NSIS, recommended): a single installer whose
   language follows the language of Windows (French on a French Windows, English
   otherwise).
-- **MSI installers**, one per language: `Celvrite_<version>_x64_en-US.msi` (English) and
-  `Celvrite_<version>_x64_fr-FR.msi` (French).
+- **MSI installers**, one per language: `Celvrite-windows-x64-en-US.msi` (English) and
+  `Celvrite-windows-x64-fr-FR.msi` (French).
 
 The installer can associate `.md`, `.markdown` and `.pmd` files with Celvrite. If you
 already chose another program for these files, Windows keeps your choice.
@@ -130,6 +146,16 @@ macOS refuses to open it, go to System Settings > Privacy & Security and click
 **Open Anyway** (on older versions of macOS, right click the application and choose
 **Open**). macOS support is built and checked by the CI but has not been tested by
 hand yet.
+
+### Checking your download (SHA-256)
+
+`SHA256SUMS.txt`, attached to each release, lists the SHA-256 checksum of every file.
+
+- Windows (PowerShell): `Get-FileHash .\Celvrite-windows-x64-setup.exe -Algorithm SHA256`,
+  then compare with the line of `SHA256SUMS.txt`.
+- Linux, in the folder that contains the downloaded files and `SHA256SUMS.txt`:
+  `sha256sum --check --ignore-missing SHA256SUMS.txt`.
+- macOS: `shasum -a 256 --check --ignore-missing SHA256SUMS.txt`.
 
 <!-- ancien-nom:début (mise à jour depuis l'ancien nom, Velin) -->
 

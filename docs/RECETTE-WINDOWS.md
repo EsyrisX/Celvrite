@@ -5,6 +5,13 @@
 `src-tauri/target/release/bundle/`). Pas avec `pnpm tauri dev` : on teste ce que
 l'utilisateur installera.
 
+Depuis la 0.5.0 (décision D11), les installateurs des artefacts de `release.yml` et des
+releases ont des **noms stables, sans numéro de version** : `Celvrite-windows-x64-setup.exe`
+(recommandé), `Celvrite-windows-x64-en-US.msi` et `Celvrite-windows-x64-fr-FR.msi`. La
+version se lit dans « À propos de Celvrite » (en bas des Paramètres) et dans le titre
+de la page de la release. Les sections des versions précédentes gardent les noms de
+leur époque (`Celvrite_0.4.0_x64-setup.exe`…), qui sont ceux de leurs releases.
+
 Durée : environ 20 minutes. À refaire à chaque phase : les cas des phases précédentes
 servent de test de non-régression.
 
@@ -996,6 +1003,22 @@ Préparation :
 | 42.12 | Paramètres, langue « English », redémarrer | Toute l'interface en anglais, sans texte manquant ni clé brute ; menus d'export et messages de refus d'un PMD aussi. Remettre le français, redémarrer : tout en français |
 | 42.13 | Fermer Celvrite. `Get-FileHash *.pmd > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Seul `facture.v2.pmd` apparaît (nouveau) : aucun export n'a modifié un fichier |
 | 42.14 | Non-régression : un `.md`, export HTML et PDF, mode formaté, sauvegarde automatique | Tout fonctionne comme avant |
+
+## Version 0.5.0 : noms stables des installateurs (D11)
+
+À faire sur les installateurs d'un essai à blanc de `release.yml` (artefact
+`celvrite-installers-Windows`), puis de nouveau sur le brouillon de la release 0.5.0.
+Le reste de la recette de la 0.5.0 (export PDF) viendra avec l'interface (étape 3).
+
+| # | Cas | Attendu |
+|---|---|---|
+| 50.1 | Ouvrir l'artefact `celvrite-installers-Windows` | Exactement trois fichiers : `Celvrite-windows-x64-setup.exe`, `Celvrite-windows-x64-en-US.msi`, `Celvrite-windows-x64-fr-FR.msi`, sans sous-dossier ni numéro de version dans les noms |
+| 50.2 | **Sans désinstaller la 0.4.2**, lancer `Celvrite-windows-x64-setup.exe` (SmartScreen : « Exécuter quand même ») | L'installateur met à jour la version installée, sans erreur ; une seule entrée Celvrite dans Paramètres, Applications, éditeur EsyrisX, avec la nouvelle version |
+| 50.3 | Lancer Celvrite, Paramètres, « À propos de Celvrite » | La version affichée est celle de l'essai (0.5.0) : c'est là, et sur la page de la release, que se lit la version |
+| 50.4 | (Brouillon seulement) Page du brouillon | Titre « Celvrite 0.5.0 » ; les 7 fichiers aux noms stables et `SHA256SUMS.txt` ; dans les notes, le tableau « Which file to download » cite ces noms et dit que la version est le titre de la page |
+| 50.5 | (Brouillon seulement) Dans le dossier des téléchargements : `Get-FileHash .\Celvrite-windows-x64-setup.exe -Algorithm SHA256`, comparer avec la ligne de `SHA256SUMS.txt` ; même chose pour les deux `.msi` | Empreintes identiques |
+| 50.6 | (Facultatif) Désinstaller, installer `Celvrite-windows-x64-fr-FR.msi`, lancer | Installation et lancement normaux ; même version dans « À propos » |
+| 50.7 | (Après publication seulement) Ouvrir `https://github.com/EsyrisX/Celvrite/releases/latest/download/Celvrite-windows-x64-setup.exe` | Le téléchargement est celui de la 0.5.0 (même empreinte qu'en 50.5) |
 
 ## Rechargement de la page (R1) : à refaire à chaque phase
 

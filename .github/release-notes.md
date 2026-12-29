@@ -20,7 +20,7 @@ The full list of changes is in
 | macOS (Intel and Apple Silicon)                  | `Celvrite-macos-universal.dmg`: **not tested by hand yet**                              |
 
 The file names do not contain the version number: the version is the title of this
-page, and Celvrite shows it in **About**.
+page, and Celvrite shows it under **About Celvrite**, at the bottom of Settings.
 
 Linux: the `.deb` and `.rpm` packages need **glibc 2.34 or later** and WebKitGTK 4.1
 from the distribution; the AppImage needs **glibc 2.35 or later** and includes
