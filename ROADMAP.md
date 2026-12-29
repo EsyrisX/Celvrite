@@ -2894,8 +2894,7 @@ Validée par EsyrisX le 29/12/2026. Pas d'interface (menus, question, réglage :
 
 ### Limites connues de l'étape 2 (0.5.0)
 
-- [ ] Rien n'est branché dans l'interface (étape 3) : le nouvel export PDF n'est
-      appelé que par les tests.
+- [x] Rien n'est branché dans l'interface (étape 3) : fait à l'étape 3.
 - [ ] Les fichiers PMD exportés grossissent (environ 342 Ko au lieu de 147 Ko pour un
       document court avec un titre) ; binaire réel (interface intégrée) : +173 440
       octets pour les polices.
@@ -2905,6 +2904,41 @@ Validée par EsyrisX le 29/12/2026. Pas d'interface (menus, question, réglage :
       `pmd compile` écrit `[1]` : même rendu.
 - [ ] Écriture de droite à gauche : `pmd-layout` répond `not-implemented` ; l'écrivain
       refuse ces caractères avant (absents des polices).
+
+### Étape 3 : interface du nouvel export PDF
+
+Étape 2 acceptée et poussée (`origin/version/0.5.0` = `23ba1fb` ; essai à blanc
+52509690058 réussi, 7 noms stables vérifiés). Décisions D1 à D4 appliquées.
+
+- [x] **I1** (D1) : « Exporter en PDF… » = nouveau PDF (`src/export/pdf.ts`) sur les
+      trois systèmes ; « Imprimer… » (`src/export/print.ts`, ancienne impression) sous
+      Windows seulement (`src/platform.ts`, identification de la WebView) ; aucun
+      raccourci d'impression ; refusé pour un PMD ouvert. Commande Rust
+      `check_markdown_pdf` (mise en page vérifiée sans dialogue ni écriture).
+- [x] **I2** (D2) : refus, puis question des pertes (liste de l'export PMD, titre
+      propre au PDF), puis « Exporter sous », puis écriture ; « Annuler » à chaque
+      étape n'écrit rien ; document, « modifié », historique et récents intacts dans
+      les deux modes.
+- [x] **I3** (D4) : réglage « Page du PDF » (A4 par défaut, Letter), enregistré,
+      relu à chaque export, deux langues.
+- [x] **I4** (D3) : refus clairs (caractères cités, « et N autres » ; droite à gauche
+      sans parler de police ; imbrication ; mise en page) ; sous Windows, la question
+      propose « Imprimer… », qui ouvre l'impression actuelle.
+- [x] **I5** : le PDF fidèle d'un PMD ouvert (`export_pmd_pdf`) ne change pas.
+- [x] **I6** : textes en français et en anglais ; paquet initial 416 824 → 417 821
+      octets (+997 : plateforme, libellés, réglage) ; `pdf.ts` et `print.ts` à part
+      (1 Ko chacun, `MUST_BE_LAZY`).
+
+### Limites connues de l'étape 3 (0.5.0)
+
+- [ ] Système lu dans l'identification de la WebView : un texte inconnu donne Linux
+      (« Imprimer… » non proposé). Seuls les menus en dépendent.
+- [ ] La mise en page est faite deux fois (vérification, puis écriture) : environ
+      60 ms de plus pour 66 pages. Le PDF n'est pas gardé en mémoire entre les deux.
+- [ ] Recette Windows de l'étape 3 : `docs/RECETTE-WINDOWS.md` n'a pas de cas pour
+      l'interface du nouveau PDF (fichier modifié seulement sur demande).
+- [ ] Formules, diagrammes et couleurs du code : en texte dans le PDF (D7 : images
+      plus tard). Notes de bas de page en fin de document.
 
 ### Autres candidats (recommandations de l'étude, à décider)
 

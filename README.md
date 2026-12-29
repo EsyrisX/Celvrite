@@ -61,8 +61,9 @@ The PMD screenshots show `invoice.pmd`, a sample file of the
   endings, mode), focus mode, zoom.
 - **Themes**: light, dark or same as the system.
 - **Export** to a standalone HTML page (formulas, diagrams, highlighted code and
-  local images included, no remote resources, no scripts), to PDF through the
-  print dialog, and to [PMD](https://portablemarkdown.com) (Portable Markdown 0.1,
+  local images included, no remote resources, no scripts), to PDF (written directly,
+  on Windows, Linux and macOS, in A4 or Letter with page numbers; on Windows, **Print…**
+  also prints the document), and to [PMD](https://portablemarkdown.com) (Portable Markdown 0.1,
   **a draft format**: one `.pmd` file with the document, its local images and the
   fonts it uses). Anything the chosen format cannot keep is listed before the file is
   written.
@@ -309,8 +310,11 @@ work.
   rendered.
 - In formatted mode, regular expressions are not available in find and replace, and
   the undo history of a tab is lost when you switch tabs.
-- Export to PDF uses the print dialog of the system. On Linux and macOS, the web view
-  cannot open it: export to HTML and print the page from a web browser.
+- Export to PDF follows the rules of the PMD export (below): the same characters
+  only, formulas and diagrams as source text, code without colors. A refused document
+  says why, and nothing is written; on Windows, **Print…** can still produce it through
+  the print window. Right-to-left text (Hebrew, Arabic) is not supported yet. Choose
+  A4 or Letter in Settings.
 - PMD is a draft format (version 0.1) and may change. Export to PMD is refused when
   the text uses characters outside the embedded fonts (Latin, Greek and Cyrillic
   scripts only: no emoji, arrows, Hebrew, Arabic or Chinese, for example) or nests

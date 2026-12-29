@@ -64,7 +64,10 @@ src/
   export/sanitize.ts   6.12 : liste blanche finale (balises, attributs, adresses après décodage)
   export/styles.ts     6.12 : feuille de la page (thème clair), feuille d'impression, CSS de KaTeX utile
   export/katex-fonts.ts  6.12 / 6.13 : polices de KaTeX (data: pour le fichier, adresses pour l'impression)
-  export/html.ts, export/pdf.ts  6.12 / 6.13 : les deux formats
+  export/html.ts       6.12 : export HTML autonome
+  export/print.ts      6.13 puis I1 (0.5.0) : « Imprimer… » (ancien export PDF par impression), Windows seulement
+  export/pdf.ts        I1 (0.5.0) : nouvel export PDF (document PMD en mémoire, vérifié puis écrit par Rust)
+  platform.ts          I1 (0.5.0) : système de la WebView (menus seulement : « Imprimer… » sous Windows)
   export/print-frame.ts  6.13 : impression dans un cadre isolé (sandbox, sans navigation)
   export/markdown.ts   P2 (0.3.0) : lecture du Markdown commune aux exports (HTML, PDF, PMD)
   export/pmd-writer.ts P2 (0.3.0) : écrivain PMD (pur, services injectés)
@@ -713,7 +716,7 @@ Le seul HTML déjà formé admis est celui de KaTeX, reconnu par l'identité du 
 (`WeakSet`), jamais par son contenu. Le HTML brut du Markdown n'est jamais analysé :
 aucun écart possible entre un filtre et un navigateur.
 
-**PDF (6.13).** Même HTML, polices servies par l'application (la CSP de l'application,
+**PDF (6.13), « Imprimer… » depuis la 0.5.0 (`export/print.ts`, Windows seulement).** Même HTML, polices servies par l'application (la CSP de l'application,
 héritée par le cadre, refuse `font-src data:`). Impression dans un `iframe` caché,
 `sandbox="allow-same-origin allow-modals"` (pas de scripts, pas de navigation de la
 page), dont le document vide initial reçoit la page par `document.open / write /
@@ -1172,15 +1175,40 @@ l'outil) :
 décisions D1 à D11 d'EsyrisX (29/12/2026) dans `ROADMAP.md` (« 0.5.0 »).
 
 ```
-Markdown de l'onglet (lecture seule)
-  → producePmd(source, services, PDF_PAGE.a4 | PDF_PAGE.letter)   [front, étape 3]
-      refus : caractère sans glyphe, imbrication > 32 (avant tout dialogue)
-      pertes : celles de l'export PMD (question, étape 3)
+menu « Exporter en PDF… » (document Markdown)        ExportController (commands/export.ts)
+  → pdfFormat.produce (export/pdf.ts, import() au premier export)
+      producePmd(source, services, PDF_PAGE[réglage pdfPage])   page A4 ou Letter (I3)
+        refus : droite à gauche (I4, avant tout), caractères absents des polices,
+                imbrication > 32
+      check_markdown_pdf(pmd)                       [Rust, I2] refus `invalid` ou ok
+  → refus ? Windows : question « Imprimer… » / « Fermer » (I4) ; ailleurs : message
+  → pertes ? question, titre « Export PDF » (I2, D2) ; « Annuler » : fin
   → export_markdown_pdf(text, docId, pmd, suggestedName)           [Rust, P5]
       markdown_pdf_entry : pmd_file::pdf (même code que `pmd pdf`) ; refus `invalid`
       dialogue « Exporter sous » (dossier du document) → export_target (X5)
       → write_pdf (contenu `%PDF-`, fichier ouvert dans un onglet refusé, écriture atomique)
+menu « Exporter en PDF… » (PMD ouvert) → export_pmd_pdf, inchangé (X1, I5)
+menu « Imprimer… » (Windows) → printFormat (export/print.ts) → print-frame (6.13)
 ```
+
+- **Menus par système (I1, D1)** : `exportFormats(platform)` ; `platformFromUserAgent`
+  lit l'identification de la WebView (WebView2 : « Windows NT » ; WKWebView :
+  « Macintosh » ; WebKitGTK : « Linux », « X11 »). Inconnu : Linux, donc pas
+  d'« Imprimer… » (l'impression ne fait rien sous WebKitGTK et WKWebView). Aucun
+  raccourci d'impression. Pour un PMD ouvert, « Imprimer… » est désactivé avec sa
+  raison (il imprimerait le corps comme du Markdown) et refusé par le contrôleur.
+- **Ordre (I2)** : la mise en page est vérifiée par `check_markdown_pdf` AVANT la
+  question des pertes, puis refaite par `export_markdown_pdf` à l'écriture (même texte,
+  même résultat, environ 60 ms pour 66 pages). Choix : ne pas garder un PDF en mémoire
+  entre deux commandes (jeton, nettoyage) ; un refus au second passage reste traité.
+- **Refus (I4, D3)** : `pdfWriterRefusal` (front) et `pdfLayoutRefusal` (Rust) dans
+  `export/pdf.ts`. L'écriture de droite à gauche passe avant les glyphes manquants :
+  `pmd-layout` (d2d8b89, `text.rs`, `check_script`) répond `not-implemented` pour
+  l'hébreu et `unsupported-script` pour l'arabe, le syriaque..., et les polices n'ont
+  de toute façon pas ces caractères ; le message ne parle donc pas de police. Classes
+  bidirectionnelles R et AL d'Unicode (`isRightToLeft`). Un refus porte
+  `printFallback` ; avec `offerPrint` (Windows), le contrôleur pose la question
+  « Imprimer… » / « Fermer » et enchaîne sur le format `print`.
 
 - **Le document PMD n'est jamais écrit** : il ne sert que d'étape, en mémoire. Le
   document de l'onglet n'est ni lu ni modifié par Rust : `docId` ne sert qu'au dossier

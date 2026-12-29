@@ -12,10 +12,20 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.5.0] - non publiée
 
-Export PDF sur Windows, Linux et macOS, sans boîte d'impression (en cours : le moteur
-est prêt, l'interface suit). La date sera posée après la publication.
+Export PDF sur Windows, Linux et macOS, sans boîte d'impression. La date sera posée
+après la publication.
 
 ### Ajouté
+
+- « Exporter en PDF… » écrit le PDF directement, sous Windows, Linux et macOS, sans
+  passer par la fenêtre d'impression : pages numérotées « n / N », marges de 25 mm,
+  format A4 ou Letter à choisir dans les Paramètres (A4 par défaut). Il suit les règles
+  de l'export PMD : la même liste d'éléments perdus est montrée avant l'écriture
+  (formules et diagrammes gardés en texte, code sans couleurs...).
+- Refus clairs du PDF, avant toute question et tout dialogue, sans rien écrire :
+  caractères absents des polices (les premiers sont cités), écriture de droite à gauche
+  (hébreu, arabe), pas encore prise en charge. Sous Windows, le refus propose
+  « Imprimer… ».
 
 - Export PMD : grec et cyrillique acceptés (polices intégrées étendues) ; un document
   qui en contient n'est plus refusé. Les fichiers exportés sont plus lourds : environ
@@ -24,6 +34,9 @@ est prêt, l'interface suit). La date sera posée après la publication.
 
 ### Modifié
 
+- L'ancien export PDF par la fenêtre d'impression devient « Imprimer… », sous Windows
+  seulement ; sous Linux et macOS, où il ne fonctionnait pas, il disparaît des menus.
+  Le PDF d'un fichier PMD ouvert ne change pas (rendu fidèle).
 - Export PMD : les notes de bas de page ne restent plus en texte brut (`[^1]`) ; l'appel
   devient `[1]`, lié à sa note, et les notes sont écrites en fin de document, comme le
   fait l'outil de référence `pmd compile`.
@@ -47,7 +60,8 @@ est prêt, l'interface suit). La date sera posée après la publication.
 - Moteur du nouvel export PDF : commande Rust qui met en page le document PMD produit
   en mémoire (même chemin que l'export PDF d'un PMD ouvert) et écrit le PDF ; PDF
   identique octet pour octet à celui de `pmd pdf` pour chaque fichier de test, en A4
-  et en Letter avec numéros de page. Pas encore dans les menus (étape 3).
+  et en Letter avec numéros de page. La mise en page est vérifiée avant la question des
+  pertes (commande à part), puis refaite à l'écriture.
 
 ## [0.4.2] - 2026-12-28
 
