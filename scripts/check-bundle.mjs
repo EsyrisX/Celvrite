@@ -32,7 +32,7 @@ import { join } from "node:path";
 import { dictionaryCheck, initialFiles } from "./bundle-rules.mjs";
 
 const FORBIDDEN =
-  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|hast-util-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]|src[\\/]export[\\/](?:render|html|pdf|sanitize|styles|katex-fonts|pmd[a-z-]*|sfnt)\.ts|src[\\/]export[\\/]fonts[\\/]/;
+  /[\\/](@milkdown|prosemirror-[a-z-]+|remark-[a-z-]+|micromark[a-z-]*|mdast-[a-z-]+|hast-util-[a-z-]+|katex|lowlight|highlight\.js|mermaid|@mermaid-js)[\\/]|src[\\/]export[\\/](?:render|html|pdf|print|sanitize|styles|katex-fonts|pmd[a-z-]*|sfnt)\.ts|src[\\/]export[\\/]fonts[\\/]/;
 const EXPORT_RENDER = /src[\\/]export[\\/]render\.ts/;
 const KATEX = /[\\/]katex[\\/]/;
 const MERMAID = /[\\/](mermaid|@mermaid-js)[\\/]|mermaid-render\.ts/;
@@ -188,6 +188,8 @@ const MUST_BE_LAZY = [
     ["recherche et remplacement (P2)", "ui[\\\\/]find-panel"],
     ["contrôleur d'export (P2)", "commands[\\\\/]export"],
     ["cadre d'impression (P2)", "export[\\\\/]print-frame"],
+    ["nouvel export PDF (I1, 0.5.0)", "export[\\\\/]pdf"],
+    ["impression, Windows (I1, 0.5.0)", "export[\\\\/]print"],
     ["export PMD (R2, 0.3.0)", "export[\\\\/]pmd"],
     ["écrivain PMD (R2, 0.3.0)", "export[\\\\/]pmd-writer"],
     ["aperçu des fichiers PMD (V2, 0.4.0)", "pmd[\\\\/]view"],

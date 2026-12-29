@@ -443,7 +443,10 @@ export const fr = {
     buttonTitle: "Exporter le document (HTML, PDF, PMD)",
     menuLabel: "Exporter le document",
     html: "Exporter en HTML…",
-    pdf: "Exporter en PDF (imprimer)…",
+    // I1 (0.5.0, D1) : nouveau PDF (mise en page de pmd-layout), sur les trois systèmes.
+    pdf: "Exporter en PDF…",
+    /** I1 (0.5.0, D1) : ancienne impression, sous Windows seulement. */
+    print: "Imprimer…",
     // X1 (0.4.0) : PDF fidèle d'un PMD (écrit directement, sans impression).
     pdfPmd: "Exporter en PDF…",
     pdfPmdDialogTitle: "Exporter en PDF",
@@ -456,11 +459,15 @@ export const fr = {
     pdfFilter: "Document PDF",
     preparing: "Préparation de l'export…",
     done: (path: string) => `Exporté : ${path}`,
+    // I1 (0.5.0) : l'impression n'existe plus que sous Windows.
     printOpened:
-      "Fenêtre d'impression ouverte : choisissez « Microsoft Print to PDF » (Windows) ou « Imprimer dans un fichier » pour obtenir un PDF.",
+      "Fenêtre d'impression ouverte : choisissez une imprimante, ou « Microsoft Print to PDF » pour obtenir un PDF.",
     printFailed:
       "Impossible d'ouvrir la fenêtre d'impression sur ce système. Exportez en HTML, puis imprimez la page depuis un navigateur.",
     failed: (detail: string) => `Export impossible : ${detail}`,
+    /** I1 (0.5.0) : nouvel export PDF refusé par la mise en page (`detail` : message de l'outil, en anglais). */
+    pdfLayoutRefused: (detail: string) =>
+      `Export PDF refusé, rien n'a été écrit : la mise en page du document a échoué (${detail}).`,
     /** Q2 (0.3.0) : export PMD refusé, imbrication trop profonde (limite du format). */
     pmdTooDeep: (depth: number, limit: number) =>
       `Export PMD refusé : le document imbrique ${depth} niveaux de citations ou de listes, et le format PMD en accepte au plus ${limit}. Réduisez l'imbrication pour exporter.`,
@@ -657,6 +664,8 @@ export const fr = {
     },
     noImages: "Les images ne peuvent pas être ajoutées à un fichier PMD.",
     exportDisabled: "Ce document est déjà un fichier PMD",
+    // I1 (0.5.0) : « Imprimer… » (Windows) imprimerait le corps comme du Markdown.
+    printDisabled: "Pour un fichier PMD, utilisez « Exporter en PDF… » (rendu fidèle du fichier)",
     // E1 (0.4.0) : enregistrer un PMD.
     saveReadOnly: "Enregistrer : fichier PMD en lecture seule",
     refused: {

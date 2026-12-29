@@ -14,10 +14,13 @@
  *   signature, chemins réseau refusés), jamais par un autre chemin d'accès au disque ;
  * - le front ne choisit jamais le chemin écrit (dialogue ouvert par Rust).
  */
-import type { DocId, LoadedImage } from "../ipc";
+import type { DocId, LoadedImage, MarkdownPdfCheck } from "../ipc";
 
-/** Formats proposés. */
-export type ExportFormatId = "html" | "pdf" | "pmd";
+/**
+ * Formats proposés. I1 (0.5.0, D1) : `pdf` est le nouveau PDF (`pmd-layout`, trois
+ * systèmes) ; `print` l'ancienne impression (Windows seulement).
+ */
+export type ExportFormatId = "html" | "pdf" | "print" | "pmd";
 
 /** Formats écrits par Rust (`src-tauri/src/export.rs`, `ExportFormat`). */
 export type { WrittenFormatId } from "../ipc";
@@ -107,6 +110,11 @@ export interface ExportSource {
 export interface ExportServices {
   /** `read_image` : seul chemin d'accès aux images locales. */
   readImage(docId: DocId | null, target: string): Promise<LoadedImage>;
+  /**
+   * I1, I2 (0.5.0) : le document PMD du nouvel export PDF se met-il en page
+   * (`check_markdown_pdf`) ? Absent : le format PDF échoue avec un message.
+   */
+  checkPdf?(pmd: string): Promise<MarkdownPdfCheck>;
 }
 
 /** Résultat d'un format. */
@@ -118,6 +126,12 @@ export type ExportOutput =
       readonly content: string;
       readonly losses: Losses;
     }
+  /**
+   * I1 (0.5.0) : nouveau PDF. `pmd` est le document PMD en mémoire, déjà vérifié par
+   * Rust ; Rust le met en page et écrit le PDF après « Exporter sous »
+   * (`export_markdown_pdf`). Le document PMD n'est jamais écrit.
+   */
+  | { readonly kind: "pdf"; readonly pmd: string; readonly losses: Losses }
   /** Page à imprimer (le dialogue d'impression du système écrit le fichier). */
   | { readonly kind: "print"; readonly html: string; readonly losses: Losses }
   /**

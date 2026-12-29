@@ -275,6 +275,7 @@ pub fn run() {
             commands::pmd_save_as_write,
             commands::export_pmd_pdf,
             commands::export_markdown_pdf,
+            commands::check_markdown_pdf,
             commands::pmd_export_info,
             commands::confirm_reload,
             commands::ask_choice,

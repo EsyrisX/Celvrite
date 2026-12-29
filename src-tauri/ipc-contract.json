@@ -179,6 +179,9 @@
       "docId": 1,
       "pmd": "%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n",
       "suggestedName": "notes.md"
+    },
+    "check_markdown_pdf": {
+      "pmd": "%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n"
     }
   },
   "results": {
@@ -326,6 +329,23 @@
     "PmdExportInfo": {
       "losses": ["assetImages", "style"],
       "title": "Rapport"
+    },
+    "MarkdownPdfCheckOk": {
+      "kind": "ok"
+    },
+    "MarkdownPdfCheckRefused": {
+      "kind": "refused",
+      "refusal": {
+        "reason": "invalid",
+        "problems": [
+          {
+            "code": "not-implemented",
+            "message": "right-to-left text is not implemented yet",
+            "bodyLine": 1,
+            "fileLine": 4
+          }
+        ]
+      }
     }
   }
 }

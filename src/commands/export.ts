@@ -17,9 +17,22 @@
  * message de l'enregistrement. HTML : le corps passe par l'export HTML habituel, et
  * ce que le PMD perd (images intégrées, directives, attributs, style, polices...)
  * s'ajoute à la même question. Export PMD : sans objet (menu désactivé).
+ *
+ * I1 (0.5.0, décision D1) : PDF d'un document Markdown par `pmd-layout` (résultat
+ * `pdf`) : le format produit le document PMD et le fait vérifier par Rust ; après la
+ * question des pertes, Rust ouvre « Exporter sous » et écrit le PDF
+ * (`export_markdown_pdf`). « Imprimer… » (Windows) garde l'ancienne impression ; pour
+ * un PMD ouvert, il est refusé (le PDF fidèle reste « Exporter en PDF »).
  */
 import { t } from "../i18n";
-import type { ConfirmText, DocId, ExportApi, MarkdownLoss, PmdExportApi } from "../ipc";
+import type {
+  ConfirmText,
+  DocId,
+  ExportApi,
+  MarkdownLoss,
+  MarkdownPdfApi,
+  PmdExportApi,
+} from "../ipc";
 import type { Logger } from "../ipc/log";
 import { errorMessage } from "../ui/errors";
 import {
@@ -50,6 +63,8 @@ export interface ExportDeps {
   readonly api: ExportApi;
   /** X1, X2 (0.4.0) : exports d'un PMD. Absent : un PMD est exporté comme Markdown. */
   readonly pmd?: PmdExportApi;
+  /** I1 (0.5.0) : écriture du nouveau PDF. Absent : un résultat `pdf` échoue avec un message. */
+  readonly markdownPdf?: MarkdownPdfApi;
   readonly confirm: (text: ConfirmText) => Promise<boolean>;
   /** Impression d'une page (PDF, 6.13). Absente : un format à imprimer échoue avec un message. */
   readonly print?: (html: string) => Promise<void>;
@@ -130,6 +145,10 @@ export class ExportController {
         this.#deps.notify(t.pmd.exportDisabled, "error");
         return "refused";
       }
+      if (id === "print") {
+        this.#deps.notify(t.pmd.printDisabled, "error");
+        return "refused";
+      }
     }
     let source: Parameters<ExportFormat["produce"]>[0] = base;
     let pmdLosses: Losses = new Map();
@@ -161,6 +180,30 @@ export class ExportController {
         cancel: t.export.lossesCancel,
       });
       if (!ok) return "cancelled";
+    }
+    if (output.kind === "pdf") {
+      const api = this.#deps.markdownPdf;
+      if (!api) throw new Error("export PDF indisponible");
+      const outcome = await api.exportPdf(source.docId, output.pmd, source.name);
+      switch (outcome.kind) {
+        case "cancelled":
+          return "cancelled";
+        case "refused": {
+          // Vérifié avant la question : n'arrive que si la mise en page change entre
+          // les deux passages (même texte : ne devrait pas arriver). Rien n'est écrit.
+          const first = outcome.refusal.problems[0];
+          this.#deps.log?.("export.refusé", { format: id, étape: "écriture" });
+          this.#deps.notify(
+            t.export.pdfLayoutRefused(first ? `${first.code} : ${first.message}` : "?"),
+            "error",
+          );
+          return "refused";
+        }
+        case "written":
+          this.#deps.log?.("export.écrit", { format: id });
+          this.#deps.notify(t.export.done(outcome.path), "info");
+          return "written";
+      }
     }
     if (output.kind === "print") {
       const print = this.#deps.print;

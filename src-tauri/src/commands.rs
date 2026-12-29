@@ -1133,6 +1133,44 @@ pub async fn export_markdown_pdf(
     })
 }
 
+/// I2 (0.5.0) : résultat de `check_markdown_pdf`.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum MarkdownPdfCheck {
+    /// Le document se met en page : le PDF sera produit à l'écriture.
+    Ok,
+    /// Refus de `pmd-layout` (caractère, écriture, image...) : rien ne sera écrit.
+    Refused { refusal: PmdRefusal },
+}
+
+/// I2 (0.5.0, décision D2) : vérifie que le document PMD du nouvel export se met en
+/// page, sans dialogue ni écriture. Le front l'appelle AVANT la question des pertes :
+/// l'ordre est refus, puis question, puis « Exporter sous », puis écriture. Le PDF
+/// n'est pas gardé : `export_markdown_pdf` le refait à partir du même texte (même
+/// entrée, même résultat ; environ 60 ms pour 66 pages), ce qui évite de garder un
+/// PDF en mémoire entre deux commandes. Un refus à ce second passage reste traité.
+#[tauri::command]
+pub async fn check_markdown_pdf(pmd: String) -> AppResult<MarkdownPdfCheck> {
+    Ok(check_markdown_pdf_entry(&pmd))
+}
+
+pub(crate) fn check_markdown_pdf_entry(pmd: &str) -> MarkdownPdfCheck {
+    match markdown_pdf_entry(pmd) {
+        Ok(_) => MarkdownPdfCheck::Ok,
+        Err(refusal) => {
+            log::info!(
+                "export : PDF refusé à la vérification ({} problème(s))",
+                refusal.problems.len()
+            );
+            MarkdownPdfCheck::Refused { refusal }
+        }
+    }
+}
+
 /// Production du PDF du nouvel export (testable, sans dialogue ni écriture) : mêmes
 /// fonctions et même ordre que `pmd pdf` (`pmd_file::pdf`), donc le même PDF octet
 /// pour octet. Fichier refusé, non valide ou non mis en page (caractère sans glyphe,
@@ -2166,6 +2204,22 @@ mod ipc_contract {
         })
         .unwrap();
         assert_eq!(written, contract["results"]["PmdPdfWritten"]);
+        // I2 (0.5.0) : vérification du nouvel export PDF.
+        let ok = serde_json::to_value(MarkdownPdfCheck::Ok).unwrap();
+        assert_eq!(ok, contract["results"]["MarkdownPdfCheckOk"]);
+        let refused = serde_json::to_value(MarkdownPdfCheck::Refused {
+            refusal: PmdRefusal {
+                reason: "invalid",
+                problems: vec![PmdProblem {
+                    code: "not-implemented".into(),
+                    message: "right-to-left text is not implemented yet".into(),
+                    body_line: Some(1),
+                    file_line: 4,
+                }],
+            },
+        })
+        .unwrap();
+        assert_eq!(refused, contract["results"]["MarkdownPdfCheckRefused"]);
         let info = serde_json::to_value(PmdExportInfo {
             losses: vec!["assetImages", "style"],
             title: Some("Rapport".into()),
@@ -3412,6 +3466,32 @@ mod pmd_save_tests {
         assert_eq!(refusal.reason, "invalid");
         assert_eq!(refusal.problems[0].code, "missing-glyph");
         assert_eq!(names(dir.path()), Vec::<String>::new());
+    }
+
+    /// I2 (0.5.0) : la vérification donne le même verdict que la production du PDF,
+    /// sans rien écrire : accepté pour chaque référence, refus pour un caractère absent
+    /// des polices et pour l'hébreu (`not-implemented` de `pmd-layout`).
+    #[test]
+    fn verification_pdf_markdown_meme_verdict_que_la_production() {
+        for (name, pmd) in markdown_pdf_inputs() {
+            assert_eq!(
+                check_markdown_pdf_entry(&pmd),
+                MarkdownPdfCheck::Ok,
+                "{name}"
+            );
+        }
+        let demo = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/pmd/demo.pmd"),
+        )
+        .unwrap();
+        for (text, code) in [("Արև", "missing-glyph"), ("שלום", "not-implemented")] {
+            let pmd = demo.replacen("%PMD:body\n", &format!("%PMD:body\n{text}\n\n"), 1);
+            let MarkdownPdfCheck::Refused { refusal } = check_markdown_pdf_entry(&pmd) else {
+                panic!("{text} accepté");
+            };
+            assert_eq!(refusal, markdown_pdf_entry(&pmd).unwrap_err());
+            assert_eq!(refusal.problems[0].code, code, "{text}");
+        }
     }
 
     /// P5 (0.5.0) : une image SVG non dessinée (texte) est refusée par Rust si elle

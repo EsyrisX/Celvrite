@@ -363,13 +363,22 @@ export const tauriPmdExportApi: PmdExportApi = {
 /**
  * P5 (0.5.0, D1) : nouvel export PDF d'un document Markdown, par `pmd-layout`. Le
  * document PMD est produit par le front (`producePmd`, page `PDF_PAGE`) ; Rust le
- * met en page avant « Exporter sous », puis écrit le PDF. Branché à l'étape 3.
+ * met en page avant « Exporter sous », puis écrit le PDF. Branché à l'étape 3 (I1).
  */
 export interface MarkdownPdfApi {
+  /**
+   * I2 (0.5.0) : le document se met-il en page ? Sans dialogue ni écriture, AVANT la
+   * question des pertes (refus, puis question, puis dialogue, puis écriture).
+   */
+  check(pmd: string): Promise<MarkdownPdfCheck>;
   exportPdf(docId: DocId | null, pmd: string, suggestedName: string): Promise<PmdPdfOutcome>;
 }
 
+/** I2 (0.5.0) : résultat de `check_markdown_pdf`. */
+export type MarkdownPdfCheck = { kind: "ok" } | { kind: "refused"; refusal: PmdRefusal };
+
 export const tauriMarkdownPdfApi: MarkdownPdfApi = {
+  check: (pmd) => invoke<MarkdownPdfCheck>("check_markdown_pdf", { pmd }),
   exportPdf: (docId, pmd, suggestedName) =>
     invoke<PmdPdfOutcome>("export_markdown_pdf", {
       text: { title: t.export.pdfPmdDialogTitle, filterName: t.export.pdfFilter },

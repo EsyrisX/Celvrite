@@ -421,7 +421,10 @@ export const en: Messages = {
     buttonTitle: "Export the document (HTML, PDF, PMD)",
     menuLabel: "Export the document",
     html: "Export as HTML…",
-    pdf: "Export as PDF (print)…",
+    // I1 (0.5.0, D1): new PDF (pmd-layout), on the three systems.
+    pdf: "Export as PDF…",
+    /** I1 (0.5.0, D1): former printing, Windows only. */
+    print: "Print…",
     // X1 (0.4.0): faithful PDF of a PMD file (written directly, no printing).
     pdfPmd: "Export as PDF…",
     pdfPmdDialogTitle: "Export as PDF",
@@ -433,11 +436,14 @@ export const en: Messages = {
     pdfFilter: "PDF document",
     preparing: "Preparing the export…",
     done: (path: string) => `Exported: ${path}`,
-    printOpened:
-      "Print window opened: choose “Microsoft Print to PDF” (Windows) or “Print to File” to get a PDF.",
+    // I1 (0.5.0): printing only exists on Windows now.
+    printOpened: "Print window opened: choose a printer, or “Microsoft Print to PDF” to get a PDF.",
     printFailed:
       "The print window cannot be opened on this system. Export as HTML, then print the page from a web browser.",
     failed: (detail: string) => `Export failed: ${detail}`,
+    /** I1 (0.5.0): new PDF export refused by the layout (`detail`: message of the tool). */
+    pdfLayoutRefused: (detail: string) =>
+      `PDF export refused, nothing was written: the layout of the document failed (${detail}).`,
     pmdTooDeep: (depth: number, limit: number) =>
       `PMD export refused: the document nests ${depth} levels of quotes or lists, and the PMD format allows at most ${limit} levels. Reduce the nesting to export.`,
     pmdMissingGlyphs: (list: string, others: number) =>
@@ -620,6 +626,8 @@ export const en: Messages = {
     },
     noImages: "Images cannot be added to a PMD file.",
     exportDisabled: "This document is already a PMD file",
+    // I1 (0.5.0): “Print…” (Windows) would print the body as Markdown.
+    printDisabled: "For a PMD file, use “Export as PDF…” (faithful rendering of the file)",
     // E1 (0.4.0): saving a PMD file.
     saveReadOnly: "Save: read-only PMD file",
     refused: {

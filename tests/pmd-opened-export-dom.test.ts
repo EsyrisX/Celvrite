@@ -163,7 +163,9 @@ describe("X2 (0.4.0) : export HTML d'un PMD", () => {
 });
 
 describe("X1 (0.4.0) : libellé du PDF dans le menu d'un PMD", () => {
-  it("PDF fidèle pour un PMD, impression pour un document Markdown", () => {
+  // I1 (0.5.0) : modifié (nom seulement). Le PDF d'un document Markdown n'est plus une
+  // impression : les deux libellés sont « Exporter en PDF… », le mécanisme reste.
+  it("PDF fidèle pour un PMD, nouveau PDF pour un document Markdown", () => {
     const menu = createExportMenu({ formats: EXPORT_FORMATS, onChoose: () => undefined });
     const pdf = menu.element.querySelector<HTMLElement>('[data-format="pdf"]');
     expect(pdf?.textContent).toBe(t.export.pdf);

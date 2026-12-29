@@ -28,6 +28,7 @@ import {
   tauriLaunchApi,
   tauriPmdApi,
   tauriPmdExportApi,
+  tauriMarkdownPdfApi,
   tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
@@ -342,9 +343,13 @@ async function startInterface(): Promise<void> {
         };
       },
       loadFormat: loadExportFormat,
-      services: { readImage: (docId, target) => tauriImageApi.readImage(docId, target) },
+      services: {
+        readImage: (docId, target) => tauriImageApi.readImage(docId, target),
+        checkPdf: (pmd) => tauriMarkdownPdfApi.check(pmd),
+      },
       api: tauriExportApi,
       pmd: tauriPmdExportApi,
+      markdownPdf: tauriMarkdownPdfApi,
       confirm: (text) => dialogApi.confirm(text),
       print: (html) => printHtml(html),
       notify,
@@ -704,7 +709,15 @@ async function startInterface(): Promise<void> {
       setDisabled(saveAsButton, reason, saveAsTitle);
     },
     setExportUnavailable: (reason) => {
-      exportMenu.setUnavailable(reason === null ? new Map() : new Map([["pmd" as const, reason]]));
+      // I1 (0.5.0) : « Imprimer… » (Windows) n'est pas proposé pour un PMD.
+      exportMenu.setUnavailable(
+        reason === null
+          ? new Map()
+          : new Map([
+              ["pmd" as const, reason],
+              ["print" as const, t.pmd.printDisabled],
+            ]),
+      );
       // X1 : un PMD a son PDF fidèle (écrit directement, pas imprimé).
       exportMenu.setLabels(
         reason === null ? new Map() : new Map([["pdf" as const, t.export.pdfPmd]]),

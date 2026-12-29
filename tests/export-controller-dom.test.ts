@@ -13,9 +13,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportController, lossesMessage, type ExportDeps } from "../src/commands/export";
-import { loadExportFormat, EXPORT_FORMATS } from "../src/export/formats";
+import { loadExportFormat, exportFormats } from "../src/export/formats";
 import { printHtml, PrintUnavailable } from "../src/export/print-frame";
-import type { ExportApi, ConfirmText } from "../src/ipc";
+import type { ExportApi, ConfirmText, MarkdownPdfApi } from "../src/ipc";
 import { t } from "../src/i18n";
 import { createTabsFixture, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
 import { createExportMenu } from "../src/ui/export-menu";
@@ -36,6 +36,9 @@ interface Harness {
   readonly written: Parameters<ExportApi["exportFile"]>[0][];
   readonly questions: ConfirmText[];
   readonly printed: string[];
+  /** I1 (0.5.0) : documents PMD vérifiés, puis écrits en PDF par Rust (simulé). */
+  readonly checked: string[];
+  readonly pdfs: Parameters<MarkdownPdfApi["exportPdf"]>[];
   readonly notices: { message: string; kind: string }[];
   answer: boolean;
   path: string | null;
@@ -47,6 +50,8 @@ function harness(document: ExportDeps["document"], overrides: Partial<ExportDeps
     written: [],
     questions: [],
     printed: [],
+    checked: [],
+    pdfs: [],
     notices: [],
     answer: true,
     path: "/exports/notes.html",
@@ -56,6 +61,19 @@ function harness(document: ExportDeps["document"], overrides: Partial<ExportDeps
     loadFormat: loadExportFormat,
     services: {
       readImage: () => Promise.reject(new Error("aucune image")),
+      checkPdf: (pmd) => {
+        h.checked.push(pmd);
+        return Promise.resolve({ kind: "ok" });
+      },
+    },
+    markdownPdf: {
+      check: () => Promise.reject(new Error("passe par services.checkPdf")),
+      exportPdf: (...args) => {
+        h.pdfs.push(args);
+        return Promise.resolve(
+          h.path === null ? { kind: "cancelled" } : { kind: "written", path: h.path },
+        );
+      },
     },
     api: {
       exportFile: (request) => {
@@ -112,7 +130,10 @@ describe("6.11 : l'export ne modifie jamais le document", () => {
           undo: tab.session.getActiveState().canUndo,
         };
         expect(await h.exporter.run("html")).toBe("written");
-        expect(await h.exporter.run("pdf")).toBe("printed");
+        // I1 (0.5.0) : modifié. « pdf » est le nouveau PDF (écrit par Rust) ;
+        // l'impression s'appelle « print » (Windows).
+        expect(await h.exporter.run("pdf")).toBe("written");
+        expect(await h.exporter.run("print")).toBe("printed");
         // R2 (0.3.0) : l'export PMD suit les mêmes règles.
         expect(await h.exporter.run("pmd")).toBe("written");
         expect(tab.session.getMarkdown()).toBe(before.markdown);
@@ -131,6 +152,7 @@ describe("6.11 : l'export ne modifie jamais le document", () => {
       expect(fixture.disk.saves).toHaveLength(0);
       expect(h.written.map((w) => w.format)).toEqual(["html", "pmd", "html", "pmd"]);
       expect(h.printed).toHaveLength(2);
+      expect(h.pdfs).toHaveLength(2);
     },
     30_000,
   );
@@ -189,18 +211,20 @@ describe("6.11 : question avant l'export si des éléments sont perdus", () => {
     expect(h.written[0]?.docId).toBeNull();
   });
 
+  // I1 (0.5.0) : modifié. L'impression est « Imprimer… » (id `print`, Windows).
   it("PDF : liens relatifs dans la liste ; page imprimée, jamais écrite par MarkLite", async () => {
     const h = harness(staticDoc("[voir](autre.md)\n"));
-    expect(await h.exporter.run("pdf")).toBe("printed");
+    expect(await h.exporter.run("print")).toBe("printed");
     expect(h.questions[0]?.message).toContain(t.export.losses.relativeLink(1));
     expect(h.written).toHaveLength(0);
     expect(h.printed[0]).toMatch(/^<!DOCTYPE html>/u);
     expect(h.notices.at(-1)).toEqual({ message: t.export.printOpened, kind: "info" });
   });
 
+  // I1 (0.5.0) : modifié, même raison.
   it("impression impossible : message d'erreur qui propose l'export HTML", async () => {
     const h = harness(staticDoc("# T\n"), { print: () => Promise.reject(new Error("non")) });
-    expect(await h.exporter.run("pdf")).toBe("failed");
+    expect(await h.exporter.run("print")).toBe("failed");
     expect(h.notices.at(-1)).toEqual({ message: t.export.printFailed, kind: "error" });
   });
 
@@ -253,7 +277,12 @@ describe("6.11 : question avant l'export si des éléments sont perdus", () => {
 describe("6.11 : menu « Exporter »", () => {
   it("un élément par format ; clavier et souris ; textes dans fr.ts", () => {
     const chosen: string[] = [];
-    const menu = createExportMenu({ formats: EXPORT_FORMATS, onChoose: (id) => chosen.push(id) });
+    // I1 (0.5.0) : modifié. Menu d'un système sans « Imprimer… » (Linux) : la liste
+    // dépend du système (tests par système dans export-pdf-dom.test.ts).
+    const menu = createExportMenu({
+      formats: exportFormats("linux"),
+      onChoose: (id) => chosen.push(id),
+    });
     document.body.append(menu.element);
     const button = menu.element.querySelector("button");
     const list = menu.element.querySelector<HTMLElement>("[role=menu]");
@@ -276,7 +305,8 @@ describe("6.11 : menu « Exporter »", () => {
   });
 
   it("R2 : export en cours : bouton désactivé et aria-busy, menu fermé", () => {
-    const menu = createExportMenu({ formats: EXPORT_FORMATS, onChoose: () => undefined });
+    // I1 (0.5.0) : modifié. EXPORT_FORMATS dépend du système ; liste de Linux, fixe.
+    const menu = createExportMenu({ formats: exportFormats("linux"), onChoose: () => undefined });
     document.body.append(menu.element);
     const button = menu.element.querySelector("button");
     const list = menu.element.querySelector<HTMLElement>("[role=menu]");

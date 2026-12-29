@@ -19,7 +19,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { htmlFormat, embeddedFont } from "../src/export/html";
-import { pdfFormat } from "../src/export/pdf";
+import { printFormat } from "../src/export/print";
 import { renderHtml, exportCsp } from "../src/export/render";
 import { katexCss } from "../src/export/styles";
 import type { ExportServices, ExportSource, LossKind } from "../src/export/types";
@@ -191,7 +191,9 @@ describe("6.12 : sécurité (document piégé)", () => {
     expect(losses.get("unsupportedImage")).toBe(1);
     expect(losses.has("relativeLink")).toBe(false);
     // Le PDF compte aussi les liens relatifs (sans destination dans un PDF).
-    expect(pdfFormat.losses(source(trapped)).get("relativeLink")).toBe(1);
+    // I1 (0.5.0) : modifié. L'ancien PDF par impression s'appelle « Imprimer… »
+    // (`printFormat`, Windows) ; le nouveau PDF suit les règles de l'export PMD.
+    expect(printFormat.losses(source(trapped)).get("relativeLink")).toBe(1);
   });
 });
 
@@ -311,8 +313,9 @@ describe("6.12 : page exportée", () => {
     expect(html.startsWith("<!DOCTYPE html>\n")).toBe(true);
   });
 
+  // I1 (0.5.0) : modifié, même raison (« Imprimer… », `printFormat`).
   it("PDF : même rendu, polices servies par l'application (CSP font-src 'self')", async () => {
-    const out = await pdfFormat.produce(source("$x$\n"), services);
+    const out = await printFormat.produce(source("$x$\n"), services);
     expect(out.kind).toBe("print");
     if (out.kind !== "print") return;
     expect(out.html).toContain(exportCsp("'self'"));

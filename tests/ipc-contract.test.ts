@@ -14,6 +14,7 @@ import type {
   OpenOutcome,
   PmdPreview,
   PmdExportInfo,
+  MarkdownPdfCheck,
   PmdPdfOutcome,
   PmdSaveAsOutcome,
   PmdSaveAsPick,
@@ -148,6 +149,11 @@ describe("contrat IPC (TS -> Rust)", () => {
           "%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n",
           "notes.md",
         ),
+    ],
+    // I2 (0.5.0) : vérification du nouvel export PDF, avant la question des pertes.
+    [
+      "check_markdown_pdf",
+      () => tauriMarkdownPdfApi.check("%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n"),
     ],
     ["confirm_reload", () => tauriWatchApi.confirmReload(1, "ab".repeat(32))],
     [
@@ -317,6 +323,26 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
     expect(written).toEqual(contract.results.PmdPdfWritten);
     const info: PmdExportInfo = { losses: ["assetImages", "style"], title: "Rapport" };
     expect(info).toEqual(contract.results.PmdExportInfo);
+  });
+
+  it("I2 (0.5.0) : vérification du nouvel export PDF, mêmes champs que Rust", () => {
+    const ok: MarkdownPdfCheck = { kind: "ok" };
+    expect(ok).toEqual(contract.results.MarkdownPdfCheckOk);
+    const refused: MarkdownPdfCheck = {
+      kind: "refused",
+      refusal: {
+        reason: "invalid",
+        problems: [
+          {
+            code: "not-implemented",
+            message: "right-to-left text is not implemented yet",
+            bodyLine: 1,
+            fileLine: 4,
+          },
+        ],
+      },
+    };
+    expect(refused).toEqual(contract.results.MarkdownPdfCheckRefused);
   });
 
   it("6.3 : TooLarge, mêmes champs que Rust", () => {
