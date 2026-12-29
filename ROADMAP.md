@@ -24,17 +24,17 @@ Windows faite par EsyrisX, étiquette `v0.2.0`, `main` = `5ad5fbb`). **Celvrite 
 publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30.1 à
 30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `d6a3c6b`). **Celvrite 0.4.0,
 0.4.1 et 0.4.2 publiées** (modifier les fichiers PMD, puis deux versions de
-maintenance ; `v0.4.2` = `9e0ff43`). **0.5.0 terminée sauf la sortie** (export PDF sur
-les trois systèmes, branche `version/0.5.0`) : étapes 1 à 3 acceptées, recette
-Windows 51.1 à 51.14 faite par EsyrisX le 29/12/2026 ; étape 4 (version, documents,
-préparation de la sortie) livrée, en attente de revue :
+maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
+PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). En cours : **0.5.1, mises à jour
+au lancement** (branche `version/0.5.1`) ; étape 1 (étude, sans code) livrée, en
+attente de revue et des décisions d'EsyrisX :
 
-| Niveau                                       | Statut                                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows, fmt, actionlint) : voir `HANDOVER.md` |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.0, étape 4 : non exécuté                                                                                  |
-| Compilation (CI, 3 systèmes)                 | 0.5.0, étape 2 : essai à blanc de `release.yml` réussi (run 52509690058) ; étape 4 : non exécuté              |
-| Recette manuelle Windows                     | 0.5.0 : cas 51.1 à 51.14 faits par EsyrisX le 29/12/2026 (A4 et Letter vérifiés par la supervision)           |
+| Niveau                                       | Statut                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (document seul ajouté) : voir `HANDOVER.md`    |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 1 : non exécuté                                            |
+| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 1 : non exécuté                                            |
+| Recette manuelle Windows                     | 0.5.0 : cas 50.x et 51.1 à 51.14 faits par EsyrisX ; 0.5.1 : sans objet |
 
 ## Recette manuelle
 
@@ -2969,6 +2969,46 @@ Validée par EsyrisX le 29/12/2026. Pas d'interface (menus, question, réglage :
 - [ ] **Sortie** (supervision et EsyrisX) : essai à blanc de `release.yml` (V5 compris),
       étiquette `v0.5.0` posée par EsyrisX, brouillon, recette des installateurs,
       publication ; puis date de l'entrée du CHANGELOG.
+
+## 0.5.1 : mises à jour au lancement, avec accord
+
+Validée par EsyrisX le 29/12/2026. Branche `version/0.5.1` (= `v0.5.0`, `fb478dd`).
+
+Décisions d'EsyrisX :
+
+- **U1** : rien n'est envoyé sans accord ; une question au premier lancement de la
+  0.5.1 (« Mettre à jour automatiquement » / « Me prévenir seulement » / « Ne jamais
+  vérifier »), avec une phrase qui dit exactement ce qui est envoyé ; modifiable dans
+  les Paramètres ; sans réponse, rien n'est envoyé.
+- **U2** : une vérification par lancement, en fond, après l'affichage de la fenêtre,
+  délai court, aucune nouvelle tentative ; hors ligne ou erreur : journal seulement.
+- **U3** : « Me prévenir seulement » : bandeau, lien vers la release, « Ignorer cette
+  version ».
+- **U4** : « Mettre à jour automatiquement » : téléchargement en fond, signature
+  vérifiée, bandeau « Mettre à jour et redémarrer » ; jamais de redémarrage sans clic ;
+  documents non enregistrés : question habituelle de fermeture (règle 5).
+- **U5** : `.deb` et `.rpm` : comme « Me prévenir seulement », et la question le dit.
+
+### Étape 1 : étude, sans code
+
+- [x] **U-E1** : [`docs/MISES-A-JOUR-ETUDE.md`](docs/MISES-A-JOUR-ETUDE.md) :
+      `tauri-plugin-updater` 2.14.1 (formats, fonctionnement, permissions, +1 879 072
+      octets, glibc 2.34), clés (génération, secrets, perte ou vol, procédure pour
+      EsyrisX), `release.yml` (signatures, `latest.json`, contrôles, brouillon), ce qui
+      est envoyé à GitHub, premier saut à la main et essai avant la 0.6.0 (dépôt et clé
+      d'essai), découpage en six étapes, 13 décisions avec recommandations. Essais
+      réels hors du dépôt : module contre un serveur local (signature vérifiée,
+      falsification et version mentie refusées), paquets Linux signés par
+      `tauri build`, redirections de GitHub.
+
+### Limites connues de l'étape 1 (0.5.1)
+
+- [ ] Signatures Windows (`setup.exe.sig`, `.msi.sig`) et `.app.tar.gz` de macOS :
+      d'après le code du bundler, non produits ici (pas de Windows ni de macOS).
+- [ ] Installation réelle (NSIS, AppImage, macOS) et redémarrage : non essayés ;
+      prévus à l'étape d'essai de bout en bout (dépôt d'essai).
+- [ ] Le module ajoute `ring` (C) : le contrôle Windows local ne passe qu'avec
+      `native-tls` sous Windows et macOS (décision 2).
 
 ## 0.6.0 : diagrammes et formules dans le nouveau PDF (prévue)
 
