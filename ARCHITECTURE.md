@@ -1036,9 +1036,14 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
     vide pour Windows et macOS) : on y est root (pas de `sudo`) ; l'image est
     minimale, d'où `git`, `ca-certificates`, `curl`, `pkg-config` et `bsdtar`
     installés avec les dépendances de Tauri, **avant** `actions/checkout` (sans git,
-    il téléchargerait une archive sans dépôt) ; rustup installé par l'installateur
-    officiel (`sh.rustup.rs`, sans chaîne par défaut), puis la version de
-    `rust-toolchain.toml` comme ailleurs ; `APPIMAGE_EXTRACT_AND_RUN=1` pour
+    il téléchargerait une archive sans dépôt) ; rustup installé sans chaîne par défaut,
+    puis la version de `rust-toolchain.toml` comme ailleurs (V5, 0.5.0 :
+    `rustup-init` pour `x86_64-unknown-linux-gnu` à une version fixée,
+    `RUSTUP_VERSION`, vérifié par `sha256sum --check` contre `RUSTUP_INIT_SHA256`
+    AVANT d'être exécuté, au lieu du script `sh.rustup.rs` lancé sans contrôle ; pour
+    changer de version, relever l'empreinte publiée dans
+    `static.rust-lang.org/rustup/archive/<version>/x86_64-unknown-linux-gnu/rustup-init.sha256`
+    et changer les deux valeurs ensemble ; un test refuse tout « … | sh ») ; `APPIMAGE_EXTRACT_AND_RUN=1` pour
     linuxdeploy (une AppImage, sans FUSE dans un conteneur) ; `DEBIAN_FRONTEND`
     non interactif pour apt. Les actions JavaScript s'exécutent dans le conteneur
     avec le Node de l'exécuteur (glibc 2.28 au moins : 2.35 convient).

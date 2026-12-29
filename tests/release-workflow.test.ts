@@ -315,12 +315,45 @@ describe("release.yml : paquets Linux et glibc (E3, S4, 0.1.1)", () => {
     const linuxSteps = code(build);
     expect(linuxSteps).not.toContain("sudo ");
     expect(linuxSteps).toContain("DEBIAN_FRONTEND: noninteractive");
-    expect(linuxSteps).toContain("https://sh.rustup.rs");
+    // V5 (0.5.0) : modifié. rustup-init vérifié remplace le script sh.rustup.rs
+    // (contrôles détaillés dans le test suivant).
+    expect(linuxSteps).not.toContain("sh.rustup.rs");
     expect(linuxSteps).toContain('APPIMAGE_EXTRACT_AND_RUN: "1"');
     // L'installation de rustup précède le réglage de la version de rust-toolchain.toml.
-    expect(linuxSteps.indexOf("https://sh.rustup.rs")).toBeLessThan(
+    expect(linuxSteps.indexOf("/tmp/rustup-init -y")).toBeLessThan(
       linuxSteps.indexOf("rustup toolchain install"),
     );
+  });
+
+  it("V5 (0.5.0) : rustup-init à une version fixée, SHA-256 vérifié avant l'exécution", () => {
+    const linuxSteps = code(build);
+    expect(linuxSteps).toContain('RUSTUP_VERSION: "1.29.4"');
+    expect(linuxSteps).toMatch(/RUSTUP_INIT_SHA256: [0-9a-f]{64}\n/u);
+    expect(linuxSteps).toContain(
+      "RUSTUP_INIT_SHA256: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13",
+    );
+    const download = linuxSteps.indexOf(
+      '"https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"',
+    );
+    const verify = linuxSteps.indexOf(
+      'echo "${RUSTUP_INIT_SHA256}  /tmp/rustup-init" | sha256sum --check --strict',
+    );
+    const run = linuxSteps.indexOf(
+      "/tmp/rustup-init -y --profile minimal --default-toolchain none",
+    );
+    expect(download).toBeGreaterThan(0);
+    expect(verify).toBeGreaterThan(download);
+    expect(linuxSteps.indexOf("chmod +x /tmp/rustup-init")).toBeGreaterThan(verify);
+    expect(run).toBeGreaterThan(verify);
+    // `run: |` : bash avec -e (pipefail compris) ; un échec de sha256sum arrête l'étape.
+    // Aucun téléchargement exécuté sans contrôle, dans aucun workflow : pas de
+    // « … | sh » (même sur la ligne suivante), sauf l'indicateur de bloc « run: | ».
+    const pipedToShell = /(?<!:[ \t]*)\|\s*(?:ba)?sh\s/u;
+    expect("curl -sSf https://sh.rustup.rs |\n            sh -s -- -y").toMatch(pipedToShell);
+    expect("run: |\n  sh scripts/check-glibc.sh").not.toMatch(pipedToShell);
+    for (const workflow of [release, ci]) {
+      expect(code(workflow)).not.toMatch(pipedToShell);
+    }
   });
 
   it("chaque paquet est vérifié contre sa limite, après la construction, avant l'artefact", () => {

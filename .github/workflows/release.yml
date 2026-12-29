@@ -257,13 +257,26 @@ jobs:
             libayatana-appindicator3-dev librsvg2-dev libarchive-tools
 
       # N4 (0.4.2) : l'image ubuntu:22.04 n'a pas rustup (l'image de GitHub l'avait).
-      # Installateur officiel, sans chaîne par défaut : l'étape suivante installe la
-      # version de rust-toolchain.toml, comme sur les autres systèmes.
+      # Sans chaîne par défaut : l'étape suivante installe la version de
+      # rust-toolchain.toml, comme sur les autres systèmes.
+      # V5 (0.5.0) : plus de script téléchargé et exécuté sans contrôle. rustup-init
+      # pour x86_64-unknown-linux-gnu, à une version fixée, vérifié par son SHA-256
+      # AVANT d'être exécuté. Empreinte publiée dans
+      # https://static.rust-lang.org/rustup/archive/<version>/x86_64-unknown-linux-gnu/rustup-init.sha256
+      # (relevée le 29/12/2026 et vérifiée sur le binaire téléchargé). Mise à jour :
+      # changer les deux valeurs ensemble, avec la nouvelle empreinte publiée.
       - name: rustup (Linux, conteneur)
         if: runner.os == 'Linux'
+        env:
+          RUSTUP_VERSION: "1.29.4"
+          RUSTUP_INIT_SHA256: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
-            sh -s -- -y --profile minimal --default-toolchain none
+          curl --proto '=https' --tlsv1.2 -sSf -o /tmp/rustup-init \
+            "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"
+          echo "${RUSTUP_INIT_SHA256}  /tmp/rustup-init" | sha256sum --check --strict
+          chmod +x /tmp/rustup-init
+          /tmp/rustup-init -y --profile minimal --default-toolchain none
+          rm /tmp/rustup-init
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       # N4 (0.4.2) : après les dépendances système, pour que git existe dans le
