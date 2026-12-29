@@ -479,6 +479,8 @@ export const fr = {
     pmdMissingGlyphs: (list: string, others: number) =>
       `Export PMD refusé : ces caractères n'existent pas dans les polices intégrées au fichier, qui serait illisible : ${list}${others > 0 ? ` et ${others} autre${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export : éléments perdus ou modifiés",
+    /** I2 (0.5.0, D2) : question des pertes du nouvel export PDF (même liste que PMD). */
+    pdfLossesTitle: "Export PDF : éléments perdus ou modifiés",
     lossesIntro: "Dans ce format, ces éléments seront perdus ou modifiés :",
     lossesConfirm: "Exporter quand même",
     lossesCancel: "Annuler",

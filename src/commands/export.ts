@@ -23,6 +23,10 @@
  * question des pertes, Rust ouvre « Exporter sous » et écrit le PDF
  * (`export_markdown_pdf`). « Imprimer… » (Windows) garde l'ancienne impression ; pour
  * un PMD ouvert, il est refusé (le PDF fidèle reste « Exporter en PDF »).
+ *
+ * I2 (0.5.0, décision D2) : ordre du nouveau PDF, refus (du format ou de la
+ * vérification de Rust), puis question des pertes (titre propre au PDF), puis
+ * « Exporter sous », puis écriture ; « Annuler » à chaque étape n'écrit rien.
  */
 import { t } from "../i18n";
 import type {
@@ -174,7 +178,7 @@ export class ExportController {
     this.#deps.log?.("export.produit", { format: id, pertes: lossCount });
     if (lossCount > 0) {
       const ok = await this.#deps.confirm({
-        title: t.export.lossesTitle,
+        title: format.lossesTitle ?? t.export.lossesTitle,
         message: lossesMessage(output.losses),
         confirm: t.export.lossesConfirm,
         cancel: t.export.lossesCancel,

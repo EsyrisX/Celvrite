@@ -22,6 +22,8 @@ export const pdfFormat: ExportFormat = {
   extension: "pdf",
   filterLabel: t.export.pdfFilter,
   dialogTitle: t.export.pdfPmdDialogTitle,
+  // I2 (D2) : même liste que l'export PMD, titre propre au PDF.
+  lossesTitle: t.export.pdfLossesTitle,
   losses: (source) => pmdLosses(source),
   async produce(source, services) {
     const result = await producePmd(

@@ -149,6 +149,8 @@ export interface ExportFormat {
   readonly filterLabel: string;
   /** Titre du dialogue « Exporter sous ». */
   readonly dialogTitle: string;
+  /** I2 (0.5.0, D2) : titre propre de la question des pertes (sinon le titre commun). */
+  readonly lossesTitle?: string;
   /**
    * Ce qui sera perdu ou dégradé dans ce format, d'après le Markdown seul (analyse
    * pure, sans lecture de fichier). Les pertes découvertes pendant la production

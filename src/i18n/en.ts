@@ -449,6 +449,8 @@ export const en: Messages = {
     pmdMissingGlyphs: (list: string, others: number) =>
       `PMD export refused: these characters are missing from the fonts embedded in the file, which would be unreadable: ${list}${others > 0 ? ` and ${others} other${others > 1 ? "s" : ""}` : ""}.`,
     lossesTitle: "Export: elements lost or changed",
+    /** I2 (0.5.0, D2): losses question of the new PDF export (same list as PMD). */
+    pdfLossesTitle: "PDF export: elements lost or changed",
     lossesIntro: "In this format, these elements will be lost or changed:",
     lossesConfirm: "Export anyway",
     lossesCancel: "Cancel",

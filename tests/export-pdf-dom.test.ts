@@ -7,6 +7,7 @@
  * sous Linux et macOS.
  */
 import { afterEach, describe, expect, it } from "vitest";
+import { createTabsFixture, opened, typeAtEnd, type TabsFixture } from "./helpers/tabs";
 import { ExportController, type ExportDeps } from "../src/commands/export";
 import { matchShortcut } from "../src/commands/shortcuts";
 import { exportFormats, loadExportFormat } from "../src/export/formats";
@@ -15,9 +16,16 @@ import type { ConfirmText, MarkdownPdfApi, MarkdownPdfCheck } from "../src/ipc";
 import { platformFromUserAgent, type Platform } from "../src/platform";
 import { createExportMenu } from "../src/ui/export-menu";
 
+let fx: TabsFixture | null = null;
 afterEach(() => {
+  fx?.destroy();
+  fx = null;
   document.body.replaceChildren();
 });
+
+const settle = async (rounds = 20): Promise<void> => {
+  for (let i = 0; i < rounds; i++) await new Promise((r) => setTimeout(r, 0));
+};
 
 /** Identifications réelles des trois WebView (relevées dans leur documentation). */
 const USER_AGENTS: readonly [Platform, string][] = [
@@ -127,4 +135,218 @@ describe("I1 (0.5.0, D1) : menus de l'export PDF par système", () => {
     expect(await exporter.run("print")).toBe("printed");
     expect(printed).toHaveLength(1);
   });
+});
+
+/** Une étape du nouvel export PDF, dans l'ordre où elle arrive. */
+type Step = "check" | "question" | "dialog";
+
+interface Scenario {
+  /** Réponse de la vérification de Rust. */
+  check?: MarkdownPdfCheck;
+  /** Réponse à la question des pertes. */
+  answer?: boolean;
+  /** Réponse du dialogue « Exporter sous » (null : annulé). */
+  path?: string | null;
+  document?: ExportDeps["document"];
+}
+
+/** Contrôleur dont chaque étape est notée (I2). */
+function recorder(scenario: Scenario = {}) {
+  const steps: Step[] = [];
+  const questions: ConfirmText[] = [];
+  const notices: { message: string; kind: string }[] = [];
+  const pmds: string[] = [];
+  const exporter = new ExportController({
+    document:
+      scenario.document ??
+      (() => ({ markdown: () => "# Titre\n\nTexte.\n", name: () => "notes.md", docId: () => 1 })),
+    loadFormat: loadExportFormat,
+    services: {
+      readImage: () => Promise.reject(new Error("aucune image")),
+      checkPdf: (pmd) => {
+        steps.push("check");
+        pmds.push(pmd);
+        return Promise.resolve(scenario.check ?? { kind: "ok" });
+      },
+    },
+    api: { exportFile: () => Promise.reject(new Error("pas de fichier texte pour un PDF")) },
+    markdownPdf: {
+      check: () => Promise.reject(new Error("passe par services.checkPdf")),
+      exportPdf: () => {
+        steps.push("dialog");
+        const path = scenario.path === undefined ? "/exports/notes.pdf" : scenario.path;
+        return Promise.resolve(path === null ? { kind: "cancelled" } : { kind: "written", path });
+      },
+    },
+    confirm: (text) => {
+      steps.push("question");
+      questions.push(text);
+      return Promise.resolve(scenario.answer ?? true);
+    },
+    notify: (message, kind) => {
+      notices.push({ message, kind });
+    },
+  });
+  return { exporter, steps, questions, notices, pmds };
+}
+
+/** Front matter : perte annoncée par l'export PMD, donc aussi par le PDF (D2). */
+const WITH_LOSS = "---\ntitre: x\n---\n\n# Titre\n";
+
+const RUST_REFUSAL: MarkdownPdfCheck = {
+  kind: "refused",
+  refusal: {
+    reason: "invalid",
+    problems: [{ code: "bad-image", message: "image cannot be read", bodyLine: 2, fileLine: 9 }],
+  },
+};
+
+describe("I2 (0.5.0, D2) : refus, puis question des pertes, puis dialogue, puis écriture", () => {
+  it("sans perte : vérification puis dialogue et écriture, aucune question", async () => {
+    const r = recorder();
+    expect(await r.exporter.run("pdf")).toBe("written");
+    expect(r.steps).toEqual(["check", "dialog"]);
+    expect(r.notices).toEqual([{ message: t.export.done("/exports/notes.pdf"), kind: "info" }]);
+  });
+
+  it("pertes : la question vient après la vérification et avant le dialogue, titre propre au PDF", async () => {
+    const r = recorder({
+      document: () => ({ markdown: () => WITH_LOSS, name: () => "notes.md", docId: () => 1 }),
+    });
+    expect(await r.exporter.run("pdf")).toBe("written");
+    expect(r.steps).toEqual(["check", "question", "dialog"]);
+    expect(r.questions[0]?.title).toBe(t.export.pdfLossesTitle);
+    expect(t.export.pdfLossesTitle).toBe("Export PDF : éléments perdus ou modifiés");
+    // Même liste que l'export PMD (D2).
+    expect(r.questions[0]?.message).toContain(t.export.losses.frontMatterDropped(1));
+  });
+
+  it("refus de la vérification (Rust) : ni question ni dialogue, rien d'écrit", async () => {
+    const r = recorder({
+      check: RUST_REFUSAL,
+      document: () => ({ markdown: () => WITH_LOSS, name: () => "notes.md", docId: () => 1 }),
+    });
+    expect(await r.exporter.run("pdf")).toBe("refused");
+    expect(r.steps).toEqual(["check"]);
+    expect(r.notices.map((n) => n.kind)).toEqual(["error"]);
+  });
+
+  it("refus du format (caractère absent des polices) : ni vérification, ni question, ni dialogue", async () => {
+    const r = recorder({
+      document: () => ({ markdown: () => "Fête 🎉\n", name: () => "notes.md", docId: () => 1 }),
+    });
+    expect(await r.exporter.run("pdf")).toBe("refused");
+    expect(r.steps).toEqual([]);
+    expect(r.notices.map((n) => n.kind)).toEqual(["error"]);
+  });
+
+  it("« Annuler » à la question : pas de dialogue, rien d'écrit, aucun message", async () => {
+    const r = recorder({
+      answer: false,
+      document: () => ({ markdown: () => WITH_LOSS, name: () => "notes.md", docId: () => 1 }),
+    });
+    expect(await r.exporter.run("pdf")).toBe("cancelled");
+    expect(r.steps).toEqual(["check", "question"]);
+    expect(r.notices).toEqual([]);
+  });
+
+  it("« Annuler » au dialogue : rien d'écrit, aucun message", async () => {
+    const r = recorder({ path: null });
+    expect(await r.exporter.run("pdf")).toBe("cancelled");
+    expect(r.steps).toEqual(["check", "dialog"]);
+    expect(r.notices).toEqual([]);
+  });
+
+  it("le document envoyé à l'écriture est celui qui a été vérifié", async () => {
+    const written: string[] = [];
+    const r = recorder();
+    const exporter = new ExportController({
+      document: () => ({ markdown: () => "# A\n", name: () => "a.md", docId: () => null }),
+      loadFormat: loadExportFormat,
+      services: {
+        readImage: () => Promise.reject(new Error("aucune image")),
+        checkPdf: (pmd) => {
+          r.pmds.push(pmd);
+          return Promise.resolve({ kind: "ok" });
+        },
+      },
+      api: { exportFile: () => Promise.reject(new Error("non")) },
+      markdownPdf: {
+        check: () => Promise.reject(new Error("non")),
+        exportPdf: (docId, pmd, name) => {
+          expect(docId).toBeNull();
+          expect(name).toBe("a.md");
+          written.push(pmd);
+          return Promise.resolve({ kind: "cancelled" });
+        },
+      },
+      confirm: () => Promise.resolve(true),
+      notify: () => undefined,
+    });
+    expect(await exporter.run("pdf")).toBe("cancelled");
+    expect(written).toEqual(r.pmds);
+  });
+});
+
+/** Issues possibles d'un export, chacune doit laisser le document intact. */
+const OUTCOMES: readonly [string, Scenario, string][] = [
+  ["écrit", {}, "written"],
+  ["« Annuler » à la question", { answer: false }, "cancelled"],
+  ["« Annuler » au dialogue", { path: null }, "cancelled"],
+  ["refusé par Rust", { check: RUST_REFUSAL }, "refused"],
+];
+const MODE_OUTCOMES = (["raw", "rich"] as const).flatMap((mode) =>
+  OUTCOMES.map(([name, scenario, outcome]) => [mode, name, scenario, outcome] as const),
+);
+
+describe("I2 (0.5.0) : le document, son état « modifié » et ses récents ne changent jamais", () => {
+  it.each(MODE_OUTCOMES)(
+    "mode %s, export %s : contenu, « modifié », historique, mode et récents intacts",
+    async (mode, _name, scenario, outcome) => {
+      fx = createTabsFixture({ defaultMode: mode });
+      // Une formule : perte annoncée (D2), donc la question est posée ; pas de front
+      // matter, qui garderait le mode brut (avertissement du mode formaté).
+      fx.disk.toOpen.push(opened(1, "# Titre\n\nTexte avec $x$ et `code`.\n"));
+      const tab = await fx.workspace.open();
+      if (!tab) throw new Error("ouverture");
+      await tab.modes.applyDefaultMode(mode);
+      await settle();
+      expect(tab.session.mode).toBe(mode);
+      const recents = new Map(fx.disk.recent);
+      const r = recorder({
+        ...scenario,
+        document: () => ({
+          markdown: () => tab.session.getMarkdown(),
+          name: () => "doc1.md",
+          docId: () => tab.store.state.docId,
+        }),
+      });
+      const check = async (): Promise<void> => {
+        const before = {
+          markdown: tab.session.getMarkdown(),
+          modified: tab.session.isModified(),
+          stored: { ...tab.store.state },
+          undo: tab.session.getActiveState().canUndo,
+        };
+        expect(await r.exporter.run("pdf")).toBe(outcome);
+        expect(tab.session.getMarkdown()).toBe(before.markdown);
+        expect(tab.session.isModified()).toBe(before.modified);
+        expect(tab.store.state).toEqual(before.stored);
+        expect(tab.session.getActiveState().canUndo).toBe(before.undo);
+        expect(tab.session.mode).toBe(mode);
+      };
+      await check();
+      expect(tab.session.isModified()).toBe(false);
+      typeAtEnd(fx, tab, " ajout");
+      expect(tab.session.isModified()).toBe(true);
+      await check();
+      expect(tab.session.isModified()).toBe(true);
+      // La formule est bien annoncée (sauf refus, avant toute question).
+      expect(r.steps.includes("question")).toBe(outcome !== "refused");
+      // Le fichier du document n'a jamais été écrit ; les récents n'ont pas changé.
+      expect(fx.disk.saves).toEqual([]);
+      expect(fx.disk.recent).toEqual(recents);
+    },
+    30_000,
+  );
 });
