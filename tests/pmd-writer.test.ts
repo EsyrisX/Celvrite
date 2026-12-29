@@ -424,10 +424,54 @@ describe("corps : pertes annoncées (section 2 de l'étude)", () => {
     expect(loss(e, "unknownAnchor")).toBe(2);
   });
 
-  it("notes de bas de page : texte simple, perte footnotes", async () => {
-    const e = await run("Voir[^1].\n\n[^1]: La note.\n    Suite.");
-    expect(e.body).toBe("Voir\\[^1].\n\n\\[^1]: La note.\nSuite.\n");
+  // P2 (0.5.0, D5) : modifié. Avant, appels et notes restaient en texte brut
+  // (`\[^1]`) ; ils sont écrits comme `pmd compile` (d2d8b89) : appel `[1]` lié à la
+  // note, note dans une directive `footnote` avec son identifiant ; ici, en fin de
+  // document (décision D5). Le `[` du début de la note est échappé (`\\[1]`, règle
+  // de mdast-util-to-markdown) : même rendu que le `[1]` de `pmd compile`. La perte
+  // `footnotes` reste annoncée.
+  it("notes de bas de page : appel [1] lié, note en fin de document, perte footnotes", async () => {
+    const e = await run("Voir[^1].\n\n[^1]: La note.\n    Suite.\n\nFin.");
+    expect(e.body).toBe(
+      "Voir[\\[1\\]](#fn-1).\n\nFin.\n\n::: footnote {#fn-1}\n\\[1] La note.\nSuite.\n:::\n",
+    );
     expect(loss(e, "footnotes")).toBe(1);
+    expect(e.content).toContain("footnote { font-size: 0.9em; }");
+  });
+
+  it("notes : ordre des premiers appels, notes sans appel ensuite, appel sans note en texte", async () => {
+    const e = await run(
+      "A[^b] puis B[^a], encore[^b], et [^zz].\n\n[^a]: Note a.\n\n[^seule]: Sans appel.\n\n[^b]: Note b.",
+    );
+    expect(e.body).toBe(
+      "A[\\[b\\]](#fn-b) puis B[\\[a\\]](#fn-a), encore[\\[b\\]](#fn-b), et \\[^zz].\n\n" +
+        "::: footnote {#fn-b}\n\\[b] Note b.\n:::\n\n" +
+        "::: footnote {#fn-a}\n\\[a] Note a.\n:::\n\n" +
+        "::: footnote {#fn-seule}\n\\[seule] Sans appel.\n:::\n",
+    );
+    expect(loss(e, "footnotes")).toBe(3);
+  });
+
+  it("notes : identifiants ASCII uniques, jamais celui d'un titre visé", async () => {
+    const e = await run(
+      "# Fn 1\n\n[titre](#fn-1) x[^1] y[^été] z[^ete].\n\n[^1]: Un.\n\n[^été]: Deux.\n\n[^ete]: Trois.",
+    );
+    expect(e.body).toContain("# Fn 1 {#fn-1}");
+    expect(e.body).toContain("x[\\[1\\]](#fn-1-1)");
+    expect(e.body).toContain("y[\\[été\\]](#fn--t-)");
+    expect(e.body).toContain("z[\\[ete\\]](#fn-ete)");
+    expect(e.body).toContain("::: footnote {#fn-1-1}\n\\[1] Un.");
+    expect(e.body).toContain("::: footnote {#fn--t-}\n\\[été] Deux.");
+  });
+
+  it("note qui commence par autre chose qu'un paragraphe : [1] seul, puis le bloc", async () => {
+    const e = await run("x[^1]\n\n[^1]:\n    - item");
+    expect(e.body).toBe("x[\\[1\\]](#fn-1)\n\n::: footnote {#fn-1}\n\\[1]\n\n- item\n:::\n");
+  });
+
+  it("sans note : pas de style footnote", async () => {
+    const e = await run("Texte.");
+    expect(e.content).not.toContain("footnote {");
   });
 
   it("HTML brut : texte avec \\<, perte rawHtml", async () => {

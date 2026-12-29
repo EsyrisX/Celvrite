@@ -65,9 +65,7 @@ Un tilde ~~seul~~ et ~~barré~~.
 
 Image locale : ![paysage](asset:image-1), GIF : animé, distante : loin.
 
-Une note\[^1] et un lien wiki \[\[Page]].
-
-\[^1]: Texte de la note.
+Une note[\[1\]](#fn-1) et un lien wiki \[\[Page]].
 
 ## Été à l'école {#ete-a-lecole}
 
@@ -82,6 +80,10 @@ Une note\[^1] et un lien wiki \[\[Page]].
 ## Été à l'école {#ete-a-lecole-1}
 
 Liens Q1 : [école](#ete-a-lecole), [œuvre](#coeur-doeuvre), [ponctuation](#section-8), [bilan](#section-2026-bilan), [double](#ete-a-lecole-1).
+
+::: footnote {#fn-1}
+\[1] Texte de la note.
+:::
 %PMD:style
 /* Fonts: subsets of Noto Serif and Noto Sans Mono 2.015, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic), SIL Open Font License, Version 1.1 (https://openfontlicense.org). */
 @font-face { font-family: "Noto Serif"; src: url(asset:serif-regular); font-weight: 400; font-style: normal; }
@@ -91,6 +93,7 @@ Liens Q1 : [école](#ete-a-lecole), [œuvre](#coeur-doeuvre), [ponctuation](#sec
 @page { size: A4; margin: 25mm; }
 body { font-family: "Noto Serif"; }
 pre, code { font-family: "Noto Sans Mono"; font-weight: 400; font-style: normal; }
+footnote { font-size: 0.9em; }
 %PMD:asset serif-regular font/ttf base64
 AAEAAAANAIAAAwBQR0RFRhJzFyoAAAHYAAAApkdQT1NRaxxTAAAk9AAAJCxHU1VC5UXf4wAAE1wA
 ABGYT1MvMm0H39IAAAF4AAAAYGNtYXCunI/0AAACgAAAALRnbHlmj+o9eAAASSAAAIrCaGVhZCg0

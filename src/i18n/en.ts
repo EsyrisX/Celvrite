@@ -475,7 +475,8 @@ export const en: Messages = {
       diagram: (count: number) => `Diagrams (${count}): kept as source code, not rendered`,
       codeColors: (count: number) =>
         `Code highlighting (${count} blocks): the code is kept, without colors`,
-      footnotes: (count: number) => `Footnotes (${count}): references and notes kept as plain text`,
+      footnotes: (count: number) =>
+        `Footnotes (${count}): written at the end of the document, [1] references linked to their note`,
       // X2 (0.4.0): HTML export of a PMD file.
       pmdAssetImages: "Images embedded in the PMD file: not exported",
       pmdDirectives: "Directives and form fields: kept as text",

@@ -508,7 +508,7 @@ export const fr = {
       codeColors: (count: number) =>
         `Coloration du code (${count} blocs) : le code est gardé, sans couleurs`,
       footnotes: (count: number) =>
-        `Notes de bas de page (${count}) : appels et notes gardés comme texte simple`,
+        `Notes de bas de page (${count}) : écrites en fin de document, appels [1] liés à leur note`,
       // X2 (0.4.0) : export HTML d'un fichier PMD.
       pmdAssetImages: "Images intégrées au fichier PMD : non exportées",
       pmdDirectives: "Directives et champs de formulaire : gardés comme texte",

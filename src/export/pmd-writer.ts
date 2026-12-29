@@ -21,15 +21,18 @@
  * L'export ne modifie jamais le document : il ne reçoit que son texte.
  */
 import type {
+  BlockContent,
   Definition,
+  DefinitionContent,
+  FootnoteDefinition,
   Heading,
   Image,
   Link,
   Nodes,
   Paragraph,
+  Parent,
   Parents,
   Root,
-  RootContent,
   Text,
 } from "mdast";
 import { defaultHandlers, toMarkdown, type Options, type Unsafe } from "mdast-util-to-markdown";
@@ -216,6 +219,29 @@ export function frontMatterMeta(front: string): { entries: MetaEntry[]; dropped:
 // --- 3. Transformation de l'arbre ----------------------------------------------------
 
 /** Données que l'écrivain ajoute aux nœuds. */
+/**
+ * P2 (0.5.0, D5) : note de bas de page écrite comme `pmd compile` (d2d8b89) : une
+ * directive de bloc `::: footnote {#id}` qui contient la note, précédée de `[label] `.
+ */
+interface PmdFootnote extends Parent {
+  type: "pmdFootnote";
+  /** Identifiant écrit `{#id}`, visé par les appels. */
+  id: string;
+  children: (BlockContent | DefinitionContent)[];
+}
+
+declare module "mdast" {
+  interface RootContentMap {
+    pmdFootnote: PmdFootnote;
+  }
+}
+
+/** Identifiant d'une note, comme `footnote_id` de `pmd compile` (ASCII, `_` gardé). */
+function footnoteId(label: string): string {
+  // Un caractère (point de code) donne un `-`, comme `chars()` de Rust.
+  return `fn-${Array.from(label, (ch) => (/^[A-Za-z0-9_]$/u.test(ch) ? ch : "-")).join("")}`;
+}
+
 interface PmdData {
   /** Identifiant écrit `{#id}` en fin de titre (titre visé par un lien `#…`). */
   pmdId?: string;
@@ -372,6 +398,14 @@ function analyze(source: ExportSource): Analysis {
   const images: PendingImage[] = [];
   let footnoteDefinitions = 0;
   let footnoteReferences = 0;
+  // P2 (0.5.0) : notes retirées de leur place, écrites en fin de document ; appels
+  // reliés à leur note par l'identifiant normalisé du Markdown.
+  const notes = new Map<string, FootnoteDefinition>();
+  const calls: { link: Link; identifier: string }[] = [];
+  walk(tree, (node) => {
+    if (node.type === "footnoteDefinition" && !notes.has(node.identifier))
+      notes.set(node.identifier, node);
+  });
 
   // Parcours avec remplacement : on collecte d'abord (l'arbre change ensuite).
   const work: { node: Nodes; parent: Parents }[] = [];
@@ -466,21 +500,28 @@ function analyze(source: ExportSource): Analysis {
         else if (languageId(node.lang) !== null) addLoss(losses, "codeColors");
         break;
       }
-      case "footnoteReference":
+      case "footnoteReference": {
         footnoteReferences++;
-        replaceIn(parent, node, [textNode(`[^${node.label ?? node.identifier}]`)]);
-        break;
-      case "footnoteDefinition": {
-        footnoteDefinitions++;
-        const def = node;
-        const label = textNode(`[^${def.label ?? def.identifier}]: `);
-        const children = [...def.children] as RootContent[];
-        const first = children[0];
-        if (first?.type === "paragraph") first.children.unshift(label);
-        else children.unshift({ type: "paragraph", children: [label] });
-        replaceIn(parent, node, children);
+        const label = node.label ?? node.identifier;
+        if (!notes.has(node.identifier)) {
+          replaceIn(parent, node, [textNode(`[^${label}]`)]);
+          break;
+        }
+        // Lien vers la note, identifiant posé plus bas (unique dans le document).
+        const link: Link = {
+          type: "link",
+          url: "",
+          title: null,
+          children: [textNode(`[${label}]`)],
+        };
+        calls.push({ link, identifier: node.identifier });
+        replaceIn(parent, node, [link]);
         break;
       }
+      case "footnoteDefinition":
+        footnoteDefinitions++;
+        replaceIn(parent, node, []); // écrite en fin de document
+        break;
       case "text":
         addLoss(losses, "wikiLinks", node.value.match(wiki)?.length ?? 0);
         break;
@@ -520,6 +561,32 @@ function analyze(source: ExportSource): Analysis {
   const ids = writtenIds(ranked);
   for (const [heading, id] of ids) heading.data = { ...heading.data, pmdId: id } as Heading["data"];
   for (const { link, heading } of anchored) link.url = `#${ids.get(heading) ?? ""}`;
+
+  // P2 (0.5.0, D5) : notes en fin de document, dans l'ordre de leur premier appel,
+  // puis celles sans appel (jamais perdues) ; identifiants uniques, distincts de ceux
+  // des titres.
+  const used = new Set(ids.values());
+  const noteIds = new Map<string, string>();
+  const order = [...new Set([...calls.map((c) => c.identifier), ...notes.keys()])].filter(
+    (identifier) => notes.has(identifier),
+  );
+  for (const identifier of order) {
+    const note = notes.get(identifier);
+    if (!note) continue;
+    const label = note.label ?? note.identifier;
+    const base = footnoteId(label);
+    let id = base;
+    for (let n = 1; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    noteIds.set(identifier, id);
+    const mark = textNode(`[${label}] `);
+    const children = [...note.children];
+    const first = children[0];
+    if (first?.type === "paragraph") first.children.unshift(mark);
+    else children.unshift({ type: "paragraph", children: [textNode(`[${label}]`)] });
+    tree.children.push({ type: "pmdFootnote", id, children });
+  }
+  for (const { link, identifier } of calls) link.url = `#${noteIds.get(identifier) ?? ""}`;
 
   // Images : pertes connues sans lecture (type d'adresse, extension refusée).
   for (const image of images) {
@@ -734,7 +801,11 @@ function collectCode(node: Nodes): string {
 export function blockDepth(tree: Root): number {
   let deepest = 0;
   const visit = (node: Nodes, depth: number): void => {
-    const here = node.type === "blockquote" || node.type === "listItem" ? depth + 1 : depth;
+    // P2 (0.5.0) : une note est dans une directive, qui compte pour un niveau (`hold`).
+    const here =
+      node.type === "blockquote" || node.type === "listItem" || node.type === "pmdFootnote"
+        ? depth + 1
+        : depth;
     if (here > deepest) deepest = here;
     if ("children" in node) for (const child of node.children) visit(child, here);
   };
@@ -791,6 +862,13 @@ export function writeBody(tree: Root): string {
     unsafe: PMD_UNSAFE,
     extensions: gfmExtensions(),
     handlers: {
+      // P2 (0.5.0) : directive de bloc, sans retrait (comme `pmd compile`).
+      pmdFootnote(node: PmdFootnote, _parent, state, info) {
+        const exit = state.enter("blockquote");
+        const inside = state.containerFlow(node, info);
+        exit();
+        return `::: footnote {#${node.id}}\n${inside}\n:::`;
+      },
       heading(node: Heading, parent, state, info) {
         const out = defaultHandlers.heading(node, parent, state, info);
         const id = (node.data as PmdData | undefined)?.pmdId;
@@ -830,7 +908,7 @@ function wrap(base64: string): string {
 }
 
 /** Section de style minimale : faces intégrées, page A4, police du texte et du code. */
-export function styleSection(faces: readonly PmdFaceId[]): string {
+export function styleSection(faces: readonly PmdFaceId[], footnotes = false): string {
   const lines = [`/* ${PMD_FONT_CREDIT} */`];
   for (const face of PMD_FACES.filter((f) => faces.includes(f.id))) {
     lines.push(
@@ -844,6 +922,8 @@ export function styleSection(faces: readonly PmdFaceId[]): string {
       'pre, code { font-family: "Noto Sans Mono"; font-weight: 400; font-style: normal; }',
     );
   }
+  // P2 (0.5.0) : même taille de note que `pmd compile`, seulement s'il y a des notes.
+  if (footnotes) lines.push("footnote { font-size: 0.9em; }");
   return lines.join("\n");
 }
 
@@ -884,7 +964,8 @@ export async function producePmd(source: ExportSource, services: PmdServices): P
   parts.push("%PMD:body");
   const body = writeBody(analysis.tree);
   if (body !== "") parts.push(body.replace(/\n$/u, ""));
-  parts.push("%PMD:style", styleSection(faces));
+  const footnotes = analysis.tree.children.some((node) => node.type === "pmdFootnote");
+  parts.push("%PMD:style", styleSection(faces, footnotes));
   for (const face of faces) {
     parts.push(`%PMD:asset ${face} font/ttf base64`, wrap(fonts.get(face) ?? ""));
   }

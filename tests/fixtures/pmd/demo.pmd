@@ -101,13 +101,17 @@ are never loaded.
 
 ## Footnotes
 
-Footnotes are kept as they are\[^1], even with several paragraphs\[^long].
+Footnotes are kept as they are[\[1\]](#fn-1), even with several paragraphs[\[long\]](#fn-long).
 
-\[^1]: A short footnote.
+::: footnote {#fn-1}
+\[1] A short footnote.
+:::
 
-\[^long]: A longer footnote.
+::: footnote {#fn-long}
+\[long] A longer footnote.
 
 With a second paragraph.
+:::
 %PMD:style
 /* Fonts: subsets of Noto Serif and Noto Sans Mono 2.015, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic), SIL Open Font License, Version 1.1 (https://openfontlicense.org). */
 @font-face { font-family: "Noto Serif"; src: url(asset:serif-regular); font-weight: 400; font-style: normal; }
@@ -118,6 +122,7 @@ With a second paragraph.
 @page { size: A4; margin: 25mm; }
 body { font-family: "Noto Serif"; }
 pre, code { font-family: "Noto Sans Mono"; font-weight: 400; font-style: normal; }
+footnote { font-size: 0.9em; }
 %PMD:asset serif-regular font/ttf base64
 AAEAAAANAIAAAwBQR0RFRhJzFyoAAAHYAAAApkdQT1NRaxxTAAAk9AAAJCxHU1VC5UXf4wAAE1wA
 ABGYT1MvMm0H39IAAAF4AAAAYGNtYXCunI/0AAACgAAAALRnbHlmj+o9eAAASSAAAIrCaGVhZCg0

@@ -4,20 +4,25 @@ title: Notes de bas de page
 %PMD:body
 # Notes de bas de page
 
-Une affirmation\[^1] et une autre\[^note].
+Une affirmation[\[1\]](#fn-1) et une autre[\[note\]](#fn-note).
 
-\[^1]: Première note.
+::: footnote {#fn-1}
+\[1] Première note.
+:::
 
-\[^note]: Note nommée,
+::: footnote {#fn-note}
+\[note] Note nommée,
 sur plusieurs lignes.
 
 Avec un second paragraphe.
+:::
 %PMD:style
 /* Fonts: subsets of Noto Serif and Noto Sans Mono 2.015, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic), SIL Open Font License, Version 1.1 (https://openfontlicense.org). */
 @font-face { font-family: "Noto Serif"; src: url(asset:serif-regular); font-weight: 400; font-style: normal; }
 @font-face { font-family: "Noto Serif"; src: url(asset:serif-bold); font-weight: 700; font-style: normal; }
 @page { size: A4; margin: 25mm; }
 body { font-family: "Noto Serif"; }
+footnote { font-size: 0.9em; }
 %PMD:asset serif-regular font/ttf base64
 AAEAAAANAIAAAwBQR0RFRhJzFyoAAAHYAAAApkdQT1NRaxxTAAAk9AAAJCxHU1VC5UXf4wAAE1wA
 ABGYT1MvMm0H39IAAAF4AAAAYGNtYXCunI/0AAACgAAAALRnbHlmj+o9eAAASSAAAIrCaGVhZCg0
