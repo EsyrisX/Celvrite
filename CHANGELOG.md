@@ -12,56 +12,69 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.5.0] - non publiée
 
-Export PDF sur Windows, Linux et macOS, sans boîte d'impression. La date sera posée
+Export PDF sur Windows, Linux et macOS, sans fenêtre d'impression. La date sera posée
 après la publication.
 
 ### Ajouté
 
-- « Exporter en PDF… » écrit le PDF directement, sous Windows, Linux et macOS, sans
-  passer par la fenêtre d'impression : pages numérotées « n / N », marges de 25 mm,
-  format A4 ou Letter à choisir dans les Paramètres (A4 par défaut). Il suit les règles
-  de l'export PMD : la même liste d'éléments perdus est montrée avant l'écriture
-  (formules et diagrammes gardés en texte, code sans couleurs...).
-- Refus clairs du PDF, avant toute question et tout dialogue, sans rien écrire :
-  caractères absents des polices (les premiers sont cités), écriture de droite à gauche
-  (hébreu, arabe), pas encore prise en charge. Sous Windows, le refus propose
-  « Imprimer… ».
-
-- Export PMD : grec et cyrillique acceptés (polices intégrées étendues) ; un document
-  qui en contient n'est plus refusé. Les fichiers exportés sont plus lourds : environ
-  170 Ko par face de police utilisée, environ 340 Ko pour un document court avec un
-  titre.
+- **Nouvel export PDF**, sur Windows, Linux et macOS (il ne fonctionnait jusqu'ici
+  que sous Windows) : « Exporter en PDF… » écrit le fichier directement, sans fenêtre
+  d'impression. Pages A4 ou Letter (réglage « Page du PDF » dans les Paramètres, A4
+  par défaut), marges de 25 mm, numéros de page « n / N » en bas. Le PDF a des
+  signets (les titres), des liens qui fonctionnent (adresses web, liens vers un titre,
+  appels de note) et un texte qu'on peut sélectionner et rechercher.
+- Avant l'écriture, la liste de ce que le PDF ne peut pas garder est montrée (la même
+  que pour l'export PMD) ; « Annuler » n'écrit rien.
+- **Refus clairs**, avant toute question, sans rien écrire : caractères absents des
+  polices (les premiers sont cités, par exemple un émoji ou un caractère chinois) ;
+  écriture de droite à gauche (hébreu, arabe), pas encore prise en charge. Sous
+  Windows, le message propose « Imprimer… ».
+- **Grec et cyrillique** dans les polices intégrées, pour le nouveau PDF et pour
+  l'export PMD : l'export PMD ne refuse plus un document qui en contient.
 
 ### Modifié
 
-- L'ancien export PDF par la fenêtre d'impression devient « Imprimer… », sous Windows
-  seulement ; sous Linux et macOS, où il ne fonctionnait pas, il disparaît des menus.
-  Le PDF d'un fichier PMD ouvert ne change pas (rendu fidèle).
-- Export PMD : les notes de bas de page ne restent plus en texte brut (`[^1]`) ; l'appel
-  devient `[1]`, lié à sa note, et les notes sont écrites en fin de document, comme le
-  fait l'outil de référence `pmd compile`.
-- Fichiers de la release : noms stables, sans numéro de version
+- L'ancien export PDF, qui passait par la fenêtre d'impression, devient
+  **« Imprimer… »**, sous Windows seulement : il garde les couleurs du code, les
+  formules et les diagrammes. Sous Linux et macOS, où il ne fonctionnait pas, il
+  disparaît des menus. Le PDF d'un fichier PMD ouvert ne change pas (rendu fidèle).
+- **Notes de bas de page** (nouveau PDF et export PMD) : elles ne restent plus en
+  texte brut (`[^1]`) ; l'appel devient `[1]`, lié à sa note, et les notes sont
+  écrites en fin de document.
+- **Noms des fichiers de la release** stables, sans numéro de version
   (`Celvrite-windows-x64-setup.exe`, `Celvrite-windows-x64-en-US.msi`,
   `Celvrite-windows-x64-fr-FR.msi`, `Celvrite-linux-amd64.deb`,
   `Celvrite-linux-x86_64.rpm`, `Celvrite-linux-amd64.AppImage`,
-  `Celvrite-macos-universal.dmg`), pour des liens de téléchargement qui visent toujours
-  la dernière version. La version se lit dans « À propos » et sur la page de la release.
-  Les versions déjà publiées gardent leurs noms.
+  `Celvrite-macos-universal.dmg`) : un lien de téléchargement vise toujours la dernière
+  version. La version se lit dans « À propos de Celvrite » (en bas des Paramètres) et
+  sur la page de la release. Les versions déjà publiées gardent leurs noms.
+- Les fichiers PMD exportés sont plus lourds, à cause des polices étendues : environ
+  170 Ko par face utilisée, environ 340 Ko pour un document court avec un titre.
 
 ### Corrigé
 
 - Export PMD : une image SVG qui contient du texte, un dégradé, un motif ou un effet
   était gardée sans rien dire ; le fichier s'ouvrait, mais l'outil de référence ne
   pouvait pas en faire un PDF. Elle est maintenant remplacée par son texte alternatif,
-  et la perte est annoncée avant l'export.
+  et la perte est annoncée avant l'export (de même dans le nouveau PDF).
+
+### Limites connues
+
+- Dans le nouveau PDF, les couleurs du code disparaissent, et les formules et les
+  diagrammes restent en texte source. Sous Windows, « Imprimer… » les garde, et la
+  question des pertes le rappelle. Montrer les diagrammes Mermaid et les formules
+  KaTeX dans le PDF est l'objectif principal de la 0.6.0 ; la coloration du code y sera
+  étudiée.
+- Émojis, écritures chinoise, japonaise et coréenne, et écriture de droite à gauche :
+  refusés par le nouveau PDF et par l'export PMD.
 
 ### Développement
 
-- Moteur du nouvel export PDF : commande Rust qui met en page le document PMD produit
-  en mémoire (même chemin que l'export PDF d'un PMD ouvert) et écrit le PDF ; PDF
-  identique octet pour octet à celui de `pmd pdf` pour chaque fichier de test, en A4
-  et en Letter avec numéros de page. La mise en page est vérifiée avant la question des
-  pertes (commande à part), puis refaite à l'écriture.
+- Le nouveau PDF passe par le document PMD, produit en mémoire et jamais écrit, puis
+  par la mise en page de `pmd-layout` (même code que `pmd pdf`) : PDF identique octet
+  pour octet à celui de l'outil pour chaque fichier de test, en A4 et en Letter. La
+  mise en page est vérifiée avant la question des pertes, puis refaite à l'écriture.
+- Version 0.5.0 dans `package.json`, `Cargo.toml` et `tauri.conf.json`.
 
 ## [0.4.2] - 2026-12-28
 
