@@ -1057,6 +1057,41 @@ Puis `Get-FileHash *.md > avant.txt`.
 | 51.13 | Paramètres, langue English, redémarrer ; refaire 51.2 et 51.8 | Les questions et les refus sont en anglais, sans texte manquant. Remettre le français |
 | 51.14 | Fermer Celvrite. `Get-FileHash *.md > apres.txt`, puis `Compare-Object (Get-Content avant.txt) (Get-Content apres.txt)` | Aucune différence : aucun export n'a modifié un document |
 
+## Version 0.5.1, étape 3 : question et réglage des mises à jour
+
+Cette recette se fait sur les installateurs de **l'essai à blanc** de `release.yml`
+lancé sur `version/0.5.1` à `99d548f` (run 52717545345, artefact
+`celvrite-installers-Windows`, fichier `Celvrite-windows-x64-setup.exe`).
+L'application s'affiche encore **0.5.0** (la version change à l'étape 4).
+
+À cette étape, aucune release ne contient encore de fichier `latest.json` : chaque
+vérification **échoue donc en silence**, et c'est ce qu'on vérifie ici. Les bandeaux,
+« Mettre à jour et redémarrer » et « Voir la version » se vérifieront à l'étape 4,
+sur le dépôt d'essai.
+
+Préparation :
+
+1. Installer l'artefact par-dessus la version installée, puis fermer Celvrite.
+2. Mettre de côté les réglages pour simuler un premier lancement :
+   `Rename-Item "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\EBWebView" EBWebView.sauve`
+3. Journal, à relire après chaque cas :
+   `Get-Content "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\logs\celvrite.log" -Tail 15`
+
+| # | Cas | Attendu |
+|---|---|---|
+| 52.1 | Lancer Celvrite | La fenêtre s'affiche, puis la question « Mises à jour de Celvrite » : le texte validé (« Celvrite peut chercher une nouvelle version à chaque lancement… sa signature est vérifiée. »), la phrase sur les paquets du système et le MSI, une liste « À chaque lancement » sur « Choisissez… » (rien de présélectionné), les boutons « Valider » et « Plus tard » |
+| 52.2 | « Valider » sans rien choisir | Message : choisir une des trois réponses ou « Plus tard ». La question reste ouverte |
+| 52.3 | « Plus tard ». Attendre 10 s, lire le journal | Rien ne s'affiche. Le journal contient `maj.question.sans-réponse` et **aucune** ligne « mise à jour : vérification » |
+| 52.4 | Fermer et relancer Celvrite | La question revient |
+| 52.5 | Choisir « Ne jamais vérifier », Valider. Attendre 10 s, lire le journal | Rien ne s'affiche ; aucune ligne « mise à jour : vérification » |
+| 52.6 | Fermer et relancer | Plus de question. Paramètres : « Mises à jour au lancement » montre « Ne jamais vérifier » avec le même texte que la question |
+| 52.7 | Dans les Paramètres, choisir « Me prévenir seulement ». Attendre 10 s, lire le journal | Une seule ligne « mise à jour : vérification (Notify, SelfUpdate) », puis « vérification impossible » : aucune release n'a encore de `latest.json`. **Aucun message, aucun bandeau** |
+| 52.8 | Rechoisir « Mettre à jour automatiquement » dans les Paramètres (même lancement) | Aucune nouvelle ligne « vérification » : une seule par lancement |
+| 52.9 | Fermer et relancer | Plus de question. Environ 5 s après l'affichage : une ligne « vérification (Auto, SelfUpdate) », puis « vérification impossible ». Rien d'affiché |
+| 52.10 | Couper le réseau (Wi-Fi ou câble), relancer, ouvrir et enregistrer un document | Rien d'affiché, Celvrite marche normalement ; le journal dit « vérification impossible ». Rétablir le réseau |
+| 52.11 | Paramètres, langue English, redémarrer. Paramètres, « Updates at startup » | Choix et texte en anglais (« Celvrite can look for a new version each time it starts… »), sans texte manquant. Remettre le français |
+| 52.12 | Fermer Celvrite. Supprimer le dossier `EBWebView` créé par la recette, puis `Rename-Item "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\EBWebView.sauve" EBWebView`. Relancer | Les réglages d'avant la recette sont revenus. Si aucun choix n'y était enregistré, la question est posée : répondre selon ta préférence |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
