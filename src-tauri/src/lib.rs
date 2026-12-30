@@ -31,6 +31,8 @@ mod pmd_svg;
 mod recent;
 mod recovery;
 mod registry;
+// UP2 (0.5.1) : mises à jour au lancement, avec accord (docs/MISES-A-JOUR-ETUDE.md).
+mod update;
 mod watch;
 
 /// Délai au-delà duquel Rust affiche lui-même la fenêtre (voir `setup`).
@@ -191,6 +193,8 @@ pub fn run() {
         .manage(commands::PendingSaveAs::new())
         // 6.1 : fichiers reçus du système, en attente d'ouverture par le front.
         .manage(launch::LaunchQueue::new())
+        // UP2 (0.5.1) : vérification de ce lancement et mise à jour prête.
+        .manage(update::UpdateState::default())
         .on_window_event(on_window_event)
         // 6.4 : « Quitter » du menu macOS (Cmd+Q) demande la fermeture de la fenêtre.
         .on_menu_event(menu::on_menu_event)
@@ -280,6 +284,8 @@ pub fn run() {
             commands::export_pmd_pdf,
             commands::export_markdown_pdf,
             commands::check_markdown_pdf,
+            commands::update_check,
+            commands::update_install,
             commands::pmd_export_info,
             commands::confirm_reload,
             commands::ask_choice,

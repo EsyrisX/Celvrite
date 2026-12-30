@@ -182,7 +182,11 @@
     },
     "check_markdown_pdf": {
       "pmd": "%PMD-0.1\n%PMD:meta\n%PMD:body\n# Titre\n%PMD:end\n"
-    }
+    },
+    "update_check": {
+      "mode": "auto"
+    },
+    "update_install": {}
   },
   "results": {
     "OpenedFile": {
@@ -346,6 +350,30 @@
           }
         ]
       }
+    },
+    "UpdateUpToDate": {
+      "kind": "upToDate"
+    },
+    "UpdateAvailable": {
+      "kind": "available",
+      "version": "0.5.2",
+      "page": "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2",
+      "notifyReason": "systemPackage"
+    },
+    "UpdateReady": {
+      "kind": "ready",
+      "version": "0.5.2",
+      "page": "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2"
+    },
+    "UpdateFailed": {
+      "kind": "failed"
+    },
+    "UpdateInstallNotReady": {
+      "kind": "notReady"
+    },
+    "UpdateInstallFailed": {
+      "kind": "failed",
+      "detail": "permission denied"
     }
   }
 }

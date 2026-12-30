@@ -68,3 +68,11 @@ lto = true
 opt-level = "s"
 strip = true
 codegen-units = 1
+
+# UP2 (0.5.1) : tests des mises à jour. Application simulée (`tauri::test`), et une clé
+# minisign créée pendant le test pour signer de fausses mises à jour (MIT), encodées en
+# base64 comme les fichiers de `tauri signer`.
+[dev-dependencies]
+tauri = { version = "2.13.1", features = ["test"] }
+minisign = "=0.11.0"
+base64 = "0.22"

@@ -15,6 +15,8 @@ import type {
   PmdPreview,
   PmdExportInfo,
   MarkdownPdfCheck,
+  UpdateInstallOutcome,
+  UpdateStatus,
   PmdPdfOutcome,
   PmdSaveAsOutcome,
   PmdSaveAsPick,
@@ -46,6 +48,7 @@ const {
   tauriPmdApi,
   tauriPmdExportApi,
   tauriMarkdownPdfApi,
+  tauriUpdateApi,
   tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
@@ -150,6 +153,9 @@ describe("contrat IPC (TS -> Rust)", () => {
           "notes.md",
         ),
     ],
+    // UP2 (0.5.1) : mises à jour (appelées à l'étape 3, après l'accord de l'utilisateur).
+    ["update_check", () => tauriUpdateApi.check("auto")],
+    ["update_install", () => tauriUpdateApi.install()],
     // I2 (0.5.0) : vérification du nouvel export PDF, avant la question des pertes.
     [
       "check_markdown_pdf",
@@ -323,6 +329,29 @@ describe("contrat IPC : résultats (côté TypeScript)", () => {
     expect(written).toEqual(contract.results.PmdPdfWritten);
     const info: PmdExportInfo = { losses: ["assetImages", "style"], title: "Rapport" };
     expect(info).toEqual(contract.results.PmdExportInfo);
+  });
+
+  it("UP2 (0.5.1) : réponses des mises à jour, mêmes champs que Rust", () => {
+    const page = "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2";
+    const statuses: [UpdateStatus, string][] = [
+      [{ kind: "upToDate" }, "UpdateUpToDate"],
+      [
+        { kind: "available", version: "0.5.2", page, notifyReason: "systemPackage" },
+        "UpdateAvailable",
+      ],
+      [{ kind: "ready", version: "0.5.2", page }, "UpdateReady"],
+      [{ kind: "failed" }, "UpdateFailed"],
+    ];
+    for (const [status, name] of statuses) {
+      expect(status, name).toEqual(contract.results[name as keyof typeof contract.results]);
+    }
+    const outcomes: [UpdateInstallOutcome, string][] = [
+      [{ kind: "notReady" }, "UpdateInstallNotReady"],
+      [{ kind: "failed", detail: "permission denied" }, "UpdateInstallFailed"],
+    ];
+    for (const [outcome, name] of outcomes) {
+      expect(outcome, name).toEqual(contract.results[name as keyof typeof contract.results]);
+    }
   });
 
   it("I2 (0.5.0) : vérification du nouvel export PDF, mêmes champs que Rust", () => {

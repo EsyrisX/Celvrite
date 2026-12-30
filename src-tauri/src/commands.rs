@@ -1133,6 +1133,30 @@ pub async fn export_markdown_pdf(
     })
 }
 
+/// UP2 (0.5.1) : vérifie s'il existe une version plus récente, avec le choix de
+/// l'utilisateur (U1 : le front ne l'appelle qu'après son accord). Une seule
+/// vérification par lancement ; une erreur donne `Failed`, sans détail (U2).
+#[tauri::command]
+pub async fn update_check(
+    app: AppHandle,
+    state: State<'_, crate::update::UpdateState>,
+    mode: crate::update::UpdateMode,
+) -> AppResult<crate::update::UpdateStatus> {
+    let kind = crate::update::current_install_kind();
+    Ok(crate::update::check_once(&app, &state, mode, kind, crate::update::CHECK_TIMEOUT).await)
+}
+
+/// UP2 (0.5.1) : installe la mise à jour prête et redémarre Celvrite. Le front ne
+/// l'appelle qu'après le clic « Mettre à jour et redémarrer » et les questions de
+/// fermeture (décision 13, règle 5).
+#[tauri::command]
+pub async fn update_install(
+    app: AppHandle,
+    state: State<'_, crate::update::UpdateState>,
+) -> AppResult<crate::update::UpdateInstallOutcome> {
+    Ok(crate::update::install(&app, &state).await)
+}
+
 /// I2 (0.5.0) : résultat de `check_markdown_pdf`.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(
@@ -2100,6 +2124,10 @@ mod ipc_contract {
             "u64" => serde_json::from_value::<u64>(v).map(drop),
             "crate::export::ExportFormat" => {
                 serde_json::from_value::<crate::export::ExportFormat>(v).map(drop)
+            }
+            // UP2 (0.5.1) : choix de l'utilisateur pour la vérification.
+            "crate::update::UpdateMode" => {
+                serde_json::from_value::<crate::update::UpdateMode>(v).map(drop)
             }
             other => panic!("type `{other}` ({command}.{arg}) : à ajouter au test de contrat"),
         };

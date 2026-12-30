@@ -374,6 +374,45 @@ export interface MarkdownPdfApi {
   exportPdf(docId: DocId | null, pmd: string, suggestedName: string): Promise<PmdPdfOutcome>;
 }
 
+/**
+ * UP2 (0.5.1) : mises à jour au lancement (`src-tauri/src/update.rs`). Le front
+ * n'appelle `check` qu'avec le choix de l'utilisateur, après son accord (U1) ; jamais
+ * pour « Ne jamais vérifier ». Branché à l'étape 3 (interface).
+ */
+export type UpdateMode = "auto" | "notify";
+
+/** Pourquoi ce format installé ne se met pas à jour lui-même (U5, décision 5). */
+export type UpdateNotifyReason = "systemPackage" | "msi" | "unknown";
+
+export type UpdateStatus =
+  | { kind: "upToDate" }
+  | {
+      kind: "available";
+      version: string;
+      /** Page de la release (bandeau « Celvrite X.Y.Z est disponible », U3). */
+      page: string;
+      notifyReason: UpdateNotifyReason | null;
+    }
+  /** Téléchargée, signature vérifiée : « Mettre à jour et redémarrer » (U4). */
+  | { kind: "ready"; version: string; page: string }
+  /** Hors ligne, erreur, signature fausse : rien à afficher (U2). */
+  | { kind: "failed" };
+
+/** Installation qui n'a pas eu lieu (réussie, elle redémarre Celvrite sans répondre). */
+export type UpdateInstallOutcome = { kind: "notReady" } | { kind: "failed"; detail: string };
+
+export interface UpdateApi {
+  /** Une seule vérification par lancement : un second appel redonne la première réponse. */
+  check(mode: UpdateMode): Promise<UpdateStatus>;
+  /** Seulement après le clic et les questions de fermeture (décision 13, règle 5). */
+  install(): Promise<UpdateInstallOutcome>;
+}
+
+export const tauriUpdateApi: UpdateApi = {
+  check: (mode) => invoke<UpdateStatus>("update_check", { mode }),
+  install: () => invoke<UpdateInstallOutcome>("update_install", {}),
+};
+
 /** I2 (0.5.0) : résultat de `check_markdown_pdf`. */
 export type MarkdownPdfCheck = { kind: "ok" } | { kind: "refused"; refusal: PmdRefusal };
 

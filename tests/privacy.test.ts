@@ -33,6 +33,23 @@ describe("G3 : section Privacy du README", () => {
     expect(policy.slice(0, policy.indexOf("\n## ", 1))).toContain("[Privacy](#privacy)");
   });
 
+  // UP2 (0.5.1) : la vérification des mises à jour existe côté Rust (`update.rs`) mais
+  // rien ne l'appelle encore : la phrase « no feature of Celvrite connects to the
+  // network » reste vraie. Dès que l'interface l'appelle (étape 3), cette section doit
+  // décrire la vérification (latest.json, ce que voit GitHub) et cette phrase changer.
+  it("UP2 (0.5.1) : vérification des mises à jour décrite dès qu'elle est appelée", () => {
+    const callers = filesUnder(join(root, "src"), /\.ts$/u).filter(
+      (f) =>
+        !f.endsWith(join("ipc", "index.ts")) &&
+        /tauriUpdateApi|update_check/u.test(readFileSync(f, "utf8")),
+    );
+    const described = flat(privacy).includes("latest.json");
+    expect(described).toBe(callers.length > 0);
+    expect(flat(privacy).includes("no feature of Celvrite connects to the network")).toBe(
+      callers.length === 0,
+    );
+  });
+
   it("décrit l'exception de l'installateur Windows (WebView2 téléchargé s'il manque)", () => {
     // Réglage par défaut de Tauri (webviewInstallMode : downloadBootstrapper) : si un
     // autre mode est choisi un jour, revoir cette phrase.
