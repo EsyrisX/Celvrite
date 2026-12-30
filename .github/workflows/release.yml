@@ -9,9 +9,12 @@
 #   3. build     : tauri-action construit les installateurs (sans rien publier) ;
 #                  Linux dans un conteneur ubuntu:22.04 sur un exécuteur
 #                  ubuntu-24.04 (N4, 0.4.2), glibc des paquets vérifiée (E3) ;
-#                  installateurs renommés en noms stables (R1, 0.5.0) ;
-#   4. assemble  : vérifie la liste exacte des fichiers, calcule SHA256SUMS.txt sur
-#                  ces fichiers et prépare les notes (.github/release-notes.md) ;
+#                  installateurs renommés en noms stables (R1, 0.5.0) ; pour une
+#                  étiquette, signés pour les mises à jour (UR4, 0.5.1, voir plus bas) ;
+#   4. assemble  : pour une étiquette, écrit et vérifie latest.json
+#                  (scripts/update-manifest.mjs) ; vérifie la liste exacte des
+#                  fichiers, calcule SHA256SUMS.txt sur ces fichiers et prépare les
+#                  notes (.github/release-notes.md) ;
 #   5. draft     : crée le brouillon « Celvrite <version> » avec ces fichiers. Rien
 #                  n'est jamais publié automatiquement : EsyrisX fait la recette sur
 #                  les installateurs du brouillon, puis le publie à la main.
@@ -20,9 +23,19 @@
 # le résultat (installateurs, SHA256SUMS.txt, notes) est un artefact du run. C'est
 # la manière d'essayer ce workflow sans étiquette (voir ARCHITECTURE.md).
 #
+# Signature des mises à jour (UR4, 0.5.1) : la clé privée est dans les secrets
+# TAURI_SIGNING_PRIVATE_KEY et TAURI_SIGNING_PRIVATE_KEY_PASSWORD de l'environnement
+# « release », que GitHub ne donne qu'aux étiquettes v* (règle posée par EsyrisX).
+# - Étiquette poussée : publication SIGNÉE, décidée par l'événement et non par la
+#   présence des secrets. Le job build (seul à voir l'environnement) refuse de
+#   construire sans clé : jamais de release sans signature ni latest.json.
+# - Lancement manuel : essai à blanc SANS secret, ni signature, ni latest.json
+#   (src-tauri/tauri.unsigned.json), dit dans le résumé du run.
+#
 # Sécurité (dépôt public) : permissions en lecture partout, « contents: write »
 # seulement pour le job draft ; actions tierces épinglées par empreinte de commit,
-# version en commentaire ; aucun secret autre que GITHUB_TOKEN ; pas de cache
+# version en commentaire ; aucun secret autre que GITHUB_TOKEN et, pour le seul job
+# build d'une étiquette, la clé de signature ; pas de cache
 # (un cache rempli par une autre branche ne doit pas entrer dans un binaire publié) ;
 # les valeurs venant de l'événement passent par des variables d'environnement,
 # jamais directement dans un script. Jamais déclenché par une pull request.
@@ -50,6 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.check.outputs.version }}
+      signed: ${{ steps.mode.outputs.signed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +109,27 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Version : $version"
+      # UR4 (0.5.1) : publication signée pour une étiquette poussée, et seulement elle.
+      # Décidé par l'événement : une étiquette sans secret échoue au job build, elle ne
+      # devient jamais une publication sans signature.
+      - name: Mode (publication signée ou essai à blanc)
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "### Publication signée (étiquette) : signatures et latest.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Essai à blanc : SANS signature ni latest.json"
+              echo ""
+              echo "L'environnement « release » (clé de signature) n'est donné qu'aux étiquettes v*."
+              echo "Ce run construit et vérifie les installateurs sans les signer ; rien n'est publié."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       # N3 (0.2.0) : pas de publication tant qu'une image d'identité ou une icône
       # contient encore l'ancien nom (essai à blanc : avertissement seulement).
       - name: Images d'identité sans l'ancien nom
@@ -204,6 +239,10 @@ jobs:
     name: Installateurs (${{ matrix.os }})
     needs: [version, tests]
     runs-on: ${{ matrix.os }}
+    # UR4 (0.5.1) : environnement « release » (clé de signature) pour une étiquette
+    # seulement ; aucun environnement pour un essai à blanc (que GitHub refuserait
+    # d'ailleurs : l'environnement n'accepte que les étiquettes v*).
+    environment: ${{ needs.version.outputs.signed == 'true' && 'release' || '' }}
     # N4 (0.4.2) : Linux construit dans un conteneur (voir la matrice) ; vide, donc
     # sans conteneur, pour Windows et macOS.
     container: ${{ matrix.container }}
@@ -215,8 +254,11 @@ jobs:
           # construction suit Cargo.lock (dépendances git épinglées comprises).
           - os: windows-latest
             args: "-- --locked"
+            # UR4 : signatures recueillies pour les seuls fichiers de latest.json (le
+            # MSI est signé par Tauri mais prévient seulement : décision 5).
             files: |
               src-tauri/target/release/bundle/nsis/*.exe
+              src-tauri/target/release/bundle/nsis/*.exe.sig
               src-tauri/target/release/bundle/msi/*.msi
           # E3 (0.1.1), N4 (0.4.2) : construits sur Ubuntu 22.04 (glibc 2.35), pour que
           # le .deb, le .rpm et l'AppImage fonctionnent sur plus de distributions.
@@ -235,13 +277,19 @@ jobs:
             glibc-appimage: "2.35"
             files: |
               src-tauri/target/release/bundle/deb/*.deb
+              src-tauri/target/release/bundle/deb/*.deb.sig
               src-tauri/target/release/bundle/rpm/*.rpm
+              src-tauri/target/release/bundle/rpm/*.rpm.sig
               src-tauri/target/release/bundle/appimage/*.AppImage
+              src-tauri/target/release/bundle/appimage/*.AppImage.sig
           - os: macos-latest
             # Un seul .dmg pour Intel et Apple Silicon.
             args: --target universal-apple-darwin -- --locked
+            # UR4 : archive de mise à jour (.app.tar.gz) et sa signature, avec le .dmg.
             files: |
               src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+              src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
+              src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
     steps:
       # N4 (0.4.2) : dans le conteneur ubuntu:22.04, on est root (pas de sudo) et l'image
       # est minimale : git, certificats et outils en plus de ce que demande Tauri
@@ -310,32 +358,59 @@ jobs:
       - name: Installation des dépendances JS
         run: pnpm install --frozen-lockfile
 
+      # UR4 (0.5.1) : publication sans clé de signature = échec, avant toute
+      # construction (jamais de release sans signature). La valeur n'est jamais
+      # affichée : seule sa présence est testée.
+      - name: Clé de signature présente (publication)
+        if: needs.version.outputs.signed == 'true'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::clé de signature absente : environnement « release » non donné à ce run"
+            exit 1
+          fi
+          echo "Clé de signature présente."
+
       # Construction seule : sans tagName, releaseName ni releaseId, tauri-action ne
       # crée aucune release et n'envoie rien (le job n'a d'ailleurs pas le droit
       # d'écrire). Le brouillon est créé par le job draft, avec la liste vérifiée.
+      # UR4 (0.5.1) : étiquette : signatures (createUpdaterArtifacts, clé de
+      # l'environnement) ; essai à blanc : tauri.unsigned.json, ni clé ni signature.
       - name: Construction (tauri-action)
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           # N4 (0.4.2) : linuxdeploy (AppImage) est lui-même une AppImage ; dans un
           # conteneur, pas de FUSE : il s'extrait puis s'exécute. Sans effet ailleurs.
           APPIMAGE_EXTRACT_AND_RUN: "1"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
-          args: ${{ matrix.args }}
+          args: ${{ needs.version.outputs.signed != 'true' && '--config src-tauri/tauri.unsigned.json' || '' }} ${{ matrix.args }}
 
       # R1 (0.5.0, D11) : noms stables, sans numéro de version
       # (releases/latest/download/<nom>). Refus d'un fichier manquant, en double ou au
       # nom inattendu (scripts/release-files.mjs, `stable`) : rien n'est publié.
+      # UR4 (0.5.1) : publication signée (--signed) : chaque signature attendue doit
+      # exister, sinon rien n'est renommé et le run échoue.
       - name: Noms stables des installateurs
         shell: bash
         env:
           VERSION: ${{ needs.version.outputs.version }}
           RUNNER_SYSTEM: ${{ runner.os }}
           FILES: ${{ matrix.files }}
+          SIGNED: ${{ needs.version.outputs.signed }}
         run: |
+          # Un motif sans fichier disparaît (les .sig d'un essai à blanc) : les fichiers
+          # manquants sont signalés par release-files.mjs, pas par le shell.
+          shopt -s nullglob
+          mode=()
+          [ "$SIGNED" = "true" ] && mode=(--signed)
           # FILES : motifs de la matrice, développés par le shell.
           # shellcheck disable=SC2086
-          node scripts/release-files.mjs stable "$VERSION" "$RUNNER_SYSTEM" installers $FILES
+          node scripts/release-files.mjs stable "${mode[@]}" "$VERSION" "$RUNNER_SYSTEM" installers $FILES
 
       # Les paquets Linux ne doivent pas exiger une glibc plus récente qu'annoncé.
       - name: glibc minimale des paquets Linux
@@ -382,9 +457,34 @@ jobs:
           mkdir release
           find downloaded -type f -exec mv -n -t release {} +
           [ -z "$(find downloaded -type f)" ] || { echo "::error::noms en double"; exit 1; }
-      - name: Liste exacte des fichiers et SHA256SUMS.txt
+      # UR4 (0.5.1) : étiquette : les signatures sortent de la release (jamais
+      # publiées, décision 6) et latest.json est écrit après vérification de chacune
+      # contre la clé publique de tauri.conf.json. Essai à blanc : aucune signature.
+      - name: latest.json (publication signée)
+        if: needs.version.outputs.signed == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          node scripts/release-files.mjs check release
+          mkdir signatures
+          find release -maxdepth 1 -name '*.sig' -exec mv -n -t signatures {} +
+          node scripts/update-manifest.mjs "$VERSION" release signatures
+      - name: Aucune signature dans un essai à blanc
+        if: needs.version.outputs.signed != 'true'
+        run: |
+          if [ -n "$(find release -name '*.sig')" ]; then
+            echo "::error::signature inattendue dans un essai à blanc"
+            exit 1
+          fi
+          echo "Essai à blanc : installateurs non signés, pas de latest.json." >> "$GITHUB_STEP_SUMMARY"
+      - name: Liste exacte des fichiers et SHA256SUMS.txt
+        env:
+          SIGNED: ${{ needs.version.outputs.signed }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then
+            node scripts/release-files.mjs check --signed release
+          else
+            node scripts/release-files.mjs check release
+          fi
           (cd release && sha256sum --check SHA256SUMS.txt)
       - name: Notes de version
         env:
@@ -403,7 +503,8 @@ jobs:
     name: Brouillon de release (jamais publié automatiquement)
     needs: [version, assemble]
     # Uniquement pour une étiquette poussée : jamais pour un lancement manuel.
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    # UR4 (0.5.1) : et seulement une publication signée.
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.version.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -420,8 +521,10 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           cd out/release
-          # Les fichiers joints sont exactement ceux de SHA256SUMS.txt (revérifiés).
+          # Les fichiers joints sont exactement ceux de SHA256SUMS.txt (revérifiés),
+          # latest.json compris (UR4).
           sha256sum --check SHA256SUMS.txt
+          grep -q '  latest.json$' SHA256SUMS.txt || { echo "::error::latest.json absent"; exit 1; }
           mapfile -t files < <(awk '{print $2}' SHA256SUMS.txt)
           gh release create "$TAG" --draft --verify-tag \
             --title "Celvrite $VERSION" --notes-file ../release-notes.md \

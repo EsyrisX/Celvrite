@@ -72,10 +72,18 @@ describe("release.yml : sécurité", () => {
     expect(release).not.toMatch(/write-all|id-token|packages: write/u);
   });
 
-  it("aucun secret autre que GITHUB_TOKEN", () => {
+  it("aucun secret autre que GITHUB_TOKEN, et la clé de signature pour le seul job build", () => {
+    // UR4 (0.5.1) : modifié. La clé de signature des mises à jour (environnement
+    // « release », étiquettes v* seulement) s'ajoute, uniquement dans le job build.
     const secrets = [...release.matchAll(/secrets\.(\w+)/gu)].map((m) => m[1]);
     expect(secrets.length).toBeGreaterThan(0);
-    expect(new Set(secrets)).toEqual(new Set(["GITHUB_TOKEN"]));
+    expect(new Set(secrets)).toEqual(
+      new Set(["GITHUB_TOKEN", "TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"]),
+    );
+    for (const name of ["version", "tests", "assemble", "draft"]) {
+      expect(job(release, name), name).not.toMatch(/secrets\.TAURI_/u);
+    }
+    expect(job(release, "draft")).toContain("secrets.GITHUB_TOKEN");
   });
 
   it("les valeurs de l'événement ne sont jamais insérées directement dans un script", () => {
@@ -276,8 +284,9 @@ describe("R1 (0.5.0, D11) : noms stables des installateurs", () => {
 
   it("release.yml renomme après la construction, avant glibc et l'artefact", () => {
     const build = job(release, "build");
+    // UR4 (0.5.1) : modifié. `--signed` est ajouté pour une publication signée.
     const rename = build.indexOf(
-      'node scripts/release-files.mjs stable "$VERSION" "$RUNNER_SYSTEM" installers $FILES',
+      'node scripts/release-files.mjs stable "${mode[@]}" "$VERSION" "$RUNNER_SYSTEM" installers $FILES',
     );
     expect(rename).toBeGreaterThan(build.indexOf("uses: tauri-apps/tauri-action@"));
     expect(rename).toBeLessThan(build.indexOf("sh scripts/check-glibc.sh"));
@@ -287,6 +296,77 @@ describe("R1 (0.5.0, D11) : noms stables des installateurs", () => {
     // L'artefact ne contient que le dossier des noms stables.
     expect(build).toContain("path: installers/");
     expect(build).not.toContain("path: ${{ matrix.files }}");
+  });
+});
+
+describe("UR4 (0.5.1) : release signée, essai à blanc sans secrets", () => {
+  const version = job(release, "version");
+  const build = job(release, "build");
+  const assemble = job(release, "assemble");
+
+  it("signée seulement pour une étiquette poussée, décidé par l'événement (jamais par les secrets)", () => {
+    expect(version).toContain("signed: ${{ steps.mode.outputs.signed }}");
+    expect(version).toContain('if [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "tag" ]; then');
+    expect(code(version)).not.toMatch(/secrets\./u);
+    // Le résumé du run dit clairement un essai à blanc.
+    expect(version).toContain("Essai à blanc : SANS signature ni latest.json");
+  });
+
+  it("environnement « release » pour le seul job build, et seulement s'il est signé", () => {
+    expect(build).toContain(
+      "environment: ${{ needs.version.outputs.signed == 'true' && 'release' || '' }}",
+    );
+    expect(code(release).match(/^\s+environment:/gmu)).toHaveLength(1);
+  });
+
+  it("étiquette sans clé : échec avant toute construction, sans afficher la clé", () => {
+    const check = build.indexOf("- name: Clé de signature présente (publication)");
+    const tauri = build.indexOf("- name: Construction (tauri-action)");
+    expect(check).toBeGreaterThan(0);
+    expect(check).toBeLessThan(tauri);
+    const step = build.slice(check, tauri);
+    expect(step).toContain("if: needs.version.outputs.signed == 'true'");
+    expect(step).toContain('if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then');
+    expect(step).toContain("exit 1");
+    expect(code(step)).not.toMatch(/echo[^\n]*\$TAURI_SIGNING/u);
+  });
+
+  it("essai à blanc : tauri.unsigned.json (ni clé ni signature) ; étiquette : signatures", () => {
+    expect(build).toContain(
+      "args: ${{ needs.version.outputs.signed != 'true' && '--config src-tauri/tauri.unsigned.json' || '' }} ${{ matrix.args }}",
+    );
+    for (const sig of [
+      "nsis/*.exe.sig",
+      "deb/*.deb.sig",
+      "rpm/*.rpm.sig",
+      "appimage/*.AppImage.sig",
+      "macos/*.app.tar.gz",
+      "macos/*.app.tar.gz.sig",
+    ]) {
+      expect(build).toContain(sig);
+    }
+    expect(build).not.toContain("*.msi.sig");
+    expect(build).toContain("shopt -s nullglob");
+    expect(build).toContain('[ "$SIGNED" = "true" ] && mode=(--signed)');
+  });
+
+  it("latest.json écrit et vérifié pour une étiquette ; aucune signature dans un essai à blanc", () => {
+    const manifest = assemble.indexOf("- name: latest.json (publication signée)");
+    const list = assemble.indexOf("- name: Liste exacte des fichiers et SHA256SUMS.txt");
+    expect(manifest).toBeGreaterThan(0);
+    // latest.json avant SHA256SUMS.txt, qui le couvre.
+    expect(manifest).toBeLessThan(list);
+    expect(assemble).toContain('node scripts/update-manifest.mjs "$VERSION" release signatures');
+    expect(assemble).toContain("node scripts/release-files.mjs check --signed release");
+    expect(assemble).toContain("::error::signature inattendue dans un essai à blanc");
+    // Les .sig sortent de la release : jamais publiés (décision 6).
+    expect(assemble).toContain("-name '*.sig' -exec mv -n -t signatures {} +");
+  });
+
+  it("brouillon seulement pour une publication signée, latest.json compris", () => {
+    const draft = job(release, "draft");
+    expect(draft).toContain("&& needs.version.outputs.signed == 'true'");
+    expect(draft).toContain("grep -q '  latest.json$' SHA256SUMS.txt");
   });
 });
 
