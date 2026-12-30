@@ -76,7 +76,9 @@ describe("notes de version : modèle commun (R3, S3)", () => {
 
   it("nomme chaque fichier joint, et SHA256SUMS.txt", () => {
     // R1 (0.5.0) : modifié. Noms stables, sans version (D11).
-    for (const name of expectedFiles()) expect(notes).toContain(name);
+    // UR3 (0.5.1) : modifié. Publication signée : aussi l'archive de mise à jour de
+    // macOS et latest.json, dits inutiles à télécharger.
+    for (const name of expectedFiles(true)) expect(notes).toContain(name);
     expect(notes).not.toMatch(/Celvrite_\d|Celvrite-\d/u);
     expect(notes).toContain(SUMS_FILE);
   });
@@ -388,9 +390,16 @@ describe("V3 (0.5.0) : notes du nouvel export PDF", () => {
     expect(raw).not.toMatch(/Celvrite_\d|Celvrite-\d/u);
   });
 
-  it("la proposition de docs/ est exactement ce que release.yml assemblerait", () => {
+  // UR3 (0.5.1) : modifié. La 0.5.0 est publiée, ses notes ne changent pas ; depuis, le
+  // modèle a gagné un seul paragraphe (fichiers des mises à jour automatiques, qui
+  // n'existaient pas en 0.5.0). La proposition est le rendu actuel sans ce paragraphe.
+  it("la proposition de docs/ est ce que release.yml a assemblé (modèle de la 0.5.0)", () => {
     const proposal = readFileSync(join(root, "docs/NOTES-VERSION-0.5.0.md"), "utf8");
     expect(proposal.startsWith("<!--\nProposition de notes de version de la 0.5.0")).toBe(true);
-    expect(proposal.endsWith(raw)).toBe(true);
+    const added =
+      "\n`Celvrite-macos-universal.app.tar.gz` and `latest.json` are used by automatic updates\n" +
+      "(see the Privacy section of the README): you do not need to download them.\n";
+    expect(raw).toContain(added);
+    expect(proposal.endsWith(raw.replace(added, ""))).toBe(true);
   });
 });

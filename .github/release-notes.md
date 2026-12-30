@@ -22,6 +22,9 @@ The full list of changes is in
 The file names do not contain the version number: the version is the title of this
 page, and Celvrite shows it under **About Celvrite**, at the bottom of Settings.
 
+`Celvrite-macos-universal.app.tar.gz` and `latest.json` are used by automatic updates
+(see the Privacy section of the README): you do not need to download them.
+
 Linux: the `.deb` and `.rpm` packages need **glibc 2.34 or later** and WebKitGTK 4.1
 from the distribution; the AppImage needs **glibc 2.35 or later** and includes
 WebKitGTK. Ubuntu 22.04, Debian 12 and later versions meet both.
