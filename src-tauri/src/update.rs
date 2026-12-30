@@ -87,6 +87,27 @@ pub fn install_kind(bundle: Option<BundleType>) -> InstallKind {
     }
 }
 
+/// UR1 (0.5.1, étape 4) : clé de `latest.json` lue pour un format qui prévient
+/// seulement et n'a pas d'entrée à lui. Le module cherche `{os}-{arch}-msi` puis
+/// `{os}-{arch}` pour un MSI (`{os}-{arch}` pour un binaire non empaqueté) ; aucune
+/// n'existe (décision 5 : pas de MSI dans le manifeste), et la vérification échouait.
+/// On lit alors l'entrée du format qui se met à jour sur ce système, pour la version
+/// seulement : rien n'est téléchargé en « prévenir seulement ». Les paquets du système
+/// gardent leur propre entrée (décision 6).
+pub fn notify_target(kind: InstallKind) -> Option<String> {
+    match kind {
+        InstallKind::NotifyOnly(NotifyReason::Msi | NotifyReason::Unknown) => {
+            let arch = std::env::consts::ARCH;
+            Some(match std::env::consts::OS {
+                "windows" => format!("windows-{arch}-nsis"),
+                "macos" => format!("darwin-{arch}"),
+                _ => format!("linux-{arch}-appimage"),
+            })
+        }
+        InstallKind::NotifyOnly(NotifyReason::SystemPackage) | InstallKind::SelfUpdate => None,
+    }
+}
+
 /// Format de ce Celvrite.
 pub fn current_install_kind() -> InstallKind {
     install_kind(tauri::utils::platform::bundle_type())
@@ -177,9 +198,11 @@ async fn check<R: Runtime>(
     timeout: Duration,
 ) -> (UpdateStatus, Option<Ready>) {
     let handle = app.clone();
-    let updater = match app
-        .updater_builder()
-        .timeout(timeout)
+    let mut builder = app.updater_builder().timeout(timeout);
+    if let Some(target) = notify_target(kind) {
+        builder = builder.target(target);
+    }
+    let updater = match builder
         // Windows : le module arrête Celvrite (`exit(0)`) juste après avoir lancé
         // l'installateur ; la session de récupération est close comme à une fermeture
         // normale (les questions de fermeture ont déjà eu lieu, décision 13).
@@ -707,11 +730,13 @@ mod tests {
 
     #[test]
     fn format_qui_previent_seulement_meme_en_automatique() {
-        for reason in [
-            NotifyReason::SystemPackage,
-            NotifyReason::Msi,
-            NotifyReason::Unknown,
-        ] {
+        // UR1 (0.5.1, étape 4) : modifié. Ce manifeste n'a que la clé générique
+        // `{os}-{arch}` (celle d'un binaire de test non empaqueté) ; le MSI et le format
+        // inconnu lisent désormais l'entrée du format qui se met à jour (`notify_target`),
+        // vérifiés sur un manifeste comme `latest.json` dans
+        // `msi_et_inconnu_previennent_sans_entree_a_eux_dans_le_manifeste`.
+        {
+            let reason = NotifyReason::SystemPackage;
             let published = publish("0.5.2", "0.5.2", false, Duration::ZERO);
             let (status, ..) = run(
                 &published,
@@ -733,6 +758,89 @@ mod tests {
                 "{reason:?} : rien téléchargé"
             );
         }
+    }
+
+    /// UR1 (0.5.1, étape 4) : manifeste qui a les seules clés de `latest.json` (chapitre
+    /// 3.2 de l'étude : NSIS, AppImage, .deb, .rpm, macOS ; pas de MSI, décision 5).
+    fn release_shaped(port: u16, version: &str, file: &str, signature: &str) -> Vec<u8> {
+        let entry = serde_json::json!({
+            "url": format!("http://127.0.0.1:{port}{file}"),
+            "signature": signature,
+        });
+        let platforms: serde_json::Map<_, _> = [
+            "windows-x86_64-nsis",
+            "linux-x86_64-appimage",
+            "linux-x86_64-deb",
+            "linux-x86_64-rpm",
+            "darwin-x86_64",
+            "darwin-aarch64",
+        ]
+        .into_iter()
+        .map(|key| (key.to_string(), entry.clone()))
+        .collect();
+        serde_json::json!({ "version": version, "platforms": platforms })
+            .to_string()
+            .into_bytes()
+    }
+
+    #[test]
+    fn msi_et_inconnu_previennent_sans_entree_a_eux_dans_le_manifeste() {
+        // Bug relevé à l'étape 4 : le module cherche `windows-x86_64-msi` puis
+        // `windows-x86_64` pour un MSI (`linux-x86_64` pour un binaire non empaqueté) ;
+        // `latest.json` n'en a pas, la vérification échouait en silence et l'utilisateur
+        // du MSI n'était jamais prévenu (décision 5 : prévenir seulement).
+        for reason in [NotifyReason::Msi, NotifyReason::Unknown] {
+            let (pubkey, pair) = test_key();
+            let signature = sign(&pair, b"installateur", "0.5.2");
+            let files = Server::start(HashMap::new());
+            let manifest = Server::start(HashMap::from([(
+                "/latest.json".to_string(),
+                Route {
+                    body: release_shaped(files.port, "0.5.2", "/x", &signature),
+                    delay: Duration::ZERO,
+                },
+            )]));
+            let app = app(&pubkey, &manifest.url("/latest.json"));
+            let state = UpdateState::default();
+            let status = tauri::async_runtime::block_on(check_once(
+                app.handle(),
+                &state,
+                UpdateMode::Auto,
+                InstallKind::NotifyOnly(reason),
+                CHECK_TIMEOUT,
+            ));
+            assert_eq!(
+                status,
+                UpdateStatus::Available {
+                    version: "0.5.2".into(),
+                    page: PAGE.into(),
+                    notify_reason: Some(reason)
+                },
+                "{reason:?}"
+            );
+            assert!(files.requests().is_empty(), "{reason:?} : rien téléchargé");
+        }
+    }
+
+    #[test]
+    fn cible_de_repli_seulement_pour_msi_et_inconnu() {
+        let own = notify_target(InstallKind::NotifyOnly(NotifyReason::Msi));
+        assert_eq!(
+            own,
+            notify_target(InstallKind::NotifyOnly(NotifyReason::Unknown))
+        );
+        let expected = match std::env::consts::OS {
+            "windows" => format!("windows-{}-nsis", std::env::consts::ARCH),
+            "macos" => format!("darwin-{}", std::env::consts::ARCH),
+            _ => format!("linux-{}-appimage", std::env::consts::ARCH),
+        };
+        assert_eq!(own, Some(expected));
+        // Paquets du système : leur propre entrée (décision 6) ; mise à jour : la leur.
+        assert_eq!(
+            notify_target(InstallKind::NotifyOnly(NotifyReason::SystemPackage)),
+            None
+        );
+        assert_eq!(notify_target(InstallKind::SelfUpdate), None);
     }
 
     #[test]
