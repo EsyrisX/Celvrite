@@ -146,6 +146,7 @@ src-tauri/src/
   pmd_file.rs          0.4.0 : fichiers PMD : découpe, vérification, layout réenregistrée, aperçu SVG (sans E/S)
   pmd_svg.rs           V1 (0.4.0) : SVG imbriqués des pages réécrits par liste blanche (roxmltree, sans E/S)
   glibc_compat.rs      G1 (0.4.0) : hypotf en Rust pur (cible de --wrap, Linux glibc) : paquets compatibles glibc 2.34
+  update.rs            UP2 (0.5.1) : mises à jour au lancement (vérification, téléchargement vérifié, installation)
   error.rs             AppError, sérialisé en { kind, path, detail? }
 src-tauri/ipc-contract.json  contrat des commandes (noms, arguments), vérifié TS + Rust
 assets/brand/          7.2 : pack d'identité (SVG, icon-1024.png, source des icônes de src-tauri/icons) ;
@@ -1175,6 +1176,59 @@ l'outil) :
 5. si la première ligne change (`%PMD-0.2`...), mettre à jour `PMD_VERSION`, le libellé
    du menu et les notes de version.
 
+## Mises à jour au lancement (0.5.1)
+
+Étude et décisions : [`docs/MISES-A-JOUR-ETUDE.md`](docs/MISES-A-JOUR-ETUDE.md) (U1 à
+U5, décisions 1 à 13, acceptées le 30/12/2026). Étape 2 : cœur Rust, rien de visible.
+
+```
+front (étape 3), après l'accord de l'utilisateur (U1), 5 s après l'affichage
+  → update_check(mode : auto | notify)                 [commands.rs → update.rs]
+      déjà vérifié à ce lancement ? → même réponse, rien n'est envoyé (U2)
+      tauri-plugin-updater : GET latest.json (15 s au plus, aucune nouvelle tentative)
+        erreur → Failed (journal seulement) ; pas plus récent → UpToDate
+      notify, ou format qui prévient seulement (install_kind) → Available {version, page, notifyReason}
+      auto et format qui se met à jour → GET de l'installateur (15 min au plus),
+        signature minisign vérifiée (clé de tauri.conf.json, liée à la version) → Ready
+  → clic « Mettre à jour et redémarrer », puis questions de fermeture (décision 13)
+  → update_install
+      rien de prêt → NotReady ; erreur → Failed {detail} (prête gardée, Celvrite continue)
+      Windows : installateur lancé, puis exit(0) par le module (on_before_exit : fin de
+                session de récupération)
+      Linux (AppImage), macOS : fichiers remplacés, fin de session, AppHandle::restart
+```
+
+- **Aucune permission front** (décision 3) : `capabilities/` ne change pas ; le front
+  n'a que nos deux commandes, et ne reçoit ni adresse ni réglage du module. Le paquet
+  npm du module n'est pas installé. Garde : `tests/updater-config.test.ts` et
+  `tests/privacy.test.ts` (G3, seule exception permise, épinglée).
+- **Accord** (U1) : Rust ne vérifie jamais de lui-même ; le choix de l'utilisateur est
+  un réglage du front (étape 3), transmis à chaque appel. « Ne jamais vérifier » :
+  aucun appel.
+- **Format installé** (`install_kind`, fonction pure) : lu dans le binaire, que
+  `tauri build` marque pour chaque paquet (`tauri::utils::platform::bundle_type`).
+  NSIS (y compris winget, qui lance le même `setup.exe`), AppImage, `.app` et `.dmg`
+  de macOS : mise à jour ; `.deb`, `.rpm`, pacman (y compris AUR `celvrite-bin`, qui
+  reprend le binaire du `.deb`, donc marqué « deb ») : prévenir (U5) ; MSI : prévenir
+  (décision 5) ; non marqué (compilé à la main, développement) : prévenir.
+- **TLS par système** (décision 2) : rustls sous Linux, `native-tls` ailleurs ; voir
+  `Cargo.toml` et le piège plus bas.
+- **Clé publique** : `plugins.updater.pubkey` de `tauri.conf.json`. Aujourd'hui une
+  **clé d'essai** (identifiant `447F4C734E0D0CBC`), dont la clé privée a été détruite
+  à sa création : aucune mise à jour ne peut s'installer avant la vraie clé
+  d'EsyrisX (étape 4 ; procédure : étude, 2.4). `tests/updater-config.test.ts`
+  vérifie l'identifiant, pour que le changement soit voulu.
+- **Tests** (`update::tests`) : application simulée (`tauri::test`, dépendance de test
+  avec la fonction `test`), deux serveurs HTTP locaux (manifeste, fichier) qui notent
+  chaque requête, clé minisign Ed25519 créée pendant le test (`minisign` 0.11,
+  dépendance de test) : trouvé et vérifié, prévenir seulement, format qui prévient
+  seulement, falsifié, version mentie, même version, hors ligne, délai dépassé sans
+  nouvelle tentative, une seule vérification, requêtes minimales (`accept`, `host`,
+  `user-agent` seulement), installation sans mise à jour prête, configuration du dépôt
+  lue par le module, contrat.
+- **Taille** : binaire Linux release 11 526 520 → 13 466 264 octets (+1 939 744, TLS
+  surtout) ; glibc non faible la plus haute : 2.34 ; ni `libssl` ni `libcrypto`.
+
 ## Nouvel export PDF par `pmd-layout` (0.5.0)
 
 Étude : [`docs/PDF-TROIS-SYSTEMES-ETUDE.md`](docs/PDF-TROIS-SYSTEMES-ETUDE.md) ;
@@ -1636,6 +1690,17 @@ code), Ctrl+Maj+B (citation), Ctrl+Alt+X (barré). Vérifiés dans
 ## Pièges connus
 
 Une ligne par piège, avec le fichier à lire avant d'y toucher.
+
+- Mises à jour, Windows : `Update::install` lance l'installateur puis arrête Celvrite
+  par `std::process::exit(0)`, sans `CloseRequested` ni `RunEvent::Exit` : les
+  questions de fermeture doivent avoir eu lieu AVANT `update_install`, et la fin de
+  session de récupération passe par `on_before_exit`. (`src-tauri/src/update.rs`)
+- Mises à jour, TLS : les fonctions par défaut du module amènent `ring` (C), et le
+  contrôle `cargo clippy --target x86_64-pc-windows-msvc` ne passe plus sous Linux
+  (outils et SDK MSVC). Garder `native-tls` hors de Linux. (`src-tauri/Cargo.toml`)
+- Mises à jour, confidentialité : la section Privacy du README dit qu'aucune fonction
+  ne se connecte ; elle doit changer dès que l'interface appelle `update_check`
+  (`tests/privacy.test.ts` l'impose).
 
 - `load()` marque le document comme enregistré ; les bascules de mode utilisent
   `setMarkdown()`, qui ne le fait pas. Les confondre efface l'indicateur « modifié ».

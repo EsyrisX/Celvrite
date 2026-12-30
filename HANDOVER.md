@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 1 (étude des
-mises à jour au lancement), le 29/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 2 (cœur Rust des
+mises à jour), le 30/12/2026.
 
 ## État actuel
 
@@ -12,42 +12,47 @@ mises à jour au lancement), le 29/12/2026.
   28/12/2026 (anonymat) : tout clone antérieur est périmé. Rust 1.100.1 figé par
   `rust-toolchain.toml`.
 - En cours : **0.5.1, mises à jour au lancement, avec accord**, branche
-  `version/0.5.1` (= `v0.5.0`). Décisions U1 à U5 d'EsyrisX : `ROADMAP.md` (« 0.5.1 »).
-- **Étape 1 (étude, sans code) livrée, en attente de revue et des décisions** :
-  `docs(U-E1)`, [`docs/MISES-A-JOUR-ETUDE.md`](docs/MISES-A-JOUR-ETUDE.md). Aucun code
-  de production, aucune clé dans le dépôt. Essais hors du dépôt (copie de travail
-  dans `/tmp`, supprimée ; clé d'essai détruite). Constats :
-  - `tauri-plugin-updater` **2.14.1** convient (NSIS, MSI, AppImage, `.app.tar.gz` de
-    macOS, aussi `.deb` et `.rpm`) ; signature minisign vérifiée avant installation,
-    liée à la version ;
-  - essais réels : mise à jour trouvée et signature vérifiée ; falsification et
-    version mentie refusées ; hors ligne : erreur seule ; nom stable sans effet sur la
-    signature ;
-  - requêtes : `GET` de `releases/latest/download/latest.json`, en-têtes `User-Agent:
-tauri-plugin-updater/2.14.1` et `Accept` seulement, pas de cookie ;
-  - +1 879 072 octets sur le binaire Linux, glibc toujours 2.34 ;
-  - sous Windows, le module arrête l'application par `exit(0)` : poser la question de
-    fermeture **avant** l'installation ;
-  - `ring` (C) casse le contrôle Windows local : `native-tls` sous Windows et macOS
-    le rétablit (décision 2).
-- Livraison : `celvrite-0.5.1-etape-1-<hash>.bundle`, plage
+  `version/0.5.1`. Étude acceptée (`21aeb26`) ; décisions d'EsyrisX du 30/12/2026 :
+  les 13 recommandations, et le texte court de la question (`ROADMAP.md`, « 0.5.1 »).
+- **Étape 2 (cœur Rust, rien de visible) livrée, en attente de revue** :
+  - `feat(UP1)` : `tauri-plugin-updater` `=2.14.1`, TLS par système, aucune
+    permission front, configuration avec une **clé publique d'essai** (clé privée
+    détruite), licences régénérées, garde G3 adaptée ;
+  - `feat(UP2)` : `src-tauri/src/update.rs`, commandes `update_check` et
+    `update_install`, format installé (winget : mise à jour ; AUR `celvrite-bin` :
+    prévenir seulement), API dans `src/ipc/`, 13 tests Rust avec serveurs locaux et
+    clé créée pendant le test, garde Privacy pour l'étape 3 ;
+  - `docs(UP3)` : mesures, CHANGELOG (0.5.1 non publiée), ROADMAP, ARCHITECTURE,
+    HANDOVER.
+- **Rien n'appelle encore la vérification** : aucune connexion possible tant que
+  l'interface (étape 3) ne l'appelle pas.
+- Livraison : `celvrite-0.5.1-etape-2-<hash>.bundle`, plage
   `origin/version/0.5.1..main`. Le développeur ne pousse jamais sur GitHub et ne crée
   aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` (document seul ajouté, aucun code) |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 étape 1 : non exécuté                                                             |
-| Compilation (CI, 3 systèmes)                 | 0.5.1 étape 1 : non exécuté                                                             |
-| Recette manuelle Windows                     | 0.5.0 : faite par EsyrisX ; 0.5.1 : sans objet à l'étape 1                              |
+| Niveau                                       | Statut                                                                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` ; `cargo test --locked` avec `pmd` ; clippy Linux et cible Windows ; fmt ; actionlint |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 étape 2 : non exécuté (les tests de `update.rs` tourneront aussi sous Windows et macOS)                                              |
+| Compilation (CI, 3 systèmes)                 | 0.5.1 étape 2 : non exécuté                                                                                                                |
+| Recette manuelle Windows                     | 0.5.0 : faite par EsyrisX ; 0.5.1 : à l'étape 3                                                                                            |
+
+## Mesures (étape 2)
+
+- Binaire Linux release réel (`--features tauri/custom-protocol`) : 11 526 520
+  (v0.5.0) → 13 466 264 octets (+1 939 744, TLS surtout). glibc non faible la plus
+  haute : 2.34 ; ni `libssl` ni `libcrypto` (`ldd`).
+- Paquet initial du front : inchangé (aucun code front, l'API de `src/ipc/` n'est
+  appelée par rien).
 
 ## Non vérifié
 
-- Signatures Windows et `.app.tar.gz` de macOS (d'après le code du bundler).
-- Installation réelle et redémarrage (NSIS, AppImage, macOS) : à l'essai de bout en
-  bout (dépôt et clé d'essai, chapitre 5 de l'étude).
+- Installation réelle et redémarrage (NSIS, AppImage, macOS) : `update_install` n'est
+  testé que sans mise à jour prête ; essai de bout en bout (dépôt et clé d'essai).
+- Tests de `update.rs` sous Windows et macOS (clé de plateforme calculée pour chaque
+  système) : à la CI.
 - Comportement de macOS pour une application lancée depuis un dossier en lecture seule
   ou « transloquée » par Gatekeeper.
 
@@ -59,12 +64,10 @@ tauri-plugin-updater/2.14.1` et `Accept` seulement, pas de cookie ;
 
 ## Décisions en attente d'EsyrisX
 
-- **0.5.1 : les 13 décisions du chapitre 7 de `docs/MISES-A-JOUR-ETUDE.md`** (version
-  du module, TLS par système, aucune permission front, `requireSignedVersion`, MSI,
-  fichiers de la release, secrets dans un environnement `release`, délai, texte de la
-  question, essai avant la 0.6.0, erreurs d'installation, « Ignorer cette version »,
-  documents ouverts au redémarrage), et la **génération de la clé** par EsyrisX
-  (procédure pas à pas, chapitre 2.4).
+- **0.5.1 : la vraie clé** : EsyrisX la génère et pose les secrets (procédure pas à
+  pas, chapitre 2.4 de l'étude), puis donne le texte de la clé publique (étape 4).
+- **Texte anglais de la question** du premier lancement : proposé dans le bilan de
+  l'étape 2, à valider (étape 3).
 - **Écart prudent de P1** : un contour vide avec opacité, remplissage et trait est
   refusé par Celvrite (texte alternatif) alors que `pmd-layout` pourrait le dessiner.
 - **« Imprimer… » d'un PMD** : désactivé avec sa raison. À confirmer.
@@ -96,6 +99,7 @@ node scripts/check-pinned-actions.mjs             # N2 (0.4.2) : actions épingl
 pnpm tauri icon assets/brand/icon-1024.png        # icônes PNG, puis copier icon.ico et icon.icns du pack
 node scripts/check-brand-name.mjs [--warn]        # images sans l'ancien nom
 node scripts/release-notes.mjs 0.5.0              # notes (modèle + .github/whats-new/<version>.md)
+cargo test --locked update::                       # UP2 (0.5.1) : mises à jour contre des serveurs locaux (dans src-tauri)
 node scripts/release-files.mjs check <dossier>    # R1 (0.5.0) : 7 noms stables, SHA256SUMS.txt
 node scripts/release-files.mjs stable 0.5.0 Linux <dossier> <fichiers>  # R1 : renommage (job build)
 node scripts/check-tag-identity.mjs <type> <nom> <adresse> [<étiquette>]  # P3 (release.yml)

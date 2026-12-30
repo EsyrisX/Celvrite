@@ -10,6 +10,24 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
+## [0.5.1] - non publiée
+
+Mises à jour au lancement, avec l'accord de l'utilisateur (en cours : le cœur est
+prêt, l'interface suit). La date sera posée après la publication.
+
+### Développement
+
+- Cœur des mises à jour, sans rien de visible : module officiel de Tauri
+  (`tauri-plugin-updater` 2.14.1), utilisé par Rust seulement, sans permission pour
+  l'interface. Une seule vérification par lancement, et seulement quand l'interface
+  la demande avec le choix de l'utilisateur ; erreurs en journal seulement. En mise à
+  jour automatique, l'installateur téléchargé n'est gardé que si sa signature est
+  valide et liée à la version annoncée. Les paquets `.deb`, `.rpm` (et le paquet AUR
+  fait à partir du `.deb`), le MSI et un binaire non empaqueté préviennent seulement ;
+  l'installateur `setup.exe` (et winget), l'AppImage et macOS peuvent se mettre à jour.
+- Clé publique d'essai dans la configuration, en attendant la vraie clé.
+- Binaire Linux : environ 1,9 Mo de plus (TLS) ; glibc demandée inchangée (2.34).
+
 ## [0.5.0] - 2026-12-29
 
 Export PDF sur Windows, Linux et macOS, sans fenêtre d'impression.

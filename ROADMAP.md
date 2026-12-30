@@ -26,14 +26,14 @@ publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30
 0.4.1 et 0.4.2 publiées** (modifier les fichiers PMD, puis deux versions de
 maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
 PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). En cours : **0.5.1, mises à jour
-au lancement** (branche `version/0.5.1`) ; étape 1 (étude, sans code) livrée, en
-attente de revue et des décisions d'EsyrisX :
+au lancement** (branche `version/0.5.1`) ; étape 1 (étude) acceptée, décisions prises
+le 30/12/2026 ; étape 2 (cœur Rust, rien de visible) livrée, en attente de revue :
 
 | Niveau                                       | Statut                                                                  |
 | -------------------------------------------- | ----------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (document seul ajouté) : voir `HANDOVER.md`    |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 1 : non exécuté                                            |
-| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 1 : non exécuté                                            |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows) |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 2 : non exécuté                                            |
+| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 2 : non exécuté                                            |
 | Recette manuelle Windows                     | 0.5.0 : cas 50.x et 51.1 à 51.14 faits par EsyrisX ; 0.5.1 : sans objet |
 
 ## Recette manuelle
@@ -3000,6 +3000,52 @@ Décisions d'EsyrisX :
       réels hors du dépôt : module contre un serveur local (signature vérifiée,
       falsification et version mentie refusées), paquets Linux signés par
       `tauri build`, redirections de GitHub.
+
+### Décisions d'EsyrisX (30/12/2026)
+
+- Les 13 recommandations du chapitre 7 de l'étude, toutes acceptées.
+- Texte de la question du premier lancement (décision 9), version courte : « Celvrite
+  peut chercher une nouvelle version à chaque lancement. Il interroge alors GitHub,
+  qui voit votre adresse IP ; rien d'autre n'est envoyé. En mise à jour automatique,
+  la nouvelle version est téléchargée depuis GitHub et sa signature est vérifiée. »
+  (étape 3 ; le README et la page Vie privée gardent les détails du chapitre 4).
+- Ajout de la supervision : distribution par winget (`setup.exe` : mise à jour
+  automatique possible) et par AUR (`celvrite-bin`, fait à partir du `.deb` :
+  prévenir seulement).
+
+### Étape 2 : cœur Rust, rien de visible
+
+- [x] **UP1** : `tauri-plugin-updater` `=2.14.1`, rustls sous Linux et TLS du système
+      ailleurs (décision 2) ; enregistré sans aucune permission front (décision 3) ;
+      configuration (adresse de `latest.json`, `requireSignedVersion`, installation
+      passive sous Windows) ; **clé publique d'essai**, dont la clé privée a été
+      détruite, jusqu'à la vraie clé d'EsyrisX ; licences régénérées ; garde G3
+      (`tests/privacy.test.ts`) adaptée : seule exception permise, épinglée.
+- [x] **UP2** : `src-tauri/src/update.rs` et commandes `update_check`,
+      `update_install` : une vérification par lancement (15 s au plus, aucune nouvelle
+      tentative, erreurs en journal), téléchargement gardé seulement si la signature
+      est valide et liée à la version, installation puis redémarrage, session de
+      récupération close avant l'arrêt. Format installé : NSIS (et winget), AppImage
+      et macOS se mettent à jour ; `.deb`, `.rpm`, pacman (et AUR `celvrite-bin`), MSI
+      et binaire non empaqueté préviennent seulement. API typée dans `src/ipc/`.
+      Tests avec serveurs locaux et clé créée pendant le test (trouvé, prévenir
+      seulement, falsifié, version mentie, même version, hors ligne, délai, une seule
+      vérification, requêtes minimales). Garde : la section Privacy du README devra
+      décrire la vérification dès que l'interface l'appelle.
+- [x] **UP3** : mesures (binaire Linux 11 526 520 → 13 466 264 octets ; glibc 2.34),
+      CHANGELOG, ROADMAP, ARCHITECTURE, HANDOVER.
+
+### Limites connues de l'étape 2 (0.5.1)
+
+- [ ] Rien n'appelle encore la vérification : interface, question du premier
+      lancement, réglage et bandeaux à l'étape 3 ; README (Privacy) à mettre à jour
+      avec elle (test qui l'impose).
+- [ ] `update_install` n'est testé que sans mise à jour prête : une vraie installation
+      remplacerait le binaire du test. Essai réel à l'étape de bout en bout.
+- [ ] Clé publique d'essai : aucune mise à jour ne peut être installée tant que la
+      vraie clé n'est pas posée (étape 4).
+- [ ] La version annoncée en « prévenir seulement » vient du manifeste, non signé
+      (rien n'est téléchargé) : le bandeau renvoie à la page de la release.
 
 ### Limites connues de l'étape 1 (0.5.1)
 
