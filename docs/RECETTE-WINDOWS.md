@@ -1092,6 +1092,50 @@ Préparation :
 | 52.11 | Paramètres, langue English, redémarrer. Paramètres, « Updates at startup » | Choix et texte en anglais (« Celvrite can look for a new version each time it starts… »), sans texte manquant. Remettre le français |
 | 52.12 | Fermer Celvrite. Supprimer le dossier `EBWebView` créé par la recette, puis `Rename-Item "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\EBWebView.sauve" EBWebView`. Relancer | Les réglages d'avant la recette sont revenus. Si aucun choix n'y était enregistré, la question est posée : répondre selon ta préférence |
 
+## Version 0.5.1, étape 4 : essai des mises à jour (dépôt d'essai)
+
+Essai du chapitre 5 de `docs/MISES-A-JOUR-ETUDE.md`, sur le dépôt
+`EsyrisX/celvrite-essai-maj` (clé d'essai, adresse d'essai). Celvrite y est construit
+au commit `2d1c189` (fichier `CELVRITE_COMMIT`). Rien n'est publié pour les vrais
+utilisateurs.
+
+**Attention.** La version d'essai remplace le Celvrite installé (même identifiant), et
+elle ne peut recevoir des mises à jour **que** du dépôt d'essai. À la fin (53.13), on
+réinstalle le vrai Celvrite. Garder sous la main un document de test sans importance.
+
+Préparation (PowerShell, PC personnel) :
+
+1. Mettre de côté les réglages :
+   `Rename-Item "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\EBWebView" EBWebView.sauve`
+2. Cloner le dépôt d'essai et régler l'identité **dans le clone** :
+   ```powershell
+   git clone https://github.com/EsyrisX/celvrite-essai-maj $HOME\celvrite-essai-maj
+   cd $HOME\celvrite-essai-maj
+   git config user.name "EsyrisX"
+   git config user.email "168106942+EsyrisX@users.noreply.github.com"
+   ```
+3. Journal, à relire après les cas qui le demandent :
+   `Get-Content "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\logs\celvrite.log" -Tail 20`
+
+| # | Cas | Attendu |
+|---|---|---|
+| 53.1 | `git tag -a v0.5.1 -m "Essai 0.5.1"` puis `git push origin v0.5.1`. Attendre la fin du workflow « Essai des mises à jour » (environ 25 min) | Run vert. Un brouillon « Celvrite 0.5.1 (essai) » existe, avec `latest.json`, `SHA256SUMS.txt`, le `setup.exe`, l'AppImage, le `.deb`, le `.rpm` et l'archive macOS, sans aucun `.sig`. Publier ce brouillon à la main |
+| 53.2 | Télécharger `Celvrite-windows-x64-setup.exe` de la release d'essai 0.5.1 et l'installer. Lancer Celvrite | La question des mises à jour s'affiche. Choisir « Mettre à jour automatiquement ». « À propos » : 0.5.1 |
+| 53.3 | Fermer et relancer, attendre 10 s, lire le journal | « mise à jour : vérification (Auto, SelfUpdate) » puis « aucune version plus récente ». Rien d'affiché |
+| 53.4 | Fermer Celvrite. Dans le clone : `git tag -a v0.5.2 -m "Essai 0.5.2"` puis `git push origin v0.5.2`. Attendre le run, publier le brouillon « Celvrite 0.5.2 (essai) ». **Télécharger et garder** son `Celvrite-windows-x64-setup.exe` (servira en 53.10) | Run vert, brouillon complet comme en 53.1, publié |
+| 53.5 | Lancer Celvrite 0.5.1. Nouveau document, taper quelques mots **sans enregistrer**. Attendre le bandeau | Après quelques secondes : bandeau « Celvrite 0.5.2 est téléchargée et sa signature vérifiée. » avec « Mettre à jour et redémarrer » (le téléchargement et la vérification de signature se font en silence) |
+| 53.6 | « Mettre à jour et redémarrer », puis **Annuler** à la question sur le document non enregistré | Rien n'est installé : Celvrite reste ouvert en 0.5.1, le document et son texte sont intacts |
+| 53.7 | « Mettre à jour et redémarrer » encore, enregistrer le document (sur le Bureau, par exemple) | L'installateur s'affiche avec sa barre de progression, sans question, puis Celvrite redémarre. « À propos » : **0.5.2**. Le document enregistré est intact |
+| 53.8 | Fermer et relancer Celvrite 0.5.2 | Rien d'affiché ; le journal dit « aucune version plus récente » |
+| 53.9 | Réinstaller à la main le `setup.exe` de la release d'essai **0.5.1**. Lancer, Paramètres : « Me prévenir seulement ». Fermer, relancer | Bandeau « Celvrite 0.5.2 est disponible » avec « Voir la version » ; le journal ne montre **aucun** téléchargement. « Voir la version » ouvre dans le navigateur la page de la release d'essai 0.5.2 |
+| 53.10 | Signature fausse. Sur GitHub, release d'essai 0.5.2 : supprimer le fichier `Celvrite-windows-x64-setup.exe`, puis y joindre à sa place celui de la release **0.5.1** (même nom). Dans Celvrite 0.5.1 : Paramètres, « Mettre à jour automatiquement ». Fermer, relancer, attendre 30 s | **Aucun bandeau** « téléchargée », rien d'installé. Le journal montre « mise à jour : téléchargement refusé (…) », pour une signature invalide |
+| 53.11 | Remettre dans la release 0.5.2 le vrai fichier gardé en 53.4 (supprimer l'autre, joindre le bon). Fermer, relancer Celvrite | Le bandeau « téléchargée » revient |
+| 53.12 | « Ignorer cette version ». Fermer, relancer | Plus de bandeau pour la 0.5.2 |
+| 53.13 | Remise en état : désinstaller la version d'essai si besoin, réinstaller le vrai Celvrite depuis `https://github.com/EsyrisX/Celvrite/releases/latest`. Supprimer le dossier `EBWebView`, puis `Rename-Item "$env:LOCALAPPDATA\io.github.esyrisx.celvrite\EBWebView.sauve" EBWebView` | Le vrai Celvrite démarre avec tes réglages d'avant |
+
+Les releases d'essai peuvent rester en place pour la suite : elles ne servent qu'aux
+installations d'essai.
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
