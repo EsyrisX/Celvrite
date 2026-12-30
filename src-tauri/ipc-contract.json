@@ -186,7 +186,8 @@
     "update_check": {
       "mode": "auto"
     },
-    "update_install": {}
+    "update_install": {},
+    "update_open_page": {}
   },
   "results": {
     "OpenedFile": {

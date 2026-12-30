@@ -156,6 +156,8 @@ describe("contrat IPC (TS -> Rust)", () => {
     // UP2 (0.5.1) : mises à jour (appelées à l'étape 3, après l'accord de l'utilisateur).
     ["update_check", () => tauriUpdateApi.check("auto")],
     ["update_install", () => tauriUpdateApi.install()],
+    // UF1 (0.5.1) : page de la release, sans argument (Rust choisit l'adresse).
+    ["update_open_page", () => tauriUpdateApi.openPage()],
     // I2 (0.5.0) : vérification du nouvel export PDF, avant la question des pertes.
     [
       "check_markdown_pdf",

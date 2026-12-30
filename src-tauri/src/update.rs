@@ -269,6 +269,107 @@ pub async fn install<R: Runtime>(app: &AppHandle<R>, state: &UpdateState) -> Upd
     }
 }
 
+/// UF1 (0.5.1) : page de la release annoncée à ce lancement (« disponible » ou
+/// « prête ») ; `None` si rien n'a été annoncé. Le front n'envoie aucune adresse :
+/// seule celle-ci peut être ouverte.
+pub async fn announced_page(state: &UpdateState) -> Option<String> {
+    let inner = state.inner.lock().await;
+    match &inner.status {
+        Some(UpdateStatus::Available { page, .. } | UpdateStatus::Ready { page, .. }) => {
+            Some(page.clone())
+        }
+        _ => None,
+    }
+}
+
+/// Adresse d'une page de release de Celvrite (`RELEASE_PAGE` suivi d'une version), et
+/// rien d'autre : dernière garde avant de la passer à un programme du système.
+pub fn is_release_page(url: &str) -> bool {
+    url.strip_prefix(RELEASE_PAGE).is_some_and(|version| {
+        !version.is_empty()
+            && version.len() <= 64
+            && version
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+    })
+}
+
+/// Variables posées par l'AppImage pour ses propres bibliothèques (GTK, GIO) : passées
+/// au navigateur, elles peuvent l'empêcher de démarrer. Retirées pour lui seulement.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+const APPIMAGE_ENV: &[&str] = &[
+    "LD_LIBRARY_PATH",
+    "LD_PRELOAD",
+    "GTK_PATH",
+    "GTK_EXE_PREFIX",
+    "GTK_DATA_PREFIX",
+    "GTK_IM_MODULE_FILE",
+    "GDK_PIXBUF_MODULE_FILE",
+    "GIO_MODULE_DIR",
+    "GIO_EXTRA_MODULES",
+    "GSETTINGS_SCHEMA_DIR",
+    "GI_TYPELIB_PATH",
+];
+
+/// Programme du système qui ouvre une adresse dans le navigateur par défaut. Chemins
+/// absolus quand ils sont fixes : rien n'est cherché dans le dossier de Celvrite.
+fn browser_command(url: &str, appimage: bool) -> std::process::Command {
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let _ = appimage;
+        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        std::process::Command::new(std::path::Path::new(&root).join("explorer.exe"))
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let _ = appimage;
+        std::process::Command::new("/usr/bin/open")
+    };
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        if appimage {
+            for name in APPIMAGE_ENV {
+                command.env_remove(name);
+            }
+        }
+        command
+    };
+    command.arg(url);
+    command
+}
+
+/// UF1 (0.5.1) : ouvre la page de la release dans le navigateur (décision 11, U3),
+/// sur un clic. `false` si l'adresse est refusée ou si le programme ne démarre pas :
+/// le front affiche alors l'adresse.
+pub fn open_in_browser(url: &str) -> bool {
+    if !is_release_page(url) {
+        log::warn!("mise à jour : adresse refusée pour le navigateur");
+        return false;
+    }
+    let appimage = std::env::var_os("APPIMAGE").is_some();
+    let spawned = browser_command(url, appimage)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    match spawned {
+        Ok(mut child) => {
+            // Attendu à part (pas de processus zombie) ; son code de sortie n'est pas
+            // fiable (explorer.exe rend 1 même quand la page s'ouvre).
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            log::info!("mise à jour : page de la release ouverte");
+            true
+        }
+        Err(error) => {
+            log::warn!("mise à jour : navigateur non lancé ({error})");
+            false
+        }
+    }
+}
+
 /// Fin de session de récupération, comme `RunEvent::Exit` (`lib.rs`) : un arrêt par le
 /// module de mise à jour ne passe pas par cet événement.
 fn end_recovery_session<R: Runtime>(app: &AppHandle<R>) {
@@ -763,6 +864,70 @@ mod tests {
             config.endpoints[0].as_str(),
             "https://github.com/EsyrisX/Celvrite/releases/latest/download/latest.json"
         );
+    }
+
+    #[test]
+    fn seule_une_page_de_release_peut_etre_ouverte() {
+        assert!(is_release_page(PAGE));
+        assert!(is_release_page(&format!("{RELEASE_PAGE}1.0.0-beta.1+abc")));
+        for refused in [
+            "https://example.com/",
+            RELEASE_PAGE,
+            "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2/../../x",
+            "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2?x=1",
+            "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2 --flag",
+            "https://github.com/EsyrisX/Celvrite/releases/tag/v0.5.2\"&calc",
+        ] {
+            assert!(!is_release_page(refused), "{refused}");
+            assert!(!open_in_browser(refused), "{refused}");
+        }
+        let long = format!("{RELEASE_PAGE}{}", "1".repeat(65));
+        assert!(!is_release_page(&long));
+    }
+
+    #[test]
+    fn page_annoncee_seulement_apres_une_annonce() {
+        let state = UpdateState::default();
+        let page = |state: &UpdateState| tauri::async_runtime::block_on(announced_page(state));
+        assert_eq!(page(&state), None);
+        for (status, expected) in [
+            (UpdateStatus::UpToDate, None),
+            (UpdateStatus::Failed, None),
+            (
+                UpdateStatus::Available {
+                    version: "0.5.2".into(),
+                    page: PAGE.into(),
+                    notify_reason: None,
+                },
+                Some(PAGE.to_string()),
+            ),
+            (
+                UpdateStatus::Ready {
+                    version: "0.5.2".into(),
+                    page: PAGE.into(),
+                },
+                Some(PAGE.to_string()),
+            ),
+        ] {
+            tauri::async_runtime::block_on(state.inner.lock()).status = Some(status);
+            assert_eq!(page(&state), expected);
+        }
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[test]
+    fn navigateur_linux_sans_les_variables_de_l_appimage() {
+        let command = browser_command(PAGE, true);
+        assert_eq!(command.get_program(), "xdg-open");
+        assert_eq!(command.get_args().collect::<Vec<_>>(), [PAGE]);
+        let removed: Vec<_> = command
+            .get_envs()
+            .filter(|(_, value)| value.is_none())
+            .map(|(name, _)| name.to_string_lossy().into_owned())
+            .collect();
+        assert!(removed.contains(&"LD_LIBRARY_PATH".to_string()));
+        assert_eq!(removed.len(), APPIMAGE_ENV.len());
+        assert_eq!(browser_command(PAGE, false).get_envs().count(), 0);
     }
 
     #[test]

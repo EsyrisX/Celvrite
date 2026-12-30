@@ -377,7 +377,7 @@ export interface MarkdownPdfApi {
 /**
  * UP2 (0.5.1) : mises à jour au lancement (`src-tauri/src/update.rs`). Le front
  * n'appelle `check` qu'avec le choix de l'utilisateur, après son accord (U1) ; jamais
- * pour « Ne jamais vérifier ». Branché à l'étape 3 (interface).
+ * pour « Ne jamais vérifier ». Utilisé par `update/controller.ts` (étape 3).
  */
 export type UpdateMode = "auto" | "notify";
 
@@ -406,11 +406,17 @@ export interface UpdateApi {
   check(mode: UpdateMode): Promise<UpdateStatus>;
   /** Seulement après le clic et les questions de fermeture (décision 13, règle 5). */
   install(): Promise<UpdateInstallOutcome>;
+  /**
+   * UF1 : ouvre dans le navigateur la page de la release annoncée à ce lancement
+   * (aucune adresse envoyée : Rust ouvre seulement celle-ci). `false` : non ouverte.
+   */
+  openPage(): Promise<boolean>;
 }
 
 export const tauriUpdateApi: UpdateApi = {
   check: (mode) => invoke<UpdateStatus>("update_check", { mode }),
   install: () => invoke<UpdateInstallOutcome>("update_install", {}),
+  openPage: () => invoke<boolean>("update_open_page", {}),
 };
 
 /** I2 (0.5.0) : résultat de `check_markdown_pdf`. */

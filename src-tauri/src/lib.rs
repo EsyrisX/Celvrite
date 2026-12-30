@@ -286,6 +286,7 @@ pub fn run() {
             commands::check_markdown_pdf,
             commands::update_check,
             commands::update_install,
+            commands::update_open_page,
             commands::pmd_export_info,
             commands::confirm_reload,
             commands::ask_choice,

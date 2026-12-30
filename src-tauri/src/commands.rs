@@ -1157,6 +1157,20 @@ pub async fn update_install(
     Ok(crate::update::install(&app, &state).await)
 }
 
+/// UF1 (0.5.1) : ouvre dans le navigateur la page de la release annoncée à ce lancement
+/// (bandeaux, échec d'installation, décision 11). Aucun argument : le front ne peut
+/// faire ouvrir aucune autre adresse. `false` : rien d'annoncé, ou navigateur non lancé.
+#[tauri::command]
+pub async fn update_open_page(state: State<'_, crate::update::UpdateState>) -> AppResult<bool> {
+    Ok(match crate::update::announced_page(&state).await {
+        Some(page) => crate::update::open_in_browser(&page),
+        None => {
+            log::warn!("mise à jour : page demandée sans version annoncée");
+            false
+        }
+    })
+}
+
 /// I2 (0.5.0) : résultat de `check_markdown_pdf`.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(
