@@ -68,13 +68,25 @@ describe("G3 : aucune connexion réseau dans le code", () => {
     expect(conf.app.security.csp).not.toMatch(/https:|wss?:|\*/u);
   });
 
+  // UP1 (0.5.1) : modifié. Seule exception, le module de mise à jour officiel, épinglé,
+  // utilisé par Rust seulement (aucune permission front) et seulement après l'accord de
+  // l'utilisateur (U1, docs/MISES-A-JOUR-ETUDE.md) ; tout autre greffon réseau reste
+  // interdit.
   it("aucune permission ni greffon réseau (http, opener, shell, updater)", () => {
     const caps = filesUnder(join(root, "src-tauri", "capabilities"), /\.json$/u)
       .map((f) => readFileSync(f, "utf8"))
       .join("\n");
     expect(caps).not.toMatch(/http:|opener:|shell:|updater:/u);
     const cargo = read("src-tauri", "Cargo.toml");
-    expect(cargo).not.toMatch(/tauri-plugin-(http|opener|shell|updater)|reqwest|ureq|hyper/u);
+    const updaterLines = cargo.split("\n").filter((l) => l.includes("tauri-plugin-updater"));
+    expect(updaterLines).toHaveLength(2);
+    for (const line of updaterLines)
+      expect(line).toMatch(/^tauri-plugin-updater = \{ version = "=2\.14\.1"/u);
+    const others = cargo
+      .split("\n")
+      .filter((l) => !l.includes("tauri-plugin-updater"))
+      .join("\n");
+    expect(others).not.toMatch(/tauri-plugin-(http|opener|shell|updater)|reqwest|ureq|hyper/u);
     const pkg = read("package.json");
     expect(pkg).not.toMatch(/@tauri-apps\/plugin-(http|opener|shell|updater)/u);
   });

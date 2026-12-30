@@ -45,6 +45,19 @@ pmd-layout = { git = "https://github.com/portable-markdown/pmd-rs", rev = "d2d8b
 # réécrites par liste blanche (`pmd_svg.rs`). MIT OU Apache-2.0, sans dépendance.
 roxmltree = "0.21.3"
 
+# UP1 (0.5.1) : mises à jour au lancement (docs/MISES-A-JOUR-ETUDE.md), module officiel
+# épinglé exactement (décision 1, Apache-2.0 OU MIT). TLS par système (décision 2) :
+# rustls sous Linux (aucune bibliothèque à installer avec les paquets) ; TLS du système
+# ailleurs (schannel, Security.framework), sans `ring`, dont le C empêche le contrôle
+# `cargo clippy --target x86_64-pc-windows-msvc` sous Linux. `zip` : `flate2` et `tar`,
+# nécessaires à l'installation du `.app.tar.gz` de macOS. `system-proxy` : proxy du
+# système respecté.
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["rustls-tls", "system-proxy", "zip"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
+
 # Profil release (en place depuis la phase 1, mesuré en P3, phase 7) : binaire Linux de
 # 9,18 Mo, contre 25,6 Mo avec le profil par défaut (opt-level 3, sans LTO, 16 unités,
 # symboles gardés). opt-level = "z" donnerait 8,58 Mo (-0,6 Mo) mais un démarrage

@@ -175,6 +175,10 @@ pub fn run() {
         // Ensuite : tout ce qui suit peut journaliser.
         .plugin(log_plugin())
         .plugin(tauri_plugin_dialog::init())
+        // UP1 (0.5.1) : mises à jour. Aucune permission front (décision 3) : le module
+        // n'est utilisé que par nos commandes (`update.rs`), et rien n'est vérifié tant
+        // que le front ne l'a pas demandé, après l'accord de l'utilisateur (U1).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // 5.6 : la page n'est jamais remplacée (fichier ou lien déposé, file:, data:...).
         .plugin(navigation_guard())
         // État partagé entre toutes les commandes (accessible via `State<DocumentRegistry>`).
