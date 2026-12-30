@@ -304,6 +304,11 @@ describe("6.8 : récupération au démarrage", () => {
     const { join } = await import("node:path");
     const main = readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8");
     expect(main).toMatch(/new RecoveryWriter\(\{ workspace, api: tauriRecoveryApi/);
-    expect(main).toMatch(/markRevealed\(\);[\s\S]*?await restoreAfterCrash\(/);
+    // UF3 (0.5.1) : modifié. La promesse est gardée (`recovered`) pour que la question
+    // des mises à jour attende la fin de ces questions ; elle est toujours lancée après
+    // l'affichage de la fenêtre et attendue au même endroit.
+    expect(main).toMatch(
+      /markRevealed\(\);[\s\S]*?const recovered = restoreAfterCrash\([\s\S]*?updates\.start\(recovered\);\s*await recovered;/,
+    );
   });
 });

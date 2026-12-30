@@ -163,6 +163,30 @@ hand yet.
   `sha256sum --check --ignore-missing SHA256SUMS.txt`.
 - macOS: `shasum -a 256 --check --ignore-missing SHA256SUMS.txt`.
 
+### Updates
+
+From version 0.5.1, Celvrite can look for a new version at startup, if you allow it
+(see [Update checks](#update-checks)). What happens then depends on how it was
+installed:
+
+| Installed with                                         | When a new version exists (with **Update automatically**)                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Windows installer (`Celvrite-windows-x64-setup.exe`)   | downloaded and checked, then installed when you click **Update and restart** |
+| AppImage                                               | same; the AppImage file is replaced                                          |
+| macOS application                                      | same                                                                         |
+| `.deb` or `.rpm` package, or a package built from them | notified only: update with your package manager                              |
+| Windows MSI installer                                  | notified only: download the new MSI installer from the release page          |
+
+Celvrite never installs or restarts without your click. Before it restarts, it asks
+about unsaved documents, as when you close the window; cancelling stops the update.
+If the installation fails, Celvrite says so and keeps running, and the new version can
+be downloaded from its release page.
+
+Celvrite 0.5.0 and earlier do not check for updates: install 0.5.1 by hand, over the
+earlier version.
+
+To turn update checks off: Settings, **Updates at startup**, **Never check**.
+
 <!-- ancien-nom:début (mise à jour depuis l'ancien nom, Velin) -->
 
 ### Upgrading from Velin
@@ -235,14 +259,39 @@ Team roles:
 ## Privacy
 
 This program will not transfer any information to other networked systems unless
-specifically requested by the user or the person installing or operating it. Today,
-no feature of Celvrite connects to the network, even on request:
+specifically requested by the user or the person installing or operating it. Celvrite
+connects to the network for one thing only, and only if you allow it: checking for a
+new version (see [Update checks](#update-checks)).
 
-- no telemetry, analytics, crash reports, accounts or update checks;
+- no telemetry, analytics, crash reports or accounts;
 - the application can only load its own files (content security policy); remote
   images in a document are never loaded, and clicking a link in a document does not
   open it;
 - the HTML export contains no remote resources and no script.
+
+### Update checks
+
+The first time Celvrite starts, it asks whether to look for new versions: **Update
+automatically**, **Only notify me** or **Never check**. Nothing is sent before you
+answer. Closing the question without answering sends nothing, and the question comes
+back at the next start. You can change your answer at any time in Settings
+(**Updates at startup**).
+
+If you allow it, Celvrite makes one request per start, about 5 seconds after its
+window opens: `GET https://github.com/EsyrisX/Celvrite/releases/latest/download/latest.json`
+(GitHub then redirects to its file servers). Only two headers are sent,
+`User-Agent: tauri-plugin-updater/2.14.1` and `Accept: application/json`: no version of
+Celvrite, no identifier, no cookie. GitHub sees your IP address and the time of the
+request; see the GitHub Privacy Statement. If the request fails (offline, for example),
+nothing is shown and nothing is retried before the next start.
+
+With **Update automatically**, when a new version exists, its installer is also
+downloaded from GitHub and its signature is checked against the public key built into
+Celvrite. Nothing is installed until you click **Update and restart**.
+
+**View release**, in the update banner, opens the release page in your web browser
+when you click it. Celvrite keeps no record of these requests, apart from a line in its
+diagnostic log.
 
 One exception, during installation only: on Windows, if the Microsoft Edge WebView2
 Runtime is missing (it comes with Windows 11 and up-to-date Windows 10), the installer

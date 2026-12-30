@@ -216,6 +216,17 @@ export class Workspace {
     }
   }
 
+  /**
+   * UF3 (0.5.1) : la fermeture acceptée par `canCloseWindow` pour installer une mise
+   * à jour n'a pas eu lieu (installation impossible) : la fenêtre reste ouverte et
+   * tout reprend (fichiers reçus, sauvegarde automatique, surveillance). Les
+   * documents n'ont pas changé : ceux qui étaient modifiés le sont toujours.
+   */
+  reopenWindow(): void {
+    if (this.#windowClosed) this.#log("fenêtre.rouverte", {});
+    this.#windowClosed = false;
+  }
+
   /** Une fermeture (fenêtre ou onglet) est-elle en cours ? */
   get closing(): boolean {
     return this.#closingWindow !== null || this.#closing.size > 0;

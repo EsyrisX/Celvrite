@@ -504,6 +504,44 @@ body {
   font-weight: 600;
 }
 
+/* UF3 (0.5.1) : bandeau des mises à jour (disponible, prête, installation impossible). */
+.ml-update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--ml-border);
+  background: var(--ml-toolbar-bg);
+  color: var(--ml-fg);
+  font-size: 0.9em;
+}
+
+.ml-update-banner[hidden],
+.ml-update-banner [hidden] {
+  display: none;
+}
+
+.ml-update-banner__text {
+  flex: 1 1 18em;
+}
+
+.ml-update-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ml-update-banner__close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2em;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .ml-badge {
   display: inline-block;
   margin-left: 0.4em;

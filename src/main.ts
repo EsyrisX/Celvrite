@@ -32,6 +32,7 @@ import {
   tauriPmdFileApi,
   tauriRecentApi,
   tauriRecoveryApi,
+  tauriUpdateApi,
   tauriWatchApi,
 } from "./ipc";
 import { handleDrop } from "./commands/drop";
@@ -60,7 +61,16 @@ import { createNotifier } from "./ui/notify";
 import { createFormatToolbar } from "./ui/format-toolbar";
 import { isDialogOpen } from "./ui/dialog";
 import { createZoom } from "./ui/zoom";
-import { browserStorage, saveSettings, type Settings } from "./settings";
+import {
+  browserStorage,
+  loadIgnoredUpdate,
+  saveIgnoredUpdate,
+  saveSettings,
+  type Settings,
+} from "./settings";
+import { UpdateController } from "./state/updates";
+import { createUpdateBanner } from "./ui/update-banner";
+import { askUpdateChoice } from "./ui/update-consent";
 import { applyEditorAppearance } from "./ui/appearance";
 import { createTabBar } from "./ui/tab-bar";
 import { createRecentMenu } from "./ui/recent-menu";
@@ -435,6 +445,49 @@ async function startInterface(): Promise<void> {
   pmdBanner.setAttribute("role", "status");
   pmdBanner.hidden = true;
   root.insertBefore(pmdBanner, editorHost);
+  // UF3 (0.5.1) : mises à jour au lancement (U1 à U5) ; bandeau au-dessus de celui du
+  // PMD. Aucune vérification avant le choix de l'utilisateur (`state/updates.ts`).
+  const updateBanner = createUpdateBanner({
+    install: () => void updates.install(),
+    openPage: () => void updates.openPage(),
+    ignore: () => {
+      updates.ignore();
+    },
+    dismiss: () => {
+      updates.dismiss();
+    },
+  });
+  root.insertBefore(updateBanner.element, pmdBanner);
+  const updates = new UpdateController({
+    api: tauriUpdateApi,
+    choice: settings.updates,
+    ask: () =>
+      askUpdateChoice({
+        restoreFocus: () => {
+          target.focus();
+        },
+      }),
+    saveChoice: (choice) => {
+      settings = { ...settings, updates: choice };
+      if (!saveSettings(browserStorage(), settings)) notifyError(t.settings.saveFailed);
+    },
+    ignored: () => loadIgnoredUpdate(browserStorage()),
+    saveIgnored: (version) => {
+      saveIgnoredUpdate(browserStorage(), version);
+    },
+    view: updateBanner.view,
+    // Décision 13, règle 5 : même chemin que la fermeture de la fenêtre.
+    confirmQuit: () => workspace.canCloseWindow(),
+    cancelQuit: () => {
+      workspace.reopenWindow();
+    },
+    notifyError,
+    wait: (ms) =>
+      new Promise((resolve) => {
+        setTimeout(resolve, ms);
+      }),
+    log: tauriLogger,
+  });
   root.append(createStatusBar(workspace).element);
 
   // 4.13 : mode concentration. Les barres sont masquées par CSS (classe sur #app) :
@@ -517,7 +570,12 @@ async function startInterface(): Promise<void> {
         loaded?.openSettingsPanel({
           current: () => settings,
           apply: applySettings,
-          save: (next) => saveSettings(browserStorage(), next),
+          save: (next) => {
+            const saved = saveSettings(browserStorage(), next);
+            // UF3 : le choix des mises à jour ne compte qu'enregistré (jamais en direct).
+            updates.choiceChanged(next.updates);
+            return saved;
+          },
           notifyError,
           notifyInfo: (message) => {
             notify(message, "info");
@@ -797,13 +855,16 @@ async function startInterface(): Promise<void> {
     target.focus();
     // 6.8 : copies laissées par une instance arrêtée (plantage) : une question par
     // copie, une fois la fenêtre visible.
-    await restoreAfterCrash({
+    const recovered = restoreAfterCrash({
       workspace,
       api: tauriRecoveryApi,
       choose: (text) => choiceApi.choose(text),
       notify,
       log: tauriLogger,
     });
+    // UF3 : délai de la décision 8 compté d'ici ; question U1 après celles-ci.
+    void updates.start(recovered);
+    await recovered;
     target.focus();
   });
 }

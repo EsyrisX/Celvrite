@@ -309,6 +309,18 @@ describe("4.5 : fermetures", () => {
     expect(ws().tabs.length).toBe(3);
   });
 
+  it("UF3 (0.5.1) : fermeture acceptée puis mise à jour impossible : la fenêtre reprend", async () => {
+    typeAtEnd(fx, a, "x");
+    fx.disk.answers = ["discard"];
+    expect(await ws().canCloseWindow()).toBe(true);
+    expect(await ws().whenNoClosing()).toBe(false);
+    ws().reopenWindow();
+    expect(await ws().whenNoClosing()).toBe(true);
+    // Rien n'a été jeté : le document est toujours là, toujours modifié (règle 4).
+    expect(a.store.state.modified).toBe(true);
+    expect(ws().tabs).toContain(a);
+  });
+
   it("deux demandes de fermeture de la fenêtre : une seule question", async () => {
     typeAtEnd(fx, a, "x");
     await ws().activate(b);

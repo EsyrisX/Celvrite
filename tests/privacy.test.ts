@@ -28,7 +28,12 @@ describe("G3 : section Privacy du README", () => {
     expect(flat(privacy)).toContain(
       "This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.",
     );
-    expect(flat(privacy)).toContain("no feature of Celvrite connects to the network");
+    // UF3 (0.5.1) : modifié. La phrase « no feature of Celvrite connects to the
+    // network » n'est plus vraie depuis la vérification des mises à jour ; le test
+    // suivant (UP2) l'interdit désormais. La seule connexion, avec accord, est dite.
+    expect(flat(privacy)).toContain(
+      "Celvrite connects to the network for one thing only, and only if you allow it",
+    );
     const policy = readme.slice(readme.indexOf("\n## Code signing policy\n"));
     expect(policy.slice(0, policy.indexOf("\n## ", 1))).toContain("[Privacy](#privacy)");
   });
@@ -48,6 +53,29 @@ describe("G3 : section Privacy du README", () => {
     expect(flat(privacy).includes("no feature of Celvrite connects to the network")).toBe(
       callers.length === 0,
     );
+  });
+
+  // UF3 (0.5.1) : ce que la vérification envoie (chapitre 4 de l'étude), l'accord
+  // préalable et l'ouverture de la page de la release sur un clic.
+  it("UF3 (0.5.1) : la vérification des mises à jour est décrite exactement", () => {
+    const text = flat(privacy);
+    const conf = JSON.parse(read("src-tauri", "tauri.conf.json")) as {
+      plugins: { updater: { endpoints: string[] } };
+    };
+    expect(conf.plugins.updater.endpoints).toHaveLength(1);
+    expect(text).toContain(`GET ${conf.plugins.updater.endpoints[0] ?? ""}`);
+    const cargo = read("src-tauri", "Cargo.toml");
+    const pinned = /tauri-plugin-updater = \{ version = "=([0-9.]+)"/u.exec(cargo)?.[1];
+    expect(text).toContain(`User-Agent: tauri-plugin-updater/${pinned ?? "?"}`);
+    for (const phrase of [
+      "Nothing is sent before you answer",
+      "Never check",
+      "GitHub sees your IP address",
+      "signature is checked",
+      "opens the release page in your web browser when you click it",
+    ]) {
+      expect(text, phrase).toContain(phrase);
+    }
   });
 
   it("décrit l'exception de l'installateur Windows (WebView2 téléchargé s'il manque)", () => {
