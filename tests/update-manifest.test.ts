@@ -253,6 +253,51 @@ describe("UR3 : liste exacte d'une publication signée (release-files --signed)"
     expect(signed.some((f) => f.tauri.endsWith(".msi.sig"))).toBe(false);
   });
 
+  // UR6 (0.5.1, étape 4 bis) : défaut du run 52744956199. Sans createUpdaterArtifacts,
+  // tauri-action 1.0.1 compresse lui-même le .app en Celvrite.app.tar.gz, NON signé ;
+  // le motif macos/*.app.tar.gz le ramassait et l'essai à blanc échouait.
+  it("essai à blanc macOS : l'archive non signée de tauri-action n'est ni renommée ni livrée", () => {
+    const mac = tauriFiles("9.9.9").filter((f) => f.os === "macOS");
+    const paths = [...mac.map((f) => `bundle/dmg/${f.tauri}`), "bundle/macos/Celvrite.app.tar.gz"];
+    const plan = stablePlan("9.9.9", "macOS", paths);
+    expect(plan.errors).toEqual([]);
+    expect(plan.moves.map((m) => m.to)).toEqual(["Celvrite-macos-universal.dmg"]);
+    expect(plan.ignored).toEqual(["bundle/macos/Celvrite.app.tar.gz"]);
+    // Une signature reste anormale dans un essai à blanc.
+    expect(
+      stablePlan("9.9.9", "macOS", [...paths, "bundle/macos/Celvrite.app.tar.gz.sig"]).errors,
+    ).toEqual(["fichier inattendu : Celvrite.app.tar.gz.sig"]);
+    // Ignorée sur macOS seulement : ailleurs, une archive reste un fichier inattendu.
+    const linux = tauriFiles("9.9.9")
+      .filter((f) => f.os === "Linux")
+      .map((f) => `bundle/${f.tauri}`);
+    expect(stablePlan("9.9.9", "Linux", [...linux, "x/Celvrite.app.tar.gz"]).errors).toEqual([
+      "fichier inattendu : Celvrite.app.tar.gz",
+    ]);
+  });
+
+  it("publication signée macOS : archive ET signature obligatoires", () => {
+    const mac = tauriFiles("9.9.9", true).filter((f) => f.os === "macOS");
+    const all = mac.map((f) => `bundle/${f.tauri}`);
+    const ok = stablePlan("9.9.9", "macOS", all, true);
+    expect(ok.errors).toEqual([]);
+    expect(ok.ignored).toEqual([]);
+    expect(ok.moves.map((m) => m.to).sort()).toEqual([
+      "Celvrite-macos-universal.app.tar.gz",
+      "Celvrite-macos-universal.app.tar.gz.sig",
+      "Celvrite-macos-universal.dmg",
+    ]);
+    // Archive sans .sig (par exemple celle, non signée, de tauri-action) : refusée.
+    const withoutSig = all.filter((p) => !p.endsWith(".app.tar.gz.sig"));
+    expect(stablePlan("9.9.9", "macOS", withoutSig, true).errors).toEqual([
+      "fichier manquant : Celvrite.app.tar.gz.sig",
+    ]);
+    const withoutArchive = all.filter((p) => !p.endsWith(".app.tar.gz"));
+    expect(stablePlan("9.9.9", "macOS", withoutArchive, true).errors).toEqual([
+      "fichier manquant : Celvrite.app.tar.gz",
+    ]);
+  });
+
   it("construction signée : une signature manquante bloque le renommage", () => {
     const linux = tauriFiles("9.9.9", true).filter((f) => f.os === "Linux");
     const all = linux.map((f) => `bundle/${f.tauri}`);

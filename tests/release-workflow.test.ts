@@ -251,16 +251,21 @@ describe("R1 (0.5.0, D11) : noms stables des installateurs", () => {
 
   // Fautes introduites : chacune bloque le renommage entier (aucun déplacement).
   it("refuse un fichier manquant", () => {
+    // UR6 (0.5.1) : modifié. Le résultat dit aussi les fichiers laissés de côté
+    // (`ignored`, essai à blanc macOS seulement) : aucun ici.
     expect(stablePlan(V, "Linux", linux.slice(0, 2))).toEqual({
       moves: [],
+      ignored: [],
       errors: [`fichier manquant : Celvrite_${V}_amd64.AppImage`],
     });
   });
 
   it("refuse un fichier en double (même nom dans deux dossiers)", () => {
     const twice = [...windows, `${bundle}/autre/Celvrite_${V}_x64_en-US.msi`];
+    // UR6 (0.5.1) : modifié. `ignored` ajouté au résultat (vide ici).
     expect(stablePlan(V, "Windows", twice)).toEqual({
       moves: [],
+      ignored: [],
       errors: [`fichier en double : Celvrite_${V}_x64_en-US.msi`],
     });
   });

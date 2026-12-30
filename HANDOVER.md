@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 4 (release
-signée, latest.json, dépôt d'essai), le 30/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 4 bis (essai à
+blanc macOS), le 30/12/2026.
 
 ## État actuel
 
@@ -14,29 +14,33 @@ signée, latest.json, dépôt d'essai), le 30/12/2026.
 - En cours : **0.5.1, mises à jour au lancement, avec accord**, branche
   `version/0.5.1`. Étude, étape 2 (cœur Rust) et étape 3 (interface, recette 52 ;
   `4d3afc1`, CI 52716600836 et essai à blanc 52717545345 verts) acceptées.
-- **Étape 4 (release signée, `latest.json`, dépôt d'essai) livrée, en attente de
-  revue** :
-  - `fix(UR1)` : un MSI (ou un format inconnu) est prévenu sans entrée à lui dans
-    `latest.json` (`notify_target`), test qui reproduit d'abord le bug ;
-  - `feat(UR2)` : vraie clé publique (`78C56F0C01FE2BBB`), `createUpdaterArtifacts`,
-    version 0.5.1, `tauri.unsigned.json` pour construire sans clé ;
-  - `feat(UR3)` : `scripts/update-manifest.mjs`, liste exacte signée, tests de fautes ;
-  - `ci(UR4)` : `release.yml` signé sur étiquette, essai à blanc sans secrets ;
-  - `docs(UR5)` : documents, README et CONTRIBUTING (construction locale).
-- Dépôt d'essai `EsyrisX/celvrite-essai-maj` : second bundle, historique neuf (un
-  commit). `CELVRITE_COMMIT` vise le dernier commit de cette étape de Celvrite.
-- Livraison : `celvrite-0.5.1-etape-4-<hash>.bundle` (plage
-  `origin/version/0.5.1..main`) et `essai-maj-etape-4-<hash>.bundle` (tout
-  l'historique). Le développeur ne pousse jamais sur GitHub et ne crée aucune
-  étiquette.
+- Étape 4 (release signée, `latest.json`, dépôt d'essai ; recette 53) acceptée :
+  `version/0.5.1` = `cdf74b1`, dépôt d'essai `main` = `abe8125`.
+- **Étape 4 bis livrée, en attente de revue** : `fix(UR6)`. L'essai à blanc de
+  `release.yml` échouait sur macOS (run 52744956199, « Noms stables » : fichier
+  inattendu `Celvrite.app.tar.gz`). Sans `createUpdaterArtifacts`, tauri-action 1.0.1
+  compresse lui-même le `.app` en `Celvrite.app.tar.gz`, non signé, que le motif
+  `macos/*.app.tar.gz` ramassait. Désormais, en essai à blanc sur macOS, cette archive
+  est laissée de côté (`UNSIGNED_IGNORED` de `release-files.mjs`, avis dans le
+  journal) : ni renommée ni livrée. Publication signée inchangée : archive ET `.sig`
+  obligatoires (testé). Test qui reproduit d'abord le défaut.
+- Dépôt d'essai : pas ce défaut (il ne ramasse que les fichiers attendus, par nom ;
+  l'archive est exclue sans clé et sa `.sig` exigée avec) ; vérifié, aucun changement,
+  pas de second bundle.
+- Le run 52744956199 a atteint « Noms stables » sur macOS : le nom d'environnement vide
+  de l'essai à blanc est donc accepté par GitHub (limite de l'étape 4 levée pour ce
+  job ; les autres jobs à confirmer au prochain essai à blanc).
+- Livraison : `celvrite-0.5.1-etape-4bis-<hash>.bundle` (plage
+  `origin/version/0.5.1..main`). Le développeur ne pousse jamais sur GitHub et ne crée
+  aucune étiquette.
 
 ## Validation
 
 | Niveau                                       | Statut                                                                                                                                                   |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` ; `cargo test --locked` avec `pmd` ; clippy Linux et cible Windows ; fmt ; actionlint (deux dépôts) |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 étape 4 : non exécuté (étape 3 : réussi, 52716600836)                                                                                              |
-| Compilation (CI, 3 systèmes)                 | 0.5.1 étape 4 : non exécuté ; aucune construction signée encore faite sur GitHub                                                                         |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 étape 4 bis : non exécuté (essai à blanc 52744956199 : échec macOS, corrigé ici)                                                                   |
+| Compilation (CI, 3 systèmes)                 | 0.5.1 étape 4 bis : non exécuté ; aucune construction signée encore faite sur GitHub                                                                     |
 | Recette manuelle Windows                     | 0.5.1 : étape 3 (cas 52) faite par EsyrisX ; essai des mises à jour (chapitre 5) à écrire                                                                |
 
 ## Vérifié ici (Linux, clé jetable détruite ensuite)
@@ -49,13 +53,16 @@ signée, latest.json, dépôt d'essai), le 30/12/2026.
 - Construction avec la configuration d'essai (deux `--config`) : le binaire contient
   l'adresse et la clé d'essai, jamais la vraie clé.
 - Étape de renommage du job build simulée dans les deux modes (`nullglob`, `--signed`).
+- Étape 4 bis : étape « Noms stables » de macOS simulée en ligne de commande avec les
+  motifs de la matrice : essai à blanc avec l'archive non signée (réussi, archive
+  laissée, avis au journal) ; publication signée sans `.sig` (refusée).
 
 ## Non vérifié
 
 - Signatures Windows (`setup.exe.sig`) et macOS (`Celvrite.app.tar.gz` et `.sig`) :
   noms tirés du code du bundler, jamais vus ici.
-- Nom d'environnement vide (essai à blanc) : à confirmer par le premier essai à blanc ;
-  s'il est refusé, le run échoue visiblement (aucune publication possible).
+- Nom d'environnement vide (essai à blanc) : accepté pour le job macOS du run
+  52744956199 (arrivé à « Noms stables ») ; les autres jobs au prochain essai à blanc.
 - Installation réelle et redémarrage : essai de bout en bout, ci-dessous.
 
 ## Essai des mises à jour (chapitre 5), marche à suivre pour EsyrisX

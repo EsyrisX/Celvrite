@@ -28,7 +28,8 @@ maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (
 PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). En cours : **0.5.1, mises à jour
 au lancement** (branche `version/0.5.1`) ; étape 1 (étude) acceptée, décisions prises
 le 30/12/2026 ; étapes 2 (cœur Rust) et 3 (interface, recette 52) acceptées ;
-étape 4 (release signée, `latest.json`, dépôt d'essai) livrée, en attente de revue :
+étape 4 (release signée, `latest.json`, dépôt d'essai, recette 53) acceptée ; étape 4
+bis (essai à blanc macOS) livrée, en attente de revue :
 
 | Niveau                                       | Statut                                                                  |
 | -------------------------------------------- | ----------------------------------------------------------------------- |
@@ -3081,6 +3082,14 @@ Clés générées par EsyrisX, secrets posés par lui dans l'environnement « re
       adresse et clé d'essai seulement.
 - [x] **UR5** : CHANGELOG, ROADMAP, ARCHITECTURE, HANDOVER, README et CONTRIBUTING
       (construction locale).
+
+### Étape 4 bis
+
+- [x] **UR6** : l'essai à blanc échouait sur macOS (run 52744956199) : tauri-action
+      1.0.1 compresse lui-même le `.app` en `Celvrite.app.tar.gz` non signé quand
+      `createUpdaterArtifacts` est désactivé. Cette archive est laissée de côté en essai
+      à blanc (ni renommée ni livrée) ; publication signée inchangée (archive et `.sig`
+      obligatoires). Dépôt d'essai vérifié : pas ce défaut.
 
 ### Limites connues de l'étape 4 (0.5.1)
 

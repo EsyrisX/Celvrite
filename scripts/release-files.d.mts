@@ -14,6 +14,7 @@ export function stablePlan(
   os: string,
   paths: readonly string[],
   signed?: boolean,
-): { moves: { from: string; to: string }[]; errors: string[] };
+): { moves: { from: string; to: string }[]; ignored: string[]; errors: string[] };
+export const UNSIGNED_IGNORED: Readonly<Record<string, readonly string[]>>;
 export function checkFiles(names: string[], signed?: boolean): string[];
 export function sums(dir: string, signed?: boolean): string;

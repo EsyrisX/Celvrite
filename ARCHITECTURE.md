@@ -1767,6 +1767,10 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   exacte (adresse de `tauri.conf.json`, `User-Agent` de la version épinglée) ; changer
   l'une ou l'autre fait échouer `tests/privacy.test.ts` tant que le README n'est pas
   revu.
+- Mises à jour, essai à blanc macOS : sans `createUpdaterArtifacts`, tauri-action
+  1.0.1 fabrique lui-même un `Celvrite.app.tar.gz` NON signé ; `release-files.mjs`
+  l'ignore sans clé (`UNSIGNED_IGNORED`) et exige l'archive de Tauri et sa `.sig` avec.
+  (`scripts/release-files.mjs`)
 - Mises à jour, construction locale : `pnpm tauri build` échoue sans clé privée
   (`createUpdaterArtifacts`) ; ajouter `--config src-tauri/tauri.unsigned.json`.
   (`src-tauri/tauri.conf.json`)

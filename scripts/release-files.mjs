@@ -88,20 +88,38 @@ export function tauriFiles(version, signed = false) {
  * motifs de la matrice. Erreurs : système inconnu, fichier au nom inattendu, nom en
  * double, fichier manquant ; s'il y en a une, aucun renommage n'est proposé.
  */
+/**
+ * UR6 (0.5.1, étape 4 bis) : fichiers laissés de côté dans un essai à blanc (sans
+ * clé). Sans createUpdaterArtifacts, tauri-action 1.0.1 compresse lui-même le .app de
+ * macOS en `Celvrite.app.tar.gz`, NON signé (run 52744956199) : ce n'est pas un
+ * installateur, il n'est ni renommé ni livré. En publication signée, l'archive est
+ * celle de Tauri et sa signature est obligatoire (`tauriFiles(version, true)`).
+ */
+export const UNSIGNED_IGNORED = { macOS: ["Celvrite.app.tar.gz"] };
+
 export function stablePlan(version, os, paths, signed = false) {
   const known = tauriFiles(version, signed).filter((f) => f.os === os);
-  if (known.length === 0) return { moves: [], errors: [`système inconnu : ${os}`] };
+  if (known.length === 0) {
+    return { moves: [], ignored: [], errors: [`système inconnu : ${os}`] };
+  }
+  const skip = signed ? [] : (UNSIGNED_IGNORED[os] ?? []);
   const errors = [];
+  const ignored = [];
   const seen = new Map();
   for (const path of paths) {
     const name = basename(path);
-    if (seen.has(name)) errors.push(`fichier en double : ${name}`);
+    if (skip.includes(name)) ignored.push(path);
+    else if (seen.has(name)) errors.push(`fichier en double : ${name}`);
     else if (!known.some((f) => f.tauri === name)) errors.push(`fichier inattendu : ${name}`);
     seen.set(name, path);
   }
   for (const f of known) if (!seen.has(f.tauri)) errors.push(`fichier manquant : ${f.tauri}`);
-  if (errors.length > 0) return { moves: [], errors };
-  return { moves: known.map((f) => ({ from: seen.get(f.tauri), to: f.stable })), errors: [] };
+  if (errors.length > 0) return { moves: [], ignored, errors };
+  return {
+    moves: known.map((f) => ({ from: seen.get(f.tauri), to: f.stable })),
+    ignored,
+    errors: [],
+  };
 }
 
 /** Erreurs du dossier assemblé (fichiers manquants ou en trop) ; vide si tout est là. */
@@ -141,8 +159,13 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const args = signed ? rest.slice(1) : rest;
   if (command === "stable" && args.length >= 3) {
     const [version, os, dest, ...paths] = args;
-    const { moves, errors } = stablePlan(version, os, paths, signed);
+    const { moves, ignored, errors } = stablePlan(version, os, paths, signed);
     if (errors.length > 0) fail(errors);
+    for (const path of ignored) {
+      console.log(
+        `::notice::${basename(path)} : archive non signée de l'essai à blanc, non livrée`,
+      );
+    }
     mkdirSync(dest, { recursive: true });
     for (const { from, to } of moves) {
       renameSync(from, join(dest, to));
