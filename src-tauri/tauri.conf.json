@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Celvrite",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "identifier": "io.github.esyrisx.celvrite",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -31,6 +31,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "category": "Productivity",
     "publisher": "EsyrisX",
     "homepage": "https://github.com/EsyrisX/Celvrite",
@@ -74,7 +75,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ0N0Y0QzczNEUwRDBDQkMKUldTOERBMU9jMHgvUk5hUFRSZTY2dnFEck90MHZRcnVBZHE3ZmZUSVRzbTNjZjlPRzAwYkNpZmsK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc4QzU2RjBDMDFGRTJCQkIKUldTN0svNEJERy9GZUdRMlBWWitNeitYL1RxY3B4VU9aWUJaRmpmMDFUa2pRK3NaaC9hWnpYY2oK",
       "endpoints": ["https://github.com/EsyrisX/Celvrite/releases/latest/download/latest.json"],
       "requireSignedVersion": true,
       "windows": {

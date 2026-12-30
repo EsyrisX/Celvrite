@@ -96,7 +96,11 @@ describe("C5 (0.4.0) : pmd_file.rs comparé à pmd, dépendances au même commit
   it("construction et tests Rust avec --locked (ci.yml et release.yml)", () => {
     const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
     expect(ci).toContain("run: cargo test --locked\n");
-    expect(ci).toContain("run: pnpm tauri build -- --locked\n");
+    // UR2 (0.5.1) : modifié. Sans clé privée dans ci.yml, tauri.unsigned.json
+    // désactive les artefacts de mise à jour ; --locked reste passé à cargo.
+    expect(ci).toContain(
+      "run: pnpm tauri build --config src-tauri/tauri.unsigned.json -- --locked\n",
+    );
     expect(release).toContain("run: cargo test --locked\n");
     expect(release).toContain('args: "-- --locked"');
     expect(release).toContain("args: --target universal-apple-darwin -- --locked");

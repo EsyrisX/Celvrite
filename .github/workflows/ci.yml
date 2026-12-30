@@ -290,8 +290,10 @@ jobs:
       - name: Installation des dépendances JS
         run: pnpm install --frozen-lockfile
 
+      # UR2 (0.5.1) : sans clé privée ici, les artefacts de mise à jour (signés) sont
+      # désactivés par tauri.unsigned.json ; seul release.yml les produit, sur étiquette.
       - name: pnpm tauri build
-        run: pnpm tauri build -- --locked
+        run: pnpm tauri build --config src-tauri/tauri.unsigned.json -- --locked
 
       # Installateurs non signés (.msi/.exe, .deb/.rpm/.AppImage, .dmg/.app),
       # téléchargeables depuis la page du run pendant 14 jours.
