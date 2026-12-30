@@ -12,8 +12,8 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.5.1] - non publiée
 
-Mises à jour au lancement, avec l'accord de l'utilisateur (en cours : interface
-prête, publication des fichiers de mise à jour à venir). La date sera posée après la
+Mises à jour au lancement, avec l'accord de l'utilisateur (en cours : interface et
+publication signée prêtes, essai de bout en bout à venir). La date sera posée après la
 publication.
 
 ### Ajouté
@@ -43,7 +43,16 @@ publication.
   valide et liée à la version annoncée. Les paquets `.deb`, `.rpm` (et le paquet AUR
   fait à partir du `.deb`), le MSI et un binaire non empaqueté préviennent seulement ;
   l'installateur `setup.exe` (et winget), l'AppImage et macOS peuvent se mettre à jour.
-- Clé publique d'essai dans la configuration, en attendant la vraie clé.
+- Clé publique d'EsyrisX dans la configuration (la clé d'essai de l'étape 2 est
+  retirée) ; les fichiers de la publication sont signés pour les mises à jour.
+- Publication : `latest.json` est écrit et vérifié (chaque signature, sa version, son
+  adresse) avant le brouillon ; il est joint avec l'archive de mise à jour de macOS
+  (`Celvrite-macos-universal.app.tar.gz`), tous deux dans `SHA256SUMS.txt`. Un essai à
+  blanc du workflow construit sans clé ni signature.
+- Installé par le MSI, Celvrite est bien prévenu d'une nouvelle version (sans cela,
+  la vérification aurait échoué en silence).
+- Construction locale : `pnpm tauri build --config src-tauri/tauri.unsigned.json`
+  (sans signatures).
 - Binaire Linux : environ 1,9 Mo de plus (TLS) ; glibc demandée inchangée (2.34).
 
 ## [0.5.0] - 2026-12-29

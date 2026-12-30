@@ -44,7 +44,7 @@ it is considered done.
 Other useful commands:
 
 ```bash
-pnpm tauri build                                  # release binaries and installers
+pnpm tauri build --config src-tauri/tauri.unsigned.json  # release binaries and installers (no update signatures)
 UPDATE_FIXTURES=1 pnpm vitest run tests/fixtures.test.ts      # regenerate formatted-mode references, then review the diff
 UPDATE_FIXTURES=1 pnpm vitest run tests/export-html.test.ts   # regenerate export references, then review the diff
 pnpm notices                                      # regenerate THIRD-PARTY-NOTICES.md after a dependency change

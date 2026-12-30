@@ -406,7 +406,9 @@ pnpm install --frozen-lockfile
 pnpm tauri dev      # run with hot reload
 pnpm check          # typecheck, lint, format, TypeScript tests, bundle check
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
-pnpm tauri build    # binaries and installers in src-tauri/target/release/bundle
+pnpm tauri build --config src-tauri/tauri.unsigned.json
+                    # binaries and installers in src-tauri/target/release/bundle,
+                    # without the update signatures (only the release workflow has the key)
 pnpm notices        # regenerate THIRD-PARTY-NOTICES.md after a dependency change
 ```
 

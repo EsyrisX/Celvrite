@@ -27,15 +27,15 @@ publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30
 maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
 PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). En cours : **0.5.1, mises à jour
 au lancement** (branche `version/0.5.1`) ; étape 1 (étude) acceptée, décisions prises
-le 30/12/2026 ; étape 2 (cœur Rust) acceptée (CI 52706908354) ; étape 3 (interface)
-livrée, en attente de revue et de la recette Windows :
+le 30/12/2026 ; étapes 2 (cœur Rust) et 3 (interface, recette 52) acceptées ;
+étape 4 (release signée, `latest.json`, dépôt d'essai) livrée, en attente de revue :
 
 | Niveau                                       | Statut                                                                  |
 | -------------------------------------------- | ----------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows) |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 3 : non exécuté (étape 2 : réussi, 52706908354)            |
-| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 3 : non exécuté (étape 2 : réussi, 52706908354)            |
-| Recette manuelle Windows                     | 0.5.1, étape 3 : à écrire par la supervision après la revue             |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 4 : non exécuté (étape 3 : réussi, 52716600836)            |
+| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 4 : non exécuté (étape 3 : réussi, 52716600836)            |
+| Recette manuelle Windows                     | 0.5.1 : étape 3 (cas 52) faite ; essai des mises à jour à écrire        |
 
 ## Recette manuelle
 
@@ -3058,6 +3058,39 @@ Textes de la question validés par EsyrisX le 30/12/2026 (français et anglais).
       réglage pour les désactiver.
 - [x] **UF4** : CHANGELOG, ROADMAP (Distribution, Pour la suite), ARCHITECTURE,
       HANDOVER.
+
+### Étape 4 : release signée, `latest.json`, dépôt d'essai
+
+Clés générées par EsyrisX, secrets posés par lui dans l'environnement « release »
+(étiquettes v* seulement) de chaque dépôt ; aucune clé privée ne passe par nous.
+
+- [x] **UR1** : correction : un MSI (et un format inconnu) est prévenu même sans entrée
+      à lui dans `latest.json` (`notify_target`) ; test qui reproduit d'abord le bug.
+- [x] **UR2** : vraie clé publique (`78C56F0C01FE2BBB`), `createUpdaterArtifacts`,
+      version 0.5.1 (package.json, Cargo, conf) ; `tauri.unsigned.json` pour construire
+      sans clé (CI, essai à blanc, local) ; nouveautés de la 0.5.1.
+- [x] **UR3** : `scripts/update-manifest.mjs` (latest.json, signatures vérifiées contre
+      la clé, version signée, adresses à l'étiquette, MSI absent) ; liste exacte signée
+      (`release-files.mjs --signed` : archive de macOS, latest.json, SHA256SUMS.txt) ;
+      tests qui introduisent chaque faute.
+- [x] **UR4** : `release.yml` : publication signée pour une étiquette seulement (clé
+      absente = échec), essai à blanc sans secrets ni signature ni latest.json, dit
+      dans le résumé du run ; droits et actions inchangés.
+- [x] **Dépôt d'essai** `EsyrisX/celvrite-essai-maj` (bundle à part) : README,
+      LICENSE, workflow (Windows NSIS, Linux AppImage/.deb/.rpm, macOS), version,
+      adresse et clé d'essai seulement.
+- [x] **UR5** : CHANGELOG, ROADMAP, ARCHITECTURE, HANDOVER, README et CONTRIBUTING
+      (construction locale).
+
+### Limites connues de l'étape 4 (0.5.1)
+
+- [ ] Rien de signé n'a encore tourné sur GitHub : la première étiquette (dépôt
+      d'essai d'abord) vérifiera l'environnement « release », les signatures Windows et
+      macOS et l'archive `Celvrite.app.tar.gz` (noms tirés du code du bundler, non
+      vus ici : pas de Windows ni de macOS).
+- [ ] Nom d'environnement vide pour l'essai à blanc : comportement de GitHub non
+      documenté ; à confirmer par le premier essai à blanc (échoue visiblement sinon).
+- [ ] Essai de bout en bout (chapitre 5) : à faire par EsyrisX avant la 0.6.0.
 
 ### Limites connues de l'étape 3 (0.5.1)
 

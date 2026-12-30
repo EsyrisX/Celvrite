@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 3 (interface des
-mises à jour), le 30/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 4 (release
+signée, latest.json, dépôt d'essai), le 30/12/2026.
 
 ## État actuel
 
@@ -12,52 +12,87 @@ mises à jour), le 30/12/2026.
   28/12/2026 (anonymat) : tout clone antérieur est périmé. Rust 1.100.1 figé par
   `rust-toolchain.toml`.
 - En cours : **0.5.1, mises à jour au lancement, avec accord**, branche
-  `version/0.5.1`. Étude (`21aeb26`) et étape 2, cœur Rust (`0da03e0`, CI
-  52706908354 verte), acceptées. Textes de la question validés (français et anglais).
-- **Étape 3 (interface) livrée, en attente de revue**, puis recette Windows écrite par
-  la supervision :
-  - `feat(UF1)` : `update_open_page`, page de la release ouverte par Rust dans le
-    navigateur (aucune adresse venue du front, aucune permission front) ;
-  - `feat(UF2)` : réglage `updates`, version ignorée à part, question HTML à trois
-    réponses, même choix et même texte dans les Paramètres ;
-  - `feat(UF3)` : contrôleur `src/state/updates.ts`, bandeaux, « Mettre à jour et
-    redémarrer » par les questions de fermeture, `Workspace.reopenWindow`, README
-    (Privacy, mises à jour, désactivation) ;
-  - `docs(UF4)` : CHANGELOG, ROADMAP (Distribution, revue d'optimisation après la
-    0.6.0), ARCHITECTURE, HANDOVER.
-- **Avec l'accord de l'utilisateur, Celvrite interroge maintenant GitHub** : la clé
-  publique est encore celle d'essai et `latest.json` n'est pas publié (étape 4) ; une
-  vérification aujourd'hui échoue en silence (journal) ou trouve « à jour ».
-- `release.yml` et la clé : intouchés (étape 4).
-- Livraison : `celvrite-0.5.1-etape-3-<hash>.bundle`, plage
-  `origin/version/0.5.1..main`. Le développeur ne pousse jamais sur GitHub et ne crée
-  aucune étiquette.
+  `version/0.5.1`. Étude, étape 2 (cœur Rust) et étape 3 (interface, recette 52 ;
+  `4d3afc1`, CI 52716600836 et essai à blanc 52717545345 verts) acceptées.
+- **Étape 4 (release signée, `latest.json`, dépôt d'essai) livrée, en attente de
+  revue** :
+  - `fix(UR1)` : un MSI (ou un format inconnu) est prévenu sans entrée à lui dans
+    `latest.json` (`notify_target`), test qui reproduit d'abord le bug ;
+  - `feat(UR2)` : vraie clé publique (`78C56F0C01FE2BBB`), `createUpdaterArtifacts`,
+    version 0.5.1, `tauri.unsigned.json` pour construire sans clé ;
+  - `feat(UR3)` : `scripts/update-manifest.mjs`, liste exacte signée, tests de fautes ;
+  - `ci(UR4)` : `release.yml` signé sur étiquette, essai à blanc sans secrets ;
+  - `docs(UR5)` : documents, README et CONTRIBUTING (construction locale).
+- Dépôt d'essai `EsyrisX/celvrite-essai-maj` : second bundle, historique neuf (un
+  commit). `CELVRITE_COMMIT` vise le dernier commit de cette étape de Celvrite.
+- Livraison : `celvrite-0.5.1-etape-4-<hash>.bundle` (plage
+  `origin/version/0.5.1..main`) et `essai-maj-etape-4-<hash>.bundle` (tout
+  l'historique). Le développeur ne pousse jamais sur GitHub et ne crée aucune
+  étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` ; `cargo test --locked` avec `pmd` ; clippy Linux et cible Windows ; fmt ; actionlint |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 étape 3 : non exécuté (étape 2 : réussi, 52706908354)                                                                                |
-| Compilation (CI, 3 systèmes)                 | 0.5.1 étape 3 : non exécuté                                                                                                                |
-| Recette manuelle Windows                     | 0.5.1 étape 3 : à écrire par la supervision après la revue                                                                                 |
+| Niveau                                       | Statut                                                                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` ; `cargo test --locked` avec `pmd` ; clippy Linux et cible Windows ; fmt ; actionlint (deux dépôts) |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 étape 4 : non exécuté (étape 3 : réussi, 52716600836)                                                                                              |
+| Compilation (CI, 3 systèmes)                 | 0.5.1 étape 4 : non exécuté ; aucune construction signée encore faite sur GitHub                                                                         |
+| Recette manuelle Windows                     | 0.5.1 : étape 3 (cas 52) faite par EsyrisX ; essai des mises à jour (chapitre 5) à écrire                                                                |
 
-## Mesures (étape 3)
+## Vérifié ici (Linux, clé jetable détruite ensuite)
 
-- Paquet initial du front : 407 → 412 Ko non compressés (contrôleur, bandeau,
-  question, textes) ; Milkdown toujours chargé à part.
-- Binaire Rust : changement mineur (une commande) ; mesure de l'étape 2 toujours
-  valable (13 466 264 octets, glibc 2.34).
+- `tauri build` avec `createUpdaterArtifacts` et sans clé : refusé (« A public key has
+  been found, but no private key ») ; avec `tauri.unsigned.json` : construit.
+- Construction signée (`.deb`, `.rpm`) : signatures « ED », `version:0.5.1` ;
+  `update-manifest.mjs` les accepte, et refuse une signature mise sur un autre fichier,
+  une autre version, une autre clé.
+- Construction avec la configuration d'essai (deux `--config`) : le binaire contient
+  l'adresse et la clé d'essai, jamais la vraie clé.
+- Étape de renommage du job build simulée dans les deux modes (`nullglob`, `--signed`).
 
 ## Non vérifié
 
-- Interface réelle (question, bandeaux, Paramètres, questions de fermeture avant
-  l'installation) : recette Windows à venir ; tests du front par injection et jsdom
-  seulement.
-- Ouverture du navigateur depuis l'AppImage et sous macOS (aucun essai à la main) ;
-  sous Windows par `explorer.exe`, à la recette.
-- Installation réelle et redémarrage (NSIS, AppImage, macOS) : essai de bout en bout
-  (étape 5, dépôt et clé d'essai).
+- Signatures Windows (`setup.exe.sig`) et macOS (`Celvrite.app.tar.gz` et `.sig`) :
+  noms tirés du code du bundler, jamais vus ici.
+- Nom d'environnement vide (essai à blanc) : à confirmer par le premier essai à blanc ;
+  s'il est refusé, le run échoue visiblement (aucune publication possible).
+- Installation réelle et redémarrage : essai de bout en bout, ci-dessous.
+
+## Essai des mises à jour (chapitre 5), marche à suivre pour EsyrisX
+
+Avant : la supervision pousse l'étape 4 sur `version/0.5.1` et le bundle d'essai sur
+`main` de `EsyrisX/celvrite-essai-maj`. Dans ce dépôt : environnement « release »
+(étiquettes `v*`) avec la clé d'essai (déjà posée), Actions autorisées.
+
+**Attention** : la version d'essai a le même identifiant que Celvrite ; installée sur
+un poste qui a la vraie Celvrite, elle la remplace. Essayer sur une machine (ou une
+session) d'essai, puis réinstaller la vraie version.
+
+1. (Conseillé) Lancement manuel du workflow « Essai des mises à jour », entrée : le
+   commit de `CELVRITE_COMMIT`. Construction sans clé : vérifie que tout se construit.
+2. Étiquette annotée **`v0.5.1`** dans le dépôt d'essai, identité EsyrisX
+   (`git tag -a v0.5.1 -m "Essai 0.5.1"`, puis `git push origin v0.5.1`). Résultat :
+   brouillon « Celvrite 0.5.1 (essai) » avec `latest.json`.
+3. Publier ce brouillon (`releases/latest` doit exister).
+4. Installer la 0.5.1 d'essai : Windows (`Celvrite-windows-x64-setup.exe`), Linux
+   (`Celvrite-linux-amd64.AppImage`), macOS si possible (`Celvrite-macos-universal.app.tar.gz`,
+   à extraire). Au premier lancement : « Mettre à jour automatiquement ». Rien ne
+   s'affiche (même version : à jour).
+5. Étiquette annotée **`v0.5.2`** (même `CELVRITE_COMMIT`), puis publier le brouillon
+   « Celvrite 0.5.2 (essai) ».
+6. Relancer la 0.5.1 d'essai, ouvrir un document et le modifier sans l'enregistrer.
+   Environ 5 s après : bandeau « prête ». « Mettre à jour et redémarrer » : la question
+   de fermeture vient ; « Annuler » : rien n'est installé ; recommencer et « Ne pas
+   enregistrer » : installation, puis la 0.5.2 s'ouvre (« À propos » : 0.5.2).
+7. Autres cas, sur une 0.5.1 d'essai réinstallée : « Me prévenir seulement » (bandeau
+   « disponible », « Voir la version », « Ignorer cette version » puis relancer : plus
+   de bandeau) ; hors ligne (rien d'affiché) ; `latest.json` faux (signature d'une
+   entrée modifiée dans la release 0.5.2 : rien d'affiché, journal) ; signature fausse
+   (installateur remplacé à la main dans la release 0.5.2 : rien d'installé, journal).
+8. Fin : désinstaller les versions d'essai, réinstaller la vraie Celvrite.
+
+Le MSI n'est pas construit par le dépôt d'essai (prévenir seulement, couvert par le test
+Rust de UR1).
 
 ## Prochaine version
 
@@ -69,10 +104,7 @@ mises à jour), le 30/12/2026.
 
 - **0.5.1 : la vraie clé** : EsyrisX la génère et pose les secrets (procédure pas à
   pas, chapitre 2.4 de l'étude), puis donne le texte de la clé publique (étape 4).
-- **Page de la release** : ouverte par Rust avec le programme du système (aucun
-  greffon `opener`). Autre choix possible : afficher l'adresse seulement, à copier.
-- **Version ignorée en mise à jour automatique** : téléchargée quand même (seul le
-  bandeau est retenu). Autre choix : transmettre la version ignorée à Rust.
+- **Essai des mises à jour** (chapitre 5) avant la 0.6.0, puis recette de la 0.5.1.
 - **Écart prudent de P1** : un contour vide avec opacité, remplissage et trait est
   refusé par Celvrite (texte alternatif) alors que `pmd-layout` pourrait le dessiner.
 - **« Imprimer… » d'un PMD** : désactivé avec sa raison. À confirmer.
@@ -106,6 +138,8 @@ pnpm tauri icon assets/brand/icon-1024.png        # icônes PNG, puis copier ico
 node scripts/check-brand-name.mjs [--warn]        # images sans l'ancien nom
 node scripts/release-notes.mjs 0.5.0              # notes (modèle + .github/whats-new/<version>.md)
 cargo test --locked update::                       # UP2 (0.5.1) : mises à jour contre des serveurs locaux (dans src-tauri)
+pnpm vitest run tests/update-manifest.test.ts tests/release-workflow.test.ts  # UR3, UR4 (0.5.1) : latest.json, release signée
+pnpm tauri build --config src-tauri/tauri.unsigned.json  # construction locale, sans signatures (UR2)
 pnpm vitest run tests/updates.test.ts tests/update-banner-dom.test.ts tests/update-consent-dom.test.ts  # UF2, UF3 (0.5.1)
 node scripts/release-files.mjs check <dossier>    # R1 (0.5.0) : 7 noms stables, SHA256SUMS.txt
 node scripts/release-files.mjs stable 0.5.0 Linux <dossier> <fichiers>  # R1 : renommage (job build)

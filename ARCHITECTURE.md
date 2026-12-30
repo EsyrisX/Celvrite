@@ -1008,7 +1008,8 @@ EsyrisX : recette sur les installateurs du brouillon, puis publication à la mai
   revue de la 0.2.0, étiquettes posées avec une autre identité.
   `tests/tag-identity.test.ts` exécute l'étape réelle avec git (Linux, macOS).
 - **Sécurité** : actions épinglées par empreinte de commit (version en commentaire ;
-  `tests/release-workflow.test.ts` le vérifie) ; seul `GITHUB_TOKEN` ; pas de cache
+  `tests/release-workflow.test.ts` le vérifie) ; seul `GITHUB_TOKEN`, plus la clé de
+  signature des mises à jour pour le seul job build d'une étiquette (UR4, 0.5.1) ; pas de cache
   dans la publication ; `persist-credentials: false` ; les valeurs de l'événement
   (nom de l'étiquette) passent par `env:`, jamais dans le texte d'un script.
 - **Paquets Linux et glibc (E3, 0.1.1 ; N4, 0.4.2)** : le job `build` Linux construit
@@ -1233,13 +1234,18 @@ front, après l'accord de l'utilisateur (U1), 5 s après l'affichage, une fois
   de macOS : mise à jour ; `.deb`, `.rpm`, pacman (y compris AUR `celvrite-bin`, qui
   reprend le binaire du `.deb`, donc marqué « deb ») : prévenir (U5) ; MSI : prévenir
   (décision 5) ; non marqué (compilé à la main, développement) : prévenir.
+- **Entrée lue dans `latest.json`** : le module cherche `{os}-{arch}-{format}` puis
+  `{os}-{arch}`. Le manifeste n'a ni MSI ni clé générique (décision 5) : pour le MSI
+  et le format inconnu, `notify_target` (UR1) fait lire l'entrée du format qui se met
+  à jour sur ce système (`windows-…-nsis`, `linux-…-appimage`, `darwin-…`), pour la
+  version seulement ; rien n'est téléchargé.
 - **TLS par système** (décision 2) : rustls sous Linux, `native-tls` ailleurs ; voir
   `Cargo.toml` et le piège plus bas.
-- **Clé publique** : `plugins.updater.pubkey` de `tauri.conf.json`. Aujourd'hui une
-  **clé d'essai** (identifiant `447F4C734E0D0CBC`), dont la clé privée a été détruite
-  à sa création : aucune mise à jour ne peut s'installer avant la vraie clé
-  d'EsyrisX (étape 4 ; procédure : étude, 2.4). `tests/updater-config.test.ts`
-  vérifie l'identifiant, pour que le changement soit voulu.
+- **Clé publique** : `plugins.updater.pubkey` de `tauri.conf.json` : la **vraie clé**
+  d'EsyrisX (identifiant `78C56F0C01FE2BBB`, étape 4), dont la clé privée n'est que
+  dans les secrets de l'environnement « release » du dépôt. `tests/updater-config.test.ts`
+  vérifie l'identifiant (lu dans les octets de la clé), pour que tout changement soit
+  voulu, et que ce n'est pas la clé d'essai (`2EBF111E5889B930`).
 - **Tests** (`update::tests`) : application simulée (`tauri::test`, dépendance de test
   avec la fonction `test`), deux serveurs HTTP locaux (manifeste, fichier) qui notent
   chaque requête, clé minisign Ed25519 créée pendant le test (`minisign` 0.11,
@@ -1250,6 +1256,43 @@ front, après l'accord de l'utilisateur (U1), 5 s après l'affichage, une fois
   lue par le module, contrat.
 - **Taille** : binaire Linux release 11 526 520 → 13 466 264 octets (+1 939 744, TLS
   surtout) ; glibc non faible la plus haute : 2.34 ; ni `libssl` ni `libcrypto`.
+
+### Publication signée et `latest.json` (étape 4)
+
+```
+étiquette v* poussée (EsyrisX)                     essai à blanc (workflow_dispatch)
+  version : signed=true                              version : signed=false (résumé du run)
+  build (environnement « release ») :                build (aucun environnement) :
+    clé absente → échec avant construction             --config src-tauri/tauri.unsigned.json
+    tauri build : installateurs + .sig                 installateurs seuls, aucun secret
+      (+ Celvrite.app.tar.gz pour macOS)
+    release-files.mjs stable --signed (noms stables, .sig compris)
+  assemble :                                         assemble :
+    .sig → signatures/ (jamais publiés)                aucun .sig accepté
+    update-manifest.mjs → latest.json (vérifié)
+    release-files.mjs check --signed → SHA256SUMS.txt (couvre latest.json)
+  draft : brouillon, latest.json exigé               pas de brouillon
+```
+
+- **Signé ou non** : décidé par l'événement (étiquette poussée), jamais par la présence
+  des secrets ; une étiquette sans clé échoue au job build, jamais une release sans
+  signature. Seul le job build voit l'environnement (expression sur `environment:`,
+  vide pour un essai à blanc).
+- **`createUpdaterArtifacts: true`** dans `tauri.conf.json` : `tauri build` exige
+  alors `TAURI_SIGNING_PRIVATE_KEY` (vérifié : « A public key has been found, but no
+  private key »). Partout sans clé (CI, essai à blanc, construction locale) :
+  `--config src-tauri/tauri.unsigned.json`.
+- **`scripts/update-manifest.mjs`** : entrées du chapitre 3.2 (NSIS, AppImage, `.deb`,
+  `.rpm`, macOS deux fois), adresses à l'étiquette (`releases/download/v<version>/`),
+  chaque signature vérifiée par Node seul (minisign « ED » : Ed25519 du condensé
+  BLAKE2b-512, puis signature globale du commentaire de confiance) contre la clé de
+  `tauri.conf.json` (ou `--pubkey`), version signée égale à l'étiquette ; le manifeste
+  écrit est relu en entier. Essayé sur de vraies signatures de `tauri build`.
+- **Dépôt d'essai** `EsyrisX/celvrite-essai-maj` (décision 10) : construit Celvrite à un
+  commit donné, avec la même chaîne (mêmes scripts, appelés depuis le commit construit) ;
+  seules différences : adresse de `latest.json`, clé d'essai, version de l'étiquette
+  (`scripts/essai.mjs`, testé). Une installation d'essai ne lit jamais Celvrite, et
+  l'inverse.
 
 ## Nouvel export PDF par `pmd-layout` (0.5.0)
 
@@ -1724,6 +1767,12 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
   exacte (adresse de `tauri.conf.json`, `User-Agent` de la version épinglée) ; changer
   l'une ou l'autre fait échouer `tests/privacy.test.ts` tant que le README n'est pas
   revu.
+- Mises à jour, construction locale : `pnpm tauri build` échoue sans clé privée
+  (`createUpdaterArtifacts`) ; ajouter `--config src-tauri/tauri.unsigned.json`.
+  (`src-tauri/tauri.conf.json`)
+- Mises à jour, entrées de `latest.json` : ajouter ou retirer une entrée change ce que
+  lisent les formats qui préviennent seulement (`notify_target`) ; garder
+  `update-manifest.mjs` (PLATFORMS) et `update.rs` d'accord. (`scripts/update-manifest.mjs`)
 - Mises à jour, questions de fermeture : `canCloseWindow` acceptée marque la fenêtre
   fermée ; tout chemin qui n'installe finalement rien doit appeler
   `Workspace.reopenWindow`. (`src/state/updates.ts`)
