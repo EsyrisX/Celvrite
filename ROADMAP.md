@@ -27,14 +27,15 @@ publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30
 maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
 PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). En cours : **0.5.1, mises à jour
 au lancement** (branche `version/0.5.1`) ; étape 1 (étude) acceptée, décisions prises
-le 30/12/2026 ; étape 2 (cœur Rust, rien de visible) livrée, en attente de revue :
+le 30/12/2026 ; étape 2 (cœur Rust) acceptée (CI 52706908354) ; étape 3 (interface)
+livrée, en attente de revue et de la recette Windows :
 
 | Niveau                                       | Statut                                                                  |
 | -------------------------------------------- | ----------------------------------------------------------------------- |
 | Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows) |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 2 : non exécuté                                            |
-| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 2 : non exécuté                                            |
-| Recette manuelle Windows                     | 0.5.0 : cas 50.x et 51.1 à 51.14 faits par EsyrisX ; 0.5.1 : sans objet |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 3 : non exécuté (étape 2 : réussi, 52706908354)            |
+| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 3 : non exécuté (étape 2 : réussi, 52706908354)            |
+| Recette manuelle Windows                     | 0.5.1, étape 3 : à écrire par la supervision après la revue             |
 
 ## Recette manuelle
 
@@ -3035,6 +3036,42 @@ Décisions d'EsyrisX :
 - [x] **UP3** : mesures (binaire Linux 11 526 520 → 13 466 264 octets ; glibc 2.34),
       CHANGELOG, ROADMAP, ARCHITECTURE, HANDOVER.
 
+### Étape 3 : interface
+
+Textes de la question validés par EsyrisX le 30/12/2026 (français et anglais).
+
+- [x] **UF1** : `update_open_page` : Rust ouvre dans le navigateur la page de la
+      release annoncée à ce lancement (bandeaux, échec d'installation, décision 11).
+      Le front n'envoie aucune adresse ; adresse vérifiée par Rust ; aucune permission
+      front, aucun greffon `opener` ou `shell`.
+- [x] **UF2** : réglage `updates` (`null` tant que rien n'est choisi), version ignorée
+      gardée à part (décision 12) ; question HTML à trois réponses, aucune
+      présélectionnée, « Plus tard » ou Échap = aucune réponse ; même choix et même
+      texte dans les Paramètres (« Réinitialiser » ne le change pas).
+- [x] **UF3** : contrôleur (`src/state/updates.ts`) : question après celles de la
+      récupération, aucun appel sans choix ni pour « Ne jamais vérifier », vérification
+      5 s après l'affichage, un seul appel par lancement, `failed` au journal
+      seulement ; bandeaux « disponible » (raison : paquet système, MSI, inconnu) et
+      « prête » ; « Mettre à jour et redémarrer » après les questions de fermeture
+      habituelles (annulation : rien d'installé ; échec : message, fenêtre rouverte,
+      page de la release). README : Privacy réécrite, mises à jour selon le format,
+      réglage pour les désactiver.
+- [x] **UF4** : CHANGELOG, ROADMAP (Distribution, Pour la suite), ARCHITECTURE,
+      HANDOVER.
+
+### Limites connues de l'étape 3 (0.5.1)
+
+- [ ] Aucune mise à jour réelle possible avant la vraie clé et `latest.json`
+      (étape 4) ; essai de bout en bout à l'étape 5 (dépôt d'essai).
+- [ ] En mise à jour automatique, une version ignorée est quand même téléchargée
+      (Rust télécharge avant que l'interface lise la version ignorée) ; seul le
+      bandeau est retenu.
+- [ ] Ouverture du navigateur depuis l'AppImage (variables de l'AppImage retirées pour
+      `xdg-open`) et sous macOS : non essayée à la main ; l'adresse est affichée si le
+      navigateur ne s'ouvre pas.
+- [ ] Si un autre dialogue de l'application est ouvert au moment de la question, elle
+      n'est pas posée (aucune réponse) et revient au lancement suivant.
+
 ### Limites connues de l'étape 2 (0.5.1)
 
 - [ ] Rien n'appelle encore la vérification : interface, question du premier
@@ -3071,7 +3108,19 @@ code.
 - D'ici là, sous Windows, « Imprimer… » garde diagrammes, formules et couleurs du
   code (README, limites connues ; question des pertes, S2).
 
+### Distribution
+
+- [ ] **winget** (`EsyrisX.Celvrite`, installateur `setup.exe` : mise à jour
+      automatique possible) et **AUR** (`celvrite-bin`, fait à partir du `.deb` :
+      prévenir seulement), après la 0.6.0, envoyés par EsyrisX. Le classement de ces
+      deux cas est vérifié par les tests de `update.rs` (0.5.1, étape 2).
+- [ ] **Flathub** : seulement sur demande.
+
 ### Pour la suite (après la 0.6.0)
+
+- [ ] **Revue complète d'optimisation** (performances, mémoire, taille, code et
+      dépendances) : commencée par une étude avec mesures avant / après, sans code ;
+      aucune réécriture sans gain mesuré.
 
 - [ ] **Mode formaté pour les PMD** (décision 11 de la 0.4.0, D10).
 - [ ] **Aperçu avec liens cliquables et texte sélectionnable** : étude à part.

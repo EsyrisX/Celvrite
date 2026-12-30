@@ -12,8 +12,26 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.5.1] - non publiée
 
-Mises à jour au lancement, avec l'accord de l'utilisateur (en cours : le cœur est
-prêt, l'interface suit). La date sera posée après la publication.
+Mises à jour au lancement, avec l'accord de l'utilisateur (en cours : interface
+prête, publication des fichiers de mise à jour à venir). La date sera posée après la
+publication.
+
+### Ajouté
+
+- Au premier lancement, Celvrite demande s'il doit chercher une nouvelle version :
+  « Mettre à jour automatiquement », « Me prévenir seulement » ou « Ne jamais
+  vérifier ». Rien n'est envoyé avant la réponse ; sans réponse, la question revient
+  au lancement suivant. Le choix se change dans les Paramètres (« Mises à jour au
+  lancement »).
+- Bandeau « Celvrite X.Y.Z est disponible », avec « Voir la version » (page de la
+  version dans le navigateur) et « Ignorer cette version ». Installé par un paquet
+  `.deb` ou `.rpm`, ou par le MSI, Celvrite prévient seulement et dit pourquoi.
+- En mise à jour automatique : la nouvelle version est téléchargée, sa signature
+  vérifiée, puis « Mettre à jour et redémarrer » l'installe, après les questions
+  habituelles sur les documents non enregistrés (« Annuler » arrête la mise à jour).
+  En cas d'échec, Celvrite le dit et continue.
+- README : section Privacy réécrite (ce qui est envoyé, et à qui) ; mises à jour
+  selon le format installé.
 
 ### Développement
 

@@ -57,6 +57,7 @@ src/
   state/file-watch.ts  6.7 : fichier modifié / supprimé ailleurs : rechargement, question, onglet « modifié »
   state/recovery.ts    6.8 : copies de récupération (écriture, effacement), question au démarrage
   state/auto-save.ts   6.9 : sauvegarde automatique dans le fichier (réglage, désactivée par défaut)
+  state/updates.ts     UF3 (0.5.1) : mises à jour au lancement (accord, une vérification, bandeaux, installation)
   commands/export.ts   6.11 : commande « Exporter » commune à tous les formats (question des pertes)
   export/types.ts      6.11 : interface ExportFormat, pertes (dans le paquet initial : types seulement)
   export/formats.ts    6.11 : formats proposés (libellés + import() par format)
@@ -81,6 +82,8 @@ src/
   export/fonts/        P1 (0.3.0) : sous-ensembles de Noto 2.015, jeu de caractères, OFL, SHA256SUMS
   ui/export-menu.ts    6.11 : menu « Exporter »
   ui/brand.ts          7.3 : symbole de la barre, « À propos de Celvrite », version (package.json)
+  ui/update-consent.ts UF2 (0.5.1) : question des mises à jour (trois réponses, aucune présélectionnée)
+  ui/update-banner.ts  UF3 (0.5.1) : bandeau « disponible », « prête », « installation impossible »
   markdown/image-target.ts  nature d'une cible d'image (distante, locale...), partagée mode formaté / export
   editor/katex-options.ts   options de KaTeX (sécurité), partagées mode formaté / export
   editor/rich-code.ts  coloration des blocs de code (décorations), bloc avec info complète (5.1)
@@ -1179,10 +1182,16 @@ l'outil) :
 ## Mises à jour au lancement (0.5.1)
 
 Étude et décisions : [`docs/MISES-A-JOUR-ETUDE.md`](docs/MISES-A-JOUR-ETUDE.md) (U1 à
-U5, décisions 1 à 13, acceptées le 30/12/2026). Étape 2 : cœur Rust, rien de visible.
+U5, décisions 1 à 13, acceptées le 30/12/2026). Étape 2 : cœur Rust ; étape 3 :
+interface (`state/updates.ts`, `ui/update-consent.ts`, `ui/update-banner.ts`).
 
 ```
-front (étape 3), après l'accord de l'utilisateur (U1), 5 s après l'affichage
+fenêtre affichée (main.ts) → UpdateController.start(fin des questions de récupération)
+  délai de 5 s commencé (décision 8)
+  réglage `updates` null → question U1 (dialogue HTML) ; sans réponse : rien, question
+                           au lancement suivant ; réponse enregistrée sinon
+  « Ne jamais vérifier » → aucun appel
+front, après l'accord de l'utilisateur (U1), 5 s après l'affichage, une fois
   → update_check(mode : auto | notify)                 [commands.rs → update.rs]
       déjà vérifié à ce lancement ? → même réponse, rien n'est envoyé (U2)
       tauri-plugin-updater : GET latest.json (15 s au plus, aucune nouvelle tentative)
@@ -1203,8 +1212,21 @@ front (étape 3), après l'accord de l'utilisateur (U1), 5 s après l'affichage
   npm du module n'est pas installé. Garde : `tests/updater-config.test.ts` et
   `tests/privacy.test.ts` (G3, seule exception permise, épinglée).
 - **Accord** (U1) : Rust ne vérifie jamais de lui-même ; le choix de l'utilisateur est
-  un réglage du front (étape 3), transmis à chaque appel. « Ne jamais vérifier » :
-  aucun appel.
+  le réglage `updates` du front (`null` : jamais répondu), transmis à chaque appel.
+  « Ne jamais vérifier » : aucun appel. La question est un dialogue HTML et non un
+  dialogue natif : Échap y choisirait un des trois boutons (voir `ask_choice`).
+- **Interface** (`state/updates.ts`, toutes dépendances injectées) : un seul appel par
+  lancement, même si le choix change dans les Paramètres (le choix n'y compte qu'à
+  « Enregistrer », jamais en direct) ; `failed` au journal seulement ; version ignorée
+  (décision 12) gardée sous `celvrite.update-ignored`, à part des réglages.
+- **Installation** (décision 13, règle 5) : `confirmQuit` = `Workspace.canCloseWindow`
+  (mêmes questions que la fermeture de la fenêtre) ; refus ou annulation : aucun
+  `update_install`. Si l'installation n'a pas lieu, `Workspace.reopenWindow` annule la
+  fermeture acceptée (fichiers reçus, sauvegarde automatique, surveillance reprennent).
+- **Page de la release** (`update_open_page`, décision 11) : sans argument ; Rust ouvre
+  la page annoncée à ce lancement, après `is_release_page`, par le programme du
+  système (`explorer.exe` par chemin absolu, `/usr/bin/open`, `xdg-open` sans les
+  variables de l'AppImage). Aucun greffon `opener` ni `shell`, aucune permission front.
 - **Format installé** (`install_kind`, fonction pure) : lu dans le binaire, que
   `tauri build` marque pour chaque paquet (`tauri::utils::platform::bundle_type`).
   NSIS (y compris winget, qui lance le même `setup.exe`), AppImage, `.app` et `.dmg`
@@ -1698,9 +1720,13 @@ Une ligne par piège, avec le fichier à lire avant d'y toucher.
 - Mises à jour, TLS : les fonctions par défaut du module amènent `ring` (C), et le
   contrôle `cargo clippy --target x86_64-pc-windows-msvc` ne passe plus sous Linux
   (outils et SDK MSVC). Garder `native-tls` hors de Linux. (`src-tauri/Cargo.toml`)
-- Mises à jour, confidentialité : la section Privacy du README dit qu'aucune fonction
-  ne se connecte ; elle doit changer dès que l'interface appelle `update_check`
-  (`tests/privacy.test.ts` l'impose).
+- Mises à jour, confidentialité : la section Privacy du README décrit la requête
+  exacte (adresse de `tauri.conf.json`, `User-Agent` de la version épinglée) ; changer
+  l'une ou l'autre fait échouer `tests/privacy.test.ts` tant que le README n'est pas
+  revu.
+- Mises à jour, questions de fermeture : `canCloseWindow` acceptée marque la fenêtre
+  fermée ; tout chemin qui n'installe finalement rien doit appeler
+  `Workspace.reopenWindow`. (`src/state/updates.ts`)
 
 - `load()` marque le document comme enregistré ; les bascules de mode utilisent
   `setMarkdown()`, qui ne le fait pas. Les confondre efface l'indicateur « modifié ».
