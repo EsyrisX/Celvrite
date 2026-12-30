@@ -14,6 +14,11 @@
  * - Langue (L3) : la seule valeur qui n'est PAS appliquée en direct ; elle vaut au
  *   prochain démarrage. Choisir une langue différente de la langue active l'annonce
  *   aussitôt dans le panneau, et après l'enregistrement, dans la langue choisie.
+ * - Mises à jour au lancement (UF2, 0.5.1) : mêmes trois choix et même texte que la
+ *   question du premier lancement. Tant qu'aucun choix n'est fait, une quatrième valeur
+ *   « Pas encore choisi » le garde tel quel. Le choix ne compte qu'à « Enregistrer »
+ *   (main.ts le transmet alors au contrôleur des mises à jour), et « Réinitialiser » ne
+ *   le change pas : c'est un accord, pas une apparence.
  */
 import { createAboutSection } from "./brand";
 import { activeLanguage, currentSystemLanguage, loadMessages, t } from "../i18n";
@@ -34,6 +39,8 @@ import {
   isPdfPageSize,
   isZoom,
   PDF_PAGE_SIZES,
+  UPDATE_CHOICES,
+  isUpdateChoice,
   type Settings,
 } from "../settings";
 import { THEME_CHOICES, isThemeChoice } from "./theme";
@@ -60,8 +67,9 @@ export function parseSettings(values: Values): DialogResult<Settings> {
       field: "zoom",
     };
   }
-  const { defaultMode, theme, font, autoSave, language, pdfPage } = values;
+  const { defaultMode, theme, font, autoSave, language, pdfPage, updates } = values;
   if (
+    (updates !== UPDATES_NOT_CHOSEN && !isUpdateChoice(updates)) ||
     !isLanguageChoice(language) ||
     !isPdfPageSize(pdfPage) ||
     !isMode(defaultMode) ||
@@ -82,9 +90,13 @@ export function parseSettings(values: Values): DialogResult<Settings> {
       autoSave: autoSave === "on",
       language,
       pdfPage,
+      updates: isUpdateChoice(updates) ? updates : null,
     },
   };
 }
+
+/** UF2 : valeur du champ « Mises à jour » tant qu'aucun choix n'a été fait. */
+const UPDATES_NOT_CHOSEN = "ask";
 
 function fields(current: Settings): DialogField[] {
   const s = t.settings;
@@ -163,6 +175,20 @@ function fields(current: Settings): DialogField[] {
       hint: s.pdfPageHint,
       options: PDF_PAGE_SIZES.map((value) => ({ value, label: s.pdfPages[value] })),
     },
+    // UF2 (0.5.1, U1) : mêmes choix et même texte que la question du premier lancement.
+    {
+      name: "updates",
+      label: s.updates,
+      type: "select",
+      value: current.updates ?? UPDATES_NOT_CHOSEN,
+      hint: `${t.updates.explanation} ${t.updates.notifyOnlyNote}`,
+      options: [
+        ...(current.updates === null
+          ? [{ value: UPDATES_NOT_CHOSEN, label: s.updatesNotChosen }]
+          : []),
+        ...UPDATE_CHOICES.map((value) => ({ value, label: t.updates.choices[value] })),
+      ],
+    },
   ];
 }
 
@@ -229,6 +255,7 @@ export async function openSettingsPanel(deps: SettingsPanelDeps): Promise<Settin
           form.setValue("defaultMode", DEFAULT_SETTINGS.defaultMode);
           form.setValue("autoSave", DEFAULT_SETTINGS.autoSave ? "on" : "off");
           form.setValue("pdfPage", DEFAULT_SETTINGS.pdfPage);
+          // UF2 : le choix des mises à jour n'est pas réinitialisé (accord, pas apparence).
           form.setMessage(t.settings.resetDone, "info");
           return Promise.resolve();
         },

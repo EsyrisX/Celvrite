@@ -87,6 +87,9 @@ export const fr = {
     pdfPage: "Page du PDF",
     pdfPageHint: "Format des pages de « Exporter en PDF… », appliqué au prochain export.",
     pdfPages: { a4: "A4 (210 × 297 mm)", letter: "Letter (8,5 × 11 pouces)" },
+    // UF2 (0.5.1, U1) : même choix et même texte que la question du premier lancement.
+    updates: "Mises à jour au lancement",
+    updatesNotChosen: "Pas encore choisi (question au prochain lancement)",
     invalid: "Valeur non reconnue.",
     save: "Enregistrer",
     cancel: "Annuler",
@@ -94,6 +97,58 @@ export const fr = {
     resetDone: "Valeurs par défaut rétablies ; « Enregistrer » pour les garder.",
     saveFailed:
       "Paramètres appliqués, mais impossible de les enregistrer : ils seront perdus à la fermeture.",
+  },
+
+  /**
+   * UF2 et UF3 (0.5.1) : mises à jour au lancement (U1 à U5, décisions 1 à 13 de
+   * `docs/MISES-A-JOUR-ETUDE.md`).
+   */
+  updates: {
+    /** Décision 9 : texte validé le 30/12/2026, dans la question ET dans les Paramètres. */
+    explanation:
+      "Celvrite peut chercher une nouvelle version à chaque lancement. Il interroge alors " +
+      "GitHub, qui voit votre adresse IP ; rien d'autre n'est envoyé. En mise à jour " +
+      "automatique, la nouvelle version est téléchargée depuis GitHub et sa signature est vérifiée.",
+    /** U5 et décision 5 : la question le dit. */
+    notifyOnlyNote:
+      "Installé par un paquet du système (.deb, .rpm, AUR) ou par le MSI, Celvrite ne fait que prévenir.",
+    questionTitle: "Mises à jour de Celvrite",
+    choiceLabel: "À chaque lancement",
+    choicePlaceholder: "Choisissez…",
+    choices: {
+      auto: "Mettre à jour automatiquement",
+      notify: "Me prévenir seulement",
+      never: "Ne jamais vérifier",
+    },
+    choose: "Valider",
+    later: "Plus tard",
+    chooseRequired:
+      "Choisissez une des trois réponses, ou « Plus tard » pour décider au prochain lancement.",
+    bannerLabel: "Mise à jour de Celvrite",
+    available: (version: string) => `Celvrite ${version} est disponible.`,
+    /** U5, décision 5 : pourquoi ce Celvrite ne se met pas à jour lui-même. */
+    reasons: {
+      systemPackage: "Installez-la avec le gestionnaire de paquets de votre système.",
+      msi: "Installé par le MSI, Celvrite ne se met pas à jour lui-même : téléchargez le nouvel installateur depuis sa page.",
+      unknown:
+        "Ce Celvrite ne peut pas se mettre à jour lui-même : téléchargez la nouvelle version depuis sa page.",
+    },
+    ready: (version: string) => `Celvrite ${version} est téléchargée et sa signature vérifiée.`,
+    installRestart: "Mettre à jour et redémarrer",
+    installing: "Installation…",
+    openPage: "Voir la version",
+    openPageTitle: (page: string) => `Ouvrir ${page} dans le navigateur`,
+    ignore: "Ignorer cette version",
+    dismiss: "Fermer ce message",
+    /** Décision 11 : message clair, page de la release, Celvrite continue. */
+    installFailed: (version: string, detail: string) =>
+      `Celvrite ${version} n'a pas pu être installée (${detail}). Celvrite continue ; la nouvelle ` +
+      "version peut être téléchargée depuis sa page.",
+    installNotReady: (version: string) =>
+      `Celvrite ${version} n'est plus prête à être installée. Celvrite continue ; la nouvelle ` +
+      "version peut être téléchargée depuis sa page.",
+    failedShort: (version: string) => `Celvrite ${version} n'a pas pu être installée.`,
+    openFailed: (page: string) => `Impossible d'ouvrir le navigateur. Adresse de la page : ${page}`,
   },
 
   math: {

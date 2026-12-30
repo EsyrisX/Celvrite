@@ -627,6 +627,12 @@ body {
   font-size: 16px;
 }
 
+/* UF2 (0.5.1) : texte de la question des mises à jour, avant les choix. */
+.ml-dialog__intro {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
 .ml-dialog__field {
   display: flex;
   flex-direction: column;

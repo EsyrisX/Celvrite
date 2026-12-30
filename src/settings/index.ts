@@ -3,7 +3,8 @@
  *
  * Mode d'édition par défaut (phase 2), thème (4.12), police, taille du texte et
  * zoom par défaut (4.14), sauvegarde automatique (6.9), langue (L3, appliquée au
- * démarrage suivant), format de page du PDF (I3, 0.5.0). Le panneau de paramètres (`ui/settings-panel.ts`) les
+ * démarrage suivant), format de page du PDF (I3, 0.5.0), mises à jour au lancement
+ * (UF2, 0.5.1 ; la version ignorée est gardée à part, sous `IGNORED_UPDATE_KEY`). Le panneau de paramètres (`ui/settings-panel.ts`) les
  * modifie. Ce sont des réglages d'interface sans chemin de fichier : le stockage
  * local suffit (décision confirmée à la revue du 15/12/2026).
  *
@@ -35,6 +36,18 @@ export function isPdfPageSize(value: unknown): value is PdfPageSize {
   return value === "a4" || value === "letter";
 }
 
+/**
+ * UF2 (0.5.1, U1) : réponse à la question des mises à jour. `null` : pas encore
+ * répondu ; rien n'est vérifié et la question est posée au lancement.
+ */
+export type UpdateChoice = "auto" | "notify" | "never";
+
+export const UPDATE_CHOICES: readonly UpdateChoice[] = ["auto", "notify", "never"];
+
+export function isUpdateChoice(value: unknown): value is UpdateChoice {
+  return value === "auto" || value === "notify" || value === "never";
+}
+
 export interface Settings {
   readonly defaultMode: EditorMode;
   /** 4.12 : « system » suit le thème du système. */
@@ -49,6 +62,8 @@ export interface Settings {
   readonly language: LanguageChoice;
   /** I3 (0.5.0, D4) : page du nouvel export PDF (A4 par défaut), lue à chaque export. */
   readonly pdfPage: PdfPageSize;
+  /** UF2 (0.5.1, U1) : `null` tant que l'utilisateur n'a pas choisi (rien n'est vérifié). */
+  readonly updates: UpdateChoice | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -60,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSave: false,
   language: "system",
   pdfPage: "a4",
+  updates: null,
 };
 
 export const SETTINGS_KEY = "celvrite.settings";
@@ -108,6 +124,8 @@ export function normalizeSettings(raw: unknown): Settings {
     autoSave: value.autoSave === true,
     language: isLanguageChoice(value.language) ? value.language : DEFAULT_SETTINGS.language,
     pdfPage: isPdfPageSize(value.pdfPage) ? value.pdfPage : DEFAULT_SETTINGS.pdfPage,
+    // Une valeur inattendue vaut « pas encore choisi » : rien n'est vérifié sans accord.
+    updates: isUpdateChoice(value.updates) ? value.updates : null,
   };
 }
 
@@ -125,6 +143,36 @@ export function loadSettings(storage: ReadableStorage | null): Settings {
 export function saveSettings(storage: WritableStorage | null, settings: Settings): boolean {
   try {
     storage?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    return storage !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * UF2 (0.5.1, décision 12) : version dont l'annonce a été ignorée (« Ignorer cette
+ * version »). Gardée à part des réglages : ce n'est pas un choix du panneau, et
+ * « Réinitialiser » ne doit pas la changer. Une autre version est annoncée de nouveau.
+ */
+export const IGNORED_UPDATE_KEY = "celvrite.update-ignored";
+
+/** Forme d'une version telle que Rust l'annonce (semver) ; le reste est écarté. */
+export function isVersionText(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9A-Za-z.+-]{1,64}$/u.test(value);
+}
+
+export function loadIgnoredUpdate(storage: ReadableStorage | null): string | null {
+  try {
+    const value = storage?.getItem(IGNORED_UPDATE_KEY);
+    return isVersionText(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveIgnoredUpdate(storage: WritableStorage | null, version: string): boolean {
+  try {
+    storage?.setItem(IGNORED_UPDATE_KEY, version);
     return storage !== null;
   } catch {
     return false;

@@ -88,6 +88,9 @@ export const en: Messages = {
     pdfPage: "PDF page",
     pdfPageHint: "Page size of “Export as PDF…”, applied to the next export.",
     pdfPages: { a4: "A4 (210 × 297 mm)", letter: "Letter (8.5 × 11 in)" },
+    // UF2 (0.5.1, U1): same choice and same text as the first-launch question.
+    updates: "Updates at startup",
+    updatesNotChosen: "Not chosen yet (question at next startup)",
     invalid: "Unrecognized value.",
     save: "Save",
     cancel: "Cancel",
@@ -95,6 +98,50 @@ export const en: Messages = {
     resetDone: "Default values restored; click “Save” to keep them.",
     saveFailed:
       "Settings applied, but they could not be saved: they will be lost when Celvrite closes.",
+  },
+
+  /** UF2 and UF3 (0.5.1): updates at startup. */
+  updates: {
+    /** Decision 9: text approved on 30/12/2026, in the question AND in Settings. */
+    explanation:
+      "Celvrite can look for a new version each time it starts. It then contacts GitHub, " +
+      "which sees your IP address; nothing else is sent. With automatic updates, the new " +
+      "version is downloaded from GitHub and its signature is checked.",
+    notifyOnlyNote:
+      "When installed from a system package (.deb, .rpm, AUR) or from the MSI, Celvrite only notifies you.",
+    questionTitle: "Celvrite updates",
+    choiceLabel: "Each time Celvrite starts",
+    choicePlaceholder: "Choose…",
+    choices: {
+      auto: "Update automatically",
+      notify: "Only notify me",
+      never: "Never check",
+    },
+    choose: "OK",
+    later: "Later",
+    chooseRequired: "Choose one of the three answers, or “Later” to decide at next startup.",
+    bannerLabel: "Celvrite update",
+    available: (version: string) => `Celvrite ${version} is available.`,
+    reasons: {
+      systemPackage: "Install it with your system's package manager.",
+      msi: "Installed from the MSI, Celvrite does not update itself: download the new installer from its page.",
+      unknown: "This Celvrite cannot update itself: download the new version from its page.",
+    },
+    ready: (version: string) => `Celvrite ${version} is downloaded and its signature checked.`,
+    installRestart: "Update and restart",
+    installing: "Installing…",
+    openPage: "View release",
+    openPageTitle: (page: string) => `Open ${page} in the browser`,
+    ignore: "Skip this version",
+    dismiss: "Close this message",
+    installFailed: (version: string, detail: string) =>
+      `Celvrite ${version} could not be installed (${detail}). Celvrite keeps running; the new ` +
+      "version can be downloaded from its page.",
+    installNotReady: (version: string) =>
+      `Celvrite ${version} is no longer ready to install. Celvrite keeps running; the new ` +
+      "version can be downloaded from its page.",
+    failedShort: (version: string) => `Celvrite ${version} could not be installed.`,
+    openFailed: (page: string) => `The browser could not be opened. Page address: ${page}`,
   },
 
   math: {

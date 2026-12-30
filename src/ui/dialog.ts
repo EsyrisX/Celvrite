@@ -49,6 +49,11 @@ export type DialogResult<T> =
 export interface DialogSpec<T> {
   readonly title: string;
   readonly fields: readonly DialogField[];
+  /**
+   * UF2 (0.5.1) : texte placé entre le titre et les champs (question des mises à
+   * jour), relié au dialogue par `aria-describedby`.
+   */
+  readonly intro?: string;
   /** Texte d'information affiché dès l'ouverture. */
   readonly note?: string;
   /** Contenu affiché après les champs (« À propos de Celvrite », 7.3), sans saisie. */
@@ -101,6 +106,14 @@ export function openDialog<T>(spec: DialogSpec<T>, options: DialogOptions = {}):
   title.className = "ml-dialog__title";
   title.textContent = spec.title;
   form.append(title);
+  if (spec.intro !== undefined) {
+    const intro = document.createElement("p");
+    intro.id = `${id}-intro`;
+    intro.className = "ml-dialog__intro";
+    intro.textContent = spec.intro;
+    form.setAttribute("aria-describedby", intro.id);
+    form.append(intro);
+  }
 
   const inputs = new Map<string, FieldElement>();
   const values = (): Record<string, string> => {

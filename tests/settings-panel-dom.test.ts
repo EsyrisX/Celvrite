@@ -144,6 +144,8 @@ describe("4.14 : panneau de paramètres", () => {
       language: "system",
       // I3 (0.5.0) : modifié. Nouveau réglage, valeur par défaut.
       pdfPage: "a4",
+      // UF2 (0.5.1) : modifié. Nouveau réglage : pas encore choisi, et le reste.
+      updates: null,
     });
     expect(p.saved).toEqual([value]);
   });
@@ -189,6 +191,9 @@ describe("4.14 : panneau de paramètres", () => {
       language: "en",
       // I3 (0.5.0) : modifié. Réinitialisé lui aussi (vérifié plus bas).
       pdfPage: "letter",
+      // UF2 (0.5.1) : modifié. Nouveau réglage, que « Réinitialiser » ne change pas
+      // (test à part, plus bas) : ici à sa valeur par défaut pour comparer au reste.
+      updates: null,
     });
     const result = p.open();
     buttonNamed(t.settings.reset).click();
@@ -222,8 +227,10 @@ describe("4.14 : panneau de paramètres", () => {
       "zoom",
       "defaultMode",
       "autoSave",
-      // I3 (0.5.0) : modifié. Page du PDF, en dernier.
+      // I3 (0.5.0) : modifié. Page du PDF.
       "pdfPage",
+      // UF2 (0.5.1) : modifié. Mises à jour au lancement, en dernier.
+      "updates",
     ]);
     expect(DEFAULT_SETTINGS.autoSave).toBe(false);
     expect(select("autoSave").value).toBe("off");
@@ -244,8 +251,11 @@ describe("4.14 : panneau de paramètres", () => {
       autoSave: "off",
       // I3 (0.5.0) : modifié. Nouveau réglage.
       pdfPage: "a4",
+      // UF2 (0.5.1) : modifié. Nouveau réglage (« ask » : pas encore choisi).
+      updates: "ask",
     };
     expect(parseSettings(base).ok).toBe(true);
+    expect(parseSettings({ ...base, updates: "toujours" }).ok).toBe(false);
     expect(parseSettings({ ...base, pdfPage: "a3" }).ok).toBe(false);
     expect(parseSettings({ ...base, zoom: String(ZOOM_MIN - 10) }).ok).toBe(false);
     expect(parseSettings({ ...base, zoom: String(ZOOM_MAX + 10) }).ok).toBe(false);
@@ -253,6 +263,46 @@ describe("4.14 : panneau de paramètres", () => {
     expect(parseSettings({ ...base, fontSize: "16.5" }).ok).toBe(false);
     expect(parseSettings({ ...base, fontSize: "" }).ok).toBe(false);
     expect(parseSettings({ ...base, theme: "violet" }).ok).toBe(false);
+  });
+});
+
+describe("UF2 (0.5.1) : mises à jour dans les Paramètres", () => {
+  it("mêmes trois choix et même texte que la question ; « pas encore choisi » le garde", async () => {
+    const p = panel();
+    const result = p.open();
+    const field = select("updates");
+    expect([...field.options].map((o) => o.value)).toEqual(["ask", "auto", "notify", "never"]);
+    expect([...field.options].map((o) => o.textContent).slice(1)).toEqual([
+      t.updates.choices.auto,
+      t.updates.choices.notify,
+      t.updates.choices.never,
+    ]);
+    expect(field.value).toBe("ask");
+    const hint = document.getElementById(field.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toContain(t.updates.explanation);
+    buttonNamed(t.settings.save).click();
+    expect((await result)?.updates).toBeNull();
+  });
+
+  it("choix déjà fait : trois choix seulement, modifiable et enregistré", async () => {
+    const p = panel({ ...DEFAULT_SETTINGS, updates: "auto" });
+    const result = p.open();
+    expect([...select("updates").options].map((o) => o.value)).toEqual(["auto", "notify", "never"]);
+    expect(select("updates").value).toBe("auto");
+    choose("updates", "never");
+    buttonNamed(t.settings.save).click();
+    expect((await result)?.updates).toBe("never");
+    expect(p.saved.at(-1)?.updates).toBe("never");
+  });
+
+  it("« Réinitialiser » ne change pas le choix des mises à jour", async () => {
+    const p = panel({ ...DEFAULT_SETTINGS, theme: "dark", updates: "notify" });
+    const result = p.open();
+    buttonNamed(t.settings.reset).click();
+    expect(select("theme").value).toBe("system");
+    expect(select("updates").value).toBe("notify");
+    buttonNamed(t.settings.save).click();
+    expect(await result).toEqual({ ...DEFAULT_SETTINGS, updates: "notify" });
   });
 });
 

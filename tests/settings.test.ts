@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, saveSettings } from "../src/settings";
+import {
+  DEFAULT_SETTINGS,
+  IGNORED_UPDATE_KEY,
+  SETTINGS_KEY,
+  loadIgnoredUpdate,
+  loadSettings,
+  saveIgnoredUpdate,
+  saveSettings,
+} from "../src/settings";
 
 const storageWith = (value: string | null) => ({ getItem: () => value });
 
@@ -35,7 +43,8 @@ describe("réglages", () => {
     ).toBe(true);
     expect(saved[SETTINGS_KEY]).toBe(
       // I3 (0.5.0) : modifié. Nouveau réglage `pdfPage` (A4 par défaut).
-      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false,"language":"system","pdfPage":"a4"}',
+      // UF2 (0.5.1) : modifié. Nouveau réglage `updates` (pas encore choisi : null).
+      '{"defaultMode":"rich","theme":"dark","font":"system","fontSize":16,"zoom":100,"autoSave":false,"language":"system","pdfPage":"a4","updates":null}',
     );
     const full = {
       setItem: () => {
@@ -51,5 +60,43 @@ describe("réglages", () => {
     expect(DEFAULT_SETTINGS.autoSave).toBe(false);
     expect(read(true)).toBe(true);
     for (const other of [false, "true", 1, null, undefined, {}]) expect(read(other)).toBe(false);
+  });
+
+  it("UF2 (0.5.1) : choix des mises à jour, « pas encore choisi » sauf valeur connue", () => {
+    const read = (value: unknown) =>
+      loadSettings({ getItem: () => JSON.stringify({ updates: value }) }).updates;
+    expect(DEFAULT_SETTINGS.updates).toBeNull();
+    for (const choice of ["auto", "notify", "never"]) expect(read(choice)).toBe(choice);
+    for (const other of [true, "Auto", "always", 1, null, undefined, {}]) {
+      expect(read(other)).toBeNull();
+    }
+  });
+
+  it("UF2 (0.5.1, décision 12) : version ignorée, gardée à part et validée", () => {
+    const saved: Record<string, string> = {};
+    expect(saveIgnoredUpdate({ setItem: (k, v) => (saved[k] = v) }, "0.5.2")).toBe(true);
+    expect(saved).toEqual({ [IGNORED_UPDATE_KEY]: "0.5.2" });
+    expect(IGNORED_UPDATE_KEY).not.toBe(SETTINGS_KEY);
+    expect(loadIgnoredUpdate({ getItem: () => "0.5.2" })).toBe("0.5.2");
+    for (const bad of [null, "", "0.5.2 <b>", "x".repeat(65)]) {
+      expect(loadIgnoredUpdate({ getItem: () => bad })).toBeNull();
+    }
+    const throwing = {
+      getItem: (): string => {
+        throw new Error("refusé");
+      },
+    };
+    expect(loadIgnoredUpdate(throwing)).toBeNull();
+    expect(loadIgnoredUpdate(null)).toBeNull();
+    expect(
+      saveIgnoredUpdate(
+        {
+          setItem: () => {
+            throw new Error("plein");
+          },
+        },
+        "0.5.2",
+      ),
+    ).toBe(false);
   });
 });
