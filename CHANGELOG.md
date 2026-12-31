@@ -10,7 +10,7 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
-## [0.5.1] - non publiée
+## [0.5.1] - 2026-12-31
 
 Mises à jour au lancement, avec l'accord de l'utilisateur. La mise à jour automatique
 fonctionne à partir de la 0.5.1 : une 0.5.0 (ou plus ancienne) installée ne cherche pas
