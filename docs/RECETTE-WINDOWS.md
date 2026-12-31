@@ -1136,6 +1136,58 @@ Préparation (PowerShell, PC personnel) :
 Les releases d'essai peuvent rester en place pour la suite : elles ne servent qu'aux
 installations d'essai.
 
+## Version 0.6.0, étape 2 : bouton « Copier » des blocs de code
+
+Installateur : artefact `celvrite-installers-Windows` de l'essai à blanc de
+`release.yml` sur `version/0.6.0` à `3db9c4e` (run 52952002179). L'application
+s'affiche encore **0.5.1**.
+
+Document d'essai `copier.md`, à créer avec ce contenu (une **tabulation** au début des
+lignes 2 à 4 du premier bloc, des espaces ailleurs, une ligne vide dans le premier bloc) :
+
+````markdown
+# Copier
+
+```python
+def table(n):
+	"""Doc."""
+	for i in range(n):
+		print(i, i * i)
+
+class A:
+    def f(self):
+        return 1
+```
+
+```mermaid
+flowchart LR
+  A --> B
+```
+
+Texte ordinaire.
+````
+
+Pour coller : le Bloc-notes, ou `Get-Clipboard -Raw | Format-Hex` dans PowerShell pour
+voir les tabulations (`09`) et les sauts de ligne.
+
+| # | Cas | Attendu |
+|---|---|---|
+| 60.1 | Ouvrir `copier.md`, passer en mode formaté. Survoler le bloc Python | Un bouton « Copier » apparaît en haut à droite du bloc. Infobulle : « Copier le bloc de code (Ctrl+Maj+C) » |
+| 60.2 | Cliquer sur « Copier », coller dans le Bloc-notes | Le bouton affiche « Copié » environ 1,5 s puis revient à « Copier ». Le texte collé est exactement le code : tabulations, espaces et ligne vide gardés, sans les accents graves ni `python` |
+| 60.3 | Regarder l'onglet et le titre de la fenêtre | Le document n'est **pas** marqué modifié. Repasser en mode brut : le Markdown est inchangé (Ctrl+Z ne fait rien) |
+| 60.4 | Modifier une lettre du texte ordinaire, puis copier le bloc Python | Le document reste marqué modifié (la copie ne le remet pas à zéro) |
+| 60.5 | Placer le curseur dans le bloc Python, Ctrl+Maj+C, coller | Même texte qu'en 60.2. Aucun inspecteur ni autre fenêtre ne s'ouvre |
+| 60.6 | Curseur dans le texte ordinaire, Ctrl+Maj+C | Message : « Copier le bloc de code : placez le curseur dans un bloc de code, en mode formaté. » Rien n'est copié |
+| 60.7 | Sélectionner le diagramme (clic dessus), « Copier » ou Ctrl+Maj+C, coller | La source du diagramme (`flowchart LR` et `A --> B`), sans `mermaid` ni accents graves |
+| 60.8 | Tab jusqu'au bouton « Copier », puis Entrée | Le bouton prend le focus (contour visible) ; Entrée copie comme un clic |
+| 60.9 | Ctrl+C sur une sélection ordinaire, en mode formaté et en mode brut | Copie ordinaire, inchangée |
+| 60.10 | Exporter `copier.md` en HTML. Ouvrir le fichier dans Edge, survoler le bloc Python, cliquer sur « Copier », coller | Bouton « Copier » sur le bloc ; « Copié » puis retour ; texte collé identique à 60.2 |
+| 60.11 | Même fichier HTML dans Firefox | Même résultat qu'en 60.10 |
+| 60.12 | Dans Edge, aperçu avant impression du fichier HTML (Ctrl+P) | Aucun bouton « Copier » sur la page imprimée |
+| 60.13 | Dans Edge, désactiver JavaScript pour les fichiers locaux (`edge://settings/content/javascript`, ou Firefox : `about:config`, `javascript.enabled` à `false`), recharger | Page complète, sans bouton. Rétablir JavaScript |
+| 60.14 | Paramètres, English, redémarrer ; refaire 60.1 et 60.10 | « Copy », « Copied », infobulle « Copy code block (Ctrl+Shift+C) », sans texte manquant. Remettre le français |
+| 60.15 | « Imprimer… » de `copier.md` | Aucun bouton « Copier » dans l'aperçu ni dans le PDF |
+
 ## Rechargement de la page (R1) : à refaire à chaque phase
 
 | # | Cas | Attendu |
