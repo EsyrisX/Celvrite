@@ -25,18 +25,17 @@ publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30
 30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `d6a3c6b`). **Celvrite 0.4.0,
 0.4.1 et 0.4.2 publiées** (modifier les fichiers PMD, puis deux versions de
 maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
-PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). En cours : **0.5.1, mises à jour
-au lancement** (branche `version/0.5.1`) ; étape 1 (étude) acceptée, décisions prises
-le 30/12/2026 ; étapes 2 (cœur Rust) et 3 (interface, recette 52) acceptées ;
-étape 4 (release signée, `latest.json`, dépôt d'essai, recette 53) acceptée ; étape 4
-bis (essai à blanc macOS) livrée, en attente de revue :
+PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). **0.5.1, mises à jour au
+lancement : terminée, en attente de publication** (branche `version/0.5.1` ; étapes 1
+à 4 bis acceptées, essai de bout en bout fait le 31/12/2026 ; étape 5, documents de
+publication, livrée) :
 
-| Niveau                                       | Statut                                                                  |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows) |
-| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1, étape 4 : non exécuté (étape 3 : réussi, 52716600836)            |
-| Compilation (CI, 3 systèmes)                 | 0.5.1, étape 4 : non exécuté (étape 3 : réussi, 52716600836)            |
-| Recette manuelle Windows                     | 0.5.1 : étape 3 (cas 52) faite ; essai des mises à jour à écrire        |
+| Niveau                                       | Statut                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi avec Rust 1.100.1 (TS, Rust avec `pmd`, clippy Linux et Windows)             |
+| Tests automatisés (CI Linux, Windows, macOS) | 0.5.1 : réussi (`9a26521`, CI 52764291955)                                          |
+| Compilation (CI, 3 systèmes)                 | 0.5.1 : réussi (essai à blanc 52764290800 ; essai signé 52930510697, 52933108484)   |
+| Recette manuelle Windows                     | 0.5.1 : cas 52.1 à 52.12 et 53.1 à 53.13 faits par EsyrisX le 31/12/2026, conformes |
 
 ## Recette manuelle
 
@@ -56,6 +55,8 @@ supervision, exécutée par EsyrisX sur Windows avec l'installateur de la CI).
 | Phase 5, H, 1, 1 bis | 17/12/2026 | cas 5.1 à 5.14 (coloration, formules, `\$` de l'auteur, onglet réutilisé) ; étapes validées, `main` = `7affe98`                                                                                                                            |
 | Phase 5, étape 2     | 17/12/2026 | cas 5.15 à 5.28 (Mermaid, tableaux) ; étape validée, `main` = `189ac5f`                                                                                                                                                                    |
 | Phase 4, étape G     | 16/12/2026 | 4.42 conforme avec des fichiers de test corrects (journal : fichiers abîmés par le Bloc-notes) ; phase 4 validée, `phase-4-validated` sur `dc9195e`                                                                                        |
+| 0.5.1, étape 3 (52)  | 31/12/2026 | cas 52.1 à 52.12 OK (question et réglage des mises à jour) : question au premier lancement, « Plus tard », « Ne jamais vérifier », réglage dans les Paramètres, une seule vérification par lancement, échec silencieux, textes anglais     |
+| 0.5.1, essai (53)    | 31/12/2026 | cas 53.1 à 53.13 OK sur le dépôt d'essai (clé d'essai) : mise à jour automatique 0.5.1 vers 0.5.2, « Annuler » sans installation, « Me prévenir seulement » sans téléchargement, signature fausse refusée, « Ignorer cette version »       |
 | Phase 7, v0.1.0      | 23/12/2026 | cas 7.44 à 7.50 sur les installateurs du brouillon de `release.yml` (sommes SHA-256, page du brouillon, installation, non-régression) ; brouillon publié, `phase-7-validated` et `v0.1.0` sur `2422374`                                    |
 
 Le défaut du collage de Markdown en mode formaté (D2) n'a pas été trouvé par la recette,
@@ -3091,15 +3092,30 @@ Clés générées par EsyrisX, secrets posés par lui dans l'environnement « re
       à blanc (ni renommée ni livrée) ; publication signée inchangée (archive et `.sig`
       obligatoires). Dépôt d'essai vérifié : pas ce défaut.
 
+### Étape 5 : finalisation avant publication
+
+Aucun changement de code.
+
+- [x] **Dépôt d'essai** : v0.5.1 (run 52930510697) et v0.5.2 (run 52933108484)
+      construites et signées avec la clé d'essai ; signatures vérifiées par la
+      supervision avec la clé d'essai (acceptées) et avec la vraie clé (refusées).
+- [x] **Recette de l'essai** (53.1 à 53.13) faite par EsyrisX le 31/12/2026 sous
+      Windows, tout conforme.
+- [x] **Recette de l'étape 3** (52.1 à 52.12, question et réglage) faite par EsyrisX
+      le 31/12/2026 sous Windows, tout conforme.
+- [x] **Documents** : CHANGELOG (entrée complète ; une 0.5.0 se met à jour à la main
+      une dernière fois), ROADMAP, HANDOVER.
+- [ ] **Publication** : date du CHANGELOG et étiquette `v0.5.1`, par la supervision et
+      EsyrisX.
+
 ### Limites connues de l'étape 4 (0.5.1)
 
-- [ ] Rien de signé n'a encore tourné sur GitHub : la première étiquette (dépôt
-      d'essai d'abord) vérifiera l'environnement « release », les signatures Windows et
-      macOS et l'archive `Celvrite.app.tar.gz` (noms tirés du code du bundler, non
-      vus ici : pas de Windows ni de macOS).
-- [ ] Nom d'environnement vide pour l'essai à blanc : comportement de GitHub non
-      documenté ; à confirmer par le premier essai à blanc (échoue visiblement sinon).
-- [ ] Essai de bout en bout (chapitre 5) : à faire par EsyrisX avant la 0.6.0.
+- [x] Signatures et environnement « release » : vérifiés par le dépôt d'essai (runs
+      52930510697 et 52933108484, Windows, Linux, macOS signés).
+- [x] Nom d'environnement vide pour l'essai à blanc : accepté (essai à blanc
+      52764290800 vert sur les trois systèmes).
+- [x] Essai de bout en bout (chapitre 5) : fait le 31/12/2026 (recette 53).
+- [ ] Le macOS d'essai n'a pas été installé à la main (Windows seulement).
 
 ### Limites connues de l'étape 3 (0.5.1)
 

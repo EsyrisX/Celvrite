@@ -12,9 +12,10 @@ Chaque entrée est déduite de l'historique Git réel.
 
 ## [0.5.1] - non publiée
 
-Mises à jour au lancement, avec l'accord de l'utilisateur (en cours : interface et
-publication signée prêtes, essai de bout en bout à venir). La date sera posée après la
-publication.
+Mises à jour au lancement, avec l'accord de l'utilisateur. La mise à jour automatique
+fonctionne à partir de la 0.5.1 : une 0.5.0 (ou plus ancienne) installée ne cherche pas
+de nouvelle version et se met à jour à la main une dernière fois, en installant la
+0.5.1 par-dessus.
 
 ### Ajouté
 
@@ -53,6 +54,10 @@ publication.
   la vérification aurait échoué en silence).
 - Construction locale : `pnpm tauri build --config src-tauri/tauri.unsigned.json`
   (sans signatures).
+- Essai de bout en bout sur un dépôt d'essai, avec une clé d'essai : mise à jour
+  automatique de 0.5.1 à 0.5.2 sous Windows, « Annuler » sans installation, « Me
+  prévenir seulement » sans téléchargement, signature fausse refusée, « Ignorer cette
+  version ».
 - Binaire Linux : environ 1,9 Mo de plus (TLS) ; glibc demandée inchangée (2.34).
 
 ## [0.5.0] - 2026-12-29

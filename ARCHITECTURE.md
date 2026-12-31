@@ -1292,7 +1292,8 @@ front, après l'accord de l'utilisateur (U1), 5 s après l'affichage, une fois
   commit donné, avec la même chaîne (mêmes scripts, appelés depuis le commit construit) ;
   seules différences : adresse de `latest.json`, clé d'essai, version de l'étiquette
   (`scripts/essai.mjs`, testé). Une installation d'essai ne lit jamais Celvrite, et
-  l'inverse.
+  l'inverse. Essai fait le 31/12/2026 : v0.5.1 et v0.5.2 signées (runs 52930510697 et
+  52933108484), mise à jour 0.5.1 vers 0.5.2 sous Windows (recette 53).
 
 ## Nouvel export PDF par `pmd-layout` (0.5.0)
 
