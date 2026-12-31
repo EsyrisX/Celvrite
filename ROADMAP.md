@@ -25,10 +25,10 @@ publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30
 30.16 et 31.1 à 31.10 ; étiquette `v0.3.0` ; `main` = `d6a3c6b`). **Celvrite 0.4.0,
 0.4.1 et 0.4.2 publiées** (modifier les fichiers PMD, puis deux versions de
 maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
-PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). **0.5.1, mises à jour au
-lancement : terminée, en attente de publication** (branche `version/0.5.1` ; étapes 1
-à 4 bis acceptées, essai de bout en bout fait le 31/12/2026 ; étape 5, documents de
-publication, livrée) :
+PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). **Celvrite 0.5.1 publiée** le
+31/12/2026 (mises à jour au lancement, avec accord ; `v0.5.1` = `7139537`). **0.6.0 en
+cours** (branche `version/0.6.0` ; étape 1, étude sans code, livrée). Dernière version
+validée (0.5.1) :
 
 | Niveau                                       | Statut                                                                              |
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -3105,8 +3105,8 @@ Aucun changement de code.
       le 31/12/2026 sous Windows, tout conforme.
 - [x] **Documents** : CHANGELOG (entrée complète ; une 0.5.0 se met à jour à la main
       une dernière fois), ROADMAP, HANDOVER.
-- [ ] **Publication** : date du CHANGELOG et étiquette `v0.5.1`, par la supervision et
-      EsyrisX.
+- [x] **Publication** : date du CHANGELOG (supervision, `7139537`) et étiquette
+      `v0.5.1` (EsyrisX), le 31/12/2026.
 
 ### Limites connues de l'étape 4 (0.5.1)
 
@@ -3151,20 +3151,41 @@ Aucun changement de code.
 - [ ] Le module ajoute `ring` (C) : le contrôle Windows local ne passe qu'avec
       `native-tls` sous Windows et macOS (décision 2).
 
-## 0.6.0 : diagrammes et formules dans le nouveau PDF (prévue)
+## 0.6.0 : PDF exporté au rendu d'« Imprimer… » (en cours)
 
-Décision d'EsyrisX du 29/12/2026. Commencera, comme d'habitude, par une étude sans
-code.
+Décision d'EsyrisX du 29/12/2026, objectif précisé le 31/12/2026. Branche
+`version/0.6.0`, créée depuis `main` après la publication de la 0.5.1.
 
-- [ ] **Objectif principal** : le nouvel export PDF montre les diagrammes Mermaid et
-      les formules KaTeX. Piste : les convertir en images PNG dans la WebView avant
-      l'export (`pmd-layout` dessine les PNG, pas le texte d'un SVG ; décision D7 de
-      la 0.5.0).
-- [ ] **Second objectif, dans la même étude** : la coloration du code. Dire ce que la
-      spécification PMD 0.1 permet ou non ; si elle ne le permet pas, le dire et
-      proposer une solution ou une question au projet PMD.
-- D'ici là, sous Windows, « Imprimer… » garde diagrammes, formules et couleurs du
-  code (README, limites connues ; question des pertes, S2).
+- [ ] **Objectif** : le PDF exporté (chaîne PMD, `pmd-layout`) a le même rendu que le
+      PDF d'« Imprimer… » (impression de la WebView2 sous Windows), en restant plus
+      léger, sans fenêtre d'impression, sur les trois systèmes. Manques connus :
+      diagrammes Mermaid, formules KaTeX, couleurs, code coloré ; et la copie du code
+      depuis le PDF, qui perd l'indentation.
+- [ ] **« Imprimer… » reste disponible** (Windows) ; son rôle et ce qu'en dit la
+      documentation sont décidés après l'étude (section 7 de l'étude).
+- [ ] **Bouton « Copier » sur les blocs de code** : en mode formaté (survol et
+      clavier, accessible, code exact sans les clôtures ni le langage, document et
+      « modifié » intacts, retour « Copié » visible) et dans l'export HTML (petit
+      script compatible avec la CSP du fichier ; sans JavaScript, page complète et
+      aucun bouton). Dans la 0.6.0 ou à part : décision 13 de l'étude.
+
+### Étape 1 : étude, sans code
+
+- [x] **R-E1** : `docs/PDF-RENDU-ETUDE.md`, avec le document de référence, les
+      captures et les PDF d'essai de copie dans `docs/pdf-rendu/`. Mesures réelles
+      (Chrome 158, `pmd` `d2d8b89`, spécification PMD `aad68c6`, Mermaid 13.0.0,
+      KaTeX 0.19.1) : inventaire des écarts, diagrammes et formules (PNG ou formes
+      vectorielles), couleurs, copie depuis le PDF (poppler, PDFium, MuPDF, pdf.js),
+      poids, reproductibilité, limites, rôle d'« Imprimer… », effets sur la taille,
+      les tests et la CI, bouton « Copier ». Aucun code de production, aucune
+      dépendance.
+- Résultat principal : la proposition (thème de l'impression, Noto Sans, formules et
+  diagrammes en formes vectorielles) reste **2,0 à 4,0 fois plus légère**
+  qu'« Imprimer… » sur les documents de texte (1,17 fois sur le README, fait de
+  captures d'écran). Mesure de l'impression faite sous Linux : à confirmer par un vrai
+  PDF d'« Imprimer… » sous Windows (décision 14).
+- [ ] **Décisions 1 à 14 d'EsyrisX** (section 8.5 de l'étude), puis découpage en
+      étapes (section 8.4). Aucune étape de code avant ces décisions.
 
 ### Distribution
 

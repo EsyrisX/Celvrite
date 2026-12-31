@@ -1,0 +1,43 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 883 >>
+stream
+BT /F1 10 Tf 1 0 0 1 72.0 760 Tm (def table\(n\):) Tj ET
+/Span << /ActualText <FEFF00090022> >> BDC BT /F1 10 Tf 1 0 0 1 120.0 746 Tm (") Tj ET EMC
+BT /F1 10 Tf 1 0 0 1 126.0 746 Tm (""Doc.""") Tj ET
+/Span << /ActualText <FEFF00090066> >> BDC BT /F1 10 Tf 1 0 0 1 120.0 732 Tm (f) Tj ET EMC
+BT /F1 10 Tf 1 0 0 1 126.0 732 Tm (or i in range\(n\):) Tj ET
+/Span << /ActualText <FEFF000900090070> >> BDC BT /F1 10 Tf 1 0 0 1 168.0 718 Tm (p) Tj ET EMC
+BT /F1 10 Tf 1 0 0 1 174.0 718 Tm (rint\(i, i * i\)) Tj ET
+BT /F1 10 Tf 1 0 0 1 72.0 690 Tm (class A:) Tj ET
+/Span << /ActualText <FEFF00200020002000200064> >> BDC BT /F1 10 Tf 1 0 0 1 96.0 676 Tm (d) Tj ET EMC
+BT /F1 10 Tf 1 0 0 1 102.0 676 Tm (ef f\(self\):) Tj ET
+/Span << /ActualText <FEFF002000200020002000200020002000200072> >> BDC BT /F1 10 Tf 1 0 0 1 120.0 662 Tm (r) Tj ET EMC
+BT /F1 10 Tf 1 0 0 1 126.0 662 Tm (eturn 1) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001175 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1270
+%%EOF

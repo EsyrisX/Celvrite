@@ -1,63 +1,76 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.5.1, étape 5 (finalisation
-avant publication), le 31/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.6.0, étape 1 (étude du
+rendu du PDF exporté), le 31/12/2026.
 
 ## État actuel
 
 - Le projet s'appelle **Celvrite** (anciennement Velin, et MarkLite pendant le
-  développement). **0.5.0 publiée** le 29/12/2026 (export PDF sur les trois systèmes ;
-  étiquette `v0.5.0`, `fb478dd`). Dépôt : `EsyrisX/Celvrite`. Historique réécrit le
-  28/12/2026 (anonymat) : tout clone antérieur est périmé. Rust 1.100.1 figé par
+  développement). **0.5.1 publiée** (mises à jour au lancement, avec accord ; étiquette
+  `v0.5.1`, `7139537`). Dépôt : `EsyrisX/Celvrite`. Historique réécrit le 28/12/2026
+  (anonymat) : tout clone antérieur est périmé. Rust 1.100.1 figé par
   `rust-toolchain.toml`.
-- **0.5.1 (mises à jour au lancement, avec accord) : terminée, en attente de
-  publication**, branche `version/0.5.1`. Étapes 1 à 4 bis acceptées (`9a26521`).
-  Étape 5 livrée : documents de publication seulement, **aucun changement de code**.
-- Contenu : question au premier lancement (mise à jour automatique, prévenir
-  seulement, ne jamais vérifier), réglage dans les Paramètres, bandeaux, « Mettre à
-  jour et redémarrer » après les questions de fermeture ; release signée et
-  `latest.json` vérifié ; dépôt d'essai `EsyrisX/celvrite-essai-maj` (`main` =
-  `abe8125`).
-- **Une 0.5.0 installée ne cherche pas de mise à jour** : elle se met à jour à la main
-  une dernière fois (dit dans le CHANGELOG, le README et les nouveautés).
-- Reste avant l'étiquette : date du CHANGELOG (supervision), étiquette `v0.5.1` (EsyrisX), recette du brouillon.
-- Livraison : `celvrite-0.5.1-etape-5-<hash>.bundle` (plage
-  `origin/version/0.5.1..main`). Le développeur ne pousse jamais sur GitHub et ne crée
+- **0.6.0 en cours**, branche `version/0.6.0` : le PDF exporté (chaîne PMD,
+  `pmd-layout`) doit avoir le rendu d'« Imprimer… », rester plus léger, sans fenêtre
+  d'impression, sur les trois systèmes ; « Imprimer… » reste disponible. Bouton
+  « Copier » sur les blocs de code ajouté à la version (mode formaté, export HTML).
+- **Étape 1 livrée : étude seulement** (`docs/PDF-RENDU-ETUDE.md`, matériaux dans
+  `docs/pdf-rendu/`). **Aucun code de production, aucune dépendance.** Principaux
+  résultats :
+  - diagrammes et formules en formes vectorielles : nets, moitié du poids du PNG ;
+    texte de remplacement dans `/Figure /Alt` ;
+  - coloration syntaxique : pas atteignable sans changer PMD (aucun élément dans un
+    bloc de code) ; proposition aux auteurs (8.3). Thème de l'impression (couleurs,
+    filets) et Noto Sans : atteignables, 69 387 octets contre 70 570 ;
+  - deux vrais documents sur trois refusés aujourd'hui pour un caractère absent des
+    polices (`→`, `⚙`) ; face de secours pour les flèches proposée (12 Ko) ;
+  - proposition complète **2,0 à 4,0 fois plus légère** qu'« Imprimer… » sur les
+    documents de texte (corps de l'impression en TrueType ; 2,4 à 4,9 fois avec Inter,
+    écrit en Type 3), 1,17 fois sur le README ;
+  - copie du code depuis le PDF : 0 ligne indentée identique aujourd'hui, avec tous
+    les lecteurs essayés (l'impression ne fait pas mieux, sauf MuPDF) ; correction
+    proposée dans `pmd-layout` ;
+  - bouton « Copier » de l'export HTML : script de 465 octets, CSP par empreinte,
+    6 blocs sur 6 copiés à l'identique dans Chrome, aucun bouton sans JavaScript ni à
+    l'impression.
+- Livraison : `celvrite-0.6.0-etape-1-<hash>.bundle` (plage
+  `origin/version/0.6.0..main`). Le développeur ne pousse jamais sur GitHub et ne crée
   aucune étiquette.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                                                                                          |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` ; `cargo test --locked` avec `pmd` ; clippy Linux et cible Windows ; fmt ; actionlint                                                      |
-| Tests automatisés (CI Linux, Windows, macOS) | réussi : `9a26521`, CI 52764291955                                                                                                                                                              |
-| Compilation (CI, 3 systèmes)                 | réussi : essai à blanc 52764290800 (sans clé) ; dépôt d'essai v0.5.1 (52930510697) et v0.5.2 (52933108484), signées avec la clé d'essai                                                         |
-| Recette manuelle Windows                     | cas 52.1 à 52.12 (question, réglage, une vérification par lancement, échec silencieux, textes anglais) et 53.1 à 53.13 (essai des mises à jour) faits par EsyrisX le 31/12/2026, tout conformes |
-
-Signatures du dépôt d'essai vérifiées par la supervision : acceptées avec la clé
-d'essai, refusées avec la vraie clé. Recette 53 : mise à jour automatique 0.5.1 vers
-0.5.2, « Annuler » sans installation, « Me prévenir seulement » sans téléchargement,
-signature fausse refusée, « Ignorer cette version ».
+| Niveau                                       | Statut                                                                                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` (documents seulement modifiés) ; mesures de l'étude reproductibles (annexe A) |
+| Tests automatisés (CI Linux, Windows, macOS) | non lancé : rien n'est poussé par le développeur ; aucun code changé                                                               |
+| Compilation (CI, 3 systèmes)                 | sans objet : aucun code changé                                                                                                     |
+| Recette manuelle Windows                     | non faite ; demandée par l'étude : un vrai PDF d'« Imprimer… » de `docs/pdf-rendu/reference.md` sous Windows (décision 14)         |
 
 ## Non vérifié
 
-- Version macOS et Linux du dépôt d'essai installée et mise à jour à la main (la
-  recette 53 est sous Windows).
-- MSI : prévenir seulement, couvert par le test Rust de UR1 (le dépôt d'essai ne
-  construit pas de MSI).
-- Publication réelle avec la vraie clé : à la première étiquette `v0.5.1` (brouillon
-  à vérifier avant publication : `latest.json`, archive de macOS, `SHA256SUMS.txt`).
+- Poids et rendu de l'impression **sous Windows** : mesurés avec Chromium 158 sous
+  Linux (polices Inter, Liberation Sans, DejaVu Sans Mono ; rédacteur PDF de
+  Chromium). Décision 14.
+- Copie depuis le PDF dans **Acrobat Reader, Edge et SumatraPDF** : non installables
+  ici ; mesurée avec poppler, PDFium, MuPDF et pdf.js (Edge utilise désormais le
+  moteur d'Acrobat).
+- Bouton « Copier » de l'export HTML ouvert depuis le disque dans Firefox, Edge et
+  Safari (vérifié dans Chrome seulement) ; contexte sûr de la page de l'application
+  sur les trois systèmes.
+- Durée ajoutée à la CI par le test de bout en bout proposé : estimée, non mesurée.
 
-## Prochaine version
+## Prochaine étape
 
-- **0.6.0** (décision d'EsyrisX, 29/12/2026) : diagrammes Mermaid et formules KaTeX
-  dans le nouveau PDF (images PNG, D7) ; coloration du code à étudier. Commence par une
-  étude sans code.
+- Décisions 1 à 14 d'EsyrisX (`docs/PDF-RENDU-ETUDE.md`, section 8.5), puis découpage
+  en étapes (section 8.4). Aucune étape de code avant.
 
 ## Décisions en attente d'EsyrisX
 
-- **0.5.1** : date et étiquette, recette du brouillon.
+- **0.6.0** : décisions 1 à 14 de l'étude (police, thème, front matter, flèches,
+  diagrammes, formules, formules en ligne, ombres, propositions aux auteurs de PMD,
+  objectif de copie, bouton « Copier » en mode formaté et en HTML, 0.6.0 ou à part,
+  vrai PDF d'« Imprimer… »).
 - **`CLAUDE.md`** : la commande `pnpm tauri build` y est encore donnée sans
   `--config src-tauri/tauri.unsigned.json` (à changer seulement sur demande).
 - **Écart prudent de P1** : un contour vide avec opacité, remplissage et trait est
@@ -132,6 +145,8 @@ D-Bus de session (`dbus-run-session -- ...`).
   (0.5.0), décisions pour EsyrisX (chapitre 7).
 - `docs/MISES-A-JOUR-ETUDE.md` : étude des mises à jour au lancement (0.5.1),
   décisions pour EsyrisX (chapitre 7).
+- `docs/PDF-RENDU-ETUDE.md` : étude du rendu du PDF exporté et du bouton « Copier »
+  (0.6.0), décisions pour EsyrisX (section 8.5) ; matériaux dans `docs/pdf-rendu/`.
 - `ARCHITECTURE.md` : « Nouvel export PDF par `pmd-layout` (0.5.0) » (chemin, menus
   par système, ordre, refus, SVG dessinables, notes, page, commandes) et « Phase 7, étape 5 : publication » (noms stables, R1).
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.
