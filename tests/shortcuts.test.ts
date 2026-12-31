@@ -26,6 +26,13 @@ describe("matchShortcut", () => {
     expect(matchShortcut(key("Backspace", { ctrlKey: true, altKey: true }))).toBeNull();
   });
 
+  it("0.6.0 (étape 2) : Ctrl+Maj+C copie le bloc de code ; Ctrl+C reste la copie ordinaire", () => {
+    expect(matchShortcut(key("C", { ctrlKey: true, shiftKey: true }))).toBe("code.copy");
+    expect(matchShortcut(key("C", { metaKey: true, shiftKey: true }))).toBe("code.copy");
+    expect(matchShortcut(key("c", { ctrlKey: true }))).toBeNull();
+    expect(matchShortcut(key("c", { ctrlKey: true, altKey: true }))).toBeNull();
+  });
+
   it("Ctrl+E bascule entre les modes", () => {
     expect(matchShortcut(key("e", { ctrlKey: true }))).toBe("view.toggleMode");
     expect(matchShortcut(key("E", { ctrlKey: true, shiftKey: true }))).toBeNull();

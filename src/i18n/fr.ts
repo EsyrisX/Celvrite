@@ -328,6 +328,21 @@ export const fr = {
     },
   },
 
+  // 0.6.0 (étape 2) : bouton « Copier » des blocs de code (mode formaté, export HTML).
+  codeCopy: {
+    button: "Copier",
+    /** Nom accessible : contient le texte visible (« Copier »). */
+    label: "Copier le bloc de code",
+    title: "Copier le bloc de code (Ctrl+Maj+C)",
+    done: "Copié",
+    announce: "Bloc de code copié dans le presse-papiers.",
+    failed:
+      "Impossible de copier : le presse-papiers n'est pas accessible. Sélectionnez le code et utilisez Ctrl+C.",
+    noBlock: "Copier le bloc de code : placez le curseur dans un bloc de code, en mode formaté.",
+    /** Textes du bouton de l'export HTML (langue de l'interface au moment de l'export). */
+    exportLabel: "Copier le code",
+  },
+
   focus: {
     button: "Concentration",
     title: "Mode concentration : seul le texte reste visible (Ctrl+Maj+F ; Échap pour quitter)",

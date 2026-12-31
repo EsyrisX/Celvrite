@@ -379,3 +379,69 @@
   outline: 2px solid var(--ml-accent);
   outline-offset: 1px;
 }
+
+/* --- Bouton « Copier » des blocs de code (0.6.0, étape 2) ------------------------
+   Hors du contenu (`contenteditable="false"`), en haut à droite du bloc. Invisible
+   au repos, visible au survol, dans le bloc du curseur, au focus clavier et pendant
+   « Copié ». Toujours atteignable au clavier (opacité, et non `display: none`).
+   Couleurs du texte et du fond : celles du document (contraste déjà vérifié). */
+.ml-rich .ml-code,
+.ml-rich .ml-diagram {
+  position: relative;
+}
+.ml-rich .ml-code-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  user-select: none;
+}
+.ml-rich .ml-code-tools[hidden] {
+  display: none;
+}
+.ml-rich .ml-copy {
+  font: inherit;
+  font-size: 0.8em;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border: 1px solid var(--ml-border);
+  border-radius: 4px;
+  background: var(--ml-bg);
+  color: var(--ml-fg);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.ml-rich .ml-code:hover .ml-copy,
+.ml-rich .ml-code--active .ml-copy,
+.ml-rich .ml-diagram:hover .ml-copy,
+.ml-rich .ml-diagram.ProseMirror-selectednode .ml-copy,
+.ml-rich .ml-copy:focus-visible,
+.ml-rich .ml-copy--done {
+  opacity: 1;
+}
+.ml-rich .ml-copy:focus-visible {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 1px;
+}
+.ml-rich .ml-copy--done {
+  border-color: var(--ml-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-rich .ml-copy {
+    transition: none;
+  }
+}
+
+/* Zone d'annonce (lecteurs d'écran) : présente, invisible. */
+.ml-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

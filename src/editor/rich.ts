@@ -58,6 +58,7 @@ import { withDollarEscapeRules } from "./math-markdown";
 import { codeBlockWithMeta, codeHighlight } from "./rich-code";
 import { imageView } from "./rich-image";
 import { mermaidEditing } from "./rich-mermaid";
+import { codeBlockActive, copyCodeAtSelection, registerCopyFeedback } from "./rich-copy";
 import { tableKeys, tableRowWithPlaceholder, tableWithPlaceholder } from "./rich-table";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "@milkdown/kit/prose/tables/style/tables.css";
@@ -152,6 +153,11 @@ export interface RichEditorOptions {
    * remplacées par un cadre.
    */
   images?: ImageSource;
+  /**
+   * 0.6.0 (étape 2) : la copie d'un bloc de code a échoué (presse-papiers absent ou
+   * refusé). `reason` ne contient jamais le texte copié. Absent : rien n'est affiché.
+   */
+  onCopyFailed?: (reason: string) => void;
 }
 
 /** Curseur (ou sélection) dans un titre ou une cellule de tableau. */
@@ -258,6 +264,8 @@ export async function createRichEditor(
     .use(mathEditing)
     .use(codeHighlight)
     .use(mermaidEditing)
+    // 0.6.0 (étape 2) : bouton « Copier » visible dans le bloc du curseur.
+    .use(codeBlockActive)
     .use(imageView(options.images))
     // Cases à cocher cliquables pour les listes de tâches (hors du preset gfm par défaut).
     .use(taskCheckboxPlugin)
@@ -287,6 +295,26 @@ export async function createRichEditor(
   const serialize = (doc: Node): string =>
     editor.action((ctx) => ctx.get(serializerCtx)(dropEmptyParagraphs(doc)));
   options.onView?.(view);
+
+  // 0.6.0 (étape 2) : « Copié » annoncé poliment (le texte du bouton change aussi,
+  // mais un changement de texte n'est pas toujours lu). Zone hors de l'éditeur.
+  const live = document.createElement("div");
+  live.className = "ml-sr-only";
+  live.setAttribute("aria-live", "polite");
+  live.setAttribute("role", "status");
+  pane.append(live);
+  registerCopyFeedback(view, {
+    announce: (message) => {
+      // Vidée puis remplie : deux copies de suite sont annoncées deux fois.
+      live.textContent = "";
+      setTimeout(() => {
+        live.textContent = message;
+      }, 50);
+    },
+    failed: (reason) => {
+      options.onCopyFailed?.(reason);
+    },
+  });
 
   // F2 : Maj+Entrée (saut de ligne « \\ ») n'a pas d'équivalent Markdown dans un
   // titre ni dans une cellule de tableau. Milkdown changeait le titre en titre
@@ -387,6 +415,9 @@ export async function createRichEditor(
     },
     getActiveState() {
       return richActiveState(view.state);
+    },
+    copyCodeBlock() {
+      return copyCodeAtSelection(view);
     },
     onSelectionChange(listener) {
       return selectionListeners.add(listener);

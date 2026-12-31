@@ -297,6 +297,14 @@ export interface EditorAdapter extends DocumentContent {
   getActiveState(): ActiveState;
   /** Appelé après tout changement de sélection ou de contenu. */
   onSelectionChange(listener: () => void): () => void;
+  /**
+   * 0.6.0 (étape 2) : copie dans le presse-papiers le bloc de code où se trouve le
+   * curseur (code exact, sans accents graves ni langage ; source d'un diagramme).
+   * Aucune modification du document. `true` si un bloc a été trouvé (le résultat
+   * est montré par l'éditeur, ou signalé par son échec) ; `false` sinon. Absent :
+   * l'éditeur n'a pas cette commande (mode brut).
+   */
+  copyCodeBlock?(): boolean;
   /** Affiche ou masque l'éditeur sans le détruire (il garde contenu, historique, curseur). */
   setVisible(visible: boolean): void;
   /**

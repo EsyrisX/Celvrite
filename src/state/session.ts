@@ -392,6 +392,14 @@ export class DocumentSession implements DocumentContent, CommandTarget {
     return this.#active.getActiveState();
   }
 
+  /**
+   * 0.6.0 (étape 2) : « Copier le bloc de code » dans l'éditeur actif (mode formaté
+   * seulement). Permis en lecture seule : copier ne modifie rien.
+   */
+  copyCodeBlock(): boolean {
+    return this.#active.copyCodeBlock?.() ?? false;
+  }
+
   onSelectionChange(listener: () => void): () => void {
     return this.#selectionListeners.add(listener);
   }

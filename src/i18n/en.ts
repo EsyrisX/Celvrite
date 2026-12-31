@@ -307,6 +307,18 @@ export const en: Messages = {
     },
   },
 
+  // 0.6.0 (step 2): "Copy" button on code blocks (formatted mode, HTML export).
+  codeCopy: {
+    button: "Copy",
+    label: "Copy code block",
+    title: "Copy code block (Ctrl+Shift+C)",
+    done: "Copied",
+    announce: "Code block copied to the clipboard.",
+    failed: "Could not copy: the clipboard is not available. Select the code and press Ctrl+C.",
+    noBlock: "Copy code block: put the cursor in a code block, in formatted mode.",
+    exportLabel: "Copy code",
+  },
+
   focus: {
     button: "Focus",
     title: "Focus mode: only the text stays visible (Ctrl+Shift+F; Esc to exit)",

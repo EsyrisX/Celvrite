@@ -16,7 +16,8 @@ export type CommandId =
   | "tab.previous"
   | "find.open"
   | "find.replace"
-  | "view.focus";
+  | "view.focus"
+  | "code.copy";
 
 /** Sous-ensemble de `KeyboardEvent` utilisé : facilite les tests. */
 export interface KeyLike {
@@ -66,6 +67,12 @@ export function matchShortcut(e: KeyLike): CommandId | null {
       return e.shiftKey ? "view.focus" : "find.open";
     case "h":
       return e.shiftKey ? null : "find.replace";
+    case "c":
+      // 0.6.0 (étape 2) : Ctrl+Maj+C, « Copier le bloc de code » (mode formaté).
+      // Libre dans CodeMirror, Milkdown et ProseMirror (vérifié dans les paquets
+      // installés) ; WebView2 : inspecteur désactivé (`browserAcceleratorKeys`).
+      // Ctrl+C seul reste la copie ordinaire.
+      return e.shiftKey ? "code.copy" : null;
     default:
       return null;
   }

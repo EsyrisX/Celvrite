@@ -29,6 +29,7 @@ import {
 import type { EditorView, NodeView } from "@milkdown/kit/prose/view";
 import { t } from "../i18n";
 import { codeBlockWithMeta } from "./rich-code";
+import { CopyButton } from "./rich-copy";
 import type { DiagramResult, DiagramTheme } from "./mermaid-render";
 
 type Renderer = typeof import("./mermaid-render");
@@ -198,6 +199,12 @@ class DiagramView implements NodeView {
   #field: HTMLTextAreaElement | null = null;
   /** Source et thème du dernier affichage, pour ne pas refaire le même. */
   #shown: string | null = null;
+  /**
+   * 0.6.0 (étape 2) : image, message ou champ de source. Le bouton « Copier »
+   * (copie de la source) est à côté, gardé quand ce contenu est remplacé.
+   */
+  readonly #body: HTMLElement;
+  readonly #copy: CopyButton;
 
   constructor(node: Node, view: EditorView, getPos: () => number | undefined) {
     this.#node = node;
@@ -207,8 +214,14 @@ class DiagramView implements NodeView {
     this.dom.className = "ml-diagram";
     this.dom.contentEditable = "false";
     this.dom.title = t.diagram.editHint;
+    this.#body = document.createElement("div");
+    this.#body.className = "ml-diagram__body";
+    this.#copy = new CopyButton(view, () => this.#source);
+    this.dom.append(this.#copy.tools, this.#body);
+    this.#copy.attach(this.dom);
     this.dom.addEventListener("mousedown", (event) => {
-      if (this.#field) return;
+      // Le bouton « Copier » n'ouvre pas la source.
+      if (this.#field || this.#copy.contains(event.target)) return;
       event.preventDefault();
       this.open();
     });
@@ -282,7 +295,13 @@ class DiagramView implements NodeView {
     const note = document.createElement("p");
     note.className = "ml-diagram__note";
     note.textContent = text;
-    this.dom.replaceChildren(note);
+    this.#setBody(note);
+  }
+
+  /** Remplace le contenu affiché ; bouton masqué pendant l'édition ou si vide. */
+  #setBody(...children: HTMLElement[]): void {
+    this.#body.replaceChildren(...children);
+    this.#copy.tools.hidden = this.#field !== null || this.#source.trim() === "";
   }
 
   #show(result: DiagramResult, key: string): void {
@@ -299,7 +318,7 @@ class DiagramView implements NodeView {
     image.width = Math.round(result.width);
     image.height = Math.round(result.height);
     image.draggable = false;
-    this.dom.replaceChildren(image);
+    this.#setBody(image);
   }
 
   /** Source et message court ; le document n'est jamais bloqué. */
@@ -312,7 +331,7 @@ class DiagramView implements NodeView {
     note.className = "ml-diagram__error";
     note.textContent = message;
     if (detail) note.title = detail;
-    this.dom.replaceChildren(code, note);
+    this.#setBody(code, note);
   }
 
   #showLoadError(source: string): void {
@@ -340,7 +359,7 @@ class DiagramView implements NodeView {
    * ouvre la source (géré par la vue : ProseMirror ne doit pas le traiter aussi).
    */
   stopEvent(event: Event): boolean {
-    if (event.type === "mousedown") return true;
+    if (event.type === "mousedown" || this.#copy.contains(event.target)) return true;
     return (
       this.#field !== null &&
       event.target instanceof globalThis.Node &&
@@ -381,7 +400,7 @@ class DiagramView implements NodeView {
     });
     this.#field = field;
     this.dom.className = "ml-diagram ml-diagram--editing";
-    this.dom.replaceChildren(field);
+    this.#setBody(field);
     field.focus();
   }
 
@@ -420,6 +439,7 @@ class DiagramView implements NodeView {
   }
 
   destroy(): void {
+    this.#copy.destroy();
     queue.delete(this);
     liveViews.delete(this);
     intersection?.unobserve(this.dom);
@@ -443,18 +463,39 @@ function errorText(result: Extract<DiagramResult, { ok: false }>): string {
 /**
  * Vue de tous les blocs de code : le rendu habituel (`toDOM` du schéma, avec
  * `contentDOM` : coloration et saisie inchangées) sauf pour les blocs `mermaid`.
+ *
+ * 0.6.0 (étape 2) : le `<pre>` est placé dans un conteneur `div.ml-code`, à côté
+ * du bouton « Copier » (hors de `contentDOM`, `contenteditable="false"`). Le
+ * `<pre>` et son contenu ne changent pas.
  */
 function codeBlockView(node: Node, view: EditorView, getPos: () => number | undefined): NodeView {
   if (isMermaidBlock(node)) return new DiagramView(node, view, getPos);
   const spec = node.type.spec.toDOM?.(node);
   if (!spec) throw new Error("code_block sans toDOM");
-  const { dom, contentDOM } = DOMSerializer.renderSpec(document, spec);
+  const { dom: pre, contentDOM } = DOMSerializer.renderSpec(document, spec);
   const language = node.attrs.language as unknown;
+  let current = node;
+  const copy = new CopyButton(view, () => current.textContent);
+  const dom = document.createElement("div");
+  dom.className = "ml-code";
+  dom.append(copy.tools, pre);
+  copy.attach(dom);
   return {
     dom,
     ...(contentDOM ? { contentDOM } : {}),
     // Langage changé (vers `mermaid` notamment) : la vue est recréée.
-    update: (next: Node) => next.type === node.type && next.attrs.language === language,
+    update: (next: Node) => {
+      if (next.type !== node.type || next.attrs.language !== language) return false;
+      current = next;
+      return true;
+    },
+    // Le bouton n'est pas du contenu : ProseMirror n'en traite ni les événements
+    // ni les changements (texte « Copié »).
+    stopEvent: (event: Event) => copy.contains(event.target),
+    ignoreMutation: (mutation) => copy.contains(mutation.target),
+    destroy: () => {
+      copy.destroy();
+    },
   };
 }
 

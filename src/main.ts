@@ -146,6 +146,12 @@ async function startInterface(): Promise<void> {
   const loadRichEditor = async (): Promise<EditorAdapter> => {
     const { createRichEditor } = await import("./editor/rich");
     return createRichEditor(editorHost, {
+      // 0.6.0 (étape 2) : presse-papiers absent ou refusé (WebKitGTK, WKWebView à
+      // vérifier) : message clair, et la raison au journal (jamais le texte copié).
+      onCopyFailed: (reason) => {
+        tauriLogger("copie.échec", { raison: reason });
+        notify(t.codeCopy.failed, "error");
+      },
       // 5.5 : un seul Milkdown pour tous les onglets ; une image est demandée au
       // cache de l'onglet ACTIF au moment où sa vue est créée. `Workspace` change
       // d'onglet actif AVANT de prêter l'éditeur (`activate`), donc le bon document.
@@ -658,6 +664,10 @@ async function startInterface(): Promise<void> {
       focusMode.toggle();
       target.focus();
     },
+    // 0.6.0 (étape 2) : même chemin que le bouton du bloc (retour visible sur lui).
+    "code.copy": () => {
+      if (!active().session.copyCodeBlock()) notify(t.codeCopy.noBlock, "info");
+    },
   };
 
   const saveTitle = `${t.toolbar.save} (Ctrl+S)`;
@@ -728,7 +738,9 @@ async function startInterface(): Promise<void> {
       if (command === null) return;
       // Dans un champ de saisie (panneau de recherche), Ctrl+B / I / K ne doivent
       // pas mettre en forme le document en arrière-plan.
-      if (command.startsWith("format.") && isFormField(e.target)) return;
+      // Même règle pour Ctrl+Maj+C (le champ de source d'un diagramme, par exemple).
+      if ((command.startsWith("format.") || command === "code.copy") && isFormField(e.target))
+        return;
       e.preventDefault();
       e.stopPropagation();
       run[command]();
