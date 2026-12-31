@@ -1,7 +1,8 @@
 /**
  * 6.12 : export HTML autonome (un seul fichier, écrit par Rust : `export_file`).
  * Polices de KaTeX intégrées en `data:`, images en `data:`, aucune ressource
- * distante, aucun script, CSP dans le fichier.
+ * distante, CSP dans le fichier. Seul script : celui des boutons « Copier » des
+ * blocs de code (0.6.0, `copy-script.ts`), permis par son empreinte.
  */
 import { t } from "../i18n";
 import { EMBEDDED_FONTS } from "./katex-fonts";
@@ -26,6 +27,7 @@ export const htmlFormat: ExportFormat = {
     const { html, losses } = await renderHtml(source, services, {
       fonts: embeddedFont,
       fontSrc: "data:",
+      copyButtons: true,
     });
     return { kind: "file", format: "html", content: html, losses: mergeLosses(known, losses) };
   },

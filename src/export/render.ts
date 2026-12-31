@@ -56,6 +56,7 @@ import {
 import { addLoss, type ExportServices, type ExportSource, type LossKind } from "./types";
 import { safeHref, sanitizeTree, type TrustedRaw } from "./sanitize";
 import { EXPORT_CSS, katexCss, PRINT_CSS } from "./styles";
+import { COPY_CSS, COPY_SCRIPT_HASHES, copyScript } from "./copy-script";
 
 /** Où trouver les polices de KaTeX : intégrées (fichier) ou servies (impression). */
 export type FontSource = (file: string) => Promise<string>;
@@ -65,6 +66,11 @@ export interface RenderOptions {
   readonly fonts: FontSource;
   /** Directive `font-src` de la CSP de la page (`data:` ou `'self'`). */
   readonly fontSrc: "data:" | "'self'";
+  /**
+   * 0.6.0 (étape 2) : boutons « Copier » sur les blocs de code (export HTML
+   * seulement ; jamais pour « Imprimer… », dont le cadre n'exécute aucun script).
+   */
+  readonly copyButtons?: boolean;
 }
 
 export interface RenderResult {
@@ -427,13 +433,24 @@ function pageTitle(name: string, pmdTitle: string | null = null): string {
     : `<title>${escapeHtml(stem)}</title>`;
 }
 
+/** Vrai si l'arbre contient un `<pre>` sans classe (bloc de code à copier). */
+function hasPlainPre(node: HastRoot | HastRoot["children"][number]): boolean {
+  if (node.type === "element" && node.tagName === "pre" && node.properties.className === undefined)
+    return true;
+  return "children" in node && node.children.some((child) => hasPlainPre(child));
+}
+
 const escapeHtml = (value: string): string =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-/** CSP écrite dans le fichier : aucune ressource distante, aucun script. */
-export function exportCsp(fontSrc: "data:" | "'self'"): string {
+/**
+ * CSP écrite dans le fichier : aucune ressource distante, aucun script ; seul le
+ * script des boutons « Copier » est permis, par son empreinte (`scriptHash`, 0.6.0).
+ */
+export function exportCsp(fontSrc: "data:" | "'self'", scriptHash: string | null = null): string {
   return [
     "default-src 'none'",
+    ...(scriptHash === null ? [] : [`script-src 'sha256-${scriptHash}'`]),
     "img-src data:",
     "style-src 'unsafe-inline'",
     `font-src ${fontSrc}`,
@@ -467,8 +484,15 @@ export async function renderHtml(
       element("pre", { className: ["ml-front-matter"] }, [element("code", {}, [text(front)])]),
     );
   }
-  const content = toHtml(sanitizeTree(hast, trusted), { allowDangerousHtml: true });
+  const clean = sanitizeTree(hast, trusted);
+  const content = toHtml(clean, { allowDangerousHtml: true });
   const math = prepared.katex === null ? "" : await katexCss(katexClasses, options.fonts);
+  // 0.6.0 (étape 2) : script des boutons seulement s'il y a un bloc à copier.
+  const copy =
+    options.copyButtons === true && hasPlainPre(clean)
+      ? copyScript(t.codeCopy, activeLanguage)
+      : null;
+  const scriptHash = copy === null ? null : COPY_SCRIPT_HASHES[activeLanguage];
   const html = [
     "<!DOCTYPE html>",
     // M1 : pas de `lang` : le contenu est le texte de l'utilisateur, de langue inconnue.
@@ -476,15 +500,17 @@ export async function renderHtml(
     "<html>",
     "<head>",
     '<meta charset="utf-8">',
-    `<meta http-equiv="Content-Security-Policy" content="${exportCsp(options.fontSrc)}">`,
+    `<meta http-equiv="Content-Security-Policy" content="${exportCsp(options.fontSrc, scriptHash)}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',
     '<meta name="generator" content="Celvrite">',
     pageTitle(source.name, source.pmd?.title ?? null),
-    `<style>\n${EXPORT_CSS}\n${PRINT_CSS}\n${math}</style>`,
+    `<style>\n${EXPORT_CSS}\n${PRINT_CSS}\n${copy === null ? "" : `${COPY_CSS}\n`}${math}</style>`,
     "</head>",
     "<body>",
     `<main class="ml-export">\n${content}\n</main>`,
+    // Texte du script collé aux balises : c'est exactement lui que l'empreinte vise.
+    ...(copy === null ? [] : [`<script>${copy}</script>`]),
     "</body>",
     "</html>",
     "",
