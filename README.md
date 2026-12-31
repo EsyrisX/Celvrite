@@ -56,12 +56,18 @@ The PMD screenshots show `invoice.pmd`, a sample file of the
 - **Rich content in formatted mode**: syntax highlighting for about thirty languages,
   KaTeX formulas (`$...$` and `$$...$$`), Mermaid diagrams, local images. Remote
   images are never loaded.
+- **Copy button on code blocks** (formatted mode): shown when you hover a block or
+  when the cursor is in it, also reachable with the keyboard; Ctrl+Shift+C copies the
+  block where the cursor is. It copies the exact code (indentation, tabs, empty
+  lines), without the backticks or the language; for a Mermaid diagram, its source.
+  Copying never changes the document.
 - **Tabs**, recent files, find and replace (case, whole word, regular expressions in
   source mode), status bar (words, characters, line and column, encoding, line
   endings, mode), focus mode, zoom.
 - **Themes**: light, dark or same as the system.
 - **Export** to a standalone HTML page (formulas, diagrams, highlighted code and
-  local images included, no remote resources, no scripts), to PDF and to
+  local images included, no remote resources; a Copy button on each code block, made
+  by a small script that is the only one the page allows), to PDF and to
   [PMD](https://portablemarkdown.com) (Portable Markdown 0.1, **a draft format**: one
   `.pmd` file with the document, its local images and the fonts it uses). Anything the
   chosen format cannot keep is listed before the file is written; Cancel writes
@@ -267,7 +273,10 @@ new version (see [Update checks](#update-checks)).
 - the application can only load its own files (content security policy); remote
   images in a document are never loaded, and clicking a link in a document does not
   open it;
-- the HTML export contains no remote resources and no script.
+- the HTML export contains no remote resources. Its only script adds the Copy
+  buttons of the code blocks; the page's content security policy allows that script
+  alone (by its SHA-256 hash). Without JavaScript the page is complete, with no
+  buttons, and the buttons are not printed.
 
 ### Update checks
 
@@ -332,6 +341,7 @@ On macOS, use Cmd instead of Ctrl.
 | Ctrl+Tab, Ctrl+Shift+Tab                  | Next tab, previous tab                                   |
 | Ctrl+Plus, Ctrl+Minus, Ctrl+0, Ctrl+wheel | Zoom in, zoom out, default zoom (50 % to 300 %)          |
 | Ctrl+Shift+F                              | Focus mode (only the text stays visible)                 |
+| Ctrl+Shift+C                              | Copy the code block where the cursor is (formatted mode) |
 | Esc                                       | Close a dialog, then the search panel, then focus mode   |
 | Ctrl+Shift+Enter, Ctrl+Shift+Backspace    | In a table (formatted mode): add, delete a row           |
 | Ctrl+Alt+Enter, Ctrl+Alt+Backspace        | In a table (formatted mode): add, delete a column        |

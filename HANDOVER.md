@@ -1,8 +1,8 @@
 # HANDOVER
 
 Reprise rapide du projet, sans relire l'historique. Ce fichier est **réécrit** à la fin
-de chaque étape (jamais complété). Dernière réécriture : 0.6.0, étape 1 (étude du
-rendu du PDF exporté), le 31/12/2026.
+de chaque étape (jamais complété). Dernière réécriture : 0.6.0, étape 2 (bouton
+« Copier » sur les blocs de code), le 31/12/2026.
 
 ## État actuel
 
@@ -11,66 +11,60 @@ rendu du PDF exporté), le 31/12/2026.
   `v0.5.1`, `7139537`). Dépôt : `EsyrisX/Celvrite`. Historique réécrit le 28/12/2026
   (anonymat) : tout clone antérieur est périmé. Rust 1.100.1 figé par
   `rust-toolchain.toml`.
-- **0.6.0 en cours**, branche `version/0.6.0` : le PDF exporté (chaîne PMD,
-  `pmd-layout`) doit avoir le rendu d'« Imprimer… », rester plus léger, sans fenêtre
-  d'impression, sur les trois systèmes ; « Imprimer… » reste disponible. Bouton
-  « Copier » sur les blocs de code ajouté à la version (mode formaté, export HTML).
-- **Étape 1 livrée : étude seulement** (`docs/PDF-RENDU-ETUDE.md`, matériaux dans
-  `docs/pdf-rendu/`). **Aucun code de production, aucune dépendance.** Principaux
-  résultats :
-  - diagrammes et formules en formes vectorielles : nets, moitié du poids du PNG ;
-    texte de remplacement dans `/Figure /Alt` ;
-  - coloration syntaxique : pas atteignable sans changer PMD (aucun élément dans un
-    bloc de code) ; proposition aux auteurs (8.3). Thème de l'impression (couleurs,
-    filets) et Noto Sans : atteignables, 69 387 octets contre 70 570 ;
-  - deux vrais documents sur trois refusés aujourd'hui pour un caractère absent des
-    polices (`→`, `⚙`) ; face de secours pour les flèches proposée (12 Ko) ;
-  - proposition complète **2,0 à 4,0 fois plus légère** qu'« Imprimer… » sur les
-    documents de texte (corps de l'impression en TrueType ; 2,4 à 4,9 fois avec Inter,
-    écrit en Type 3), 1,17 fois sur le README ;
-  - copie du code depuis le PDF : 0 ligne indentée identique aujourd'hui, avec tous
-    les lecteurs essayés (l'impression ne fait pas mieux, sauf MuPDF) ; correction
-    proposée dans `pmd-layout` ;
-  - bouton « Copier » de l'export HTML : script de 465 octets, CSP par empreinte,
-    6 blocs sur 6 copiés à l'identique dans Chrome, aucun bouton sans JavaScript ni à
-    l'impression.
-- Livraison : `celvrite-0.6.0-etape-1-<hash>.bundle` (plage
+- **0.6.0 en cours**, branche `version/0.6.0` : le PDF exporté doit avoir le rendu
+  d'« Imprimer… », plus léger, sur les trois systèmes ; « Imprimer… » reste disponible.
+  Étape 1 (étude, `docs/PDF-RENDU-ETUDE.md`) acceptée (`f5560d1`). Décisions
+  d'EsyrisX du 31/12/2026 : toutes comme recommandé, **sauf la 6 (formules)**, à
+  trancher après une comparaison KaTeX en formes / MathJax en SVG (étape 5 du
+  découpage, `ROADMAP.md`). Propositions aux auteurs de PMD : rédigées par la
+  supervision, publiées par EsyrisX.
+- **Étape 2 livrée : bouton « Copier » sur les blocs de code** (décisions 11 à 13).
+  - Mode formaté : bouton dans la vue de chaque bloc, diagrammes compris (leur
+    source), hors du contenu modifiable ; visible au survol, dans le bloc du curseur,
+    au focus ; **Ctrl+Maj+C** copie le bloc du curseur. Code exact, aucune transaction
+    (règles 3 et 4, testé). `navigator.clipboard.writeText`, sans permission Tauri ;
+    échec : message et journal (`copie.échec`). « Copié » affiché et annoncé
+    (`aria-live` poli).
+  - Export HTML : script de 494 octets, permis par son empreinte dans la CSP du
+    fichier (constante par langue, contrôlée par un test sur la page produite) ; sans
+    JavaScript aucun bouton ; rien à l'impression ; « Imprimer… » sans script.
+  - Aucune dépendance, aucune permission, aucun changement Rust.
+- Livraison : `celvrite-0.6.0-etape-2-<hash>.bundle` (plage
   `origin/version/0.6.0..main`). Le développeur ne pousse jamais sur GitHub et ne crée
-  aucune étiquette.
+  aucune étiquette. Recette Windows écrite par la supervision après la revue.
 
 ## Validation
 
-| Niveau                                       | Statut                                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` (documents seulement modifiés) ; mesures de l'étude reproductibles (annexe A) |
-| Tests automatisés (CI Linux, Windows, macOS) | non lancé : rien n'est poussé par le développeur ; aucun code changé                                                               |
-| Compilation (CI, 3 systèmes)                 | sans objet : aucun code changé                                                                                                     |
-| Recette manuelle Windows                     | non faite ; demandée par l'étude : un vrai PDF d'« Imprimer… » de `docs/pdf-rendu/reference.md` sous Windows (décision 14)         |
+| Niveau                                       | Statut                                                                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tests automatisés (local, Linux)             | réussi : `pnpm check` avec `pmd` et `PMD_REQUIRED=1` ; `cargo test --locked` avec `pmd` ; clippy Linux et cible Windows ; fmt ; actionlint |
+| Tests automatisés (CI Linux, Windows, macOS) | non lancé : rien n'est poussé par le développeur                                                                                           |
+| Compilation (CI, 3 systèmes)                 | non lancé (binaire de debug construit et essayé sous Linux, hors CI)                                                                       |
+| Recette manuelle Windows                     | non faite (cas à écrire par la supervision)                                                                                                |
+
+Essais hors du dépôt (scripts dans `build-report/etude/scripts/`, ignoré par Git) :
+application compilée sous Linux (WebKitGTK, WebDriver, Xvfb) : contexte sûr,
+`writeText` présent, survol, vrai clic, Ctrl+Maj+C et Tab + Espace copient le code
+exact (presse-papiers X relu), « Copied » annoncé, titre sans ● ; bouton du diagramme
+sans ouverture de la source. Chrome 158 : HTML réellement exporté, 6 copies sur 6
+identiques, aucun refus de la CSP, 0 bouton sans JavaScript, aucun « Copier »
+imprimé.
 
 ## Non vérifié
 
-- Poids et rendu de l'impression **sous Windows** : mesurés avec Chromium 158 sous
-  Linux (polices Inter, Liberation Sans, DejaVu Sans Mono ; rédacteur PDF de
-  Chromium). Décision 14.
-- Copie depuis le PDF dans **Acrobat Reader, Edge et SumatraPDF** : non installables
-  ici ; mesurée avec poppler, PDFium, MuPDF et pdf.js (Edge utilise désormais le
-  moteur d'Acrobat).
-- Bouton « Copier » de l'export HTML ouvert depuis le disque dans Firefox, Edge et
-  Safari (vérifié dans Chrome seulement) ; contexte sûr de la page de l'application
-  sur les trois systèmes.
-- Durée ajoutée à la CI par le test de bout en bout proposé : estimée, non mesurée.
+- **macOS (WKWebView)** : `navigator.clipboard` et contexte sûr du schéma de Tauri.
+- **Windows (WebView2)** : à la recette (bouton, raccourci, message d'échec éventuel).
+- HTML exporté ouvert depuis le disque dans Firefox, Edge et Safari (Chrome seulement).
 
 ## Prochaine étape
 
-- Décisions 1 à 14 d'EsyrisX (`docs/PDF-RENDU-ETUDE.md`, section 8.5), puis découpage
-  en étapes (section 8.4). Aucune étape de code avant.
+- Étape 3 du découpage (`ROADMAP.md`) : thème et police du PDF (Noto Sans, thème de
+  l'impression, front matter, flèches), documentation d'« Imprimer… », après la revue
+  et la recette de l'étape 2.
 
 ## Décisions en attente d'EsyrisX
 
-- **0.6.0** : décisions 1 à 14 de l'étude (police, thème, front matter, flèches,
-  diagrammes, formules, formules en ligne, ombres, propositions aux auteurs de PMD,
-  objectif de copie, bouton « Copier » en mode formaté et en HTML, 0.6.0 ou à part,
-  vrai PDF d'« Imprimer… »).
+- **0.6.0, décision 6** (formules) : après la comparaison de l'étape 5.
 - **`CLAUDE.md`** : la commande `pnpm tauri build` y est encore donnée sans
   `--config src-tauri/tauri.unsigned.json` (à changer seulement sur demande).
 - **Écart prudent de P1** : un contour vide avec opacité, remplissage et trait est
@@ -109,6 +103,7 @@ cargo test --locked update::                       # UP2 (0.5.1) : mises à jour
 pnpm vitest run tests/update-manifest.test.ts tests/release-workflow.test.ts  # UR3, UR4 (0.5.1) : latest.json, release signée
 pnpm tauri build --config src-tauri/tauri.unsigned.json  # construction locale, sans signatures (UR2)
 pnpm vitest run tests/updates.test.ts tests/update-banner-dom.test.ts tests/update-consent-dom.test.ts  # UF2, UF3 (0.5.1)
+pnpm vitest run tests/code-copy-dom.test.ts tests/export-copy.test.ts  # C1, C2 (0.6.0) : bouton « Copier »
 node scripts/release-files.mjs check <dossier>    # R1 (0.5.0) : 7 noms stables, SHA256SUMS.txt
 node scripts/release-files.mjs stable 0.5.0 Linux <dossier> <fichiers>  # R1 : renommage (job build)
 node scripts/check-tag-identity.mjs <type> <nom> <adresse> [<étiquette>]  # P3 (release.yml)
@@ -147,6 +142,7 @@ D-Bus de session (`dbus-run-session -- ...`).
   décisions pour EsyrisX (chapitre 7).
 - `docs/PDF-RENDU-ETUDE.md` : étude du rendu du PDF exporté et du bouton « Copier »
   (0.6.0), décisions pour EsyrisX (section 8.5) ; matériaux dans `docs/pdf-rendu/`.
+- `ARCHITECTURE.md` : « Bouton « Copier » des blocs de code (0.6.0, étape 2) ».
 - `ARCHITECTURE.md` : « Nouvel export PDF par `pmd-layout` (0.5.0) » (chemin, menus
   par système, ordre, refus, SVG dessinables, notes, page, commandes) et « Phase 7, étape 5 : publication » (noms stables, R1).
 - `docs/SIGNPATH.md` : conditions de SignPath Foundation et démarches.

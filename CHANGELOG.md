@@ -10,6 +10,30 @@ numéros de version `v0.x.x` sont réservés aux vraies publications. La premiè
 plus récente en premier, marquée « non publiée » tant que la version n'est pas sortie.
 Chaque entrée est déduite de l'historique Git réel.
 
+## [0.6.0] - non publiée
+
+En préparation : PDF exporté au rendu d'« Imprimer… » (étude livrée,
+`docs/PDF-RENDU-ETUDE.md`) et bouton « Copier » sur les blocs de code.
+
+### Ajouté
+
+- **Bouton « Copier » sur les blocs de code**, en mode formaté : visible au survol du
+  bloc et quand le curseur s'y trouve, atteignable au clavier ; **Ctrl+Maj+C** copie le
+  bloc où se trouve le curseur. Il copie le code exact (indentation, tabulations,
+  lignes vides), sans les accents graves ni le langage ; pour un diagramme Mermaid, sa
+  source. « Copié » s'affiche sur le bouton et est annoncé aux lecteurs d'écran.
+  Copier ne modifie jamais le document ni son état « modifié ». Si le presse-papiers
+  n'est pas accessible, un message le dit, et rien d'autre ne se passe.
+- **Export HTML** : un bouton « Copier » sur chaque bloc de code, ajouté par un petit
+  script intégré au fichier, le seul que la page autorise (par son empreinte, dans sa
+  politique de sécurité). Sans JavaScript, la page est complète et sans boutons ; les
+  boutons ne sont pas imprimés.
+
+### Développement
+
+- Aucune permission Tauri ajoutée, aucune dépendance : le presse-papiers est écrit par
+  l'API du navigateur (`navigator.clipboard.writeText`), au clic.
+
 ## [0.5.1] - 2026-12-31
 
 Mises à jour au lancement, avec l'accord de l'utilisateur. La mise à jour automatique

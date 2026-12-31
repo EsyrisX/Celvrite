@@ -27,8 +27,8 @@ publiée** le 24/12/2026 (export PMD ; recette Windows faite par EsyrisX, cas 30
 maintenance ; `v0.4.2` = `9e0ff43`). **Celvrite 0.5.0 publiée** le 29/12/2026 (export
 PDF sur les trois systèmes ; `v0.5.0` = `fb478dd`). **Celvrite 0.5.1 publiée** le
 31/12/2026 (mises à jour au lancement, avec accord ; `v0.5.1` = `7139537`). **0.6.0 en
-cours** (branche `version/0.6.0` ; étape 1, étude sans code, livrée). Dernière version
-validée (0.5.1) :
+cours** (branche `version/0.6.0` ; étape 1, étude, acceptée ; étape 2, bouton
+« Copier », livrée). Dernière version validée (0.5.1) :
 
 | Niveau                                       | Statut                                                                              |
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -3163,11 +3163,11 @@ Décision d'EsyrisX du 29/12/2026, objectif précisé le 31/12/2026. Branche
       depuis le PDF, qui perd l'indentation.
 - [ ] **« Imprimer… » reste disponible** (Windows) ; son rôle et ce qu'en dit la
       documentation sont décidés après l'étude (section 7 de l'étude).
-- [ ] **Bouton « Copier » sur les blocs de code** : en mode formaté (survol et
+- [x] **Bouton « Copier » sur les blocs de code** : en mode formaté (survol et
       clavier, accessible, code exact sans les clôtures ni le langage, document et
       « modifié » intacts, retour « Copié » visible) et dans l'export HTML (petit
       script compatible avec la CSP du fichier ; sans JavaScript, page complète et
-      aucun bouton). Dans la 0.6.0 ou à part : décision 13 de l'étude.
+      aucun bouton). Fait à l'étape 2 (décision 13 : dans la 0.6.0, en premier).
 
 ### Étape 1 : étude, sans code
 
@@ -3184,8 +3184,101 @@ Décision d'EsyrisX du 29/12/2026, objectif précisé le 31/12/2026. Branche
   qu'« Imprimer… » sur les documents de texte (1,17 fois sur le README, fait de
   captures d'écran). Mesure de l'impression faite sous Linux : à confirmer par un vrai
   PDF d'« Imprimer… » sous Windows (décision 14).
-- [ ] **Décisions 1 à 14 d'EsyrisX** (section 8.5 de l'étude), puis découpage en
-      étapes (section 8.4). Aucune étape de code avant ces décisions.
+- [x] **Décisions 1 à 14 d'EsyrisX** (section 8.5 de l'étude) : reçues le 31/12/2026,
+      ci-dessous.
+
+### Décisions d'EsyrisX (31/12/2026)
+
+- Décisions 1 à 5 et 7 à 14 de la section 8.5 : **acceptées comme recommandé**
+  (Noto Sans aussi pour l'export PMD ; thème de l'impression ; front matter en
+  encadré ; face de secours des flèches ; diagrammes en formes vectorielles ; formules
+  en ligne remontées de 4 à 7 pt ; ombres en copie translucide ; propositions aux
+  auteurs de PMD ; objectif de copie avec Firefox hors d'atteinte ; bouton
+  « Copier » sans permission Tauri, script de l'export par empreinte, dans la 0.6.0 en
+  premier ; vrai PDF d'« Imprimer… » sous Windows).
+- **Décision 6 (formules) : à trancher avant l'étape des formules**, après une
+  comparaison de deux voies : formes à partir de KaTeX (relevé du DOM, TTF de KaTeX)
+  et **MathJax en sortie SVG** (dessins sans texte ; nouvelle dépendance, chargée à
+  l'export seulement).
+- Propositions aux auteurs de PMD (8.3) : **rédigées par la supervision, publiées par
+  EsyrisX** (pas par le développeur).
+
+Découpage (section 8.4 de l'étude, bouton « Copier » avancé en premier et
+comparaison des formules ajoutée) :
+
+| Étape     | Contenu                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | étude (faite)                                                                                                                                     |
+| 2         | bouton « Copier » (mode formaté, export HTML) : faite, ci-dessous                                                                                 |
+| 3         | thème et police : Noto Sans, couleurs et filets de l'impression, marges, front matter montré, face de secours des flèches ; références regénérées |
+| 4         | diagrammes en formes : police embarquée pour Mermaid à l'export, texte en contours, ombres translucides, pertes si échec                          |
+| 5         | comparaison des formules, sans code de production : KaTeX en formes (relevé du DOM, TTF) contre MathJax en SVG ; puis décision 6 d'EsyrisX        |
+| 6         | formules selon la décision 6                                                                                                                      |
+| plus tard | copie depuis le PDF, quand `pmd-rs` aura la correction (mise à jour du commit épinglé, avec ses vérifications)                                    |
+
+Chaque étape avec sa recette Windows ; documentation d'« Imprimer… » à l'étape 3.
+
+### Étape 2 : bouton « Copier » sur les blocs de code
+
+Décisions 11, 12 et 13. Base : `version/0.6.0` = `f5560d1` (étude acceptée).
+
+- [x] **C1** (mode formaté) : bouton dans la vue de chaque bloc de code
+      (`src/editor/rich-copy.ts`, `rich-mermaid.ts`), hors du contenu modifiable
+      (`contenteditable="false"`, hors de `contentDOM`, `stopEvent` et
+      `ignoreMutation`), `<pre>` inchangé dans un conteneur `div.ml-code` ; visible au
+      survol, dans le bloc du curseur (décoration `ml-code--active`), au focus et
+      pendant « Copié » ; focalisable (Tab). Commande « Copier le bloc de code »,
+      **Ctrl+Maj+C** (libre dans CodeMirror, Milkdown, ProseMirror et WebView2 ; Ctrl+C
+      inchangé ; ignorée dans un champ de saisie). Copie `node.textContent` : code
+      exact, source pour un diagramme (pas de bouton pour un diagramme vide ni
+      pendant l'édition de sa source). **Aucune transaction** (règles 3 et 4,
+      `tests/code-copy-dom.test.ts`, test qui échoue sans `ignoreMutation`).
+      `navigator.clipboard.writeText` au clic, sans permission Tauri ; absent ou
+      refusé : message clair et raison au journal (`copie.échec`), rien d'autre.
+      « Copié » 1,5 s sur le bouton, annoncé par une zone `aria-live` polie. Textes
+      dans `fr.ts` et `en.ts` (`codeCopy`).
+- [x] **C2** (export HTML) : script de l'étude (`src/export/copy-script.ts`), intégré
+      seulement s'il y a un bloc de code (`<pre>` sans classe), autorisé par son
+      empreinte (`script-src 'sha256-…'`) ; empreinte constante par langue,
+      **contrôlée** par `tests/export-copy.test.ts` contre le script réellement écrit
+      (échoue si l'un change sans l'autre) ; sans JavaScript aucun bouton ; `@media
+print` les masque ; « Imprimer… » n'a jamais le script. Pages de référence de
+      `tests/fixtures/export/` inchangées (rendu sans boutons).
+- [x] **C3** : README (fonctions, raccourci, export HTML, Privacy), CHANGELOG (0.6.0
+      non publiée), ROADMAP, ARCHITECTURE, HANDOVER.
+
+Mesures : script de l'export 494 octets en français (un peu plus que les 465 de
+l'étude : textes en constantes et `lang` des boutons), style 386 octets. Vérifié hors
+du dépôt :
+
+- **Chrome 158** (HTML réellement exporté de `docs/pdf-rendu/reference.md`, CSP
+  appliquée) : 6 boutons, 6 copies identiques au code (tabulations comprises), aucun
+  refus de la CSP ni erreur, 0 bouton sans JavaScript, aucun « Copier » dans le PDF
+  imprimé ;
+- **application compilée sous Linux (WebKitGTK, WebDriver, Xvfb)** : page en contexte
+  sûr, `writeText` présent ; bouton visible au survol, vrai clic : presse-papiers X
+  identique au bloc (tabulation et ligne vide), « Copied » affiché et annoncé, titre
+  sans ● ; bouton du diagramme : source copiée, champ de source non ouvert ;
+  Ctrl+Maj+C (vraies touches) : bloc du curseur copié ; Tab : focus sur le bouton
+  (visible), Espace : copie.
+
+### Limites connues de l'étape 2 (0.6.0)
+
+- [ ] **macOS (WKWebView) non vérifié** : présence de `navigator.clipboard` et contexte
+      sûr du schéma de Tauri ; en cas d'échec, message et journal (`copie.échec`).
+      Windows (WebView2) : à la recette.
+- [ ] Si le presse-papiers est refusé, aucun autre moyen n'est essayé (greffon
+      `clipboard-manager` seulement sur décision, section 9.1 de l'étude).
+- [ ] Mode brut : pas de commande (le code y est visible et sélectionnable) ; Ctrl+Maj+C
+      y affiche le message « placez le curseur dans un bloc de code, en mode formaté ».
+- [ ] Le bouton prend une place dans l'ordre de Tab de l'éditeur (un arrêt par bloc de
+      code), comme demandé (focalisable).
+- [ ] Export HTML : un échec du presse-papiers dans le navigateur du lecteur ne montre
+      rien (script minimal) ; ouvert depuis le disque, vérifié dans Chrome seulement
+      (Firefox, Edge, Safari : à la recette).
+- [ ] Empreinte du script : constante par langue (Web Crypto non utilisé). Changer un
+      texte `codeCopy` ou le script demande de mettre à jour `COPY_SCRIPT_HASHES` (le
+      test donne la valeur).
 
 ### Distribution
 

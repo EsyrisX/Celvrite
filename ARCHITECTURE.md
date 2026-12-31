@@ -46,7 +46,8 @@ src/
   editor/math-markdown.ts  formules : analyse et écriture Markdown, règle commune (5.2)
   editor/rich-math.ts  formules : schéma, rendu KaTeX à la demande, édition, commande (5.2)
   editor/dollar-text.ts  `$` du texte : échappements de l'auteur conservés, `$` tapés (I1)
-  editor/rich-mermaid.ts  diagrammes : vue des blocs `mermaid`, file de rendu, édition (5.3)
+  editor/rich-mermaid.ts  diagrammes : vue des blocs `mermaid`, file de rendu, édition (5.3) ; vue de tous les blocs de code
+  editor/rich-copy.ts  0.6.0 : bouton « Copier » des blocs de code, commande Ctrl+Maj+C, bloc du curseur
   editor/mermaid-render.ts  rendu Mermaid (SVG → image data:), import() seulement (5.3)
   editor/rich-table.ts  tableaux : alignement, lignes / colonnes, Tab, ligne d'attente (5.4)
   editor/rich-image.ts  images : URL blob: par vue, cadres (distante, erreur), jamais de SVG inséré (5.5)
@@ -66,6 +67,7 @@ src/
   export/styles.ts     6.12 : feuille de la page (thème clair), feuille d'impression, CSS de KaTeX utile
   export/katex-fonts.ts  6.12 / 6.13 : polices de KaTeX (data: pour le fichier, adresses pour l'impression)
   export/html.ts       6.12 : export HTML autonome
+  export/copy-script.ts  0.6.0 : script des boutons « Copier » de l'export HTML, empreintes par langue, style
   export/print.ts      6.13 puis I1 (0.5.0) : « Imprimer… » (ancien export PDF par impression), Windows seulement
   export/pdf.ts        I1 (0.5.0) : nouvel export PDF (document PMD en mémoire, vérifié puis écrit par Rust)
   platform.ts          I1 (0.5.0) : système de la WebView (menus seulement : « Imprimer… » sous Windows)
@@ -1383,6 +1385,53 @@ menu « Imprimer… » (Windows) → printFormat (export/print.ts) → print-fra
   étaient faites ainsi. Mesure avec l'interface intégrée (comme `tauri build`) :
   `cargo build --release --locked --features tauri/custom-protocol`.
 
+## Bouton « Copier » des blocs de code (0.6.0, étape 2)
+
+Étude : `docs/PDF-RENDU-ETUDE.md`, section 9 ; décisions 11 à 13.
+
+**Mode formaté.** `codeBlockView` (`rich-mermaid.ts`) habille tous les blocs de code :
+
+```
+div.ml-code  (dom de la vue ; classe ml-code--active : bloc du curseur, décoration)
+├── div.ml-code-tools  contenteditable="false"  (hors de contentDOM)
+│   └── button.ml-copy  « Copier »  aria-label « Copier le bloc de code »
+└── pre  (rendu du schéma, inchangé)
+    └── code  = contentDOM (saisie et coloration comme avant)
+```
+
+- Le diagramme (`DiagramView`) garde son bouton à côté de son contenu
+  (`div.ml-diagram__body`, remplacé à chaque affichage) ; bouton masqué pendant
+  l'édition de la source et pour un diagramme vide. Le `mousedown` du bouton n'ouvre
+  pas la source.
+- `stopEvent` : ProseMirror ignore tout événement du bouton (clic, touches : Entrée sur
+  le bouton n'ouvre pas le diagramme). `ignoreMutation` : le texte « Copié » n'est pas
+  une modification du document (sans lui, ProseMirror relit le bloc et envoie une
+  transaction : le test le vérifie).
+- `CopyButton.copy()` lit `node.textContent` au moment du clic (code exact, ni
+  accents graves ni langage), appelle `writeClipboard` : `navigator.clipboard.writeText`
+  est appelé AVANT le premier `await`, donc pendant le geste de l'utilisateur. Aucune
+  transaction. Réussite : « Copié » 1,5 s, annonce dans la zone `aria-live` polie de
+  l'éditeur (`rich.ts`). Échec (API absente : `unavailable` ; refus : nom de
+  l'exception) : `onCopyFailed` de `RichEditorOptions`, que `main.ts` relie à un
+  message d'erreur et au journal (`copie.échec`, sans le texte).
+- Commande au clavier : `EditorAdapter.copyCodeBlock?()` (absent en mode brut),
+  relayée par `DocumentSession.copyCodeBlock()` ; `main.ts` (`code.copy`, Ctrl+Maj+C)
+  affiche un message d'information si le curseur n'est pas dans un bloc. Elle passe par
+  le bouton du bloc (`copyCodeAtSelection` : registre `dom` → bouton), donc même retour
+  visible.
+- Aucune permission Tauri : la page de l'application est un contexte sûr (vérifié sous
+  WebKitGTK ; WebView2 à la recette ; WKWebView non vérifié).
+
+**Export HTML.** `copy-script.ts` : script de l'étude, textes de l'interface en
+constantes (`JSON.stringify`, `<` et `>` échappés), boutons marqués `lang` (M1).
+`renderHtml` l'ajoute (option `copyButtons`, mise par `html.ts` seulement) quand la page
+a un `<pre>` sans classe, avec `COPY_CSS` et `script-src 'sha256-…'` dans la CSP. Le
+`<script>` est collé à son texte : l'empreinte vise exactement ces octets.
+L'empreinte est une **constante par langue** (`COPY_SCRIPT_HASHES`) et non un calcul
+à l'export (Web Crypto n'est pas utilisé ailleurs ; sa présence dans les trois
+WebView n'est pas vérifiée) ; `tests/export-copy.test.ts` la recalcule pour chaque
+dictionnaire et sur la page produite. « Imprimer… » (`print.ts`) n'a jamais le script.
+
 ## Modification des fichiers PMD (0.4.0)
 
 Étude : [`docs/PMD-EDITION-ETUDE.md`](docs/PMD-EDITION-ETUDE.md) ; décisions d'EsyrisX du
@@ -1743,6 +1792,7 @@ champ de recherche, qui le traitent et l'arrêtent eux-mêmes ; un Échap déjà
 | Ctrl+Maj+Entrée, Ctrl+Maj+Retour arrière | dans un tableau (mode formaté) : ajouter / supprimer une ligne (5.4)             | —                                                                                                                                                                              | Entrée, Ctrl+Entrée : sortie du tableau (non concernés)   | —                                                               |
 | Ctrl+Alt+Entrée, Ctrl+Alt+Retour arrière | dans un tableau (mode formaté) : ajouter / supprimer une colonne (5.4)           | —                                                                                                                                                                              | —                                                         | —                                                               |
 | Tab (dernière cellule d'un tableau)      | nouvelle ligne (5.4) ; ailleurs, cellule suivante (Milkdown)                     | —                                                                                                                                                                              | cellule suivante                                          | —                                                               |
+| Ctrl+Maj+C                               | copier le bloc de code du curseur (mode formaté, 0.6.0) ; Ctrl+C inchangé        | —                                                                                                                                                                              | —                                                         | inspecteur : désactivé (accélérateurs du navigateur)            |
 | Ctrl+Maj+F                               | mode concentration (entrée / sortie, 4.13)                                       | —                                                                                                                                                                              | —                                                         | — (pas un raccourci du navigateur ; touche transmise à la page) |
 | Échap                                    | fermer, dans l'ordre : dialogue, panneau de recherche, mode concentration (4.13) | réduit la sélection (`simplifySelection` : sélection multiple ou non vide, par exemple le résultat courant d'une recherche) : traité d'abord, l'Échap suivant passe à la suite | —                                                         | —                                                               |
 
@@ -1756,6 +1806,15 @@ code), Ctrl+Maj+B (citation), Ctrl+Alt+X (barré). Vérifiés dans
 ## Pièges connus
 
 Une ligne par piège, avec le fichier à lire avant d'y toucher.
+
+- Blocs de code du mode formaté (0.6.0) : le `dom` de leur vue est `div.ml-code`, plus
+  le `<pre>` ; tout élément ajouté hors de `contentDOM` doit être ignoré par
+  `ignoreMutation` et `stopEvent`, sinon ProseMirror envoie une transaction (règles 3 et
+  4). Lire `rich-copy.ts` et `codeBlockView` (`rich-mermaid.ts`).
+- Script des boutons « Copier » de l'export HTML : changer `copyScript` ou un texte
+  `codeCopy` (fr ou en) demande de mettre à jour `COPY_SCRIPT_HASHES`
+  (`export/copy-script.ts`) ; `tests/export-copy.test.ts` échoue et donne la valeur.
+  Sans cela, la CSP du fichier bloquerait le script en silence.
 
 - Mises à jour, Windows : `Update::install` lance l'installateur puis arrête Celvrite
   par `std::process::exit(0)`, sans `CloseRequested` ni `RunEvent::Exit` : les
